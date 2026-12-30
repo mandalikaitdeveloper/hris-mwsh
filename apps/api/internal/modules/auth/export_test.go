@@ -18,6 +18,10 @@ var (
 
 	UseAccessLink = useAccessLink
 	ErrLinkDead   = errLinkDead
+
+	ErrSystemRoleTaken = errSystemRoleTaken
+	ErrBadHolderName   = errBadHolderName
+	ErrBadHolderEmail  = errBadHolderEmail
 )
 
 // The times of the business rules (settings.go).

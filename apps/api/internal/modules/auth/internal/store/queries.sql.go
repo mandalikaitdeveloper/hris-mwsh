@@ -541,6 +541,28 @@ func (q *Queries) InsertAccessLink(ctx context.Context, arg InsertAccessLinkPara
 	return expires_at, err
 }
 
+const insertAccount = `-- name: InsertAccount :exec
+INSERT INTO accounts (id, username, email, display_name)
+VALUES ($1, $2, $3, $4::text)
+`
+
+type InsertAccountParams struct {
+	ID          uuid.UUID
+	Username    string
+	Email       *string
+	DisplayName string
+}
+
+func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) error {
+	_, err := q.db.Exec(ctx, insertAccount,
+		arg.ID,
+		arg.Username,
+		arg.Email,
+		arg.DisplayName,
+	)
+	return err
+}
+
 const insertChallenge = `-- name: InsertChallenge :exec
 INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, needs_password, password_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()),
@@ -568,6 +590,20 @@ func (q *Queries) InsertChallenge(ctx context.Context, arg InsertChallengeParams
 		arg.PasswordAt,
 		arg.LifetimeMinutes,
 	)
+	return err
+}
+
+const insertGroupRole = `-- name: InsertGroupRole :exec
+INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)
+`
+
+type InsertGroupRoleParams struct {
+	AccountID uuid.UUID
+	RoleID    uuid.UUID
+}
+
+func (q *Queries) InsertGroupRole(ctx context.Context, arg InsertGroupRoleParams) error {
+	_, err := q.db.Exec(ctx, insertGroupRole, arg.AccountID, arg.RoleID)
 	return err
 }
 
@@ -801,6 +837,31 @@ func (q *Queries) ListTrustedDevices(ctx context.Context, accountID uuid.UUID) (
 	return items, nil
 }
 
+const listUsernames = `-- name: ListUsernames :many
+SELECT username FROM accounts
+`
+
+// There are at most 17 576 of them (BR21).
+func (q *Queries) ListUsernames(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listUsernames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var username string
+		if err := rows.Scan(&username); err != nil {
+			return nil, err
+		}
+		items = append(items, username)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAccount = `-- name: LockAccount :one
 SELECT password_hash, status FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 `
@@ -867,15 +928,24 @@ func (q *Queries) LockLiveSession(ctx context.Context, arg LockLiveSessionParams
 }
 
 const lockSystemRole = `-- name: LockSystemRole :one
-SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE
+
+SELECT id, first_held_at FROM roles WHERE is_system FOR NO KEY UPDATE
 `
 
-// Each change that can take a holder away starts here, before the Account row (N2, BR28).
-func (q *Queries) LockSystemRole(ctx context.Context) (uuid.UUID, error) {
+type LockSystemRoleRow struct {
+	ID          uuid.UUID
+	FirstHeldAt *time.Time
+}
+
+// The first holder of the system role (BR29). cmd/bootstrap runs these as the owner: hris_app may not write
+// first_held_at or an Account.
+// Each change that can give or take away a holder starts here, before the Account row (N2, BR28). A second bootstrap
+// that waited here sees the time of the first one.
+func (q *Queries) LockSystemRole(ctx context.Context) (LockSystemRoleRow, error) {
 	row := q.db.QueryRow(ctx, lockSystemRole)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	var i LockSystemRoleRow
+	err := row.Scan(&i.ID, &i.FirstHeldAt)
+	return i, err
 }
 
 const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows
@@ -965,6 +1035,15 @@ type SetPasswordHashParams struct {
 
 func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
 	_, err := q.db.Exec(ctx, setPasswordHash, arg.PasswordHash, arg.ID)
+	return err
+}
+
+const setSystemRoleFirstHeld = `-- name: SetSystemRoleFirstHeld :exec
+UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) SetSystemRoleFirstHeld(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setSystemRoleFirstHeld, id)
 	return err
 }
 

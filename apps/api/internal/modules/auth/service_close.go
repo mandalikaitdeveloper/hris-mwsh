@@ -22,7 +22,7 @@ const lastHolderText = "Akun ini satu-satunya Administrator Sistem yang aktif, s
 // Errors: not_found, and invalid_state for the last active holder of the system role (BR28).
 func (s *Service) CloseAccount(ctx context.Context, tx pgx.Tx, caller actor.Actor, accountID uuid.UUID) error {
 	// Always, also for an Account without the role: that is known only under this lock.
-	systemRoleID, err := lockSystemRole(ctx, tx)
+	systemRole, err := lockSystemRole(ctx, tx)
 	if err != nil {
 		return err
 	}
@@ -33,7 +33,7 @@ func (s *Service) CloseAccount(ctx context.Context, tx pgx.Tx, caller actor.Acto
 	if err != nil || !account.Active {
 		return err
 	}
-	if err := requireAnotherHolder(ctx, tx, systemRoleID, accountID); err != nil {
+	if err := requireAnotherHolder(ctx, tx, systemRole.ID, accountID); err != nil {
 		return err
 	}
 	if err := setAccountClosed(ctx, tx, accountID); err != nil {

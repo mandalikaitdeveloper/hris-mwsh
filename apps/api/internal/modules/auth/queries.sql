@@ -279,10 +279,6 @@ WHERE account_id = @account_id AND id <> @keep_id AND revoked_at IS NULL AND (ex
 -- name: DeleteSecondFactor :exec
 DELETE FROM second_factors WHERE account_id = @account_id;
 
--- name: LockSystemRole :one
--- Each change that can take a holder away starts here, before the Account row (N2, BR28).
-SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE;
-
 -- name: CountOtherSystemHolders :one
 -- Only an active Account counts as a holder (BR28).
 SELECT count(*) FROM account_group_roles r
@@ -291,3 +287,25 @@ WHERE r.role_id = @role_id AND r.account_id <> @account_id;
 
 -- name: SetAccountClosed :exec
 UPDATE accounts SET status = 'closed', updated_at = now() WHERE id = @id;
+
+-- The first holder of the system role (BR29). cmd/bootstrap runs these as the owner: hris_app may not write
+-- first_held_at or an Account.
+
+-- name: LockSystemRole :one
+-- Each change that can give or take away a holder starts here, before the Account row (N2, BR28). A second bootstrap
+-- that waited here sees the time of the first one.
+SELECT id, first_held_at FROM roles WHERE is_system FOR NO KEY UPDATE;
+
+-- name: SetSystemRoleFirstHeld :exec
+UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = @id;
+
+-- name: ListUsernames :many
+-- There are at most 17 576 of them (BR21).
+SELECT username FROM accounts;
+
+-- name: InsertAccount :exec
+INSERT INTO accounts (id, username, email, display_name)
+VALUES (@id, @username, sqlc.narg(email), @display_name::text);
+
+-- name: InsertGroupRole :exec
+INSERT INTO account_group_roles (account_id, role_id) VALUES (@account_id, @role_id);

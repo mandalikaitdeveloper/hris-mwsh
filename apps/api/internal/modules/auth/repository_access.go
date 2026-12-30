@@ -148,15 +148,6 @@ func deleteFactor(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) error {
 	return nil
 }
 
-// lockSystemRole locks the row of the system role until the end of the transaction and returns its id.
-func lockSystemRole(ctx context.Context, tx pgx.Tx) (uuid.UUID, error) {
-	id, err := store.New(tx).LockSystemRole(ctx)
-	if err != nil {
-		return uuid.Nil(), fmt.Errorf("lock system role: %w", err)
-	}
-	return id, nil
-}
-
 func countOtherSystemHolders(ctx context.Context, tx pgx.Tx, roleID, accountID uuid.UUID) (int64, error) {
 	count, err := store.New(tx).CountOtherSystemHolders(ctx, store.CountOtherSystemHoldersParams{
 		RoleID: roleID, AccountID: accountID,
