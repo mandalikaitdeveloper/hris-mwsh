@@ -133,7 +133,8 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
 
 ## Each request
 
-1. Hash the token. Find the live session of the wanted audience with an active Account. Move the idle time (S31).
+1. Hash the token. Find the live session of the wanted audience with an active Account. A read that a person asked for, and
+   each write, moves the idle time. A background read (`X-Background-Read`, or a stream) never does (BR7, S31).
 2. `/hr/*` with a Company: read the role keys in `db.InAccount`. No row for this Company, or an inactive Company → 404.
 3. `/hr/group/*`: read the keys of the Group role.
 4. `/hr/session`, `/hr/account/*`: an own route group with the `hr` audience. It never calls `Require`. With `X-Company-Id`, the session answer also holds the keys of that Company.

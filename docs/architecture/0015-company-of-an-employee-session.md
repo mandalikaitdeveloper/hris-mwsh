@@ -42,7 +42,7 @@ CREATE POLICY account_employees_self ON account_employees FOR SELECT
   it with the Account of a proven session. ADR 0022 names the only other caller.
 - Two policies join with OR. So `InAccount` never sets a Company, and `InCompany` never sets an Account.
 - Then `db.InCompany` checks that the Employee is active. A session without an active Employee is 401.
-- The rights of an `hr` Account per Company can use the same pair of policies. Their model is a separate open decision.
+- The roles of an `hr` Account per Company use the same pair of policies. ADR 0022 decides their model.
 
 ## Answers of the owner (2026-12-31)
 
