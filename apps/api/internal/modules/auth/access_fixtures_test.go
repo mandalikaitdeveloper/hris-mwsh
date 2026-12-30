@@ -149,11 +149,6 @@ func sessionsAndDevice(t *testing.T, a *testkit.App, accountID uuid.UUID) {
 		VALUES ($1, $2, $3, 'code', now(), now() + interval '10 minutes')`, uuid.NewV7(), accountID, challenge[:])
 }
 
-func challengesOf(t *testing.T, a *testkit.App, accountID uuid.UUID) int {
-	t.Helper()
-	return a.Count(t, `SELECT count(*) FROM sign_in_challenges WHERE account_id = $1`, accountID)
-}
-
 func giveSystemRole(t *testing.T, a *testkit.App, accountID uuid.UUID) {
 	t.Helper()
 	run(t, a.DB, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, accountID)
