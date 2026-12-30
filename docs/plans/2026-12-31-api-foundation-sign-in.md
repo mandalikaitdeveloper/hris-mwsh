@@ -15,7 +15,8 @@ The requirements are in [the auth module](../modules/auth/README.md). The platfo
 - Design: [README](../modules/auth/README.md), [data](../modules/auth/data.md), [flow](../modules/auth/flow.md),
   [api](../modules/auth/api.md), [ADR 0022](../architecture/0022-sign-in-and-rights.md),
   [ADR 0015](../architecture/0015-company-of-an-employee-session.md).
-- Non-goals: screens, `packages/api-client`, operations for Companies, Employees, and roles, CI, a deploy.
+- Non-goals: screens, `packages/api-client`, operations for Companies, Employees, and roles, CI, a deploy. BR30 is not in this job
+  (README → Clarifications), and BR25 belongs to the sign-in screens.
 - Ready: 2026-12-31. The start bundle shows each `ASSUMPTION` row of the README → Clarifications.
 
 ## Tasks
@@ -39,7 +40,7 @@ The requirements are in [the auth module](../modules/auth/README.md). The platfo
 | T12 | be | trusted device, handoff | `M` trusted device, handoff, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, S02, S05, S20, T02, T07 | HTTP: AC11, AC12, AC13, AC29, AC30, AC32, AB2, AB9, AB10; list the own devices; a removed device asks for the code again; the device of another Account is 404 | T11 |
 | T13 | be | access links | `M` access link, access state, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D12, D14, S05, S09, S14, T02, T07, T10 | HTTP: AC18, AC19, AC20, AC21, AB3, AB4, AB5, AB8, AB11, void; the same operations of the Group | T12 |
 | T14 | be | own account, end of access | `M` password change, end sessions, reset of the factor, close, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D03, S02, S14, S25, T02, T07 | HTTP: AC25, AC26, AC28, AC31, AC40, AB11, AB12, end the other sessions, end by HR and by the Group | T13 |
-| T15 | be | cleanup job, first administrator | `M/jobs.go`, `M` bootstrap, `apps/api/cmd/bootstrap/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; AC41, with two runs at the same time | T14 |
+| T15 | be | cleanup job, first administrator | `M/jobs.go`, `M` bootstrap, `apps/api/cmd/bootstrap/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; AC41, with two runs at the same time, and a run after the last holder is gone (the test removes the row as the owner) | T14 |
 | T16 | docs | docs | `docs/modules/auth/`, `docs/prd/README.md`, `docs/architecture/`, `docs/qa/`, `AGENTS.md`, `scripts/`, `.agents/skills/backend-auth/`, `.agents/skills/backend-dev-flow/`, `.agents/skills/rbac/`, `.agents/skills/frontend-auth/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists; see N6 | T15 |
 
 Notes:
@@ -53,7 +54,7 @@ Notes:
 - N4: `company` and `employee` have a package doc, the queries that `auth` needs, and one exported service each. No operation.
 - N5: the values of BR7, BR9, BR12, BR18, and BR23 are constants of `auth` in one file, with the rule id. They are no settings yet.
 - N6: T16 also sets ADR 0015 and 0022 to accepted, updates the session values of ADR 0010, removes the answered rows from `AGENTS.md` → Open
-  decisions, adds the setup commands and `cmd/bootstrap` to `AGENTS.md` → Local setup, adds `cmd/bootstrap` to ADR 0006, and moves the own-account route group into the skill text.
+  decisions, adds the setup commands and `cmd/bootstrap` to `AGENTS.md` → Local setup, adds `cmd/bootstrap` to ADR 0006, adds BR30 to `AGENTS.md` → Open decisions as a condition of the first release, and moves the own-account route group into the skill text.
 - N7: this session installs dependencies and tools before the worker starts, because those commands ask for the permission of the user.
 - N8: each mutation writes the entry of `flow.md` → Audit, and its test reads that entry (T01).
 - N9: T10 to T14 test each operation that they add with the whole matrix of T02: success, 401 without a session, 401 with the other audience,
@@ -81,7 +82,7 @@ One writer works at a time. This session writes nothing under `apps/` while a wo
 - Main executor: `claude:sonnet` (user: "penulis code sonnet")
 - Parallel executors: `none`, one track
 - Code reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
-- Review cap: 5
+- Review cap: 5; the DESIGN and PLAN stages go on until `APPROVED` (user, 2026-12-31)
 - Finish: local merge after the `ya` of the user; no remote
 - GitHub tracking: `no`, no remote
 - UAT: `n/a — no screen; the HTTP tests cover each criterion of this job. AC33 to AC35 belong to the sign-in screens`

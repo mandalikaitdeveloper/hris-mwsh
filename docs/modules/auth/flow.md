@@ -103,6 +103,7 @@ or phone.
 | `auth.device_trusted`, `auth.device_removed` | one entry per device |
 | `auth.password_changed`, `auth.link_redeemed` | with the count of ended sessions |
 | `auth.link_issued`, `auth.link_voided`, `auth.sessions_ended`, `auth.second_factor_reset`, `auth.account_closed` | by HR or the system; actor and target |
+| `auth.system_role_given` | by `cmd/bootstrap`; the actor is the system |
 
 A challenge, a wrong attempt, and the issue of a handoff key are no change of the business data. They go to the log with their outcome (S30).
 
@@ -156,9 +157,10 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
 `cmd/bootstrap` runs once on the server, by a person who has the database login of the owner. It takes a name and an optional email.
 
 1. Lock the row of the system role. The first migration of the roles makes this row.
-2. When an Account ever held the role → stop with an error and change nothing. "Ever" comes from the audit log, so a later loss of all holders is
-   no way in.
-3. Make the Account without a password, give it the role, make an activation link, and write the audit entries, in one transaction.
+2. When `first_held_at` of this row is set → stop with an error and change nothing. Nothing ever clears it, so a later loss of all holders is no
+   way in.
+3. Set `first_held_at`, make the Account without a password, give it the role, make an activation link, and write the audit entries. Steps 1 to 3
+   are one transaction.
 4. Print the username and the link token once.
 
 The API has no operation for this. The person then sets the password with the link and the second factor at the first sign-in.

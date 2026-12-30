@@ -82,8 +82,8 @@ module that owns a table reads or writes it (A02).
   deletes ended rows of the job tables.
 - `account_company_roles` has the same two policies as `account_employees`: one for the set Company, for reads and writes, and one for the
   set Account, for reads only (ADR 0022). A policy test covers: only the Account, only the Company, nothing.
-- The system role has no rows in `role_keys`: the service takes all keys from the registry. A trigger refuses an update and a delete of its row, and
-  a row in `role_keys` for it.
+- The system role has no rows in `role_keys`: the service takes all keys from the registry. A trigger refuses a delete of its row, a row in
+  `role_keys` for it, and each update except one: `first_held_at` from null to a time. `hris_app` has no `UPDATE` of that column.
 - "At least one active holder" (BR28) spans rows, so a constraint cannot hold it. Each change that can take a holder away first locks the row of
   the system role in `roles`, then counts the active holders (D14).
 - The open-link index does not know the time. So the issue of a link first voids each open link of the Account, an expired one included,
