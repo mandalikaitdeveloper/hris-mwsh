@@ -1,0 +1,314 @@
+#!/usr/bin/env bun
+// Deterministic backend rule checks for the Go sources, shared by backend-verify, backend-code-review, and CI.
+// Prints every hit with its rule id and `path:line`, and exits 1 when any check has a violation.
+//
+//   bun .agents/skills/backend-verify/scripts/check-backend-rules.ts [--candidates] [--root <dir>]
+//
+// Checks (backend-dev-flow/references/rules.md, ADR 0006):
+//   A01  a module folder without module.go; a utils.go, helpers.go, common.go, or misc.go
+//   A02  an import of another module's internal package
+//   A03  platform (except testkit) that imports a module or internal/app; a module that imports internal/app or testkit
+//   A04  SQL or a pgx call outside repository*.go in a module; net/http or Huma in service*.go
+//   A06  a package variable that holds state (lock, atomic, pool, client)
+//   C03  a `go` statement: a candidate for the reviewer, never a violation
+//   D04  fmt.Sprintf in repository*.go: a candidate, because a scan cannot tell SQL from a value
+//   G01  panic, log.Fatal, or os.Exit outside cmd/    G03  fmt.Print* or println    G10  func init()
+//   G16  a source file above 500 lines
+//   H01  an operation outside routes.go, a short form (huma.Get), a missing OperationID or Errors
+//   S01  an /hr operation without x-permission or x-reference
+//   H08  a handler whose Require differs from the documented key; a public operation without "public"
+// Tests (_test.go), internal/platform/testkit, and generated files are not checked, except where a line above says so.
+// Comments and the text of string literals are blanked before a check reads code.
+//
+// --root <dir> scans <dir>/apps/api: use it for probes in a scratch folder, never create probe files under apps/.
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const MODULE = "hris/api";
+const MAX_LINES = 500;
+const FORBIDDEN_NAMES = /^(utils?|helpers?|common|misc)(_test)?\.go$/;
+const SQL_TEXT = /\b(select\s[\s\S]*\sfrom\s|insert\s+into\s|update\s+\w+\s+set\s|delete\s+from\s)/i;
+const PGX_CALL = /\b(?:tx|pool|conn)\.(?:Query|QueryRow|Exec|SendBatch|CopyFrom)\(/;
+const STATE = /\b(?:sync\.(?:Mutex|RWMutex|Map|Pool|WaitGroup)|atomic\.\w+|\*?pgxpool\.Pool|\*?redis\.Client|\*?http\.Client)\b/;
+
+type Source = {
+    path: string; // relative to the scanned root, with /
+    lines: string[];
+    code: string[]; // comments blanked, string literals emptied
+    text: string[]; // comments blanked, string literals kept
+    imports: Array<{ line: number; target: string }>;
+};
+
+export type Hit = { id: string; where: string; message: string; candidate?: boolean };
+
+const walk = (dir: string): string[] =>
+    existsSync(dir)
+        ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+              const path = join(dir, e.name);
+              return e.isDirectory() ? walk(path) : e.name.endsWith(".go") ? [path] : [];
+          })
+        : [];
+
+/** Splits Go text into code without comments, once with and once without the text of string literals. */
+export const blank = (source: string): { code: string[]; text: string[] } => {
+    let code = "";
+    let text = "";
+    let i = 0;
+    const both = (part: string) => {
+        code += part;
+        text += part;
+    };
+    while (i < source.length) {
+        const ch = source[i] ?? "";
+        const two = source.slice(i, i + 2);
+        if (two === "//") {
+            while (i < source.length && source[i] !== "\n") i += 1;
+        } else if (two === "/*") {
+            const end = source.indexOf("*/", i + 2);
+            const stop = end === -1 ? source.length : end + 2;
+            both(source.slice(i, stop).replace(/[^\n]/g, " "));
+            i = stop;
+        } else if (ch === '"' || ch === "'" || ch === "`") {
+            let end = i + 1;
+            while (end < source.length && source[end] !== ch) {
+                if (ch !== "`" && source[end] === "\\") end += 1;
+                else if (ch !== "`" && source[end] === "\n") break; // broken literal: do not eat the file
+                end += 1;
+            }
+            const literal = source.slice(i, end + 1);
+            text += literal;
+            code += ch + literal.slice(1, -1).replace(/[^\n]/g, "") + ch;
+            i = end + 1;
+        } else {
+            both(ch);
+            i += 1;
+        }
+    }
+    return { code: code.split("\n"), text: text.split("\n") };
+};
+
+const importsOf = (text: string[]): Source["imports"] => {
+    const found: Source["imports"] = [];
+    let block = false;
+    text.forEach((line, index) => {
+        if (/^import\s*\(/.test(line)) block = true;
+        else if (block && /^\)/.test(line)) block = false;
+        else if (block || /^import\s/.test(line)) {
+            const target = line.match(/"([^"]+)"/)?.[1];
+            if (target) found.push({ line: index + 1, target });
+        }
+    });
+    return found;
+};
+
+/** The text from an opening bracket at `start` to its partner. `code` has no string text, so brackets in it are real. */
+const balanced = (code: string, start: number): number => {
+    let depth = 0;
+    for (let i = start; i < code.length; i += 1) {
+        if ("({[".includes(code[i] ?? "")) depth += 1;
+        else if (")}]".includes(code[i] ?? "")) {
+            depth -= 1;
+            if (depth === 0) return i;
+        }
+    }
+    return code.length - 1;
+};
+
+/** Splits the arguments of a call at the commas of its own level. */
+const splitArgs = (code: string): string[] => {
+    const args: string[] = [];
+    let depth = 0;
+    let from = 0;
+    for (let i = 0; i < code.length; i += 1) {
+        if ("({[".includes(code[i] ?? "")) depth += 1;
+        else if (")}]".includes(code[i] ?? "")) depth -= 1;
+        else if (code[i] === "," && depth === 0) {
+            args.push(code.slice(from, i));
+            from = i + 1;
+        }
+    }
+    args.push(code.slice(from));
+    return args.map((a) => a.trim()).filter((a) => a !== "");
+};
+
+/** Bodies of the functions and methods of a file by name. gofmt puts the closing brace at the start of a line. */
+const functionsOf = (file: Source): Map<string, string> => {
+    const bodies = new Map<string, string>();
+    const all = file.text.join("\n");
+    for (const m of all.matchAll(/^func (?:\([^)]*\) )?(\w+)[\s\S]*?^}/gm)) if (m[1]) bodies.set(m[1], m[0]);
+    return bodies;
+};
+
+/** Group of an operation from the receiver (r.HR) or from its full path. */
+const groupOf = (receiver: string, path: string): "hr" | "me" | "public" | null => {
+    const field = receiver.split(".").pop() ?? "";
+    if (field === "HR" || field === "Group" || path.startsWith("/hr/")) return "hr";
+    if (field === "Me" || path.startsWith("/me/")) return "me";
+    return field === "Public" ? "public" : null;
+};
+
+const checkOperations = (file: Source, siblings: Source[], hits: Hit[]): void => {
+    const code = file.code.join("\n");
+    const lineAt = (index: number) => code.slice(0, index).split("\n").length;
+    const add = (id: string, line: number, message: string) => hits.push({ id, where: `${file.path}:${line}`, message });
+
+    for (const m of code.matchAll(/\bhuma\.(Get|Post|Put|Patch|Delete|Head)\(/g)) {
+        add("H01", lineAt(m.index), `huma.${m[1]} invents the operation id; use huma.Register with an Operation`);
+    }
+    const handlers = new Map(siblings.flatMap((s) => [...functionsOf(s)]));
+    for (const m of code.matchAll(/\bhuma\.Register\(/g)) {
+        const line = lineAt(m.index);
+        const open = m.index + m[0].length - 1;
+        const close = balanced(code, open);
+        if (basename(file.path) !== "routes.go") add("H01", line, "operation registered outside routes.go");
+        const args = splitArgs(code.slice(open + 1, close));
+        // The code has no string text, so read the literals from the same lines of the text.
+        const raw = file.text.slice(line - 1, lineAt(close)).join("\n");
+        const field = (name: string) => raw.match(new RegExp(`\\b${name}:\\s*"([^"]*)"`))?.[1];
+        const name = field("OperationID") ?? "operation without an id";
+        if (!field("OperationID")) add("H01", line, "operation without OperationID");
+        if (!/\bErrors:/.test(raw)) add("H01", line, `${name} lists no Errors`);
+
+        const access = raw.match(/"x-permission":\s*(?:permission\.(\w+)|"([^"]*)")/);
+        const key = access?.[1] ?? access?.[2];
+        const reference = raw.match(/"x-reference":\s*(?:permission\.(\w+)|"([^"]*)")/);
+        const refName = reference?.[1] ?? reference?.[2];
+        const group = groupOf(args[0] ?? "", field("Path") ?? "");
+        const handler = handlers.get(args[2]?.split(".").pop() ?? "");
+        const required = handler?.match(/\.Require\(\s*permission\.(\w+)\s*\)/)?.[1];
+        const requiredRef = handler?.match(/\.RequireReference\(\s*permission\.(\w+)\s*\)/)?.[1];
+
+        if (group === null) {
+            add("S01", line, `${name} is on an unknown group; use Routes.HR, Group, Me, or Public`);
+        } else if (group === "hr") {
+            if (!key && !refName) add("S01", line, `${name} declares no x-permission and no x-reference`);
+            else if (key && access?.[1] && handler && required !== key) {
+                add("H08", line, `${name} documents ${key}, but its handler requires ${required ?? "nothing"}`);
+            } else if (key && !access?.[1]) {
+                add("H08", line, `${name} names its key as text; use the constant of the registry`);
+            } else if (!key && refName && handler && !requiredRef) {
+                add("H08", line, `${name} documents the reference ${refName}, but its handler calls no RequireReference`);
+            }
+            if (!handler) add("H08", line, `${name}: handler not found in the module; use a method, not a function literal`);
+        } else if (group === "me" && key && key !== "session") {
+            add("H08", line, `${name} is a /me operation and declares ${key}; it needs a session only (S20)`);
+        } else if (group === "public" && key !== "public") {
+            add("H08", line, `${name} is public and does not say "x-permission": "public"`);
+        }
+    }
+};
+
+const checkFile = (file: Source, hits: Hit[]): void => {
+    const parts = file.path.split("/").slice(2); // after apps/api
+    const name = basename(file.path);
+    const inModule = parts[0] === "internal" && parts[1] === "modules";
+    const inPlatform = parts[0] === "internal" && parts[1] === "platform";
+    const inCommand = parts[0] === "cmd";
+    const own = inModule ? parts[2] : undefined;
+    const isRepository = /^repository(_\w+)?\.go$/.test(name);
+    const isService = /^service(_\w+)?\.go$/.test(name);
+    const add = (id: string, line: number, message: string, candidate = false) =>
+        hits.push({ id, where: `${file.path}:${line}`, message, candidate });
+
+    if (FORBIDDEN_NAMES.test(name)) add("A01", 1, "a grab-bag file has no owner; name it after what it does");
+    const size = file.lines.length - (file.lines.at(-1) === "" ? 1 : 0);
+    if (size > MAX_LINES) add("G16", 1, `${size} lines (limit ${MAX_LINES}); split it by responsibility inside its folder`);
+
+    for (const { line, target } of file.imports) {
+        const foreign = target.match(new RegExp(`^${MODULE}/internal/modules/([^/]+)/internal(?:/|$)`))?.[1];
+        if (foreign && foreign !== own) add("A02", line, `imports the internal package of ${foreign}; call its Service`);
+        const isApp = target === `${MODULE}/internal/app`;
+        if (inPlatform && (isApp || target.startsWith(`${MODULE}/internal/modules/`))) {
+            add("A03", line, `platform imports ${target}; declare a function type and let internal/app pass it`);
+        }
+        if (inModule && (isApp || target === `${MODULE}/internal/platform/testkit`)) {
+            add("A03", line, `a module imports ${target}`);
+        }
+        if (isService && inModule && (target === "net/http" || target.startsWith("github.com/danielgtaylor/huma"))) {
+            add("A04", line, `a service imports ${target}; the handler owns HTTP`);
+        }
+    }
+
+    file.code.forEach((line, index) => {
+        const n = index + 1;
+        if (!inCommand && /(?<![\w.])panic\(/.test(line)) add("G01", n, "panic; return an error");
+        if (!inCommand && /\b(?:log\.Fatal\w*|os\.Exit)\(/.test(line)) add("G01", n, "only main ends the process");
+        if (/\bfmt\.Print\w*\(|(?<![\w.])println?\(/.test(line)) add("G03", n, "print; use log/slog");
+        if (/^func init\(\)/.test(line)) add("G10", n, "init(); use a constructor");
+        if (/^var\s/.test(line) && STATE.test(line)) add("A06", n, "state in a package variable; build it in internal/app");
+        if (/^\s*go\s+(?:func\b|[\w.]+\()/.test(line)) add("C03", n, "goroutine: who waits for it, and how does it end?", true);
+        if (isRepository && /\bfmt\.Sprintf\(/.test(line)) add("D04", n, "Sprintf in a repository: never for SQL text", true);
+        if (inModule && !isRepository && PGX_CALL.test(line)) add("A04", n, "query outside repository.go");
+    });
+    if (inModule && !isRepository) {
+        const all = file.text.join("\n");
+        for (const m of all.matchAll(/`[^`]*`|"(?:[^"\\\n]|\\.)*"/g)) {
+            if (SQL_TEXT.test(m[0])) add("A04", all.slice(0, m.index).split("\n").length, "SQL outside queries.sql and repository.go");
+        }
+    }
+};
+
+/** Checks <root>/apps/api. Returns null when it does not exist. */
+export const checkBackend = (root: string): Hit[] | null => {
+    const api = join(root, "apps", "api");
+    if (!existsSync(api)) return null;
+    const sources: Source[] = [];
+    for (const path of [...walk(join(api, "cmd")), ...walk(join(api, "internal"))]) {
+        const rel = relative(root, path).split(sep).join("/");
+        if (rel.endsWith("_test.go") || rel.includes("/internal/platform/testkit/")) continue;
+        const content = readFileSync(path, "utf8");
+        if (/^\/\/ Code generated .* DO NOT EDIT\.$/m.test(content)) continue;
+        const { code, text } = blank(content);
+        sources.push({ path: rel, lines: content.split("\n"), code, text, imports: importsOf(text) });
+    }
+    const hits: Hit[] = [];
+    for (const file of sources) {
+        checkFile(file, hits);
+        if (file.path.includes("/internal/modules/")) {
+            const folder = dirname(file.path);
+            checkOperations(file, sources.filter((s) => dirname(s.path) === folder), hits);
+        }
+    }
+    const modules = join(api, "internal", "modules");
+    if (existsSync(modules)) {
+        for (const e of readdirSync(modules, { withFileTypes: true })) {
+            if (e.isDirectory() && !existsSync(join(modules, e.name, "module.go"))) {
+                hits.push({ id: "A01", where: `apps/api/internal/modules/${e.name}`, message: "module without module.go" });
+            }
+        }
+    }
+    return hits;
+};
+
+const main = (): void => {
+    const args = process.argv.slice(2);
+    const at = args.indexOf("--root");
+    const typed = at === -1 ? undefined : args[at + 1];
+    if (at !== -1 && (!typed || typed.startsWith("--"))) {
+        console.error("check-backend-rules: --root needs a directory");
+        process.exit(2);
+    }
+    const here = dirname(fileURLToPath(import.meta.url));
+    const hits = checkBackend(typed ? resolve(typed) : resolve(here, "..", "..", "..", ".."));
+    if (hits === null) {
+        if (typed) {
+            // A typed root that holds nothing is a mistake, not a clean result.
+            console.error(`check-backend-rules: no apps/api under ${typed}`);
+            process.exit(2);
+        }
+        console.log("check-backend-rules: apps/api does not exist yet; nothing to check");
+        return;
+    }
+    const shown = hits.filter((h) => !h.candidate || args.includes("--candidates"));
+    for (const h of shown) console.log(`${h.id}${h.candidate ? " (review)" : ""} ${h.where}: ${h.message}`);
+    const violations = hits.filter((h) => !h.candidate).length;
+    if (violations > 0) {
+        console.log(`\ncheck-backend-rules: ${violations} violation(s)`);
+        process.exit(1);
+    }
+    console.log("check-backend-rules: no violation");
+};
+
+if (import.meta.main) main();

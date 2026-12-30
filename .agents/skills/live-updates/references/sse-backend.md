@@ -19,8 +19,8 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -242,7 +242,7 @@ stream. A request timeout in the context would end it after seconds, so exempt t
 func (h *handlers) importEvents(ctx context.Context, in *importEventsInput) (*huma.StreamResponse, error) {
 	act := actor.From(ctx)
 	if err := act.Require(permission.EmployeeImport); err != nil {
-		return nil, toAPIError(err)
+		return nil, err
 	}
 	if _, err := h.svc.GetImport(ctx, act, in.ID); err != nil { // another Company: 404
 		return nil, toAPIError(err)

@@ -11,6 +11,7 @@ and the API. Without shared code, each module writes its own version, and the ve
 
 `apps/api/internal/platform/` holds these parts. It knows no business module.
 
+- **HTTP server.** `httpserver` owns the middleware, the route groups `/hr` and `/me`, the limits, and the shutdown.
 - **Request id.** The API keeps an inbound `X-Request-Id` only when it matches `^[A-Za-z0-9-]{8,64}$`.
   Otherwise it makes a UUID. The id is in each log line and on every response.
 - **Logs.** `log/slog`. One line per request with the route pattern, the status, and the time. JSON in

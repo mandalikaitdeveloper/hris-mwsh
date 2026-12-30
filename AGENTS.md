@@ -377,6 +377,7 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | How an Account gets its rights per Company and for the Group mode | The sign-in and permission modules |
 | Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
 | Native technology, and the test that the PWA succeeded | The native Android app |
+| How a `/me` sign-in finds the Company of the Employee before row level security allows a read | The sign-in module |
 | Object storage provider | `file-upload`, photos, documents |
 | Release branch model and deployment target | The first deploy and `docs/testing/ci.md` |
 | Loading mode of each new list screen: `paged` (default), `infinite`, or `infinite-virtual` | That screen; record the answer in `ui.md` |

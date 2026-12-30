@@ -39,14 +39,14 @@ The owner approved the start on 2026-12-30.
       Verify: size limit; flow and `AGENTS.md` agree.
 - [x] **T3 Process skills and prompts.** `.agents/prompt-*.md` and the process skills.
       Verify: the workflow contract names only existing skills.
-- [ ] **T4 Backend skills.** `.agents/skills/backend-*`, with the Go rule catalog.
+- [x] **T4 Backend skills.** `.agents/skills/backend-*`, with the Go rule catalog.
       Verify: Go examples pass `gofmt -e`; no term of another backend stack.
 - [x] **T5 Frontend skills.** `.agents/skills/frontend-*`, with the TanStack Start rule catalog.
       Verify: no term of another frontend stack.
 - [x] **T6 Design and conventions.** `docs/DESIGN.md`, `docs/conventions/`, `docs/testing/`, folder
       README files, and the shared skills (`rbac`, `live-updates`, `import-pipeline`, `export-csv`,
       `print-report`, `file-upload`). Verify: every skill they name exists.
-- [ ] **T7 Check scripts.** `scripts/*.ts` with tests. Verify: `bun test scripts/`, `check:workflow`,
+- [x] **T7 Check scripts.** `scripts/*.ts` with tests. Verify: `bun test scripts/`, `check:workflow`,
       `check:refs`, `check:skills`, stack grep, and identity grep pass.
-- [ ] **T8 Final review and switch.** Read across the set for conflicts, fix, set the `superpowers` plugin
+- [x] **T8 Final review and switch.** Read across the set for conflicts, fix, set the `superpowers` plugin
       to off in `.claude/settings.json`. Verify: all T7 commands pass again on the final commit.

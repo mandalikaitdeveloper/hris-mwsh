@@ -85,7 +85,7 @@ A test walks the registry: each `Requires` names a key of the same module and sc
 func (h *handlers) list(ctx context.Context, in *listInput) (*listOutput, error) {
 	act := actor.From(ctx)
 	if err := act.Require(permission.EmployeeRead); err != nil {
-		return nil, toAPIError(err)
+		return nil, err
 	}
 	// one service call
 }
@@ -126,20 +126,19 @@ type optionsOutput struct {
 	}
 }
 
-func (h *handlers) registerOptions(api huma.API) {
-	huma.Register(api, huma.Operation{
+// In routes.go, next to the other operations. The group r.HR adds the prefix /hr.
+	huma.Register(r.HR, huma.Operation{
 		OperationID: "list-division-options",
 		Method:      http.MethodGet,
-		Path:        "/hr/divisions/options",
+		Path:        "/divisions/options",
 		Extensions:  map[string]any{"x-reference": "division"},
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests},
 	}, h.options)
-}
 
 func (h *handlers) options(ctx context.Context, in *optionsInput) (*optionsOutput, error) {
 	act := actor.From(ctx)
 	if err := act.RequireReference(permission.RefDivision); err != nil {
-		return nil, toAPIError(err)
+		return nil, err
 	}
 	items, err := h.svc.Options(ctx, act, in.Q, in.IDs)
 	if err != nil {

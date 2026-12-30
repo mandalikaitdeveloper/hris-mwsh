@@ -1,6 +1,7 @@
 # File upload: API
 
-The code was compiled and run on 2026-12-30 with Go 1.27 and Huma 2.41. The paths are planned.
+The Huma behavior was checked on 2026-12-30 with Go 1.27 and Huma 2.41. The snippets are parts of a module, not a
+full file. The paths are planned.
 
 ## Multipart operation
 
@@ -15,28 +16,32 @@ type importInput struct {
 
 type importOutput struct{ Body struct{ Size int } }
 
-// Register adds the upload operation.
-func Register(api huma.API) {
-	huma.Register(api, huma.Operation{
+// In routes.go. The group r.HR adds the prefix /hr.
+	huma.Register(r.HR, huma.Operation{
 		OperationID:  "create-employee-import",
 		Method:       http.MethodPost,
-		Path:         "/hr/employees/imports",
+		Path:         "/employees/imports",
 		MaxBodyBytes: maxFile + 64<<10, // the file and the multipart frame
-		Extensions:   map[string]any{"x-permission": "employee:import"},
-	}, func(_ context.Context, in *importInput) (*importOutput, error) {
-		defer in.RawBody.Form.RemoveAll() //nolint:errcheck // best effort: a part above 8 KB lies in a temporary file
-		file := in.RawBody.Data().File
-		data, err := io.ReadAll(io.LimitReader(file, maxFile+1))
-		if err != nil {
-			return nil, err
-		}
-		if len(data) > maxFile {
-			return nil, huma.NewError(http.StatusRequestEntityTooLarge, "too large")
-		}
-		out := &importOutput{}
-		out.Body.Size = len(data)
-		return out, nil
-	})
+		Extensions:   map[string]any{"x-permission": permission.EmployeeImport},
+	}, h.importFile)
+
+// In handlers_hr.go.
+func (h *handlers) importFile(ctx context.Context, in *importInput) (*importOutput, error) {
+	if err := actor.From(ctx).Require(permission.EmployeeImport); err != nil {
+		return nil, err
+	}
+	defer in.RawBody.Form.RemoveAll() //nolint:errcheck // best effort: a part above 8 KB lies in a temporary file
+	file := in.RawBody.Data().File
+	data, err := io.ReadAll(io.LimitReader(file, maxFile+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxFile {
+		return nil, huma.NewError(http.StatusRequestEntityTooLarge, "too large")
+	}
+	out := &importOutput{}
+	out.Body.Size = len(data)
+	return out, nil
 }
 ```
 

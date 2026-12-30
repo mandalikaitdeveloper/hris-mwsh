@@ -1,0 +1,218 @@
+# Sessions: Implementation
+
+Planned module `internal/modules/auth`. `token.go` and `password.go` were compiled and tested on 2026-12-30. The table and the
+`Authenticator` below are a sketch: they wait for the open decisions.
+
+| File | Owns |
+|---|---|
+| `internal/platform/actor/` | `Actor`, `Audience`, route groups, the function type `Authenticator` |
+| `internal/platform/permission/` | the registry of keys (`rbac`) |
+| `internal/modules/auth/token.go`, `password.go` | token and password functions |
+| `internal/modules/auth/service.go` | sign-in, sign-out, revoke, the `Authenticator` |
+
+`platform` does not import the module. `internal/app` passes `auths.Authenticate` to `actor.NewRoutes` (A03).
+
+## `token.go`
+
+```go
+// Package auth holds the sign-in, the sessions, and the Authenticator of the route groups.
+package auth
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+)
+
+const tokenBytes = 32
+
+// newToken returns the token for the client and the hash for the table. The token itself is never stored.
+func newToken() (token string, hash []byte) {
+	raw := make([]byte, tokenBytes)
+	rand.Read(raw) // never fails: it stops the process when the system has no randomness (Go 1.24 and later)
+	token = base64.RawURLEncoding.EncodeToString(raw)
+	return token, hashToken(token)
+}
+
+// hashToken needs no salt and no slow hash: a token is 256 random bits, so nobody can guess it from the hash.
+// The lookup compares hashes in an index, so its time tells nothing about the token.
+func hashToken(token string) []byte {
+	sum := sha256.Sum256([]byte(token))
+	return sum[:]
+}
+```
+
+## `password.go`
+
+```go
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strings"
+
+	"golang.org/x/crypto/argon2"
+)
+
+// The parameters follow the second recommendation of RFC 9106: 64 MiB, 3 passes, 4 lanes.
+const (
+	argonTime    = 3
+	argonMemory  = 64 * 1024
+	argonThreads = 4
+	saltBytes    = 16
+	keyBytes     = 32
+)
+
+var errPasswordHash = errors.New("stored password hash is not valid")
+
+// passwords limits the parallel hashes: each one takes 64 MiB (S22).
+type passwords struct {
+	slots chan struct{}
+	dummy string
+}
+
+func newPasswords(parallel int) *passwords {
+	p := &passwords{slots: make(chan struct{}, parallel)}
+	p.dummy = encode([]byte("0123456789abcdef"), derive("no account has this password", []byte("0123456789abcdef")))
+	return p
+}
+
+func (p *passwords) hash(ctx context.Context, password string) (string, error) {
+	if err := p.acquire(ctx); err != nil {
+		return "", err
+	}
+	defer func() { <-p.slots }()
+	salt := make([]byte, saltBytes)
+	rand.Read(salt) // never fails
+	return encode(salt, derive(password, salt)), nil
+}
+
+// verify checks the password. An empty stored hash means "no such account": it does the same work, so the time of
+// the answer does not tell whether an account exists (S15).
+func (p *passwords) verify(ctx context.Context, password, stored string) (bool, error) {
+	if err := p.acquire(ctx); err != nil {
+		return false, err
+	}
+	defer func() { <-p.slots }()
+	known := stored != ""
+	if !known {
+		stored = p.dummy
+	}
+	salt, want, err := decode(stored)
+	if err != nil {
+		return false, err
+	}
+	equal := subtle.ConstantTimeCompare(derive(password, salt), want) == 1
+	return equal && known, nil
+}
+
+func (p *passwords) acquire(ctx context.Context) error {
+	select {
+	case p.slots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func derive(password string, salt []byte) []byte {
+	return argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, keyBytes)
+}
+
+func params() string {
+	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$", argon2.Version, argonMemory, argonTime, argonThreads)
+}
+
+func encode(salt, key []byte) string {
+	return params() + base64.RawStdEncoding.EncodeToString(salt) + "$" + base64.RawStdEncoding.EncodeToString(key)
+}
+
+// decode accepts the current parameters only. A change of them reads the old ones here and hashes again at sign-in.
+func decode(stored string) (salt, key []byte, err error) {
+	rest, ok := strings.CutPrefix(stored, params())
+	saltText, keyText, found := strings.Cut(rest, "$")
+	if !ok || !found {
+		return nil, nil, errPasswordHash
+	}
+	salt, saltErr := base64.RawStdEncoding.DecodeString(saltText)
+	key, keyErr := base64.RawStdEncoding.DecodeString(keyText)
+	if saltErr != nil || keyErr != nil || len(key) != keyBytes {
+		return nil, nil, errPasswordHash
+	}
+	return salt, key, nil
+}
+```
+
+- One hash takes 64 MiB and some 100 ms. Start with 2 to 4 slots per process and measure on the server.
+- A stored hash with old parameters: read them from the text, verify, and hash again with the new ones at the next sign-in.
+
+## Session table (sketch)
+
+```sql
+CREATE TYPE session_audience AS ENUM ('hr', 'employee');
+
+-- Delete strategy: hard, by a schedule, after the end of the session. No company_id: a session belongs to an Account.
+CREATE TABLE sessions (
+    id           UUID PRIMARY KEY,
+    account_id   UUID NOT NULL CONSTRAINT sessions_account_fk REFERENCES accounts (id),
+    audience     session_audience NOT NULL,
+    token_hash   BYTEA NOT NULL CONSTRAINT sessions_token_hash_ck CHECK (octet_length(token_hash) = 32),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at   TIMESTAMPTZ NOT NULL,
+    revoked_at   TIMESTAMPTZ,
+    CONSTRAINT sessions_expires_ck CHECK (expires_at > created_at)
+);
+CREATE UNIQUE INDEX sessions_token_hash_uq ON sessions (token_hash);
+CREATE INDEX sessions_account_idx ON sessions (account_id);
+```
+
+## Authenticator (sketch)
+
+1. Read the session with one statement:
+   `WHERE token_hash = @hash AND audience = @audience AND revoked_at IS NULL AND expires_at > now()`, joined with an active Account.
+   Nothing → `apierror.Unauthenticated()`. The answer does not say why.
+2. Audience `employee`: join the active Employee of the Account. Its `company_id` becomes `Actor.CompanyID`. **[Likely]** the employees table
+   has a policy, so this read needs a narrow way to find the Company of an Account first. Decide it in the design of the module: a link
+   table without a policy (`account_id`, `company_id`, `employee_id`) is the simple form.
+3. Audience `hr` with a claimed Company: check that the Account may work there → else `apierror.NotFound`. Load its keys for this Company.
+4. Audience `hr` without a Company (Group operation): load the Group keys.
+5. Update `last_seen_at` at most once a minute, with one conditional statement.
+
+Steps 1 to 4 stay below a fixed number of statements (T09), because they run on every request.
+
+## Sign-in
+
+- Rate limit first: per client bucket and per account name (S15). Redis is down → refuse.
+- Read the Account, then `passwords.verify(ctx, password, stored)`. Pass `""` for an unknown Account. One text for every failure.
+- Insert the session with the audience of the operation, write the audit entry, commit, answer with the token once.
+- The web server keeps the token in its cookie (ADR 0010). A native app keeps it in the secure storage of the platform.
+- The trusted client address comes with the secret of the web server; without the secret, use the address of the connection.
+
+## Ending sessions
+
+- Sign-out ends one session. A password change, a reset, a suspension of the Account, and "sign out everywhere" end all sessions of both
+  audiences, in the transaction of the change.
+- A lost phone: end the sessions with audience `employee` only.
+- An actor cannot give a right that it does not hold, and cannot change its own Account in the HR area (S14).
+
+## DTOs with a secret
+
+```go
+// Secret hides its value in every log and in %v (S03).
+type Secret string
+
+func (Secret) String() string       { return "[hidden]" }
+func (Secret) GoString() string     { return "[hidden]" }
+func (Secret) LogValue() slog.Value { return slog.StringValue("[hidden]") }
+
+// MarshalText also covers a struct that holds a Secret: the JSON log handler encodes it without LogValue.
+func (Secret) MarshalText() ([]byte, error) { return []byte("[hidden]"), nil }
+```
+
+A `Secret` still decodes from JSON as text. Convert it with `string(in.Password)` only at the call of the hash function.
