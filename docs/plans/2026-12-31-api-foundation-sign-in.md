@@ -119,6 +119,9 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | merge | T6 | claude:opus-5.6 | → f0b21e6 | lint and all tests on the merged tree | 0 | 15 packages |
 | task | T7 | claude:sonnet | 2fcc763 → 6e32ce2 | the Verification of T7 and the end checks | 0 | report-T7-T9.md |
 | task | T9 | claude:sonnet | 6e32ce2 → 5517795 | the Verification of T9 and the end checks | 0 | report-T7-T9.md; the code was read by the coordinator. An HR session whose roles are gone reaches the own Account only: accepted |
+| task | T10 | claude:sonnet | 2b464e0 → ebb7d7b | the Verification of T10 and the end checks | 0 | report-T10.md; the code was read by the coordinator. `check-backend-rules.ts` did not know the own-account group: fixed with a test |
+| task | T15, cleanup | claude:sonnet | 2b464e0 → c42e97b | job tests, the real worker once | 0 | 19 broken forms failed the right test |
+| merge | T15, cleanup | claude:opus-5.6 | → 5f639f0 | lint, rules, all tests with -race on the merged tree | 0 | both sides of `queries.sql` and `app.go` kept |
 
 ## Record
 
