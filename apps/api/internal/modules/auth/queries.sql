@@ -215,3 +215,24 @@ DELETE FROM recovery_codes WHERE account_id = @account_id;
 -- name: InsertRecoveryCodes :exec
 INSERT INTO recovery_codes (account_id, code_hash)
 SELECT @account_id, unnest(@code_hashes::bytea[]);
+
+-- The first holder of the system role (BR29). cmd/bootstrap runs these as the owner: hris_app may not write
+-- first_held_at or an Account.
+
+-- name: LockSystemRole :one
+-- The role row comes before an Account row (N2). A run that waited here sees the time of the first one.
+SELECT id, first_held_at FROM roles WHERE is_system FOR NO KEY UPDATE;
+
+-- name: SetSystemRoleFirstHeld :exec
+UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = @id;
+
+-- name: ListUsernames :many
+-- There are at most 17 576 of them (BR21).
+SELECT username FROM accounts;
+
+-- name: InsertAccount :exec
+INSERT INTO accounts (id, username, email, display_name)
+VALUES (@id, @username, sqlc.narg(email), @display_name::text);
+
+-- name: InsertGroupRole :exec
+INSERT INTO account_group_roles (account_id, role_id) VALUES (@account_id, @role_id);
