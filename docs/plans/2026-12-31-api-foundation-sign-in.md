@@ -93,7 +93,7 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 - Parallel executors: `none`, one track
 - Code reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
 - Review cap: 5; the DESIGN and PLAN stages go on until `APPROVED` (user, 2026-12-31)
-- Finish: local merge after the `ya` of the user; no remote
+- Finish: local merge; no remote. The user approved it ahead, without another question, once every gate passes (2026-12-31)
 - GitHub tracking: `no`, no remote
 - UAT: `n/a — no screen; the HTTP tests cover each criterion of this job. AC33 to AC35 belong to the sign-in screens`
 - Team mode: `solo`
