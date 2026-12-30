@@ -28,13 +28,13 @@
       "command(bun test scripts*)",
       "command(bun audit)",
       "command(git status*)",
-      "command(git diff *)",
-      "command(git log *)",
-      "command(git show *)",
       "command(git ls-files*)",
       "command(git rev-parse *)",
-      "command(go -C apps/api test *)",
-      "command(golangci-lint run *)"
+      "command(go -C apps/api test ./...)",
+      "command(golangci-lint run ./...)",
+      "command(git diff)",
+      "command(git diff --stat)",
+      "command(git log --oneline)"
     ],
     "ask": [
       "command(*bun install*)",
