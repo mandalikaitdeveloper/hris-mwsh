@@ -1,0 +1,97 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - depguard
+    - durationcheck
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - funlen
+    - gochecknoinits
+    - gocritic
+    - gosec
+    - makezero
+    - nilerr
+    - noctx
+    - nolintlint
+    - revive
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+    - testifylint
+    - unconvert
+    - unparam
+    - usetesting
+    - wastedassign
+  settings:
+    depguard:
+      rules:
+        all:
+          deny:
+            - pkg: unsafe # G02
+              desc: nothing in this API needs it
+            - pkg: log$ # G03
+              desc: use log/slog; only cmd/ uses log
+            - pkg: github.com/google/uuid # G15
+              desc: use the standard package uuid
+            - pkg: math/rand$
+              desc: use math/rand/v2, or crypto/rand for a secret
+    errcheck:
+      check-type-assertions: true # G06
+    exhaustive:
+      default-signifies-exhaustive: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^panic$ # G01
+          msg: return an error
+        - pattern: ^fmt\.Print.*$ # G03
+          msg: use slog
+        - pattern: ^(print|println)$
+          msg: use slog
+        - pattern: ^os\.Exit$
+          msg: only main ends the process
+    funlen: # G11
+      lines: 60
+      statements: 40
+    nolintlint: # G05
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument # C-rules
+        - name: dot-imports # G10
+        - name: error-return
+        - name: errorf
+        - name: flag-parameter # G09
+        - name: indent-error-flow
+        - name: argument-limit # G11
+          arguments: [7]
+        - name: redefines-builtin-id
+        - name: unused-parameter
+    sloglint:
+      context: scope
+      static-msg: true # S26: no user value in the message
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go$
+        linters: [forbidigo, funlen, gosec, noctx, unparam]
+      - path: internal/platform/testkit/
+        linters: [forbidigo, gosec]
+      - path: ^cmd/
+        linters: [depguard]
+        text: use log/slog
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+formatters:
+  enable: [gofmt, gci] # gofumpt sorts "hris/api" as a standard package, so it would fight gci
+  settings:
+    gci:
+      sections: [standard, default, prefix(hris/api)]
