@@ -56,6 +56,10 @@ Notes:
 - N6: T16 also sets ADR 0015 and 0022 to accepted, updates the session values of ADR 0010, removes the answered rows from `AGENTS.md` → Open
   decisions, adds the setup commands and `cmd/bootstrap` to `AGENTS.md` → Local setup, adds `cmd/bootstrap` to ADR 0006, adds BR30 to `AGENTS.md` → Open decisions as a condition of the first release, and moves the own-account route group into the skill text.
 - N7: this session installs dependencies and tools before the worker starts, because those commands ask for the permission of the user.
+- N11: decisions after the reports of T3 and T8. The subject of a rate limit is hashed with HMAC and `RATE_LIMIT_KEY`, because three letters
+  can be tried out. A password is normalized to NFC before each check and hash (NIST SP 800-63B-4 §3.1.1.2). The web server sends `X-Client-Ip` and
+  `X-Web-Server-Secret`; without the right secret, the address of the connection counts. T5 reads the keys `SEALED_KEYS`,
+  `SEALED_KEY_CURRENT`, `RECOVERY_CODE_KEY`, `RATE_LIMIT_KEY`, and `WEB_SERVER_SECRET`.
 - N8: each mutation writes the entry of `flow.md` → Audit, and its test reads that entry (T01).
 - N9: T10 to T14 test each operation that they add with the whole matrix of T02: success, 401 without a session, 401 with the other audience,
   403 without the key, and the main 4xx. An operation of the own Account has no key, so it has the first three. A public operation has success, the
@@ -67,9 +71,15 @@ Notes:
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
 | be | claude:sonnet, one task per launch | this checkout, `feature/api-foundation-sign-in` | `apps/api/`, and in T1 the root `package.json`, `turbo.json`, `bun.lock` | `docs/`, `.agents/`, `scripts/`, `packages/` |
+| be, in parallel | claude:sonnet | own Orca worktree, `<branch>-t<n>` | the paths of its task only, never `go.mod` or a file of a task that runs at the same time | the same |
 | docs | this session | the same branch, T0 before T1 and T16 after T15 | the paths of T0 and T16, the ledger, the review records | `apps/` |
 
-One writer works at a time. This session writes nothing under `apps/` while a worker runs.
+Parallel work (user, 2026-12-31), changed after the approval. Each group shares no file; this session merges and runs the checks again:
+
+1. T2, T3, T8. 2. T4. 3. T5 and T6. 4. T7, T9, T10 in sequence. 5. T11 then T12, beside T13. 6. T14, T15.
+
+T8 does not need the module of T7: it writes its own files of the package. `.claude/settings.json` allows the work commands of the workers (user,
+2026-12-31), and `scripts/dev-sql.ts` replaces `psql` for them. This session writes nothing in a checkout while a worker runs there.
 
 ## Execution Context
 
@@ -99,6 +109,10 @@ One writer works at a time. This session writes nothing under `apps/` while a wo
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
 | task | T1 | claude:sonnet | 4542b22 → 4ab4ab0 | the Verification of T1 and the end checks | 0 | report-T1.md; go build and lint config verified again by the coordinator |
+| task | T2 | claude:sonnet | 59a41bb → 0f0a2b8 | the Verification of T2 and the end checks | 0 | up, down to 0, up; `hris_app` owns nothing |
+| task | T3 | claude:sonnet | 59a41bb → f891411 | the Verification of T3 and the end checks | 0 | report-t3.md; read by the coordinator |
+| task | T8 | claude:sonnet | 59a41bb → 3002db3 | the Verification of T8 and the end checks | 0 | report-T8.md; read by the coordinator |
+| merge | T3, T8 | claude:opus-5.6 | – | vet, lint, all tests on the merged tree | 0 | incident: a worker waited for a permission; settings changed with the user |
 
 ## Record
 
