@@ -205,6 +205,8 @@ FOR UPDATE;
 - `FOR SHARE` keeps a chosen record alive until the commit: `division.Service.RequireActive`.
 - `FOR UPDATE` and `FOR SHARE` need an `UPDATE` grant on at least one column of the table.
 - Never carry a value from one transaction into a write of the next one.
+- Check a right, a session, or a status again after the lock, in the transaction that writes (L001). An early check only saves work.
+  Test it with a second transaction that holds the row while the call waits.
 
 ## D15: A migration serves two releases
 
