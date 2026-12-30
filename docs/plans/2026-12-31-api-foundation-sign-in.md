@@ -98,6 +98,7 @@ One writer works at a time. This session writes nothing under `apps/` while a wo
 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
+| task | T1 | claude:sonnet | 4542b22 → 4ab4ab0 | the Verification of T1 and the end checks | 0 | report-T1.md; go build and lint config verified again by the coordinator |
 
 ## Record
 
