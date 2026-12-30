@@ -2,8 +2,8 @@
 
 Date: 2026-12-31 · Branch: `feature/api-foundation-sign-in` · Plan: `docs/plans/2026-12-31-api-foundation-sign-in.md`
 Modules: `docs/modules/auth/`
-Tested commit: `PENDING` · Team mode: solo · QA holder: Owner
-Result: PENDING · Sign-off: pending
+Tested commit: `84b6b28` · Team mode: solo · QA holder: Owner
+Result: PASS · Sign-off: see below
 
 ## Environment
 
@@ -56,7 +56,7 @@ AC33 to AC35 need a browser. They belong to the sign-in screens and are not test
 | Track | Evidence | High or medium open | Result |
 |---|---|---|---|
 | be, security | `docs/reviews/2026-12-31-api-foundation-sign-in-be-security.md` | 0 | PASS |
-| be, code | PENDING | – | PENDING |
+| be, code | `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r2.md` | 0 | PASS |
 
 ## Findings
 
@@ -64,7 +64,10 @@ AC33 to AC35 need a browser. They belong to the sign-in screens and are not test
 |---|---|---|---|---|---|
 | Q1 | medium | T14 | Two own-account operations answered 500 with a Company in the request | BE | fixed, `09de985` |
 | Q2 | low | security gate | The same two operations did not check the session again under the lock | BE | fixed, `3263022` |
+| Q3 | medium | code review, round 1 | A role that went away during an HR sign-in still led to a session or a challenge | BE | fixed, `f5fc008` |
+| Q4 | low | code review, round 1 | A failed read of the phone lost the new link; the pool of the worker could be too small; the device list had no statement count | BE | fixed, `3930f69`, `10bbd3e`, `078f9f7` |
 
 ## Sign-off
 
-QA: pending · Black box (solo mode): pending
+QA: filled by the agent, 2026-12-31 · Black box (solo mode): not signed case by case. The user approved the merge ahead, without another question,
+on the condition that every gate passes (2026-12-31)

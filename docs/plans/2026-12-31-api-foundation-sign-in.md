@@ -135,6 +135,8 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T16 | claude:opus-5.6 | 09de985 → ee73bb5 | `check:refs`, `check:skills`, `check:workflow`, `check:lessons`, script tests | 0 | the QA report and the security record follow in the next commit |
 | gate | code, round 1 | codex:gpt-6-luna | 28479d9 | eight read-only slices | 0 | REVISE, one medium finding: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r1.md` |
 | fix | code, round 1 | claude:sonnet | 7fc4c58 → 078f9f7 | a failing test first per finding, then the end checks | 0 | f5fc008, 3930f69, 10bbd3e, 078f9f7; read by the coordinator |
+| gate | code, round 2 | codex:gpt-6-luna | 84b6b28 | read-only, the delta | 0 | APPROVED: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r2.md` |
+| gate | full gate | claude:opus-5.6 | 84b6b28 | `backend-verify` steps, one by one | 0 | lint, fmt, vet, sqlc diff, contract, rules, govulncheck; `go test -race ./...` in 18 packages; 245 script tests. `web`: n/a, no web package |
 
 ## Record
 
