@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/netip"
+	"strings"
 	"time"
 	"uuid"
 
@@ -23,8 +24,9 @@ const (
 	actionSecondFactorSet       = "auth.second_factor_set"
 	actionRecoveryCodesReplaced = "auth.recovery_codes_replaced"
 
-	wayCode         = "code"
-	wayRecoveryCode = "recovery_code"
+	wayCode          = "code"
+	wayRecoveryCode  = "recovery_code"
+	wayTrustedDevice = "trusted_device"
 
 	// factorIssuer is the name that the authenticator app shows beside the username.
 	factorIssuer = "HRIS"
@@ -36,28 +38,62 @@ type signInStep struct {
 	client netip.Addr
 	// guesses marks a step that checks a code. It takes an attempt of the challenge and of the Account.
 	guesses bool
+	// password is checked when the challenge needs it, or when it stands in place of the code (BR9, BR24).
+	password string
+	// noCode marks a step that sends no code, so only the password can be what the person typed.
+	noCode bool
 }
 
-// FinishWithCode opens the HR session with a code of the authenticator or with a recovery code, which then ends.
-// Errors: errBadCredentials, rate_limited, unavailable.
-func (s *Service) FinishWithCode(ctx context.Context, token, code string, client netip.Addr) (SessionToken, error) {
-	var result SessionToken
-	err := s.runStep(ctx, signInStep{kind: challengeCode, client: client, guesses: true}, token,
+// FinishWithCode opens the HR session with a code of the authenticator, with a recovery code, which then ends, or
+// with the password on a trusted device (BR9). A wanted trust needs a code of the authenticator (BR23).
+// Errors: errBadCredentials, validation_failed at device_label, rate_limited, unavailable.
+func (s *Service) FinishWithCode(ctx context.Context, in HRCodeInput, client netip.Addr) (HRCodeDone, error) {
+	trust := deviceTrust{asked: in.TrustDevice, label: strings.TrimSpace(in.DeviceLabel)}
+	if err := trust.check(); err != nil {
+		return HRCodeDone{}, err
+	}
+	code := string(in.Code)
+	step := signInStep{
+		kind: challengeCode, client: client, guesses: true, password: string(in.Password), noCode: code == "",
+	}
+	var result HRCodeDone
+	err := s.runStep(ctx, step, string(in.Challenge),
 		func(ctx context.Context, tx pgx.Tx, started startedSignIn, challenge lockedChallenge) error {
-			way, err := s.spendCode(ctx, tx, started.AccountID, code)
+			way, err := s.proveSecond(ctx, tx, started.AccountID, code, string(in.DeviceToken))
 			if err != nil {
 				return err
 			}
 			if err := useChallenge(ctx, tx, started.ID); err != nil {
 				return err
 			}
-			result, err = openHRSession(ctx, tx, started.AccountID, challenge.PasswordAt, way)
+			caller, session, err := openHRSession(ctx, tx, started.AccountID, challenge.PasswordAt, way)
+			if err != nil {
+				return err
+			}
+			result = HRCodeDone{SessionToken: session}
+			if !trust.asked || way != wayCode {
+				return nil
+			}
+			result.DeviceToken, err = trustDevice(ctx, tx, caller, trust.label)
 			return err
 		})
 	if err != nil {
-		return SessionToken{}, err
+		return HRCodeDone{}, err
 	}
 	return result, nil
+}
+
+// proveSecond takes what stands beside the password: a code, or else a trusted device. Without a code the caller
+// has checked the password in this call.
+func (s *Service) proveSecond(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, code, device string) (string, error) {
+	if code != "" {
+		return s.spendCode(ctx, tx, accountID, code)
+	}
+	trusted, err := useTrustedDevice(ctx, tx, accountID, device)
+	if err == nil && !trusted {
+		err = errBadCredentials
+	}
+	return wayTrustedDevice, err
 }
 
 // spendCode takes a code of the authenticator or a recovery code, each of which works once.
@@ -127,9 +163,11 @@ func (s *Service) SetUpFactor(ctx context.Context, token string, client netip.Ad
 
 // ConfirmFactor takes the first code of the authenticator, confirms the factor, and opens the HR session. The
 // recovery codes are in this answer only (BR5). Errors: errBadCredentials, rate_limited, unavailable.
-func (s *Service) ConfirmFactor(ctx context.Context, token, code string, client netip.Addr) (HRSetupDone, error) {
+func (s *Service) ConfirmFactor(ctx context.Context, in ChallengeCodeInput, client netip.Addr) (HRSetupDone, error) {
+	code := string(in.Code)
+	step := signInStep{kind: challengeSetup, client: client, guesses: true, password: string(in.Password)}
 	var result HRSetupDone
-	err := s.runStep(ctx, signInStep{kind: challengeSetup, client: client, guesses: true}, token,
+	err := s.runStep(ctx, step, string(in.Challenge),
 		func(ctx context.Context, tx pgx.Tx, started startedSignIn, challenge lockedChallenge) error {
 			step, err := s.matchFactor(ctx, tx, started.AccountID, code)
 			if err != nil {
@@ -145,7 +183,7 @@ func (s *Service) ConfirmFactor(ctx context.Context, token, code string, client 
 			if err := useChallenge(ctx, tx, started.ID); err != nil {
 				return err
 			}
-			session, err := openHRSession(ctx, tx, started.AccountID, challenge.PasswordAt, wayCode)
+			_, session, err := openHRSession(ctx, tx, started.AccountID, challenge.PasswordAt, wayCode)
 			if err != nil {
 				return err
 			}
@@ -258,6 +296,10 @@ func (s *Service) runCountedStep(
 			return started.AccountID, err
 		}
 	}
+	proven, err := s.proveStepPassword(ctx, step, started)
+	if err != nil {
+		return started.AccountID, err
+	}
 	return started.AccountID, db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		account, err := lockAccount(ctx, tx, started.AccountID)
 		if errors.Is(err, errNoAccount) || (err == nil && !account.Active) {
@@ -270,8 +312,40 @@ func (s *Service) runCountedStep(
 		if err != nil {
 			return err
 		}
+		if proven != "" {
+			// A password change after the check refuses this step, and a typed password gives a new time (BR9).
+			if account.Hash != proven {
+				return errBadCredentials
+			}
+			challenge.PasswordAt = time.Now()
+		}
 		return work(ctx, tx, started, challenge)
 	})
+}
+
+// proveStepPassword checks the password of a step that asks for it, and returns the hash that matched. It runs
+// before the transaction, because a hash takes long. Errors: errBadCredentials.
+func (s *Service) proveStepPassword(ctx context.Context, step signInStep, started startedSignIn) (string, error) {
+	// A step that only reads the secret of a setup proves nothing yet: the confirm asks for the password.
+	if !step.guesses || (!started.NeedsPassword && !step.noCode) {
+		return "", nil
+	}
+	if step.password == "" {
+		return "", errBadCredentials
+	}
+	var hash string
+	err := db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) (err error) {
+		hash, err = passwordHashOf(ctx, tx, started.AccountID)
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	ok, _, err := s.passwords.verify(ctx, step.password, hash)
+	if err == nil && !ok {
+		err = errBadCredentials
+	}
+	return hash, err
 }
 
 // codeKey counts the wrong codes of one Account from one client, over all its started sign-ins (BR18).
@@ -280,17 +354,19 @@ func (s *Service) codeKey(accountID uuid.UUID, client netip.Addr) ratelimit.Key 
 }
 
 // openHRSession makes the session and its audit entry in the transaction of the second factor (D12).
-func openHRSession(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, passwordAt time.Time, way string) (SessionToken, error) {
+func openHRSession(
+	ctx context.Context, tx pgx.Tx, accountID uuid.UUID, passwordAt time.Time, way string,
+) (actor.Actor, SessionToken, error) {
 	id, token, err := newSession(ctx, tx, accountID, actor.AudienceHR, passwordAt)
 	if err != nil {
-		return SessionToken{}, err
+		return actor.Actor{}, SessionToken{}, err
 	}
 	caller := actor.Actor{AccountID: accountID, SessionID: id, Audience: actor.AudienceHR}
 	if err := recordSession(ctx, tx, caller, actionSignIn, map[string]any{"way": way}); err != nil {
-		return SessionToken{}, err
+		return actor.Actor{}, SessionToken{}, err
 	}
 	ends, err := sessionEnds(ctx, tx, id, idleMinutes(actor.AudienceHR))
-	return SessionToken{Token: string(token), SessionEnds: ends}, err
+	return caller, SessionToken{Token: string(token), SessionEnds: ends}, err
 }
 
 // factorPlace binds the sealed secret to its row, so a copy in another row does not open.

@@ -17,6 +17,9 @@ var (
 	errBadCredentials = errors.New("sign-in refused")
 	// errWrongCode is a wrong code from a person who is signed in. A 401 would end the session in the web app.
 	errWrongCode = errors.New("code refused")
+	// errNoAccess is a signed-in Account that may not open the other app.
+	errNoAccess = errors.New("the other app is closed to the account")
+	errNoDevice = errors.New("no trusted device")
 )
 
 const refusalText = "Data masuk tidak sesuai. Periksa lalu coba lagi."
@@ -30,6 +33,12 @@ func toAPIError(err error) error {
 		return apierror.ValidationFailed(apierror.Detail{
 			Path: "code", Code: "invalid", Message: "Kode tidak sesuai. Buka aplikasi autentikator, lalu isi kode terbaru.",
 		})
+	}
+	if errors.Is(err, errNoAccess) {
+		return apierror.PermissionDenied()
+	}
+	if errors.Is(err, errNoDevice) {
+		return apierror.NotFound("Perangkat tidak ditemukan.")
 	}
 	return apierror.From(err)
 }

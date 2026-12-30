@@ -11,9 +11,14 @@
             "type": "string"
           },
           "code": {
-            "description": "6-digit code of the authenticator, or a recovery code where one is allowed",
+            "description": "6-digit code of the authenticator",
             "maxLength": 32,
             "minLength": 6,
+            "type": "string"
+          },
+          "password": {
+            "description": "Password, when the challenge needs it",
+            "maxLength": 512,
             "type": "string"
           }
         },
@@ -152,6 +157,105 @@
         ],
         "type": "object"
       },
+      "HRCodeDone": {
+        "additionalProperties": false,
+        "properties": {
+          "device_token": {
+            "description": "Token of the newly trusted device. It is in this answer only",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "Absolute end. Nothing extends it. null in the employee app, whose session has none",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idle_ends_at": {
+            "description": "End without use. A read without X-Background-Read moves it",
+            "format": "date-time",
+            "type": "string"
+          },
+          "token": {
+            "description": "Bearer token of the session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at",
+          "idle_ends_at"
+        ],
+        "type": "object"
+      },
+      "HRCodeInput": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "description": "The challenge of the sign-in",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "code": {
+            "description": "6-digit code of the authenticator, or a recovery code. Absent only with the password on a trusted device",
+            "maxLength": 32,
+            "minLength": 6,
+            "type": "string"
+          },
+          "device_label": {
+            "description": "Browser and system name that the person sees in the list of devices. Needed with trust_device",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "device_token": {
+            "description": "Token of a trusted device, when the browser holds one",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "password": {
+            "description": "Password, when the challenge needs it, or in place of the code on a trusted device",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "trust_device": {
+            "description": "Trust this browser for 30 days. It works with a code of the authenticator only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "type": "object"
+      },
+      "HRHandoffStep": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "description": "Names this started sign-in. It lives 10 minutes",
+            "type": "string"
+          },
+          "needs_password": {
+            "description": "Whether the next step also asks for the password",
+            "type": "boolean"
+          },
+          "next": {
+            "description": "What the sign-in asks for next: a code, or the setup of the second factor",
+            "enum": [
+              "code",
+              "setup"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "next",
+          "challenge",
+          "needs_password"
+        ],
+        "type": "object"
+      },
       "HRSessionDTO": {
         "additionalProperties": false,
         "properties": {
@@ -249,25 +353,94 @@
         ],
         "type": "object"
       },
-      "HRSignInStep": {
+      "HRSignInInput": {
         "additionalProperties": false,
         "properties": {
-          "challenge": {
-            "description": "Names this started sign-in. It lives 10 minutes",
+          "device_token": {
+            "description": "Token of a trusted device, when the browser holds one",
+            "maxLength": 100,
             "type": "string"
           },
-          "next": {
-            "description": "What the sign-in asks for next: a code, or the setup of the second factor",
-            "enum": [
-              "code",
-              "setup"
-            ],
+          "name": {
+            "description": "Username or email address, in capital or small letters",
+            "maxLength": 254,
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "description": "Password",
+            "maxLength": 512,
+            "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "next",
-          "challenge"
+          "name",
+          "password"
+        ],
+        "type": "object"
+      },
+      "HRSignInStep": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "description": "Names this started sign-in. It lives 10 minutes. Absent with a session",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "Absolute end of that session",
+            "format": "date-time",
+            "type": "string"
+          },
+          "idle_ends_at": {
+            "description": "End of that session without use",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "description": "What the sign-in asks for next: a code, the setup of the second factor, or nothing",
+            "enum": [
+              "code",
+              "setup",
+              "session"
+            ],
+            "type": "string"
+          },
+          "token": {
+            "description": "Bearer token of the session, on a trusted device",
+            "type": "string"
+          }
+        },
+        "required": [
+          "next"
+        ],
+        "type": "object"
+      },
+      "HandoffInput": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "Key from the other app",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "HandoffKeyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "Key for one sign-in to the other app. It is in this answer only",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
         ],
         "type": "object"
       },
@@ -388,6 +561,62 @@
           "password"
         ],
         "type": "object"
+      },
+      "TrustedDeviceDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "description": "Browser and system name",
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "created_at",
+          "last_used_at",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "TrustedDeviceList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrustedDeviceDTO"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Always null",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -404,6 +633,108 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/auth/employee/handoff": {
+      "post": {
+        "operationId": "enter-employee-app",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionToken"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "summary": "Open the employee app with a key of the HR app",
+        "tags": [
+          "auth"
+        ],
+        "x-permission": "public"
+      }
+    },
     "/auth/employee/sign-in": {
       "post": {
         "operationId": "sign-in-employee",
@@ -506,6 +837,108 @@
         "x-permission": "public"
       }
     },
+    "/auth/hr/handoff": {
+      "post": {
+        "operationId": "enter-hr-app",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HRHandoffStep"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "summary": "Start the sign-in to the HR app with a key of the employee app",
+        "tags": [
+          "auth"
+        ],
+        "x-permission": "public"
+      }
+    },
     "/auth/hr/sign-in": {
       "post": {
         "operationId": "sign-in-hr",
@@ -513,7 +946,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SignInInput"
+                "$ref": "#/components/schemas/HRSignInInput"
               }
             }
           },
@@ -615,7 +1048,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ChallengeCodeInput"
+                "$ref": "#/components/schemas/HRCodeInput"
               }
             }
           },
@@ -626,7 +1059,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionToken"
+                  "$ref": "#/components/schemas/HRCodeDone"
                 }
               }
             },
@@ -1093,6 +1526,195 @@
         "x-permission": "session"
       }
     },
+    "/hr/account/trusted-devices": {
+      "get": {
+        "operationId": "list-my-trusted-devices",
+        "parameters": [
+          {
+            "description": "true for a read that no person asked for. It does not extend the idle time of the session.",
+            "in": "header",
+            "name": "X-Background-Read",
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The Company whose keys the answer holds. The API checks it.",
+            "in": "header",
+            "name": "X-Company-Id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustedDeviceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the own trusted devices",
+        "tags": [
+          "auth"
+        ],
+        "x-permission": "session"
+      }
+    },
+    "/hr/account/trusted-devices/{id}": {
+      "delete": {
+        "operationId": "remove-my-trusted-device",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The Company whose keys the answer holds. The API checks it.",
+            "in": "header",
+            "name": "X-Company-Id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove one own trusted device",
+        "tags": [
+          "auth"
+        ],
+        "x-permission": "session"
+      }
+    },
     "/hr/session": {
       "get": {
         "operationId": "get-my-hr-session",
@@ -1192,6 +1814,104 @@
         "x-permission": "session"
       }
     },
+    "/hr/session/handoff": {
+      "post": {
+        "operationId": "make-hr-handoff-key",
+        "parameters": [
+          {
+            "description": "The Company whose keys the answer holds. The API checks it.",
+            "in": "header",
+            "name": "X-Company-Id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffKeyDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a one-time key that opens the employee app",
+        "tags": [
+          "auth"
+        ],
+        "x-permission": "session"
+      }
+    },
     "/me/session": {
       "get": {
         "operationId": "get-my-session",
@@ -1256,6 +1976,73 @@
           }
         ],
         "summary": "Get the own session in the employee app",
+        "tags": [
+          "auth"
+        ],
+        "x-permission": "session"
+      }
+    },
+    "/me/session/handoff": {
+      "post": {
+        "operationId": "make-employee-handoff-key",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffKeyDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a one-time key that opens the HR app",
         "tags": [
           "auth"
         ],

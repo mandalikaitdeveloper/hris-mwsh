@@ -33,6 +33,8 @@ func Register(r actor.Routes, svc *Service) {
 	}, h.signOut)
 
 	registerHRSignIn(r, h, tags)
+	registerHandoff(r, h, tags)
+	registerDevices(r, h, tags)
 
 	huma.Register(r.Account, huma.Operation{
 		OperationID: "get-my-hr-session", Method: http.MethodGet, Path: "/session", Tags: tags,
@@ -83,4 +85,50 @@ func registerHRSignIn(r actor.Routes, h *handlers, tags []string) {
 		Summary: "Replace the own recovery codes with a code of the authenticator",
 		Errors:  []int{400, 401, 404, 422, 429, 503, 504},
 	}, h.replaceRecoveryCodes)
+}
+
+// registerHandoff adds the change between the apps with a one-time key.
+func registerHandoff(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Account, huma.Operation{
+		OperationID: "make-hr-handoff-key", Method: http.MethodPost, Path: "/session/handoff", Tags: tags,
+		Summary: "Make a one-time key that opens the employee app", DefaultStatus: http.StatusCreated,
+		Errors: []int{401, 403, 404, 422, 504},
+	}, h.makeHandoffKey)
+
+	huma.Register(r.Me, huma.Operation{
+		OperationID: "make-employee-handoff-key", Method: http.MethodPost, Path: "/session/handoff", Tags: tags,
+		Summary: "Make a one-time key that opens the HR app", DefaultStatus: http.StatusCreated,
+		Errors: []int{401, 403, 504},
+	}, h.makeHandoffKey)
+
+	// Public: the person has no session in this app yet. The key is 256 random bits, works once, and lives a minute.
+	huma.Register(r.Public, huma.Operation{
+		OperationID: "enter-employee-app", Method: http.MethodPost, Path: "/auth/employee/handoff", Tags: tags,
+		Summary:    "Open the employee app with a key of the HR app",
+		Extensions: map[string]any{"x-permission": "public"},
+		Errors:     []int{400, 401, 422, 429, 503, 504},
+	}, h.enterEmployeeApp)
+
+	// Public: the same, and the answer is a started sign-in that still asks for a code or the password (BR24).
+	huma.Register(r.Public, huma.Operation{
+		OperationID: "enter-hr-app", Method: http.MethodPost, Path: "/auth/hr/handoff", Tags: tags,
+		Summary:    "Start the sign-in to the HR app with a key of the employee app",
+		Extensions: map[string]any{"x-permission": "public"},
+		Errors:     []int{400, 401, 422, 429, 503, 504},
+	}, h.enterHRApp)
+}
+
+// registerDevices adds the list and the removal of the own trusted devices.
+func registerDevices(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Account, huma.Operation{
+		OperationID: "list-my-trusted-devices", Method: http.MethodGet, Path: "/account/trusted-devices", Tags: tags,
+		Summary: "List the own trusted devices",
+		Errors:  []int{401, 404, 422, 504},
+	}, h.trustedDevices)
+
+	huma.Register(r.Account, huma.Operation{
+		OperationID: "remove-my-trusted-device", Method: http.MethodDelete, Path: "/account/trusted-devices/{id}",
+		Tags: tags, Summary: "Remove one own trusted device",
+		Errors: []int{401, 404, 422, 504},
+	}, h.removeTrustedDevice)
 }

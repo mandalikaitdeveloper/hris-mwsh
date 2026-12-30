@@ -25,6 +25,8 @@ const (
 
 	trustedDeviceLife = 30 * 24 * time.Hour // BR23
 
+	handoffKeyLife = time.Minute // AB9: the one-time key of the change between the apps
+
 	// Each password hash takes 64 MiB, so a process runs a few at once (S22).
 	passwordHashSlots = 4
 )

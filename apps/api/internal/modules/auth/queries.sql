@@ -122,11 +122,13 @@ DELETE FROM sign_in_challenges WHERE id = ANY (ARRAY(
 SELECT secret, confirmed_at FROM second_factors WHERE account_id = @account_id;
 
 -- name: InsertChallenge :exec
-INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, password_at, expires_at)
-VALUES (@id, @account_id, @kind, @token_hash, now(), now() + make_interval(mins => @lifetime_minutes::int));
+-- Without a time, the password was typed now. A challenge from the other app copies the time of its session (BR9).
+INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, needs_password, password_at, expires_at)
+VALUES (@id, @account_id, @kind, @token_hash, @needs_password, COALESCE(sqlc.narg(password_at)::timestamptz, now()),
+        now() + make_interval(mins => @lifetime_minutes::int));
 
 -- name: GetChallengeByToken :one
-SELECT id, account_id FROM sign_in_challenges WHERE token_hash = @token_hash;
+SELECT id, account_id, needs_password FROM sign_in_challenges WHERE token_hash = @token_hash;
 
 -- name: CountChallengeAttempt :execrows
 -- The limit stands in the WHERE, so parallel calls cannot pass it (D08, S15).
@@ -134,10 +136,9 @@ UPDATE sign_in_challenges SET attempts = attempts + 1, updated_at = now()
 WHERE id = @id AND used_at IS NULL AND expires_at > now() AND attempts < @max_attempts::int;
 
 -- name: LockChallenge :one
--- The caller holds the lock of the Account row (N2). A challenge that also asks for the password belongs to the
--- change between the apps, which this step does not serve.
+-- The caller holds the lock of the Account row (N2).
 SELECT attempts, password_at FROM sign_in_challenges
-WHERE id = @id AND kind = @kind AND NOT needs_password AND used_at IS NULL AND expires_at > now()
+WHERE id = @id AND kind = @kind AND used_at IS NULL AND expires_at > now()
 FOR UPDATE;
 
 -- name: UseChallenge :execrows
@@ -167,3 +168,54 @@ DELETE FROM recovery_codes WHERE account_id = @account_id;
 -- name: InsertRecoveryCodes :exec
 INSERT INTO recovery_codes (account_id, code_hash)
 SELECT @account_id, unnest(@code_hashes::bytea[]);
+
+-- Trusted devices (BR23)
+
+-- name: InsertTrustedDevice :exec
+INSERT INTO trusted_devices (id, account_id, token_hash, label, expires_at)
+VALUES (@id, @account_id, @token_hash, @label, now() + make_interval(mins => @lifetime_minutes::int));
+
+-- name: UseTrustedDevice :execrows
+-- The token opens only the Account that it belongs to, and a use never moves the end (AB10).
+UPDATE trusted_devices SET last_used_at = now(), updated_at = now()
+WHERE token_hash = @token_hash AND account_id = @account_id AND expires_at > now();
+
+-- name: ListTrustedDevices :many
+-- Each device takes a code and lives 30 days, so the limit is only a bound on the answer (S22).
+SELECT id, label, created_at, last_used_at, expires_at FROM trusted_devices
+WHERE account_id = @account_id AND expires_at > now()
+ORDER BY last_used_at DESC, id DESC
+LIMIT 100;
+
+-- name: DeleteTrustedDevice :execrows
+DELETE FROM trusted_devices WHERE id = @id AND account_id = @account_id;
+
+-- Change between the apps
+
+-- name: InsertHandoffKey :exec
+INSERT INTO handoff_keys (id, session_id, token_hash, audience, expires_at)
+VALUES (@id, @session_id, @token_hash, @audience, now() + make_interval(mins => @lifetime_minutes::int));
+
+-- name: GetHandoffKey :one
+SELECT h.id, h.session_id, s.account_id
+FROM handoff_keys h
+JOIN sessions s ON s.id = h.session_id
+WHERE h.token_hash = @token_hash AND h.audience = @audience;
+
+-- name: LockLiveSession :one
+-- The session that made a key must still live. The lock holds back a sign-out until the new session exists.
+SELECT password_at FROM sessions
+WHERE id = @id
+  AND audience = @audience
+  AND revoked_at IS NULL
+  AND (expires_at IS NULL OR expires_at > now())
+  AND last_seen_at > now() - make_interval(mins => @idle_minutes::int)
+FOR SHARE;
+
+-- name: UseHandoffKey :execrows
+-- One winner (D12).
+UPDATE handoff_keys SET used_at = now(), updated_at = now()
+WHERE id = @id AND used_at IS NULL AND expires_at > now();
+
+-- name: GetPasswordHash :one
+SELECT password_hash FROM accounts WHERE id = @id;

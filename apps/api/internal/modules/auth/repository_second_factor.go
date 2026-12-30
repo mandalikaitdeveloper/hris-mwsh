@@ -40,6 +40,8 @@ func insertChallenge(ctx context.Context, tx pgx.Tx, params store.InsertChalleng
 // startedSignIn names a challenge and its Account.
 type startedSignIn struct {
 	ID, AccountID uuid.UUID
+	// NeedsPassword marks a challenge from the other app that also asks for the password (BR9).
+	NeedsPassword bool
 }
 
 // findChallenge returns errBadCredentials for a token that names no challenge.
@@ -51,7 +53,7 @@ func findChallenge(ctx context.Context, tx pgx.Tx, token string) (startedSignIn,
 	if err != nil {
 		return startedSignIn{}, fmt.Errorf("find challenge: %w", err)
 	}
-	return startedSignIn{ID: row.ID, AccountID: row.AccountID}, nil
+	return startedSignIn{ID: row.ID, AccountID: row.AccountID, NeedsPassword: row.NeedsPassword}, nil
 }
 
 // countAttempt returns errBadCredentials when the challenge is over or has no attempt left.

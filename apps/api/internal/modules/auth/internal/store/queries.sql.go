@@ -184,6 +184,23 @@ func (q *Queries) DeleteRecoveryCodes(ctx context.Context, accountID uuid.UUID) 
 	return err
 }
 
+const deleteTrustedDevice = `-- name: DeleteTrustedDevice :execrows
+DELETE FROM trusted_devices WHERE id = $1 AND account_id = $2
+`
+
+type DeleteTrustedDeviceParams struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+}
+
+func (q *Queries) DeleteTrustedDevice(ctx context.Context, arg DeleteTrustedDeviceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTrustedDevice, arg.ID, arg.AccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAccountProfile = `-- name: GetAccountProfile :one
 SELECT username, display_name FROM accounts WHERE id = $1
 `
@@ -218,18 +235,44 @@ func (q *Queries) GetBoundEmployee(ctx context.Context, accountID uuid.UUID) (Ge
 }
 
 const getChallengeByToken = `-- name: GetChallengeByToken :one
-SELECT id, account_id FROM sign_in_challenges WHERE token_hash = $1
+SELECT id, account_id, needs_password FROM sign_in_challenges WHERE token_hash = $1
 `
 
 type GetChallengeByTokenRow struct {
-	ID        uuid.UUID
-	AccountID uuid.UUID
+	ID            uuid.UUID
+	AccountID     uuid.UUID
+	NeedsPassword bool
 }
 
 func (q *Queries) GetChallengeByToken(ctx context.Context, tokenHash []byte) (GetChallengeByTokenRow, error) {
 	row := q.db.QueryRow(ctx, getChallengeByToken, tokenHash)
 	var i GetChallengeByTokenRow
-	err := row.Scan(&i.ID, &i.AccountID)
+	err := row.Scan(&i.ID, &i.AccountID, &i.NeedsPassword)
+	return i, err
+}
+
+const getHandoffKey = `-- name: GetHandoffKey :one
+SELECT h.id, h.session_id, s.account_id
+FROM handoff_keys h
+JOIN sessions s ON s.id = h.session_id
+WHERE h.token_hash = $1 AND h.audience = $2
+`
+
+type GetHandoffKeyParams struct {
+	TokenHash []byte
+	Audience  string
+}
+
+type GetHandoffKeyRow struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	AccountID uuid.UUID
+}
+
+func (q *Queries) GetHandoffKey(ctx context.Context, arg GetHandoffKeyParams) (GetHandoffKeyRow, error) {
+	row := q.db.QueryRow(ctx, getHandoffKey, arg.TokenHash, arg.Audience)
+	var i GetHandoffKeyRow
+	err := row.Scan(&i.ID, &i.SessionID, &i.AccountID)
 	return i, err
 }
 
@@ -261,6 +304,17 @@ func (q *Queries) GetLiveSession(ctx context.Context, arg GetLiveSessionParams) 
 	var i GetLiveSessionRow
 	err := row.Scan(&i.ID, &i.AccountID)
 	return i, err
+}
+
+const getPasswordHash = `-- name: GetPasswordHash :one
+SELECT password_hash FROM accounts WHERE id = $1
+`
+
+func (q *Queries) GetPasswordHash(ctx context.Context, id uuid.UUID) (*string, error) {
+	row := q.db.QueryRow(ctx, getPasswordHash, id)
+	var password_hash *string
+	err := row.Scan(&password_hash)
+	return password_hash, err
 }
 
 const getSecondFactor = `-- name: GetSecondFactor :one
@@ -359,8 +413,9 @@ func (q *Queries) GetSignInAccount(ctx context.Context, arg GetSignInAccountPara
 }
 
 const insertChallenge = `-- name: InsertChallenge :exec
-INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, password_at, expires_at)
-VALUES ($1, $2, $3, $4, now(), now() + make_interval(mins => $5::int))
+INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, needs_password, password_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()),
+        now() + make_interval(mins => $7::int))
 `
 
 type InsertChallengeParams struct {
@@ -368,15 +423,46 @@ type InsertChallengeParams struct {
 	AccountID       uuid.UUID
 	Kind            string
 	TokenHash       []byte
+	NeedsPassword   bool
+	PasswordAt      *time.Time
 	LifetimeMinutes int32
 }
 
+// Without a time, the password was typed now. A challenge from the other app copies the time of its session (BR9).
 func (q *Queries) InsertChallenge(ctx context.Context, arg InsertChallengeParams) error {
 	_, err := q.db.Exec(ctx, insertChallenge,
 		arg.ID,
 		arg.AccountID,
 		arg.Kind,
 		arg.TokenHash,
+		arg.NeedsPassword,
+		arg.PasswordAt,
+		arg.LifetimeMinutes,
+	)
+	return err
+}
+
+const insertHandoffKey = `-- name: InsertHandoffKey :exec
+
+INSERT INTO handoff_keys (id, session_id, token_hash, audience, expires_at)
+VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5::int))
+`
+
+type InsertHandoffKeyParams struct {
+	ID              uuid.UUID
+	SessionID       uuid.UUID
+	TokenHash       []byte
+	Audience        string
+	LifetimeMinutes int32
+}
+
+// Change between the apps
+func (q *Queries) InsertHandoffKey(ctx context.Context, arg InsertHandoffKeyParams) error {
+	_, err := q.db.Exec(ctx, insertHandoffKey,
+		arg.ID,
+		arg.SessionID,
+		arg.TokenHash,
+		arg.Audience,
 		arg.LifetimeMinutes,
 	)
 	return err
@@ -420,6 +506,32 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.Audience,
 		arg.TokenHash,
 		arg.PasswordAt,
+		arg.LifetimeMinutes,
+	)
+	return err
+}
+
+const insertTrustedDevice = `-- name: InsertTrustedDevice :exec
+
+INSERT INTO trusted_devices (id, account_id, token_hash, label, expires_at)
+VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5::int))
+`
+
+type InsertTrustedDeviceParams struct {
+	ID              uuid.UUID
+	AccountID       uuid.UUID
+	TokenHash       []byte
+	Label           string
+	LifetimeMinutes int32
+}
+
+// Trusted devices (BR23)
+func (q *Queries) InsertTrustedDevice(ctx context.Context, arg InsertTrustedDeviceParams) error {
+	_, err := q.db.Exec(ctx, insertTrustedDevice,
+		arg.ID,
+		arg.AccountID,
+		arg.TokenHash,
+		arg.Label,
 		arg.LifetimeMinutes,
 	)
 	return err
@@ -518,6 +630,48 @@ func (q *Queries) ListGroupRoleKeys(ctx context.Context, accountID uuid.UUID) ([
 	return items, nil
 }
 
+const listTrustedDevices = `-- name: ListTrustedDevices :many
+SELECT id, label, created_at, last_used_at, expires_at FROM trusted_devices
+WHERE account_id = $1 AND expires_at > now()
+ORDER BY last_used_at DESC, id DESC
+LIMIT 100
+`
+
+type ListTrustedDevicesRow struct {
+	ID         uuid.UUID
+	Label      string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+	ExpiresAt  time.Time
+}
+
+// Each device takes a code and lives 30 days, so the limit is only a bound on the answer (S22).
+func (q *Queries) ListTrustedDevices(ctx context.Context, accountID uuid.UUID) ([]ListTrustedDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listTrustedDevices, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTrustedDevicesRow
+	for rows.Next() {
+		var i ListTrustedDevicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Label,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAccount = `-- name: LockAccount :one
 SELECT password_hash, status FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 `
@@ -537,7 +691,7 @@ func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (LockAccountRow
 
 const lockChallenge = `-- name: LockChallenge :one
 SELECT attempts, password_at FROM sign_in_challenges
-WHERE id = $1 AND kind = $2 AND NOT needs_password AND used_at IS NULL AND expires_at > now()
+WHERE id = $1 AND kind = $2 AND used_at IS NULL AND expires_at > now()
 FOR UPDATE
 `
 
@@ -551,13 +705,36 @@ type LockChallengeRow struct {
 	PasswordAt time.Time
 }
 
-// The caller holds the lock of the Account row (N2). A challenge that also asks for the password belongs to the
-// change between the apps, which this step does not serve.
+// The caller holds the lock of the Account row (N2).
 func (q *Queries) LockChallenge(ctx context.Context, arg LockChallengeParams) (LockChallengeRow, error) {
 	row := q.db.QueryRow(ctx, lockChallenge, arg.ID, arg.Kind)
 	var i LockChallengeRow
 	err := row.Scan(&i.Attempts, &i.PasswordAt)
 	return i, err
+}
+
+const lockLiveSession = `-- name: LockLiveSession :one
+SELECT password_at FROM sessions
+WHERE id = $1
+  AND audience = $2
+  AND revoked_at IS NULL
+  AND (expires_at IS NULL OR expires_at > now())
+  AND last_seen_at > now() - make_interval(mins => $3::int)
+FOR SHARE
+`
+
+type LockLiveSessionParams struct {
+	ID          uuid.UUID
+	Audience    string
+	IdleMinutes int32
+}
+
+// The session that made a key must still live. The lock holds back a sign-out until the new session exists.
+func (q *Queries) LockLiveSession(ctx context.Context, arg LockLiveSessionParams) (time.Time, error) {
+	row := q.db.QueryRow(ctx, lockLiveSession, arg.ID, arg.Audience, arg.IdleMinutes)
+	var password_at time.Time
+	err := row.Scan(&password_at)
+	return password_at, err
 }
 
 const revokeSession = `-- name: RevokeSession :execrows
@@ -643,6 +820,39 @@ type UseFactorStepParams struct {
 // A time step works once: only a later one than the stored one passes (D12).
 func (q *Queries) UseFactorStep(ctx context.Context, arg UseFactorStepParams) (int64, error) {
 	result, err := q.db.Exec(ctx, useFactorStep, arg.Step, arg.AccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const useHandoffKey = `-- name: UseHandoffKey :execrows
+UPDATE handoff_keys SET used_at = now(), updated_at = now()
+WHERE id = $1 AND used_at IS NULL AND expires_at > now()
+`
+
+// One winner (D12).
+func (q *Queries) UseHandoffKey(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, useHandoffKey, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const useTrustedDevice = `-- name: UseTrustedDevice :execrows
+UPDATE trusted_devices SET last_used_at = now(), updated_at = now()
+WHERE token_hash = $1 AND account_id = $2 AND expires_at > now()
+`
+
+type UseTrustedDeviceParams struct {
+	TokenHash []byte
+	AccountID uuid.UUID
+}
+
+// The token opens only the Account that it belongs to, and a use never moves the end (AB10).
+func (q *Queries) UseTrustedDevice(ctx context.Context, arg UseTrustedDeviceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, useTrustedDevice, arg.TokenHash, arg.AccountID)
 	if err != nil {
 		return 0, err
 	}

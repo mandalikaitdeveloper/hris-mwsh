@@ -69,6 +69,18 @@ func setPasswordHash(ctx context.Context, tx pgx.Tx, id uuid.UUID, hash string) 
 	return nil
 }
 
+// passwordHashOf is empty for an Account without a password. Errors: errBadCredentials.
+func passwordHashOf(ctx context.Context, tx pgx.Tx, id uuid.UUID) (string, error) {
+	hash, err := store.New(tx).GetPasswordHash(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errBadCredentials
+	}
+	if err != nil {
+		return "", fmt.Errorf("get password hash: %w", err)
+	}
+	return toSignInAccount(id, hash, accountActive).Hash, nil
+}
+
 func sessionEnds(ctx context.Context, tx pgx.Tx, id uuid.UUID, idle int32) (SessionEnds, error) {
 	row, err := store.New(tx).GetSessionEnds(ctx, store.GetSessionEndsParams{ID: id, IdleMinutes: idle})
 	if err != nil {

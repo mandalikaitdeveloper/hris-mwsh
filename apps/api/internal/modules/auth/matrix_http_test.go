@@ -126,6 +126,27 @@ func matrix() map[string]row {
 			t.Run("429", TestTenWrongCodesStopTheNewRecoveryCodes)
 			t.Run("503 without Redis", TestNewRecoveryCodesWithoutALimiterAnswer503)
 		},
+		"GET " + devicesPath: sessionRow(http.MethodGet, devicesPath, hrAudience, http.StatusOK),
+		"DELETE " + devicesPath + "/{id}": func(t *testing.T) {
+			t.Run("success and 404 for another Account", TestTheOwnDevicesAreListedAndARemovedOneAsksForTheCodeAgain)
+			t.Run("401 without a session, 401 with the other audience, 404, 422", deleteDeviceAccess)
+		},
+		"POST " + hrHandoffPath: handoffIssueRow(hrHandoffPath, hrAudience),
+		"POST " + myHandoffPath: handoffIssueRow(myHandoffPath, employeeAudience),
+		"POST " + employeeHandoffPath: publicRow(publicCases{
+			success:     TestAnHRSessionOpensTheEmployeeAppWithoutAPassword,
+			refusal:     TestAHandoffKeyWorksOnceAndOnlyForItsAppAndForOneMinute,
+			invalid:     refusedBodies(employeeHandoffPath, map[string]map[string]any{"key": keyBody("")}),
+			limited:     limitedAfterAHundredUnknownKeys(employeeHandoffPath),
+			unavailable: withoutRedis(employeeHandoffPath, keyBody("tidak-ada")),
+		}),
+		"POST " + enterHandoffPath: publicRow(publicCases{
+			success:     TestAYoungPasswordOpensTheHRAppWithTheCodeAlone,
+			refusal:     TestAKeyForTheHRAppDiesWithItsSessionAndTheRole,
+			invalid:     refusedBodies(enterHandoffPath, map[string]map[string]any{"key": keyBody("")}),
+			limited:     limitedAfterAHundredUnknownKeys(enterHandoffPath),
+			unavailable: withoutRedis(enterHandoffPath, keyBody("tidak-ada")),
+		}),
 	}
 }
 
