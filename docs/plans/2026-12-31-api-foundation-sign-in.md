@@ -91,7 +91,7 @@ One writer works at a time. This session writes nothing under `apps/` while a wo
 - QA report: docs/qa/2026-12-31-api-foundation-sign-in.md, written by this session in T16 (operations change)
 - Contract SHA: `n/a`, no frontend track
 - Fork SHA: `n/a`, one track
-- Base commit: `PENDING`
+- Base commit: `024794e`
 - Environment per track (database, Redis index, API port): database `hris_core_dev`, Redis 6, tests Redis 7, API 3200
 
 ## Ledger

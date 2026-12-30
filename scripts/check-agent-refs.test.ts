@@ -128,6 +128,16 @@ describe("check-agent-refs", () => {
     ]);
     expect(check({ "docs/a.md": "S99" })).toEqual([]);
   });
+  test("a task number of a plan is no rule of the T group, elsewhere it is", () => {
+    const files = {
+      ".agents/skills/backend-dev-flow/references/rules.md": "| T01 | x |\n| S09 | x |",
+      ".agents/skills/frontend-dev-flow/references/rules.md": "| FA02 | x |",
+      "AGENTS.md": "`backend-verify` `backend-dev-flow` `frontend-dev-flow`",
+    };
+    expect(check({ ...files, "docs/plans/a.md": "| T16 | be | T15 |" }, 3)).toEqual([]);
+    expect(check({ ...files, "docs/plans/a.md": "| T16 | S99 |" }, 3)).toEqual(["docs/plans/a.md:1 rule not defined: S99"]);
+    expect(check({ ...files, "docs/a.md": "see T16" }, 3)).toEqual(["docs/a.md:1 rule not defined: T16"]);
+  });
   test("a design rule and an ADR that do not exist are problems", () => {
     const docs = { "docs/DESIGN.md": "DS-L01", "docs/architecture/0001-stack.md": "" };
     expect(check({ ...docs, "docs/a.md": "DS-L01, ADR 0001" })).toEqual([]);
