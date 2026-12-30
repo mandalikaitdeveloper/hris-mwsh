@@ -48,7 +48,7 @@ func look(ctx context.Context, _ *struct{}) (*seenOutput, error) {
 }
 
 const (
-	sessionPath = "/hr/session" // the own Account: no key, the Company optional
+	sessionPath = "/hr/account/probe" // the own Account: no key, the Company optional
 	keyedPath   = "/hr/accounts"
 	groupPath   = "/hr/group/accounts"
 	mePath      = "/me/profile"
@@ -63,7 +63,7 @@ func newProbes(t *testing.T) *testkit.App {
 		path string
 		key  any
 	}{
-		{a.Routes.Account, "/session", nil},
+		{a.Routes.Account, "/account/probe", nil},
 		{a.Routes.HR, "/accounts", permission.AccountAccess},
 		{a.Routes.Group, "/accounts", permission.AccountSetupAccess},
 		{a.Routes.Me, "/profile", nil},

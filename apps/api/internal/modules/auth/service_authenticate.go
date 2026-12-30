@@ -104,8 +104,12 @@ func (s *Service) employeeActor(ctx context.Context, caller actor.Actor) (actor.
 	}
 	// ADR 0015: the Company is set only now, so this read sees the rows of that Company and nothing else.
 	err = db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
-		return s.requireActive(ctx, tx, bound)
+		_, err := s.activeNames(ctx, tx, bound)
+		return err
 	})
+	if errors.Is(err, errNotActive) {
+		return actor.Actor{}, apierror.Unauthenticated()
+	}
 	if err != nil {
 		return actor.Actor{}, err
 	}
@@ -114,17 +118,26 @@ func (s *Service) employeeActor(ctx context.Context, caller actor.Actor) (actor.
 	return caller, nil
 }
 
-func (s *Service) requireActive(ctx context.Context, tx pgx.Tx, bound store.GetBoundEmployeeRow) error {
+// employeeNames is what a session answer shows about a bound Employee.
+type employeeNames struct {
+	Company, Person string
+}
+
+// activeNames reads the Employee and its Company in a transaction of that Company. Errors: errNotActive.
+func (s *Service) activeNames(ctx context.Context, tx pgx.Tx, bound store.GetBoundEmployeeRow) (employeeNames, error) {
 	owner, err := s.companies.Get(ctx, tx, bound.CompanyID)
 	if errors.Is(err, company.ErrNotFound) || (err == nil && !owner.Active) {
-		return apierror.Unauthenticated()
+		return employeeNames{}, errNotActive
 	}
 	if err != nil {
-		return err
+		return employeeNames{}, err
 	}
 	person, err := s.employees.Get(ctx, tx, bound.CompanyID, bound.EmployeeID)
 	if errors.Is(err, employee.ErrNotFound) || (err == nil && !person.Active) {
-		return apierror.Unauthenticated()
+		return employeeNames{}, errNotActive
 	}
-	return err
+	if err != nil {
+		return employeeNames{}, err
+	}
+	return employeeNames{Company: owner.Name, Person: person.Name}, nil
 }

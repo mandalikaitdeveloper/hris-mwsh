@@ -2,6 +2,7 @@ package testkit
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"io"
 	"maps"
@@ -33,16 +34,30 @@ type App struct {
 
 // The keys of a test app. They protect nothing: each test database is new.
 var (
-	sealedKey    = bytes.Repeat([]byte{1}, 32)
-	recoveryKey  = bytes.Repeat([]byte{2}, 32)
-	rateLimitKey = bytes.Repeat([]byte{3}, 32)
+	sealedKey   = bytes.Repeat([]byte{1}, 32)
+	recoveryKey = bytes.Repeat([]byte{2}, 32)
 )
 
+// AppOption changes what NewApp wires.
+type AppOption func(*redis.Options)
+
+// WithRedisDown points the app at a port that nothing listens on.
+func WithRedisDown() AppOption {
+	return func(o *redis.Options) { o.Addr, o.MaxRetries, o.DialerRetries = "127.0.0.1:1", -1, 1 }
+}
+
 // NewApp wires the app as cmd/api does. HR, Group, System, and Employee make sessions for it.
-func NewApp(t *testing.T) *App {
+func NewApp(t *testing.T, changes ...AppOption) *App {
 	t.Helper()
 	options, err := redis.ParseURL(env(t, "REDIS_TEST_URL"))
 	require.NoError(t, err)
+	for _, change := range changes {
+		change(options)
+	}
+	// A key of its own for each app: counters in the shared Redis live for minutes, and another test or an
+	// earlier run must not fill them.
+	rateLimitKey := make([]byte, 32)
+	_, _ = rand.Read(rateLimitKey) // never fails
 	cache := redis.NewClient(options)
 	t.Cleanup(func() { require.NoError(t, cache.Close()) })
 

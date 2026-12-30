@@ -145,12 +145,32 @@ func hrFault(path string, op *huma.Operation) string {
 	return ""
 }
 
-// A null object is not valid OpenAPI, and cmd/openapi writes the document also while no module has an operation.
-func TestTheDocumentOfAnEmptyAPIHoldsNoNull(t *testing.T) {
+// A null object is not valid OpenAPI, and cmd/openapi writes the document also for a part that stays empty. The
+// text "null" as a type of a nullable field is valid, so the test looks for the value.
+func TestTheDocumentHoldsNoNullValue(t *testing.T) {
 	raw, err := json.Marshal(newApp(t).API.OpenAPI())
 	require.NoError(t, err)
+	var document any
+	require.NoError(t, json.Unmarshal(raw, &document))
 
-	require.NotContains(t, string(raw), "null")
+	require.Empty(t, nullValues("document", document))
+}
+
+func nullValues(path string, value any) []string {
+	var found []string
+	switch typed := value.(type) {
+	case nil:
+		found = append(found, path)
+	case map[string]any:
+		for key, child := range typed {
+			found = append(found, nullValues(path+"."+key, child)...)
+		}
+	case []any:
+		for i, child := range typed {
+			found = append(found, nullValues(path+"."+strconv.Itoa(i), child)...)
+		}
+	}
+	return found
 }
 
 // The web apps have one text per code. A code that the document misses reaches the user without a text (H05).

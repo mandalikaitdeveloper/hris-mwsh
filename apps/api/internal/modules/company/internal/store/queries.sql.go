@@ -27,3 +27,61 @@ func (q *Queries) GetCompany(ctx context.Context, id uuid.UUID) (GetCompanyRow, 
 	err := row.Scan(&i.ID, &i.Name, &i.Status)
 	return i, err
 }
+
+const listActiveCompanies = `-- name: ListActiveCompanies :many
+SELECT id, name FROM companies WHERE status = 'active' ORDER BY name, id
+`
+
+type ListActiveCompaniesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListActiveCompanies(ctx context.Context) ([]ListActiveCompaniesRow, error) {
+	rows, err := q.db.Query(ctx, listActiveCompanies)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListActiveCompaniesRow
+	for rows.Next() {
+		var i ListActiveCompaniesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listActiveCompaniesByIDs = `-- name: ListActiveCompaniesByIDs :many
+SELECT id, name FROM companies WHERE status = 'active' AND id = ANY($1::uuid[]) ORDER BY name, id
+`
+
+type ListActiveCompaniesByIDsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListActiveCompaniesByIDs(ctx context.Context, ids []uuid.UUID) ([]ListActiveCompaniesByIDsRow, error) {
+	rows, err := q.db.Query(ctx, listActiveCompaniesByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListActiveCompaniesByIDsRow
+	for rows.Next() {
+		var i ListActiveCompaniesByIDsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -39,3 +39,41 @@ JOIN roles ro ON ro.id = r.role_id
 LEFT JOIN role_keys k ON k.role_id = r.role_id
 WHERE r.account_id = @account_id
 ORDER BY k.key;
+
+-- name: GetSignInAccount :one
+-- A name is one of the two or neither. Neither still runs, so an unknown name costs the same as a known one.
+SELECT id, password_hash, status FROM accounts
+WHERE username = sqlc.narg(username)::text OR email = sqlc.narg(email)::text;
+
+-- name: LockAccount :one
+-- The Account row comes before its sessions (N2). A change that ran first is seen here.
+SELECT password_hash, status FROM accounts WHERE id = @id FOR NO KEY UPDATE;
+
+-- name: SetPasswordHash :exec
+UPDATE accounts SET password_hash = @password_hash, updated_at = now() WHERE id = @id;
+
+-- name: GetAccountProfile :one
+SELECT username, display_name FROM accounts WHERE id = @id;
+
+-- name: GetSessionEnds :one
+SELECT expires_at, (last_seen_at + make_interval(mins => @idle_minutes::int))::timestamptz AS idle_ends_at
+FROM sessions WHERE id = @id;
+
+-- name: GetSessionToSignOut :one
+-- The same conditions as a live session, for both audiences: a dead token ends nothing.
+SELECT s.id, s.account_id, s.audience
+FROM sessions s
+JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+WHERE s.token_hash = @token_hash
+  AND s.revoked_at IS NULL
+  AND (s.expires_at IS NULL OR s.expires_at > now())
+  AND s.last_seen_at > now() - make_interval(mins =>
+      CASE s.audience WHEN 'hr' THEN @hr_idle_minutes::int ELSE @employee_idle_minutes::int END);
+
+-- name: RevokeSession :execrows
+-- One winner: a second sign-out changes nothing.
+UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = @id AND revoked_at IS NULL;
+
+-- name: ListAccountCompanyIDs :many
+-- The caller reads this as the Account, which shows its roles in every Company (ADR 0022).
+SELECT company_id FROM account_company_roles WHERE account_id = @account_id;

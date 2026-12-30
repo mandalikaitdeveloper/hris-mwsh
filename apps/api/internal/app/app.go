@@ -63,11 +63,14 @@ func New(deps Deps) (*App, error) {
 		Limiter: ratelimit.New(deps.Redis, deps.RateLimitKey),
 	})
 
+	routes := actor.NewRoutes(api, auths.Authenticate)
+	auth.Register(routes, auths)
+
 	return &App{
 		Handler: httpserver.ClientAddress(deps.WebServerSecret, httpserver.Wrap(mux)),
 		API:     api,
 		Probe:   probe,
-		Routes:  actor.NewRoutes(api, auths.Authenticate),
+		Routes:  routes,
 	}, nil
 }
 

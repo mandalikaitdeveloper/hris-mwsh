@@ -31,6 +31,7 @@ type Service struct {
 	sealed      *sealed.Box
 	recoveryKey []byte
 	limiter     *ratelimit.Limiter
+	passwords   *passwords
 }
 
 // New makes the service.
@@ -38,5 +39,6 @@ func New(deps Deps) *Service {
 	return &Service{
 		pool: deps.Pool, companies: deps.Companies, employees: deps.Employees,
 		sealed: deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter,
+		passwords: newPasswords(passwordHashSlots),
 	}
 }

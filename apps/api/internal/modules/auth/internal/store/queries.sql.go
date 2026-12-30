@@ -12,6 +12,22 @@ import (
 	"uuid"
 )
 
+const getAccountProfile = `-- name: GetAccountProfile :one
+SELECT username, display_name FROM accounts WHERE id = $1
+`
+
+type GetAccountProfileRow struct {
+	Username    string
+	DisplayName *string
+}
+
+func (q *Queries) GetAccountProfile(ctx context.Context, id uuid.UUID) (GetAccountProfileRow, error) {
+	row := q.db.QueryRow(ctx, getAccountProfile, id)
+	var i GetAccountProfileRow
+	err := row.Scan(&i.Username, &i.DisplayName)
+	return i, err
+}
+
 const getBoundEmployee = `-- name: GetBoundEmployee :one
 SELECT company_id, employee_id FROM account_employees WHERE account_id = $1
 `
@@ -59,6 +75,83 @@ func (q *Queries) GetLiveSession(ctx context.Context, arg GetLiveSessionParams) 
 	return i, err
 }
 
+const getSessionEnds = `-- name: GetSessionEnds :one
+SELECT expires_at, (last_seen_at + make_interval(mins => $1::int))::timestamptz AS idle_ends_at
+FROM sessions WHERE id = $2
+`
+
+type GetSessionEndsParams struct {
+	IdleMinutes int32
+	ID          uuid.UUID
+}
+
+type GetSessionEndsRow struct {
+	ExpiresAt  *time.Time
+	IdleEndsAt time.Time
+}
+
+func (q *Queries) GetSessionEnds(ctx context.Context, arg GetSessionEndsParams) (GetSessionEndsRow, error) {
+	row := q.db.QueryRow(ctx, getSessionEnds, arg.IdleMinutes, arg.ID)
+	var i GetSessionEndsRow
+	err := row.Scan(&i.ExpiresAt, &i.IdleEndsAt)
+	return i, err
+}
+
+const getSessionToSignOut = `-- name: GetSessionToSignOut :one
+SELECT s.id, s.account_id, s.audience
+FROM sessions s
+JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+WHERE s.token_hash = $1
+  AND s.revoked_at IS NULL
+  AND (s.expires_at IS NULL OR s.expires_at > now())
+  AND s.last_seen_at > now() - make_interval(mins =>
+      CASE s.audience WHEN 'hr' THEN $2::int ELSE $3::int END)
+`
+
+type GetSessionToSignOutParams struct {
+	TokenHash           []byte
+	HrIdleMinutes       int32
+	EmployeeIdleMinutes int32
+}
+
+type GetSessionToSignOutRow struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+	Audience  string
+}
+
+// The same conditions as a live session, for both audiences: a dead token ends nothing.
+func (q *Queries) GetSessionToSignOut(ctx context.Context, arg GetSessionToSignOutParams) (GetSessionToSignOutRow, error) {
+	row := q.db.QueryRow(ctx, getSessionToSignOut, arg.TokenHash, arg.HrIdleMinutes, arg.EmployeeIdleMinutes)
+	var i GetSessionToSignOutRow
+	err := row.Scan(&i.ID, &i.AccountID, &i.Audience)
+	return i, err
+}
+
+const getSignInAccount = `-- name: GetSignInAccount :one
+SELECT id, password_hash, status FROM accounts
+WHERE username = $1::text OR email = $2::text
+`
+
+type GetSignInAccountParams struct {
+	Username *string
+	Email    *string
+}
+
+type GetSignInAccountRow struct {
+	ID           uuid.UUID
+	PasswordHash *string
+	Status       string
+}
+
+// A name is one of the two or neither. Neither still runs, so an unknown name costs the same as a known one.
+func (q *Queries) GetSignInAccount(ctx context.Context, arg GetSignInAccountParams) (GetSignInAccountRow, error) {
+	row := q.db.QueryRow(ctx, getSignInAccount, arg.Username, arg.Email)
+	var i GetSignInAccountRow
+	err := row.Scan(&i.ID, &i.PasswordHash, &i.Status)
+	return i, err
+}
+
 const insertSession = `-- name: InsertSession :exec
 INSERT INTO sessions (id, account_id, audience, token_hash, password_at, expires_at)
 VALUES ($1, $2, $3, $4, $5,
@@ -85,6 +178,31 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.LifetimeMinutes,
 	)
 	return err
+}
+
+const listAccountCompanyIDs = `-- name: ListAccountCompanyIDs :many
+SELECT company_id FROM account_company_roles WHERE account_id = $1
+`
+
+// The caller reads this as the Account, which shows its roles in every Company (ADR 0022).
+func (q *Queries) ListAccountCompanyIDs(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAccountCompanyIDs, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var company_id uuid.UUID
+		if err := rows.Scan(&company_id); err != nil {
+			return nil, err
+		}
+		items = append(items, company_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCompanyRoleKeys = `-- name: ListCompanyRoleKeys :many
@@ -153,6 +271,50 @@ func (q *Queries) ListGroupRoleKeys(ctx context.Context, accountID uuid.UUID) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAccount = `-- name: LockAccount :one
+SELECT password_hash, status FROM accounts WHERE id = $1 FOR NO KEY UPDATE
+`
+
+type LockAccountRow struct {
+	PasswordHash *string
+	Status       string
+}
+
+// The Account row comes before its sessions (N2). A change that ran first is seen here.
+func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (LockAccountRow, error) {
+	row := q.db.QueryRow(ctx, lockAccount, id)
+	var i LockAccountRow
+	err := row.Scan(&i.PasswordHash, &i.Status)
+	return i, err
+}
+
+const revokeSession = `-- name: RevokeSession :execrows
+UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = $1 AND revoked_at IS NULL
+`
+
+// One winner: a second sign-out changes nothing.
+func (q *Queries) RevokeSession(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeSession, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setPasswordHash = `-- name: SetPasswordHash :exec
+UPDATE accounts SET password_hash = $1, updated_at = now() WHERE id = $2
+`
+
+type SetPasswordHashParams struct {
+	PasswordHash *string
+	ID           uuid.UUID
+}
+
+func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
+	_, err := q.db.Exec(ctx, setPasswordHash, arg.PasswordHash, arg.ID)
+	return err
 }
 
 const touchSession = `-- name: TouchSession :exec

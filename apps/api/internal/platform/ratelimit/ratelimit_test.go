@@ -8,6 +8,8 @@ import (
 	"net/netip"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"uuid"
@@ -112,6 +114,73 @@ func TestAnUnreachableRedisAnswers503(t *testing.T) {
 
 	require.Equal(t, http.StatusServiceUnavailable, status(t, err))
 	require.NotContains(t, err.Error(), "127.0.0.1")
+}
+
+func TestAReservedPlaceThatComesBackCountsForNothing(t *testing.T) {
+	client, operation := cache(t)
+	limiter := ratelimit.New(client, serverKey)
+	key := limiter.NewKey(operation, "bds")
+
+	for range 10 {
+		require.NoError(t, limiter.Reserve(t.Context(), key, 3, time.Minute))
+		limiter.Refund(t.Context(), key)
+	}
+	for range 3 {
+		require.NoError(t, limiter.Reserve(t.Context(), key, 3, time.Minute))
+	}
+	require.Equal(t, http.StatusTooManyRequests, status(t, limiter.Reserve(t.Context(), key, 3, time.Minute)))
+
+	// A refused attempt took no place, so one refund opens exactly one.
+	limiter.Refund(t.Context(), key)
+	require.NoError(t, limiter.Reserve(t.Context(), key, 3, time.Minute))
+	require.Equal(t, http.StatusTooManyRequests, status(t, limiter.Reserve(t.Context(), key, 3, time.Minute)))
+}
+
+func TestParallelReservationsNeverPassTheLimit(t *testing.T) {
+	client, operation := cache(t)
+	limiter := ratelimit.New(client, serverKey)
+	key := limiter.NewKey(operation, "bds")
+	var taken atomic.Int64
+	var group sync.WaitGroup
+
+	for range 30 {
+		group.Go(func() {
+			if limiter.Reserve(t.Context(), key, 5, time.Minute) == nil {
+				taken.Add(1)
+			}
+		})
+	}
+	group.Wait()
+
+	require.Equal(t, int64(5), taken.Load())
+}
+
+func TestAReservationEndsWithItsWindowAndARefundAfterItAddsNoKey(t *testing.T) {
+	client, operation := cache(t)
+	limiter := ratelimit.New(client, serverKey)
+	key := limiter.NewKey(operation, "bds")
+	const window = 100 * time.Millisecond
+
+	require.NoError(t, limiter.Reserve(t.Context(), key, 1, window))
+	require.Eventually(t, func() bool {
+		keys, err := client.Keys(t.Context(), "ratelimit:"+operation+":*").Result()
+		return err == nil && len(keys) == 0
+	}, 5*time.Second, 20*time.Millisecond)
+	limiter.Refund(t.Context(), key)
+
+	keys, err := client.Keys(t.Context(), "ratelimit:"+operation+":*").Result()
+	require.NoError(t, err)
+	require.Empty(t, keys, "a counter below zero with no end would give free attempts for ever")
+}
+
+func TestAReservationWithoutRedisAnswers503(t *testing.T) {
+	client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1, DialerRetries: 1})
+	t.Cleanup(func() { require.NoError(t, client.Close()) })
+	limiter := ratelimit.New(client, serverKey)
+
+	err := limiter.Reserve(t.Context(), limiter.NewKey("sign-in", "bds"), 3, time.Minute)
+
+	require.Equal(t, http.StatusServiceUnavailable, status(t, err))
 }
 
 func TestAnIPv6ClientCountsAsItsNetwork(t *testing.T) {

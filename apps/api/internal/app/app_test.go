@@ -60,12 +60,12 @@ func TestEveryGuardedGroupAnswers401ForAnUnknownToken(t *testing.T) {
 		api huma.API
 		op  huma.Operation
 	}{
-		"/hr/probe":       {a.Routes.HR, huma.Operation{Extensions: map[string]any{actor.KeyExtension: permission.AccountAccess}}},
-		"/hr/group/probe": {a.Routes.Group, huma.Operation{Extensions: map[string]any{actor.KeyExtension: permission.AccountSetupAccess}}},
-		"/me/probe":       {a.Routes.Me, huma.Operation{}},
-		"/hr/session":     {a.Routes.Account, huma.Operation{}},
+		"/hr/probe":         {a.Routes.HR, huma.Operation{Extensions: map[string]any{actor.KeyExtension: permission.AccountAccess}}},
+		"/hr/group/probe":   {a.Routes.Group, huma.Operation{Extensions: map[string]any{actor.KeyExtension: permission.AccountSetupAccess}}},
+		"/me/probe":         {a.Routes.Me, huma.Operation{}},
+		"/hr/account/probe": {a.Routes.Account, huma.Operation{}},
 	}
-	prefixes := map[string]string{"/hr/probe": "/probe", "/hr/group/probe": "/probe", "/me/probe": "/probe", "/hr/session": "/session"}
+	prefixes := map[string]string{"/hr/probe": "/probe", "/hr/group/probe": "/probe", "/me/probe": "/probe", "/hr/account/probe": "/account/probe"}
 	for path, probe := range probes {
 		op := probe.op
 		op.OperationID, op.Method, op.Path = "probe-"+uuid.New().String(), http.MethodGet, prefixes[path]

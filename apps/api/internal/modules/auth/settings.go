@@ -15,6 +15,12 @@ const (
 
 	signInAttempts = 10               // BR18: failed attempts for one name and client
 	signInWindow   = 15 * time.Minute // BR18
+	// BR18: failed attempts for one client address, for any name. It is wider, because many employees share the
+	// address of an office.
+	signInClientAttempts = 100
 
 	trustedDeviceLife = 30 * 24 * time.Hour // BR23
+
+	// Each password hash takes 64 MiB, so a process runs a few at once (S22).
+	passwordHashSlots = 4
 )
