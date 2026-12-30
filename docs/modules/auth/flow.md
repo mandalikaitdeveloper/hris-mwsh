@@ -87,7 +87,7 @@ stateDiagram-v2
 | open → voided | HR, or the system | still open | audit entry |
 
 - The purpose comes from the Account: no password yet is `activate`, else `reset`.
-- The answer to HR holds the token once, with the digits of the phone for `wa.me`. The web app builds the address. The token sits in
+- The answer to HR holds the token once, with the digits of the phone for `wa.me`. Without a phone, or when its read fails, `phone` is null. The web app builds the address. The token sits in
   the fragment of the address, so no server log sees it.
 - An unknown, used, voided, or expired link and a closed Account get the same 404.
 
@@ -139,6 +139,7 @@ factor.
 - An operation that gives or takes a role, or closes an Account, always starts with the role row, also when the Account holds no system role. It
   cannot know that before it has the lock.
 - Every other operation starts with the Account row and never takes the role row afterwards.
+- Each step of a sign-in to the HR app reads the role again under the lock of the Account row. So a role that goes away in the meantime opens nothing.
 - A change of the own Account then checks the session in use again under the lock, so a session that ended in the meantime changes nothing.
 - Under both locks, the close and the loss of the role are refused with `invalid_state` when no other active holder is left (BR28).
 

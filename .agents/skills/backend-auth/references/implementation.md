@@ -36,6 +36,7 @@ The code is the source: `apps/api/internal/modules/auth/`. This page says where 
 - **Lock order:** the row of the system role, the Account row, then its sessions, devices, links, and factor.
 - **Own Account:** start with `ofTheAccount(caller)`, because the transaction has no Company, and check the session again under the lock. A new
   operation of the group `Routes.Account` needs a row in `ownaccount_company_test.go`.
+- **HR app:** each step that gives a challenge or a session runs in `inHRAccount`. It locks the Account and reads the role under the lock.
 - **Another Account:** go through `changeTarget`. It refuses the own Account and a target with more rights (S14).
 - **End of access:** `endAccess` ends the sessions, the trusted devices, and the started sign-ins. A new kind of credential goes there too.
 - **Limits:** `Reserve` before the check and `Refund` after a success or a fault. A check first and a count afterwards lets parallel guesses pass.

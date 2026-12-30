@@ -133,6 +133,8 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | gate | security | claude:opus-5.6 | 024794e..3263022 | `backend-security-review`, `govulncheck`, the real API | 0 | `docs/reviews/2026-12-31-api-foundation-sign-in-be-security.md`: S1, S2 fixed, S3 rejected |
 | fix | S2 | claude:sonnet | ee73bb5 → 3263022 | HTTP test first, then the end checks | 0 | the code was read by the coordinator |
 | task | T16 | claude:opus-5.6 | 09de985 → ee73bb5 | `check:refs`, `check:skills`, `check:workflow`, `check:lessons`, script tests | 0 | the QA report and the security record follow in the next commit |
+| gate | code, round 1 | codex:gpt-6-luna | 28479d9 | eight read-only slices | 0 | REVISE, one medium finding: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r1.md` |
+| fix | code, round 1 | claude:sonnet | 7fc4c58 → 078f9f7 | a failing test first per finding, then the end checks | 0 | f5fc008, 3930f69, 10bbd3e, 078f9f7; read by the coordinator |
 
 ## Record
 
