@@ -123,6 +123,9 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T15, cleanup | claude:sonnet | 2b464e0 → c42e97b | job tests, the real worker once | 0 | 19 broken forms failed the right test |
 | merge | T15, cleanup | claude:opus-5.6 | → 5f639f0 | lint, rules, all tests with -race on the merged tree | 0 | both sides of `queries.sql` and `app.go` kept |
 | task | T11 | claude:sonnet | 2d0e1fd → 18f22da | the Verification of T11 and the end checks | 0 | the code was read by the coordinator; each guard mutation failed its test. The disk was full once: the Go build cache was cleaned with the consent of the user |
+| task | T12 | claude:sonnet | 930882e → 7319dcf | the Verification of T12 and the end checks | 0 | the code was read by the coordinator; each guard mutation failed its test |
+| task | T13 | claude:sonnet | 2d0e1fd → 3186d84 | the Verification of T13 and the end checks | 0 | report-T13.md; the code was read by the coordinator. It ran beside T11 and T12 in an own worktree |
+| merge | T11 into T13, T13 into the branch | claude:opus-5.6 | → 6bce182, → ab71077 | lint, sqlc diff, rules, auth with -race, app, archtest, employee | 0 | both sides kept; two double test helpers removed |
 
 ## Record
 
