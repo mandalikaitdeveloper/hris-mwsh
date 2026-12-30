@@ -38,6 +38,8 @@ func TestRecordKeepsWhoDidWhat(t *testing.T) {
 	a := actor.Actor{AccountID: uuid.NewV7(), SessionID: uuid.NewV7(), CompanyID: uuid.NewV7()}
 	entity := uuid.NewV7()
 	ctx := apierror.WithRequestID(t.Context(), "req-1")
+	_, err := kit.Owner.Exec(t.Context(), `INSERT INTO companies (id, code, name) VALUES ($1, 'PTA', 'PT A')`, a.CompanyID)
+	require.NoError(t, err)
 
 	require.NoError(t, db.InCompany(ctx, kit.App, a.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
 		return audit.Record(ctx, tx, audit.Entry{
