@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"context"
 	"crypto/sha256"
 	"net/http"
 	"strings"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"hris/api/internal/modules/auth"
+	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/testkit"
 )
@@ -296,4 +299,25 @@ func deleteDeviceAccess(t *testing.T) {
 	testkit.RequireError(t, removeDevice(t, a, own, missing), http.StatusNotFound, apierror.CodeNotFound)
 	testkit.RequireError(t, removeDevice(t, a, own, "bukan-uuid"),
 		http.StatusUnprocessableEntity, apierror.CodeValidationFailed)
+}
+
+// T09: the list takes the same statements for one device and for twenty.
+func TestTheStatementsOfTheDeviceListDoNotGrowWithTheDevices(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	service := auth.New(auth.Deps{Pool: a.App})
+	count := func(devices int) int64 {
+		caller := actor.Actor{AccountID: a.NewAccount(t)}
+		run(t, a.DB, `
+			INSERT INTO trusted_devices (id, account_id, token_hash, label, expires_at)
+			SELECT uuidv7(), $1, sha256(convert_to($1::uuid::text || n, 'UTF8')), 'Peramban', now() + interval '30 days'
+			FROM generate_series(1, $2::int) n`, caller.AccountID, devices)
+		return testkit.CountStatements(t.Context(), func(ctx context.Context) {
+			list, err := service.TrustedDevices(ctx, caller)
+			require.NoError(t, err)
+			require.Len(t, list.Items, devices)
+		})
+	}
+
+	require.Equal(t, count(1), count(20))
 }
