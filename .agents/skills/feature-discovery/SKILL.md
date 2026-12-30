@@ -1,0 +1,127 @@
+---
+name: feature-discovery
+description: 'Discovery before any Standard or Full design: problem, sourced research, weak points, rules and examples, question rounds, then the Ready stop. Use after start-feature, for "bahas fitur", "brainstorm", "grill me", or an unclear business rule.'
+---
+
+# Feature Discovery
+
+**Team mode position:** `SA` (`docs/team.md` → Position boundary).
+
+The user owns the **what** and the **why**. The agent finds facts, proposes defaults with
+sources, and asks. It never decides a business rule alone. The output is the requirement that
+`feature-design` turns into a design and that the UAT later checks.
+
+**Gate:** an active job-type branch and the roster (`start-feature` steps 0–4).
+
+| Tier | Discovery |
+|---|---|
+| Standard, Full | This skill, every step. It ends with the Ready stop |
+| Fast, `chore`, `docs` | The `Coverage:` line of the plan mini (`feature-plan`). Ask one round only for a `Missing` category |
+| Bug | `bug-fix` §2: the user confirms the expected result when no doc or test states it |
+
+## Where it writes
+
+The module `README.md` (`module-documentation/templates/README.md`): `Problem and impact`,
+`Codebase findings`, `Business rules`, `Acceptance criteria`, `Abuse cases`, `Coverage`,
+`Clarifications`, and `Ready`. Create the folder and the `docs/prd/README.md` row (`idea`)
+now. A platform change has no module folder. Create its plan file now,
+`docs/plans/YYYY-MM-DD-<topic>.md`, with only a `## Discovery` section that holds these
+sections. `feature-plan` later fills the rest of the same file from `feature-plan/templates/plan.md`.
+
+## Steps
+
+### 1. Frame the problem
+
+From the request, write `Problem and impact`: the problem, who has it, the outcome, the success
+signal, the non-goals, and the affected modules and data. Mark a gap `Missing`; do not fill it
+with a guess.
+
+### 2. Discover and research
+
+Run `docs/conventions/discovery.md` §1 (codebase) and §2 (research). Research is required here.
+Find the business norm, the regulation, the known abuse cases, and the library guidance for the
+feature. For a labor, tax, social security, or privacy rule, read the current text at an official
+source. Write its number, article, URL, and the date you read it. Never write a rate, a quota, or a
+legal limit from memory. Use the source order in `references/sources.md`. Write each fact as a
+`Practice:` line with its source in `Codebase findings`. A default without a source is
+`[Guessing]`, and the question says so.
+
+### 3. Challenge the idea
+
+Before the first question, list the weak points of the request. Look for risky assumptions,
+conflicts with `docs/product-context.md` or a module, and cheaper ways to the same outcome.
+Give each weak point its evidence. Say "no weak point found" when there is none. Never invent an objection.
+
+Name a conflict with an open decision (`AGENTS.md` → Open decisions) or a product invariant here, for
+example operational data in the Group mode. Stop the rule mapping for that part until the user decides.
+
+Discover only the module that the owner named. Never propose a module list, a backlog, or the next module.
+
+### 4. Map rules and examples
+
+Write the example map (Example Mapping):
+
+- **Rule:** one business rule → one `BRn` row, with its source.
+- **Example:** one concrete case per rule in Given/When/Then → one `ACn` row. Add a negative
+  example for each rule that rejects something. The UAT runs these rows later. Before Ready,
+  compute every number in an example against its rule; a wrong example becomes a wrong test.
+  Name the Company of each person in an example with Company data.
+- **Question:** each fact that nobody can answer yet → the question list.
+
+A rule with many examples is too big: split it. Many rules mean a big feature: propose a split.
+Check each rule with the qualities in `references/coverage.md` §2.
+
+### 5. Mark the coverage
+
+Fill the `Coverage` table with the 13 categories of `references/coverage.md` §1. Each category
+is `Clear` (with its source: user, `path:line`, or a URL), `Partial`, `Missing`, or `N/A` with a
+reason. `Partial` and `Missing` categories add questions.
+
+### 6. Ask in rounds
+
+Use the question format in `references/coverage.md` §3. Per round:
+
+1. Send at most 4 questions in one dialog of the question tool. Pick them by impact times uncertainty.
+2. Each question says why it matters and gives 2–4 options. The first option is the
+   recommended default, with its source. Before an option cites existing behavior, read that code and
+   cite its `path:line`. Before a default on concurrency, locking, or deletion, read its row in
+   `backend-dev-flow/references/rules.md` (D11–D14).
+3. Record each answer in `Clarifications` as `Q → A` under `### Session YYYY-MM-DD`.
+4. Apply each answer to its section at once. Then grep the README for the changed term and fix every
+   rule and example that still holds the old behavior.
+5. Update `Coverage` and the question list. A new conflict between answers is a question.
+
+Repeat until every category is `Clear` or `N/A`, or until the user says "cukup". On "cukup",
+each open item becomes an `ASSUMPTION` row in `Clarifications`, with the default that applies.
+Use `design-board` option cards for a question with a visual trade-off.
+
+### 7. Ready stop
+
+When the change adds or reshapes entities, first show them with one filled example in business words, for example
+"Divisi Keuangan · Perusahaan A · 12 karyawan".
+
+Check the Definition of Ready (`references/coverage.md` §4). Then show the summary and ask in the question dialog:
+
+```text
+Ready untuk masuk design? Ringkasan: <problem>, <n> rules, <n> examples, <n> ASSUMPTION.
+ya / ubah <apa>
+```
+
+This is the first user stop on Standard and Full (`docs/ai-development-flow.md` §5). On `ya`,
+write `Ready: YYYY-MM-DD, user` in the `Ready` section, set the PRD row to `ready`, and commit
+(`docs(<module>): discovery <topic>`). Then load `feature-design`. On `ubah`, go back to the step
+that the change touches.
+
+## Anti-patterns
+
+| Do not | Do instead |
+|---|---|
+| Choose a business rule and write it as a fact | Ask it with a sourced default; record the answer |
+| Give a default from memory | Research it (`references/sources.md`), or mark it `[Guessing]` |
+| Ask what the code or a source answers | Write it in `Codebase findings` and mark the category `Clear` |
+| Ask one question per message, or 15 at once | Rounds of at most 4, ordered by impact |
+| Write a rule without an example | One Given/When/Then example per rule, plus a negative one |
+| Hide an open item | An `ASSUMPTION` row that the start bundle shows |
+| Design tables, endpoints, or screens here | `feature-design` does that after Ready |
+| Suggest the next modules | Ask the owner; the list of modules is an open decision |
+| Write a legal rate or limit from memory | Cite the official source with its date, and let the owner confirm it |

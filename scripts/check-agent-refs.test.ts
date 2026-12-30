@@ -48,6 +48,17 @@ describe("check-agent-refs", () => {
       "scripts/planned-paths.json:1 planned path exists now, remove it: apps/web/src/lib/",
     ]);
   });
+  test("the parent folder of a planned path passes, a sibling does not", () => {
+    const planned = JSON.stringify({ paths: ["apps/api"] });
+    const file = { "scripts/planned-paths.json": planned };
+    expect(check({ ...file, "docs/a.md": "`apps/` `apps/api/cmd/`" })).toEqual([]);
+    expect(check({ ...file, "docs/a.md": "`apps/apix/`" })).toEqual(["docs/a.md:1 path not found: apps/apix/"]);
+  });
+  test("a planned script passes until it exists", () => {
+    const file = (name: string) => ({ "scripts/planned-paths.json": JSON.stringify({ scripts: [name] }) });
+    expect(check({ ...file("lint:web"), "docs/a.md": "bun run lint:web" })).toEqual([]);
+    expect(check(file("check"))).toEqual(["scripts/planned-paths.json:1 planned script exists now, remove it: check"]);
+  });
   test("an unknown package script is a problem", () => {
     expect(check({ "docs/a.md": "```bash\nbun run nope\n```" })).toEqual([
       "docs/a.md:2 package script not found: nope",

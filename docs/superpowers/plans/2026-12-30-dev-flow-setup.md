@@ -37,7 +37,7 @@ The owner approved the start on 2026-12-30.
 - [x] **T2 Entry documents.** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `POLICY.md`,
       `docs/ai-development-flow.md`, `docs/team.md`, `.claude/`, `.gemini/`, root `package.json`.
       Verify: size limit; flow and `AGENTS.md` agree.
-- [ ] **T3 Process skills and prompts.** `.agents/prompt-*.md` and the process skills.
+- [x] **T3 Process skills and prompts.** `.agents/prompt-*.md` and the process skills.
       Verify: the workflow contract names only existing skills.
 - [ ] **T4 Backend skills.** `.agents/skills/backend-*`, with the Go rule catalog.
       Verify: Go examples pass `gofmt -e`; no term of another backend stack.

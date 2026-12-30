@@ -76,11 +76,12 @@ Check every item before **Merge** on a pull request into `main`:
        - The PR body names this item and quotes the output. A new head needs a new check.
 3. The reviewed change is the change you merge. One of these is true:
    - The PR head is the commit the reviewer approved.
-   - Every later commit only adds review records under `docs/reviews/`, only adds rows to the
+   - Every later commit only adds review records under `docs/reviews/`, UAT evidence under `docs/uat/`, or a QA
+     report under `docs/qa/`, only adds rows to the
      plan's ledger table (or text under a plan mini's `## Record`), or is a merge from `main`.
      Check both:
-     1. `git diff <base>...<head> -- . ':!docs/reviews' ':!<plan>'` equals
-        `git diff <approved-base>...<approved> -- . ':!docs/reviews' ':!<plan>'`. Compare them with
+     1. `git diff <base>...<head> -- . ':!docs/reviews' ':!docs/uat' ':!docs/qa' ':!<plan>'` equals
+        `git diff <approved-base>...<approved> -- . ':!docs/reviews' ':!docs/uat' ':!docs/qa' ':!<plan>'`. Compare them with
         `git patch-id --verbatim`: the two IDs must be equal. Never use `--stable` or the default
         mode: they ignore whitespace.
      2. The plan text above `## Ledger` (or `## Record` in a plan mini) is unchanged, and every

@@ -49,8 +49,8 @@ Team: solo | team; positions SA, ARC, BE, FE, QA; QA report docs/qa/<date>-<topi
    builder's false positives. Round 2 and later check only the delta and the open findings.
 8. **Verify in two steps:** the module's tests while you work. The full gate (`backend-verify`,
    `frontend-verify`) runs once on the final code: `branch-finish` §2, or O7 under the
-   `orchestrator`. `branch-finish` reuses the O7 output when only review records, a QA report, or ledger
-   rows followed it. Never run the same full gate twice on one commit.
+   `orchestrator`. `branch-finish` reuses the O7 output when only review records, UAT evidence, a QA
+   report, or ledger rows followed it. Never run the same full gate twice on one commit.
 9. **Parallel only with disjoint ownership:** with a frontend track, only after the contract lock (§6).
 
 ## 2. Choose the job type, then the tier
@@ -338,7 +338,7 @@ the next one. Stop at the first `APPROVED` (`orchestrator/references/review-loop
 accepted and fixed, or rejected with evidence.
 
 **After the approval.** Status edits land before the last round. After the approved commit, only review
-records and ledger rows may follow (`POLICY.md` → Merge rule, item 3).
+records, UAT evidence, a QA report, and ledger rows may follow (`POLICY.md` → Merge rule, item 3).
 
 **Ledger.** One table at the end of the plan, one row per task, launch, and stage: `task`, `launch`,
 `security`, `review-<STAGE>`, `verify`, `cleanup`. Only the plan's owner writes it. A worker reports its

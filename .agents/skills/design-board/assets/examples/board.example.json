@@ -1,0 +1,102 @@
+{
+  "topic": "division-archive",
+  "title": "Arsip divisi — pertanyaan desain",
+  "lead": "Contoh papan. Tiga pertanyaan, masing-masing dengan pilihan bawaan dan gambar per pilihan.",
+  "questions": [
+    {
+      "id": "Q1",
+      "topic": "States and transitions",
+      "question": "Bisakah divisi yang diarsipkan aktif lagi?",
+      "why": "Menentukan alur status dan riwayatnya.",
+      "rules": [
+        "D12",
+        "D14"
+      ],
+      "default": "A",
+      "options": [
+        {
+          "key": "A",
+          "title": "Bisa aktif lagi dengan alasan",
+          "summary": "Salah arsip mudah diperbaiki. Riwayat mencatat alasannya.",
+          "mermaid": "stateDiagram-v2\n  [*] --> active\n  active --> archived: archive\n  archived --> active: restore",
+          "tradeoff": {
+            "Biaya": "rendah",
+            "Risiko": "nama bisa bentrok saat dipulihkan",
+            "Bisa diubah nanti": "ya"
+          }
+        },
+        {
+          "key": "B",
+          "title": "Arsip bersifat tetap",
+          "summary": "Divisi pengganti dibuat baru.",
+          "mermaid": "stateDiagram-v2\n  [*] --> active\n  active --> archived: archive\n  archived --> [*]",
+          "tradeoff": {
+            "Biaya": "rendah",
+            "Risiko": "salah arsip butuh data baru",
+            "Bisa diubah nanti": "ya"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "topic": "Data and delete strategy",
+      "question": "Bagaimana cara menghapus divisi?",
+      "rules": [
+        "D11"
+      ],
+      "default": "A",
+      "options": [
+        {
+          "key": "A",
+          "title": "Tandai sebagai arsip",
+          "mermaid": "erDiagram\n  DIVISIONS ||--o{ EMPLOYEES : groups\n  DIVISIONS {\n    uuid id PK\n    uuid company_id FK\n    text name\n    timestamptz archived_at\n  }",
+          "tradeoff": {
+            "Biaya": "rendah",
+            "Risiko": "setiap daftar harus menyaring arsip",
+            "Bisa diubah nanti": "ya"
+          }
+        },
+        {
+          "key": "B",
+          "title": "Hapus permanen bila kosong",
+          "mermaid": "erDiagram\n  DIVISIONS ||--o{ EMPLOYEES : groups\n  DIVISIONS {\n    uuid id PK\n    uuid company_id FK\n    text name\n  }",
+          "tradeoff": {
+            "Biaya": "rendah",
+            "Risiko": "data yang dihapus tidak kembali",
+            "Bisa diubah nanti": "tidak"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Q3",
+      "topic": "List loading mode (FD04)",
+      "question": "Mode daftar untuk layar Divisi?",
+      "rules": [
+        "FD04"
+      ],
+      "default": "A",
+      "options": [
+        {
+          "key": "A",
+          "title": "Paginasi, 20 per halaman",
+          "wireframe": "Sidebar @sidebar | Divisi | Tambah @primary\nCari | Status\nTable @table\nSebelumnya | Berikutnya @muted",
+          "tradeoff": {
+            "Biaya": "rendah",
+            "Risiko": "perlu klik untuk halaman lain"
+          }
+        },
+        {
+          "key": "B",
+          "title": "Gulir terus",
+          "wireframe": "Sidebar @sidebar | Divisi | Tambah @primary\nCari | Status\nTable @table\nMemuat lagi… @muted",
+          "tradeoff": {
+            "Biaya": "sedang",
+            "Risiko": "posisi mudah hilang"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -64,7 +64,13 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
   const files = [...ENTRY_FILES.map((f) => join(root, f)).filter(existsSync), ...ENTRY_DIRS.flatMap((d) => walk(join(root, d)))];
   const skillsDir = join(root, ".agents/skills");
   const skills = readdirSync(skillsDir).filter((n) => statSync(join(skillsDir, n)).isDirectory()).sort();
-  const planned: string[] = existsSync(join(root, PLANNED)) ? JSON.parse(readFileSync(join(root, PLANNED), "utf8")).paths : [];
+  const plan: { paths?: string[]; scripts?: string[] } = existsSync(join(root, PLANNED)) ? JSON.parse(readFileSync(join(root, PLANNED), "utf8")) : {};
+  const planned = plan.paths ?? [];
+  const plannedScripts = plan.scripts ?? [];
+  const bare = (path: string) => path.replace(/\/$/, "");
+  /** The path is planned, sits below a planned path, or is a folder that only a planned path creates. */
+  const isPlanned = (path: string) =>
+    planned.some((p) => bare(path) === bare(p) || path.startsWith(`${bare(p)}/`) || bare(p).startsWith(`${bare(path)}/`));
 
   const text = (path: string) => (existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : null);
   const catalogs = CATALOGS.map(text);
@@ -92,10 +98,11 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
         const raw = match[1] ?? "";
         const target = clean(raw);
         if (EXAMPLE.test(raw) || existsSync(join(root, target))) continue;
-        if (!planned.some((p) => target === p || target.startsWith(p.endsWith("/") ? p : `${p}/`) || `${target}/` === p)) add(`path not found: ${target}`);
+        if (!isPlanned(target)) add(`path not found: ${target}`);
       }
       for (const [, cwd, name] of line.matchAll(PACKAGE_SCRIPT)) {
-        if (cwd && (EXAMPLE.test(cwd) || planned.includes(`${cwd}/package.json`))) continue;
+        if (cwd && (EXAMPLE.test(cwd) || (isPlanned(cwd) && !existsSync(join(root, cwd))))) continue;
+        if (!cwd && name && plannedScripts.includes(name)) continue;
         if (name && !packageScripts(root, cwd).has(name)) add(`package script not found: ${name}`);
       }
       if (rules) for (const [, id = ""] of line.matchAll(RULE)) if (!rules.has(id)) add(`rule not defined: ${id}`);
@@ -106,6 +113,9 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
   }
   for (const path of planned) {
     if (existsSync(join(root, path))) problems.push({ file: PLANNED, line: 1, message: `planned path exists now, remove it: ${path}` });
+  }
+  for (const name of plannedScripts) {
+    if (packageScripts(root).has(name)) problems.push({ file: PLANNED, line: 1, message: `planned script exists now, remove it: ${name}` });
   }
   const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
   for (const name of skills) if (!agents.includes(`\`${name}\``)) problems.push({ file: "AGENTS.md", line: 1, message: `skill not listed: ${name}` });
