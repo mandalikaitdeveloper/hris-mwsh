@@ -28,3 +28,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0019](0019-session-end-with-an-open-form.md) | Session end while a form has changes |
 | [0020](0020-client-errors-and-web-vitals.md) | Errors and speed as the browser sees them |
 | [0021](0021-digits-font.md) | A second font for digits |
+| [0022](0022-sign-in-and-rights.md) | Proposed: sign-in, second factor, and rights |

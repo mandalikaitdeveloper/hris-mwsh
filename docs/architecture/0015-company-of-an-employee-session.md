@@ -44,6 +44,11 @@ CREATE POLICY account_employees_self ON account_employees FOR SELECT
 - Then `db.InCompany` checks that the Employee is active. A session without an active Employee is 401.
 - The rights of an `hr` Account per Company can use the same pair of policies. Their model is a separate open decision.
 
+## Answers of the owner (2026-12-31)
+
+1. No: an Account has one Employee.
+2. The Account closes at once, in both apps.
+
 ## Questions for the owner
 
 1. Can one person work in two Companies of the Group with one Account? Then the key is `(account_id, company_id)`, and the
