@@ -92,6 +92,40 @@ func matrix() map[string]row {
 		},
 		"GET " + hrSessionPath: sessionRow(http.MethodGet, hrSessionPath, hrAudience, http.StatusOK),
 		"GET " + mySessionPath: sessionRow(http.MethodGet, mySessionPath, employeeAudience, http.StatusOK),
+		"POST " + hrSignInPath: publicRow(publicCases{
+			success:     TestTheRightPasswordAsksForTheCodeAndOpensNoSession,
+			refusal:     TestEveryRefusedHRSignInHasTheSameAnswer,
+			invalid:     refusedBodies(hrSignInPath, map[string]map[string]any{"name": signInBody("", goodPassword)}),
+			limited:     TestTenFailedHRSignInsMakeTheNextOneWait,
+			unavailable: withoutRedis(hrSignInPath, signInBody("bds", goodPassword)),
+		}),
+		"POST " + codePath: publicRow(publicCases{
+			success:     TestACodeOpensAnHRSessionWithTheTimeOfThePassword,
+			refusal:     unknownChallengeIsRefused(codePath, codeBody("tidak-ada", "123456")),
+			invalid:     refusedBodies(codePath, map[string]map[string]any{"code": codeBody("tidak-ada", "1")}),
+			limited:     limitedAfterAHundredUnknownChallenges(codePath, codeBody("tidak-ada", "123456")),
+			unavailable: withoutRedis(codePath, codeBody("tidak-ada", "123456")),
+		}),
+		"POST " + setupPath: publicRow(publicCases{
+			success:     TestASecondSetupCallReplacesTheUnconfirmedSecret,
+			refusal:     unknownChallengeIsRefused(setupPath, challengeBody("tidak-ada")),
+			invalid:     refusedBodies(setupPath, map[string]map[string]any{"challenge": challengeBody("")}),
+			limited:     limitedAfterAHundredUnknownChallenges(setupPath, challengeBody("tidak-ada")),
+			unavailable: withoutRedis(setupPath, challengeBody("tidak-ada")),
+		}),
+		"POST " + confirmPath: publicRow(publicCases{
+			success:     TestTheFirstHRSignInOpensOnlyTheSetupAndEndsWithASessionAndTenCodes,
+			refusal:     unknownChallengeIsRefused(confirmPath, codeBody("tidak-ada", "123456")),
+			invalid:     refusedBodies(confirmPath, map[string]map[string]any{"code": codeBody("tidak-ada", "1")}),
+			limited:     limitedAfterAHundredUnknownChallenges(confirmPath, codeBody("tidak-ada", "123456")),
+			unavailable: withoutRedis(confirmPath, codeBody("tidak-ada", "123456")),
+		}),
+		"POST " + recoveryCodesPath: func(t *testing.T) {
+			t.Run("success", TestARightCodeReplacesTheRecoveryCodesAndTheOldOnesStop)
+			t.Run("401 without a session, 401 with the other audience, 422", recoveryCodesAccess)
+			t.Run("429", TestTenWrongCodesStopTheNewRecoveryCodes)
+			t.Run("503 without Redis", TestNewRecoveryCodesWithoutALimiterAnswer503)
+		},
 	}
 }
 

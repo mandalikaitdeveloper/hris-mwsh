@@ -12,6 +12,43 @@ import (
 	"uuid"
 )
 
+const confirmFactor = `-- name: ConfirmFactor :execrows
+UPDATE second_factors SET confirmed_at = now(), last_step = $1, updated_at = now()
+WHERE account_id = $2 AND confirmed_at IS NULL
+`
+
+type ConfirmFactorParams struct {
+	Step      *int64
+	AccountID uuid.UUID
+}
+
+func (q *Queries) ConfirmFactor(ctx context.Context, arg ConfirmFactorParams) (int64, error) {
+	result, err := q.db.Exec(ctx, confirmFactor, arg.Step, arg.AccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const countChallengeAttempt = `-- name: CountChallengeAttempt :execrows
+UPDATE sign_in_challenges SET attempts = attempts + 1, updated_at = now()
+WHERE id = $1 AND used_at IS NULL AND expires_at > now() AND attempts < $2::int
+`
+
+type CountChallengeAttemptParams struct {
+	ID          uuid.UUID
+	MaxAttempts int32
+}
+
+// The limit stands in the WHERE, so parallel calls cannot pass it (D08, S15).
+func (q *Queries) CountChallengeAttempt(ctx context.Context, arg CountChallengeAttemptParams) (int64, error) {
+	result, err := q.db.Exec(ctx, countChallengeAttempt, arg.ID, arg.MaxAttempts)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteEndedAccessLinks = `-- name: DeleteEndedAccessLinks :execrows
 DELETE FROM access_links WHERE id = ANY (ARRAY(
     SELECT l.id FROM access_links l
@@ -121,6 +158,32 @@ func (q *Queries) DeleteEndedTrustedDevices(ctx context.Context, arg DeleteEnded
 	return result.RowsAffected(), nil
 }
 
+const deleteRecoveryCode = `-- name: DeleteRecoveryCode :execrows
+DELETE FROM recovery_codes WHERE account_id = $1 AND code_hash = $2
+`
+
+type DeleteRecoveryCodeParams struct {
+	AccountID uuid.UUID
+	CodeHash  []byte
+}
+
+func (q *Queries) DeleteRecoveryCode(ctx context.Context, arg DeleteRecoveryCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteRecoveryCode, arg.AccountID, arg.CodeHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteRecoveryCodes = `-- name: DeleteRecoveryCodes :exec
+DELETE FROM recovery_codes WHERE account_id = $1
+`
+
+func (q *Queries) DeleteRecoveryCodes(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRecoveryCodes, accountID)
+	return err
+}
+
 const getAccountProfile = `-- name: GetAccountProfile :one
 SELECT username, display_name FROM accounts WHERE id = $1
 `
@@ -154,6 +217,22 @@ func (q *Queries) GetBoundEmployee(ctx context.Context, accountID uuid.UUID) (Ge
 	return i, err
 }
 
+const getChallengeByToken = `-- name: GetChallengeByToken :one
+SELECT id, account_id FROM sign_in_challenges WHERE token_hash = $1
+`
+
+type GetChallengeByTokenRow struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+}
+
+func (q *Queries) GetChallengeByToken(ctx context.Context, tokenHash []byte) (GetChallengeByTokenRow, error) {
+	row := q.db.QueryRow(ctx, getChallengeByToken, tokenHash)
+	var i GetChallengeByTokenRow
+	err := row.Scan(&i.ID, &i.AccountID)
+	return i, err
+}
+
 const getLiveSession = `-- name: GetLiveSession :one
 SELECT s.id, s.account_id
 FROM sessions s
@@ -181,6 +260,24 @@ func (q *Queries) GetLiveSession(ctx context.Context, arg GetLiveSessionParams) 
 	row := q.db.QueryRow(ctx, getLiveSession, arg.TokenHash, arg.Audience, arg.IdleMinutes)
 	var i GetLiveSessionRow
 	err := row.Scan(&i.ID, &i.AccountID)
+	return i, err
+}
+
+const getSecondFactor = `-- name: GetSecondFactor :one
+
+SELECT secret, confirmed_at FROM second_factors WHERE account_id = $1
+`
+
+type GetSecondFactorRow struct {
+	Secret      []byte
+	ConfirmedAt *time.Time
+}
+
+// HR sign-in
+func (q *Queries) GetSecondFactor(ctx context.Context, accountID uuid.UUID) (GetSecondFactorRow, error) {
+	row := q.db.QueryRow(ctx, getSecondFactor, accountID)
+	var i GetSecondFactorRow
+	err := row.Scan(&i.Secret, &i.ConfirmedAt)
 	return i, err
 }
 
@@ -259,6 +356,45 @@ func (q *Queries) GetSignInAccount(ctx context.Context, arg GetSignInAccountPara
 	var i GetSignInAccountRow
 	err := row.Scan(&i.ID, &i.PasswordHash, &i.Status)
 	return i, err
+}
+
+const insertChallenge = `-- name: InsertChallenge :exec
+INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, password_at, expires_at)
+VALUES ($1, $2, $3, $4, now(), now() + make_interval(mins => $5::int))
+`
+
+type InsertChallengeParams struct {
+	ID              uuid.UUID
+	AccountID       uuid.UUID
+	Kind            string
+	TokenHash       []byte
+	LifetimeMinutes int32
+}
+
+func (q *Queries) InsertChallenge(ctx context.Context, arg InsertChallengeParams) error {
+	_, err := q.db.Exec(ctx, insertChallenge,
+		arg.ID,
+		arg.AccountID,
+		arg.Kind,
+		arg.TokenHash,
+		arg.LifetimeMinutes,
+	)
+	return err
+}
+
+const insertRecoveryCodes = `-- name: InsertRecoveryCodes :exec
+INSERT INTO recovery_codes (account_id, code_hash)
+SELECT $1, unnest($2::bytea[])
+`
+
+type InsertRecoveryCodesParams struct {
+	AccountID  uuid.UUID
+	CodeHashes [][]byte
+}
+
+func (q *Queries) InsertRecoveryCodes(ctx context.Context, arg InsertRecoveryCodesParams) error {
+	_, err := q.db.Exec(ctx, insertRecoveryCodes, arg.AccountID, arg.CodeHashes)
+	return err
 }
 
 const insertSession = `-- name: InsertSession :exec
@@ -399,6 +535,31 @@ func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (LockAccountRow
 	return i, err
 }
 
+const lockChallenge = `-- name: LockChallenge :one
+SELECT attempts, password_at FROM sign_in_challenges
+WHERE id = $1 AND kind = $2 AND NOT needs_password AND used_at IS NULL AND expires_at > now()
+FOR UPDATE
+`
+
+type LockChallengeParams struct {
+	ID   uuid.UUID
+	Kind string
+}
+
+type LockChallengeRow struct {
+	Attempts   int32
+	PasswordAt time.Time
+}
+
+// The caller holds the lock of the Account row (N2). A challenge that also asks for the password belongs to the
+// change between the apps, which this step does not serve.
+func (q *Queries) LockChallenge(ctx context.Context, arg LockChallengeParams) (LockChallengeRow, error) {
+	row := q.db.QueryRow(ctx, lockChallenge, arg.ID, arg.Kind)
+	var i LockChallengeRow
+	err := row.Scan(&i.Attempts, &i.PasswordAt)
+	return i, err
+}
+
 const revokeSession = `-- name: RevokeSession :execrows
 UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = $1 AND revoked_at IS NULL
 `
@@ -406,6 +567,26 @@ UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = $1 AND rev
 // One winner: a second sign-out changes nothing.
 func (q *Queries) RevokeSession(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeSession, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const saveUnconfirmedFactor = `-- name: SaveUnconfirmedFactor :execrows
+INSERT INTO second_factors (account_id, secret) VALUES ($1, $2)
+ON CONFLICT (account_id) DO UPDATE SET secret = EXCLUDED.secret, updated_at = now()
+WHERE second_factors.confirmed_at IS NULL
+`
+
+type SaveUnconfirmedFactorParams struct {
+	AccountID uuid.UUID
+	Secret    []byte
+}
+
+// A confirmed factor is never replaced here: no row means that the Account has one (D12).
+func (q *Queries) SaveUnconfirmedFactor(ctx context.Context, arg SaveUnconfirmedFactorParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveUnconfirmedFactor, arg.AccountID, arg.Secret)
 	if err != nil {
 		return 0, err
 	}
@@ -435,4 +616,35 @@ WHERE id = $1 AND last_seen_at < now() - interval '1 minute'
 func (q *Queries) TouchSession(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, touchSession, id)
 	return err
+}
+
+const useChallenge = `-- name: UseChallenge :execrows
+UPDATE sign_in_challenges SET used_at = now(), updated_at = now() WHERE id = $1 AND used_at IS NULL
+`
+
+func (q *Queries) UseChallenge(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, useChallenge, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const useFactorStep = `-- name: UseFactorStep :execrows
+UPDATE second_factors SET last_step = $1, updated_at = now()
+WHERE account_id = $2 AND confirmed_at IS NOT NULL AND (last_step IS NULL OR last_step < $1::bigint)
+`
+
+type UseFactorStepParams struct {
+	Step      *int64
+	AccountID uuid.UUID
+}
+
+// A time step works once: only a later one than the stored one passes (D12).
+func (q *Queries) UseFactorStep(ctx context.Context, arg UseFactorStepParams) (int64, error) {
+	result, err := q.db.Exec(ctx, useFactorStep, arg.Step, arg.AccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

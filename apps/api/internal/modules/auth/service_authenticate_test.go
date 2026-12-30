@@ -108,6 +108,7 @@ func keyNames(keys ...permission.Key) []string {
 
 // AB1.
 func TestASessionOfOneAppNeverOpensTheOther(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -124,6 +125,7 @@ func TestASessionOfOneAppNeverOpensTheOther(t *testing.T) {
 }
 
 func TestAnUnknownOrRevokedTokenIsRefused(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -141,6 +143,7 @@ func move(t *testing.T, a *testkit.App, session testkit.Session, sql string) {
 }
 
 func TestAClosedAccountIsRefusedEverywhere(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -155,6 +158,7 @@ func TestAClosedAccountIsRefusedEverywhere(t *testing.T) {
 
 // AC9.
 func TestAnHRSessionEndsAtItsFixedEndAlthoughItIsUsed(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -169,6 +173,7 @@ func TestAnHRSessionEndsAtItsFixedEndAlthoughItIsUsed(t *testing.T) {
 
 // AC10, the HR app.
 func TestAnHRSessionEndsAfter30MinutesWithoutUse(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -181,6 +186,7 @@ func TestAnHRSessionEndsAfter30MinutesWithoutUse(t *testing.T) {
 
 // AC10, the employee app.
 func TestAnEmployeeSessionLivesWhileItIsUsedAndEndsAfter30DaysWithout(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	worker := a.Employee(t, companyID, a.NewEmployee(t, companyID))
@@ -205,6 +211,7 @@ func TestAnEmployeeSessionLivesWhileItIsUsedAndEndsAfter30DaysWithout(t *testing
 
 // S31.
 func TestAReadThatAPersonAskedForMovesTheIdleTime(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -217,6 +224,7 @@ func TestAReadThatAPersonAskedForMovesTheIdleTime(t *testing.T) {
 
 // AC16 and AC17.
 func TestACompanyWithoutARoleIsNotFound(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	ptA, ptB := a.NewCompany(t), a.NewCompany(t)
 	sari := a.HR(t, ptA, permission.AccountAccess)
@@ -231,6 +239,7 @@ func TestACompanyWithoutARoleIsNotFound(t *testing.T) {
 }
 
 func TestAnInactiveCompanyIsNotFoundForEverybody(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	hr := a.HR(t, companyID, permission.AccountAccess)
@@ -243,6 +252,7 @@ func TestAnInactiveCompanyIsNotFoundForEverybody(t *testing.T) {
 }
 
 func TestOneRoleGivesKeysInItsCompanyOnly(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	ptA, ptB := a.NewCompany(t), a.NewCompany(t)
 	sari := a.HR(t, ptA, permission.AccountAccess)
@@ -255,6 +265,7 @@ func TestOneRoleGivesKeysInItsCompanyOnly(t *testing.T) {
 
 // An unknown key, and a key of the other scope, give nothing.
 func TestOnlyAKeyOfTheRegistryAndOfItsScopeCounts(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	sari := a.HR(t, companyID, unknownKey, permission.AccountSetupAccess)
@@ -270,6 +281,7 @@ func TestOnlyAKeyOfTheRegistryAndOfItsScopeCounts(t *testing.T) {
 }
 
 func TestTheGroupModeGivesTheKeysOfTheGroupRole(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	sari := a.HR(t, companyID, permission.AccountAccess)
@@ -283,6 +295,7 @@ func TestTheGroupModeGivesTheKeysOfTheGroupRole(t *testing.T) {
 
 // The own-account group needs no key, and without a Company it needs no role either.
 func TestTheOwnAccountGroupNeedsNoKey(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	sari := a.HR(t, companyID)
@@ -298,6 +311,7 @@ func TestTheOwnAccountGroupNeedsNoKey(t *testing.T) {
 
 // AC37 and AC38: the system role takes every key from the registry, without a row for any key or Company.
 func TestTheSystemRoleHoldsEveryKeyInEveryActiveCompany(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	ptA := a.NewCompany(t)
 	rudi := a.System(t)
@@ -312,6 +326,7 @@ func TestTheSystemRoleHoldsEveryKeyInEveryActiveCompany(t *testing.T) {
 }
 
 func TestAMeRequestTakesThePersonAndTheCompanyFromTheSession(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	ptA, ptB := a.NewCompany(t), a.NewCompany(t)
 	employeeID := a.NewEmployee(t, ptA)
@@ -325,6 +340,7 @@ func TestAMeRequestTakesThePersonAndTheCompanyFromTheSession(t *testing.T) {
 }
 
 func TestAMeRequestNeedsAnActiveEmployeeInAnActiveCompany(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	worker := a.Employee(t, companyID, a.NewEmployee(t, companyID))
@@ -342,6 +358,7 @@ func TestAMeRequestNeedsAnActiveEmployeeInAnActiveCompany(t *testing.T) {
 }
 
 func TestAnEmployeeSessionWithoutAnEmployeeIsRefused(t *testing.T) {
+	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
 	worker := a.Employee(t, companyID, a.NewEmployee(t, companyID))
@@ -353,6 +370,7 @@ func TestAnEmployeeSessionWithoutAnEmployeeIsRefused(t *testing.T) {
 
 // T09: the guard runs on every request, so its statements do not grow with the rights of the Account.
 func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New()})
 	companyID := a.NewCompany(t)
@@ -375,6 +393,7 @@ func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 }
 
 func TestAnUnknownAudienceIsRefused(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New()})
 	hr := a.HR(t, a.NewCompany(t))
