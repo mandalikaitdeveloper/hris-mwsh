@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -77,7 +78,7 @@ func sessionRow(method, path string, who audience, success int) row {
 }
 
 func matrix() map[string]row {
-	return map[string]row{
+	rows := map[string]row{
 		"POST " + employeeSignInPath: publicRow(publicCases{
 			success:     TestTheRightPasswordOpensAnEmployeeSessionWithoutACode,
 			refusal:     TestEveryRefusalHasTheSameAnswer,
@@ -148,6 +149,8 @@ func matrix() map[string]row {
 			unavailable: withoutRedis(enterHandoffPath, keyBody("tidak-ada")),
 		}),
 	}
+	maps.Copy(rows, accessRows())
+	return rows
 }
 
 type contract struct {

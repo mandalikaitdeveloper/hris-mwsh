@@ -87,3 +87,29 @@ func TestThePolicyHidesTheEmployeeOfAnotherCompany(t *testing.T) {
 
 	require.ErrorIs(t, err, employee.ErrNotFound)
 }
+
+func TestPhoneReturnsTheNumberOfTheEmployeeOfTheCompanyOnly(t *testing.T) {
+	kit := testkit.NewDB(t)
+	companyID, other := newCompany(t, kit, "A"), newCompany(t, kit, "B")
+	with := newEmployee(t, kit, companyID, "Contoh Satu", "active")
+	without := newEmployee(t, kit, companyID, "Contoh Dua", "active")
+	_, err := kit.Owner.Exec(t.Context(), `UPDATE employees SET phone = '6281234567890' WHERE id = $1`, with)
+	require.NoError(t, err)
+	phone := func(scope, id uuid.UUID) (found *string, err error) {
+		err = db.InCompany(t.Context(), kit.App, scope, func(ctx context.Context, tx pgx.Tx) (err error) {
+			found, err = employee.New().Phone(ctx, tx, scope, id)
+			return err
+		})
+		return found, err
+	}
+
+	number, err := phone(companyID, with)
+	require.NoError(t, err)
+	require.NotNil(t, number)
+	require.Equal(t, "6281234567890", *number)
+	none, err := phone(companyID, without)
+	require.NoError(t, err)
+	require.Nil(t, none)
+	_, err = phone(other, with)
+	require.ErrorIs(t, err, employee.ErrNotFound)
+}

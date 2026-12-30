@@ -32,3 +32,19 @@ func (q *Queries) GetEmployee(ctx context.Context, arg GetEmployeeParams) (GetEm
 	err := row.Scan(&i.ID, &i.Name, &i.Status)
 	return i, err
 }
+
+const getEmployeePhone = `-- name: GetEmployeePhone :one
+SELECT phone FROM employees WHERE company_id = $1 AND id = $2
+`
+
+type GetEmployeePhoneParams struct {
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) GetEmployeePhone(ctx context.Context, arg GetEmployeePhoneParams) (*string, error) {
+	row := q.db.QueryRow(ctx, getEmployeePhone, arg.CompanyID, arg.ID)
+	var phone *string
+	err := row.Scan(&phone)
+	return phone, err
+}

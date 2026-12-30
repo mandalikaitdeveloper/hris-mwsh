@@ -83,11 +83,6 @@ func requireAskedForCode(t *testing.T, entry hrEntry) {
 	require.Nil(t, entry.IdleEndsAt)
 }
 
-func devicesOf(t *testing.T, a *testkit.App, accountID uuid.UUID) int {
-	t.Helper()
-	return a.Count(t, `SELECT count(*) FROM trusted_devices WHERE account_id = $1`, accountID)
-}
-
 func ageDevices(t *testing.T, a *testkit.App, accountID uuid.UUID, by string) {
 	t.Helper()
 	run(t, a.DB, `UPDATE trusted_devices SET created_at = created_at - $2::interval, expires_at = expires_at - $2::interval,
