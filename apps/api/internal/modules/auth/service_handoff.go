@@ -149,18 +149,8 @@ func (s *Service) redeemHandoffKey(
 	if err != nil {
 		return uuid.Nil(), err
 	}
-	if err := s.requireApp(ctx, found.AccountID, target); err != nil {
-		return found.AccountID, err
-	}
-	return found.AccountID, db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		// The Account row comes before its sessions (N2).
-		account, err := lockAccount(ctx, tx, found.AccountID)
-		if errors.Is(err, errNoAccount) || (err == nil && !account.Active) {
-			return errBadCredentials
-		}
-		if err != nil {
-			return err
-		}
+	// The session that made the key must still live, and the key works once.
+	spend := func(ctx context.Context, tx pgx.Tx) error {
 		source := otherApp(target)
 		passwordAt, err := lockLiveSession(ctx, tx, store.LockLiveSessionParams{
 			ID: found.SessionID, Audience: string(source), IdleMinutes: idleMinutes(source),
@@ -172,5 +162,23 @@ func (s *Service) redeemHandoffKey(
 			return err
 		}
 		return work(ctx, tx, found.AccountID, passwordAt)
+	}
+	// The Account row comes before its sessions (N2).
+	if target == actor.AudienceHR {
+		return found.AccountID, s.inHRAccount(ctx, found.AccountID,
+			func(ctx context.Context, tx pgx.Tx, _ signInAccount) error { return spend(ctx, tx) })
+	}
+	if err := s.requireActiveEmployee(ctx, found.AccountID); err != nil {
+		return found.AccountID, err
+	}
+	return found.AccountID, db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
+		account, err := lockAccount(ctx, tx, found.AccountID)
+		if errors.Is(err, errNoAccount) || (err == nil && !account.Active) {
+			return errBadCredentials
+		}
+		if err != nil {
+			return err
+		}
+		return spend(ctx, tx)
 	})
 }

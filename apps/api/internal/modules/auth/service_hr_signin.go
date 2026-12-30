@@ -51,9 +51,6 @@ func (s *Service) signInHR(ctx context.Context, name, password, device string) (
 	if err != nil {
 		return HRSignInStep{}, proven.ID, err
 	}
-	if err := s.requireRole(ctx, proven.ID); err != nil {
-		return HRSignInStep{}, proven.ID, err
-	}
 	var newHash string
 	if stale {
 		// Before the transaction: a hash takes long, and the lock of the Account row would wait for it.
@@ -78,19 +75,41 @@ func (s *Service) requireRole(ctx context.Context, accountID uuid.UUID) error {
 	return err
 }
 
+type hrWork func(ctx context.Context, tx pgx.Tx, account signInAccount) error
+
+// inHRAccount is the one transaction that gives an Account something of the HR app. It locks the Account row (N2) and
+// then checks the role: a change of a role takes the same lock, so no role goes away before the commit (BR10, D14).
+// work runs after the setting of the Account is cleared. Errors: errBadCredentials for a closed Account and for an
+// Account without a role.
+func (s *Service) inHRAccount(ctx context.Context, accountID uuid.UUID, work hrWork) error {
+	var account signInAccount
+	return db.InAccountThenCompany(ctx, s.pool, db.Target{AccountID: accountID},
+		func(ctx context.Context, tx pgx.Tx) (err error) {
+			account, err = lockAccount(ctx, tx, accountID)
+			if errors.Is(err, errNoAccount) || (err == nil && !account.Active) {
+				return errBadCredentials
+			}
+			if err != nil {
+				return err
+			}
+			held, err := hasAnyRole(ctx, tx, accountID)
+			if err == nil && !held {
+				return errBadCredentials
+			}
+			return err
+		},
+		func(ctx context.Context, tx pgx.Tx) error { return work(ctx, tx, account) })
+}
+
 // startChallenge reads the Account again under its lock, as for a session (N2). The challenge keeps the time of the
 // password, which the session takes (BR9). A live device of the Account gets the session at once.
 func (s *Service) startChallenge(
 	ctx context.Context, proven signInAccount, newHash, device string,
 ) (HRSignInStep, error) {
 	var result HRSignInStep
-	err := db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		current, err := lockAccount(ctx, tx, proven.ID)
-		if errors.Is(err, errNoAccount) || (err == nil && (!current.Active || current.Hash != proven.Hash)) {
+	err := s.inHRAccount(ctx, proven.ID, func(ctx context.Context, tx pgx.Tx, current signInAccount) (err error) {
+		if current.Hash != proven.Hash {
 			return errBadCredentials
-		}
-		if err != nil {
-			return err
 		}
 		if result, err = startHRStep(ctx, tx, proven.ID, device); err != nil || newHash == "" {
 			return err

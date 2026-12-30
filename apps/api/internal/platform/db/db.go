@@ -116,7 +116,8 @@ type Target struct {
 
 // InAccountThenCompany is the one transaction of the check of the rights of a target (auth flow, "Rights of a
 // target"). The account part sees the rows of the target in every Company. It can also write, so it can lock the
-// row of the target first. Then the company part sees the rows of the Company only. The two settings are never set
+// row of the target first. A sign-in to the HR app uses it too, to lock the row and then to read the own roles
+// without a Company. Then the company part sees the rows of the Company only. The two settings are never set
 // at the same time, so neither part can widen what the other one reads.
 func InAccountThenCompany(ctx context.Context, pool *pgxpool.Pool, target Target, account, company func(ctx context.Context, tx pgx.Tx) error) error {
 	return InTx(ctx, pool, func(ctx context.Context, tx pgx.Tx) error {

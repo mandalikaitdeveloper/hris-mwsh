@@ -284,10 +284,6 @@ func (s *Service) runCountedStep(
 		}
 		*taken = append(*taken, key)
 	}
-	// The role can have gone since the password step (BR10).
-	if err := s.requireRole(ctx, started.AccountID); err != nil {
-		return started.AccountID, err
-	}
 	if step.guesses {
 		// An own transaction before the check: whatever happens after it, the attempt stays counted (AB6).
 		err := db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
@@ -301,14 +297,8 @@ func (s *Service) runCountedStep(
 	if err != nil {
 		return started.AccountID, err
 	}
-	return started.AccountID, db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		account, err := lockAccount(ctx, tx, started.AccountID)
-		if errors.Is(err, errNoAccount) || (err == nil && !account.Active) {
-			return errBadCredentials
-		}
-		if err != nil {
-			return err
-		}
+	// The role can have gone since the password step (BR10): it is read under the lock.
+	return started.AccountID, s.inHRAccount(ctx, started.AccountID, func(ctx context.Context, tx pgx.Tx, account signInAccount) error {
 		challenge, err := lockChallenge(ctx, tx, started.ID, step.kind)
 		if err != nil {
 			return err
