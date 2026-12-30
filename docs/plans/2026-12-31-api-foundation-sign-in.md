@@ -113,6 +113,7 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T3 | claude:sonnet | 59a41bb → f891411 | the Verification of T3 and the end checks | 0 | report-t3.md; read by the coordinator |
 | task | T8 | claude:sonnet | 59a41bb → 3002db3 | the Verification of T8 and the end checks | 0 | report-T8.md; read by the coordinator |
 | merge | T3, T8 | claude:opus-5.6 | – | vet, lint, all tests on the merged tree | 0 | incident: a worker waited for a permission; settings changed with the user |
+| task | T4 | claude:sonnet | 5282e12 → 55cdca7 | the Verification of T4 and the end checks | 0 | report-T4.md; role check with BYPASSRLS and membership; read by the coordinator |
 
 ## Record
 
