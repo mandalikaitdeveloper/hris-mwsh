@@ -76,7 +76,7 @@ Notes:
 
 Parallel work (user, 2026-12-31), changed after the approval. Each group shares no file; this session merges and runs the checks again:
 
-1. T2, T3, T8. 2. T4. 3. T5 and T6. 4. T7, T9, T10 in sequence. 5. T11 then T12, beside T13. 6. T14, T15.
+1. T2, T3, T8. 2. T4. 3. T5 and T6. 4. T7 and T9 in one session with two commits, then T10. 5. T11 then T12, beside T13. 6. T14, T15.
 
 T8 does not need the module of T7: it writes its own files of the package. `.claude/settings.json` allows the work commands of the workers (user,
 2026-12-31), and `scripts/dev-sql.ts` replaces `psql` for them. This session writes nothing in a checkout while a worker runs there.
@@ -114,6 +114,9 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T8 | claude:sonnet | 59a41bb → 3002db3 | the Verification of T8 and the end checks | 0 | report-T8.md; read by the coordinator |
 | merge | T3, T8 | claude:opus-5.6 | – | vet, lint, all tests on the merged tree | 0 | incident: a worker waited for a permission; settings changed with the user |
 | task | T4 | claude:sonnet | 5282e12 → 55cdca7 | the Verification of T4 and the end checks | 0 | report-T4.md; role check with BYPASSRLS and membership; read by the coordinator |
+| task | T5 | claude:sonnet | 54aa872 → 2ff0ed4 | the Verification of T5 and the end checks | 0 | report-T5.md; both programs started and stopped |
+| task | T6 | claude:sonnet | 2ff0ed4 → a2ac25a | the Verification of T6 and the end checks | 0 | report-t6.md; the SQL was read by the coordinator |
+| merge | T6 | claude:opus-5.6 | → f0b21e6 | lint and all tests on the merged tree | 0 | 15 packages |
 
 ## Record
 
