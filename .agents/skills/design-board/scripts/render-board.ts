@@ -79,6 +79,24 @@ const parseArgs = (argv: string[]): Options => {
     return options;
 };
 
+/**
+ * Resolves an input path and refuses it outside `folders` or without the extension. The agent may run this
+ * script without a question, so a flag must not reach a secret or a file outside the repo. `realpathSync`
+ * also resolves a symlink that points out of the folder.
+ */
+export function safeInput(flag: string, path: string, folders: string[], extension = "", root = repoRoot): string {
+    if (extension && !path.endsWith(extension)) throw new Error(`${flag} needs a ${extension} file: ${path}`);
+    if (!existsSync(path)) throw new Error(`${flag}: not found: ${path}`);
+    const real = realpathSync(path);
+    if (extension && !real.endsWith(extension)) throw new Error(`${flag} needs a ${extension} file: ${path}`);
+    const inside = folders.some((folder) => {
+        const base = join(root, folder);
+        return existsSync(base) && real.startsWith(`${realpathSync(base)}${sep}`);
+    });
+    if (!inside) throw new Error(`${flag} must stay inside ${folders.join(" or ")}: ${path}`);
+    return real;
+}
+
 const read = (path: string): string => {
     if (!existsSync(path)) {
         throw new Error(`file not found: ${path}`);
@@ -226,13 +244,14 @@ const docRank = (name: string): number => {
 const main = (): void => {
     const options = parseArgs(process.argv.slice(2));
 
-    const board = options.board ? (JSON.parse(read(options.board)) as Record<string, unknown>) : null;
+    const board = options.board ? (JSON.parse(read(safeInput("--board", options.board, [".design-board", ".agents/skills/design-board/assets"], ".json"))) as Record<string, unknown>) : null;
 
-    const moduleDocs = options.module
-        ? readdirSync(options.module)
+    const moduleDir = options.module ? safeInput("--module", options.module, ["docs/modules"]) : null;
+    const moduleDocs = moduleDir
+        ? readdirSync(moduleDir)
               .filter((name) => name.endsWith(".md"))
               .sort((a, b) => docRank(a) - docRank(b) || a.localeCompare(b))
-              .map((name) => ({ name, text: read(join(options.module as string, name)) }))
+              .map((name) => ({ name, text: read(safeInput("--module", join(moduleDir, name), ["docs/modules"], ".md")) }))
         : [];
     if (options.module && moduleDocs.length === 0) {
         throw new Error(`no .md file in ${options.module}`);
@@ -240,17 +259,15 @@ const main = (): void => {
 
     // --doc files (an architecture record, a design note) render after the module docs, in flag order.
     const docs = [...moduleDocs, ...options.docs.map((path) => {
-        if (!path.endsWith(".md")) throw new Error(`--doc needs a .md file: ${path}`);
-        return { name: basename(path), text: read(path) };
+        return { name: basename(path), text: read(safeInput("--doc", path, ["docs"], ".md")) };
     })];
 
-    const plan = options.plan ? { name: basename(options.plan), text: read(options.plan) } : null;
+    const plan = options.plan ? { name: basename(options.plan), text: read(safeInput("--plan", options.plan, ["docs/plans"], ".md")) } : null;
 
     // --uat: the report renders as a doc, and its PNGs become the evidence gallery.
     let evidence: { name: string; alt: string; dataUri: string }[] = [];
     if (options.uat) {
-        if (!options.uat.endsWith(".md")) throw new Error(`--uat needs a .md file: ${options.uat}`);
-        const text = read(options.uat);
+        const text = read(safeInput("--uat", options.uat, ["docs/uat"], ".md"));
         evidence = uatEvidence(options.uat, text, join(repoRoot, "docs", "uat"));
         docs.push({ name: basename(options.uat), text });
     }

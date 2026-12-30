@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { boardMermaid, planDependsErrors, sequenceMessageErrors, uatEvidence } from "./render-board";
+import { safeInput, boardMermaid, planDependsErrors, sequenceMessageErrors, uatEvidence } from "./render-board";
 
 const doc = (body: string) => ["# Flow", "", "```mermaid", body, "```", ""].join("\n");
 
@@ -145,4 +145,19 @@ test("uatEvidence refuses a PNG reached through a symlinked folder (review r1 s1
     symlinkSync(outside, join(root, "linked"));
 
     expect(() => uatEvidence(join(root, "r.md"), "[x](linked/secret.png)", root)).toThrow("outside");
+});
+
+test("an input outside its folder, with another extension, or behind a symlink is refused", () => {
+    const root = mkdtempSync(join(tmpdir(), "board-input-"));
+    mkdirSync(join(root, "docs", "plans"), { recursive: true });
+    const plan = join(root, "docs", "plans", "a.md");
+    writeFileSync(plan, "x");
+    writeFileSync(join(root, "secret.md"), "x");
+    writeFileSync(join(root, "docs", "plans", "b.txt"), "x");
+    symlinkSync(join(root, "secret.md"), join(root, "docs", "plans", "link.md"));
+    const input = (path: string) => safeInput("--plan", path, ["docs/plans"], ".md", root);
+    expect(input(plan)).toEndWith("docs/plans/a.md");
+    expect(() => input(join(root, "secret.md"))).toThrow("must stay inside");
+    expect(() => input(join(root, "docs", "plans", "link.md"))).toThrow("must stay inside");
+    expect(() => input(join(root, "docs", "plans", "b.txt"))).toThrow("needs a .md file");
 });
