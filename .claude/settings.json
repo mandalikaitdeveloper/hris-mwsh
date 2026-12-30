@@ -69,8 +69,6 @@
       "Bash(govulncheck ./...)",
       "Bash(go tool sqlc diff)",
       "Bash(go tool sqlc generate)",
-      "Bash(go run ./cmd/*)",
-      "Bash(go -C apps/api run ./cmd/*)",
       "Bash(go test ./internal/*)",
       "Bash(go test -race ./internal/*)",
       "Bash(go -C apps/api test ./internal/*)",
@@ -85,7 +83,6 @@
       "Bash(go list *)",
       "Bash(go mod tidy -diff)",
       "Bash(go mod verify)",
-      "Bash(go tool goose -dir migrations *)",
       "Bash(golangci-lint fmt)",
       "Bash(golangci-lint run ./internal/*)",
       "Bash(golangci-lint config verify)",
@@ -94,7 +91,16 @@
       "Bash(. apps/api/.env)",
       "Bash(. ./.env)",
       "Bash(mkdir -p *)",
-      "Bash(bun scripts/dev-sql.ts *)"
+      "Bash(bun scripts/dev-sql.ts *)",
+      "Bash(go tool goose -dir migrations validate)",
+      "Bash(go run ./cmd/api)",
+      "Bash(go run ./cmd/worker)",
+      "Bash(go run ./cmd/migrate)",
+      "Bash(go run ./cmd/openapi)",
+      "Bash(go -C apps/api run ./cmd/api)",
+      "Bash(go -C apps/api run ./cmd/worker)",
+      "Bash(go -C apps/api run ./cmd/migrate)",
+      "Bash(go -C apps/api run ./cmd/openapi)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -148,8 +154,11 @@
       "Bash(go *-extld*)",
       "Bash(go *-gccgoflags*)",
       "Bash(go *-compiler*)",
-      "Bash(go run ./cmd/*bootstrap*)",
-      "Bash(psql *)"
+      "Bash(psql *)",
+      "Bash(go *run *bootstrap*)",
+      "Bash(go tool goose *down*)",
+      "Bash(go tool goose *redo*)",
+      "Bash(go tool goose *up*)"
     ],
     "deny": [
       "Bash(git push -f*)",
