@@ -15,6 +15,9 @@ var (
 	ErrNotBound  = errNotBound
 
 	NewSession = newSession
+
+	UseAccessLink = useAccessLink
+	ErrLinkDead   = errLinkDead
 )
 
 // The times of the business rules (settings.go).

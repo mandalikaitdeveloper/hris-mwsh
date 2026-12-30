@@ -12,6 +12,28 @@ import (
 	"uuid"
 )
 
+const deleteAccountChallenges = `-- name: DeleteAccountChallenges :exec
+DELETE FROM sign_in_challenges WHERE account_id = $1
+`
+
+// A sign-in that was started with the old password must not finish.
+func (q *Queries) DeleteAccountChallenges(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAccountChallenges, accountID)
+	return err
+}
+
+const deleteAccountTrustedDevices = `-- name: DeleteAccountTrustedDevices :execrows
+DELETE FROM trusted_devices WHERE account_id = $1
+`
+
+func (q *Queries) DeleteAccountTrustedDevices(ctx context.Context, accountID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAccountTrustedDevices, accountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteEndedAccessLinks = `-- name: DeleteEndedAccessLinks :execrows
 DELETE FROM access_links WHERE id = ANY (ARRAY(
     SELECT l.id FROM access_links l
@@ -184,6 +206,45 @@ func (q *Queries) GetLiveSession(ctx context.Context, arg GetLiveSessionParams) 
 	return i, err
 }
 
+const getOpenAccessLink = `-- name: GetOpenAccessLink :one
+SELECT purpose, expires_at FROM access_links
+WHERE account_id = $1 AND used_at IS NULL AND voided_at IS NULL AND expires_at > now()
+`
+
+type GetOpenAccessLinkRow struct {
+	Purpose   string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) GetOpenAccessLink(ctx context.Context, accountID uuid.UUID) (GetOpenAccessLinkRow, error) {
+	row := q.db.QueryRow(ctx, getOpenAccessLink, accountID)
+	var i GetOpenAccessLinkRow
+	err := row.Scan(&i.Purpose, &i.ExpiresAt)
+	return i, err
+}
+
+const getRedeemableAccessLink = `-- name: GetRedeemableAccessLink :one
+SELECT l.id, l.account_id,
+    EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
+FROM access_links l
+JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
+WHERE l.token_hash = $1 AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now()
+`
+
+type GetRedeemableAccessLinkRow struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+	HasFactor bool
+}
+
+// A closed Account matches nothing. has_factor decides the shortest password (BR16).
+func (q *Queries) GetRedeemableAccessLink(ctx context.Context, tokenHash []byte) (GetRedeemableAccessLinkRow, error) {
+	row := q.db.QueryRow(ctx, getRedeemableAccessLink, tokenHash)
+	var i GetRedeemableAccessLinkRow
+	err := row.Scan(&i.ID, &i.AccountID, &i.HasFactor)
+	return i, err
+}
+
 const getSessionEnds = `-- name: GetSessionEnds :one
 SELECT expires_at, (last_seen_at + make_interval(mins => $1::int))::timestamptz AS idle_ends_at
 FROM sessions WHERE id = $2
@@ -259,6 +320,33 @@ func (q *Queries) GetSignInAccount(ctx context.Context, arg GetSignInAccountPara
 	var i GetSignInAccountRow
 	err := row.Scan(&i.ID, &i.PasswordHash, &i.Status)
 	return i, err
+}
+
+const insertAccessLink = `-- name: InsertAccessLink :one
+INSERT INTO access_links (id, account_id, token_hash, purpose, expires_at)
+VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5::int))
+RETURNING expires_at
+`
+
+type InsertAccessLinkParams struct {
+	ID              uuid.UUID
+	AccountID       uuid.UUID
+	TokenHash       []byte
+	Purpose         string
+	LifetimeMinutes int32
+}
+
+func (q *Queries) InsertAccessLink(ctx context.Context, arg InsertAccessLinkParams) (time.Time, error) {
+	row := q.db.QueryRow(ctx, insertAccessLink,
+		arg.ID,
+		arg.AccountID,
+		arg.TokenHash,
+		arg.Purpose,
+		arg.LifetimeMinutes,
+	)
+	var expires_at time.Time
+	err := row.Scan(&expires_at)
+	return expires_at, err
 }
 
 const insertSession = `-- name: InsertSession :exec
@@ -399,6 +487,19 @@ func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (LockAccountRow
 	return i, err
 }
 
+const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows
+UPDATE sessions SET revoked_at = now(), updated_at = now()
+WHERE account_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
+`
+
+func (q *Queries) RevokeAccountSessions(ctx context.Context, accountID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeAccountSessions, accountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokeSession = `-- name: RevokeSession :execrows
 UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = $1 AND revoked_at IS NULL
 `
@@ -435,4 +536,50 @@ WHERE id = $1 AND last_seen_at < now() - interval '1 minute'
 func (q *Queries) TouchSession(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, touchSession, id)
 	return err
+}
+
+const useAccessLink = `-- name: UseAccessLink :execrows
+UPDATE access_links l SET used_at = now(), updated_at = now()
+FROM accounts a
+WHERE l.id = $1 AND a.id = l.account_id AND a.status = 'active'
+  AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now()
+`
+
+// One winner: a second redeem of the link changes nothing (BR13).
+func (q *Queries) UseAccessLink(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, useAccessLink, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const voidLiveAccessLink = `-- name: VoidLiveAccessLink :one
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE account_id = $1 AND used_at IS NULL AND voided_at IS NULL AND expires_at > now()
+RETURNING id
+`
+
+// The void of HR ends a link that still works. An expired one is no open link.
+func (q *Queries) VoidLiveAccessLink(ctx context.Context, accountID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, voidLiveAccessLink, accountID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const voidOpenAccessLinks = `-- name: VoidOpenAccessLinks :execrows
+
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE account_id = $1 AND used_at IS NULL AND voided_at IS NULL
+`
+
+// Access links
+// Before an issue: an expired link is still open for the unique index.
+func (q *Queries) VoidOpenAccessLinks(ctx context.Context, accountID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, voidOpenAccessLinks, accountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

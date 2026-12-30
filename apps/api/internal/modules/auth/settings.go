@@ -21,6 +21,10 @@ const (
 
 	trustedDeviceLife = 30 * 24 * time.Hour // BR23
 
+	// S15: the redeems of access links that one client address may try.
+	redeemAttempts = 20
+	redeemWindow   = 15 * time.Minute
+
 	// Each password hash takes 64 MiB, so a process runs a few at once (S22).
 	passwordHashSlots = 4
 )

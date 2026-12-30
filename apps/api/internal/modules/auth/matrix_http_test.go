@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -77,7 +78,7 @@ func sessionRow(method, path string, who audience, success int) row {
 }
 
 func matrix() map[string]row {
-	return map[string]row{
+	rows := map[string]row{
 		"POST " + employeeSignInPath: publicRow(publicCases{
 			success:     TestTheRightPasswordOpensAnEmployeeSessionWithoutACode,
 			refusal:     TestEveryRefusalHasTheSameAnswer,
@@ -93,6 +94,8 @@ func matrix() map[string]row {
 		"GET " + hrSessionPath: sessionRow(http.MethodGet, hrSessionPath, hrAudience, http.StatusOK),
 		"GET " + mySessionPath: sessionRow(http.MethodGet, mySessionPath, employeeAudience, http.StatusOK),
 	}
+	maps.Copy(rows, accessRows())
+	return rows
 }
 
 type contract struct {

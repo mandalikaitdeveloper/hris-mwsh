@@ -115,3 +115,51 @@ DELETE FROM sign_in_challenges WHERE id = ANY (ARRAY(
     SELECT c.id FROM sign_in_challenges c
     WHERE LEAST(c.used_at, c.expires_at) < now() - make_interval(mins => @kept_minutes::int)
     LIMIT @batch::int FOR UPDATE SKIP LOCKED));
+
+-- Access links
+
+-- name: VoidOpenAccessLinks :execrows
+-- Before an issue: an expired link is still open for the unique index.
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL;
+
+-- name: VoidLiveAccessLink :one
+-- The void of HR ends a link that still works. An expired one is no open link.
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND expires_at > now()
+RETURNING id;
+
+-- name: InsertAccessLink :one
+INSERT INTO access_links (id, account_id, token_hash, purpose, expires_at)
+VALUES (@id, @account_id, @token_hash, @purpose, now() + make_interval(mins => @lifetime_minutes::int))
+RETURNING expires_at;
+
+-- name: GetOpenAccessLink :one
+SELECT purpose, expires_at FROM access_links
+WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND expires_at > now();
+
+-- name: GetRedeemableAccessLink :one
+-- A closed Account matches nothing. has_factor decides the shortest password (BR16).
+SELECT l.id, l.account_id,
+    EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
+FROM access_links l
+JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
+WHERE l.token_hash = @token_hash AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now();
+
+-- name: UseAccessLink :execrows
+-- One winner: a second redeem of the link changes nothing (BR13).
+UPDATE access_links l SET used_at = now(), updated_at = now()
+FROM accounts a
+WHERE l.id = @id AND a.id = l.account_id AND a.status = 'active'
+  AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now();
+
+-- name: RevokeAccountSessions :execrows
+UPDATE sessions SET revoked_at = now(), updated_at = now()
+WHERE account_id = @account_id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now());
+
+-- name: DeleteAccountTrustedDevices :execrows
+DELETE FROM trusted_devices WHERE account_id = @account_id;
+
+-- name: DeleteAccountChallenges :exec
+-- A sign-in that was started with the old password must not finish.
+DELETE FROM sign_in_challenges WHERE account_id = @account_id;

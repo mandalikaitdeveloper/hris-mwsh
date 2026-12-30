@@ -46,3 +46,14 @@ func (h *handlers) signOut(ctx context.Context, in *signOutInput) (*struct{}, er
 	}
 	return nil, nil
 }
+
+type redeemLinkInput struct {
+	Body RedeemLinkInput
+}
+
+func (h *handlers) redeemAccessLink(ctx context.Context, in *redeemLinkInput) (*struct{}, error) {
+	if err := h.svc.RedeemAccessLink(ctx, in.Body, httpserver.ClientAddr(ctx)); err != nil {
+		return nil, toAPIError(err)
+	}
+	return nil, nil
+}

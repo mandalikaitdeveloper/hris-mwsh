@@ -28,6 +28,28 @@ type SignInInput struct {
 	Password Secret `json:"password" minLength:"1" maxLength:"512" doc:"Password"`
 }
 
+// RedeemLinkInput is the body of the redeem of an access link. The limits are wider than the password rule, so
+// the answer can name the reason of BR16.
+type RedeemLinkInput struct {
+	Token    Secret `json:"token" minLength:"1" maxLength:"128" doc:"Token of the access link"`
+	Password Secret `json:"password" minLength:"1" maxLength:"512" doc:"New password"`
+}
+
+// AccessStateDTO is the access of an Account as HR sees it. It never holds a link (BR15).
+type AccessStateDTO struct {
+	State         string     `json:"state" enum:"no_password,active,closed" doc:"State of the Account"`
+	LinkPurpose   *string    `json:"link_purpose" enum:"activate,reset" doc:"Purpose of the open link, or null"`
+	LinkExpiresAt *time.Time `json:"link_expires_at" doc:"End of the open link, or null"`
+}
+
+// AccessLinkDTO is a new access link. No other answer holds the token.
+type AccessLinkDTO struct {
+	Token     string    `json:"token" doc:"Token for the address of the link. It is shown once"`
+	Purpose   string    `json:"purpose" enum:"activate,reset"`
+	ExpiresAt time.Time `json:"expires_at"`
+	Phone     *string   `json:"phone" doc:"Digits of the phone of the Employee for wa.me, or null"`
+}
+
 // CompanyChoice is one Company that the Account may work in.
 type CompanyChoice struct {
 	ID   uuid.UUID `json:"id"`
