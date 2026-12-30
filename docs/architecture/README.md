@@ -1,0 +1,22 @@
+# Architecture Decision Records
+
+One file per decision. A new decision gets the next number. Never rewrite an accepted record: write a new
+one and set `Superseded by NNNN` in the old one. While nothing is built, the owner may approve a direct edit.
+
+Each record has these parts: Status, Context, Decision, Consequences, Revisit when.
+
+| ADR | Decision |
+|---|---|
+| [0001](0001-stack.md) | Stack and repo shape |
+| [0002](0002-local-services.md) | Local services without Docker |
+| [0003](0003-jobs.md) | Background jobs in PostgreSQL |
+| [0004](0004-platform-primitives.md) | Platform primitives |
+| [0005](0005-one-web-app.md) | One web app with two areas |
+| [0006](0006-module-layout.md) | Backend module layout |
+| [0007](0007-frontend-layout-and-state.md) | Frontend layout and state owners |
+| [0008](0008-company-context.md) | Group, Company, and the active context |
+| [0009](0009-row-level-security.md) | Row level security for Company data |
+| [0010](0010-sessions.md) | Sessions |
+| [0011](0011-one-key-one-task.md) | One permission key covers one task |
+| [0012](0012-uat-phase.md) | UAT phase and its evidence |
+| [0013](0013-merge-without-remote.md) | Merging without a remote |
