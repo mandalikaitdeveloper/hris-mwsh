@@ -44,6 +44,17 @@ Rules for a run:
 
 ## Live Orca browser
 
+**Model (owner rule).** Every run in the live Orca browser uses Claude **Haiku with effort `high`**: a visual check, 7a, 7b, and
+a rerun. This is fixed: do not ask for it in the roster, and do not use another model. The session that needs the run does not
+drive the browser itself. It launches a subagent:
+
+- Claude Code: the Agent tool with `model: "haiku"` and `effort: "high"`. This rule is the instruction that allows the effort.
+- Another agent CLI: a Claude worker under Orca with `--model haiku --effort high` (`orchestrator/references/transports.md`).
+
+Give it the case table, the page ids, and the evidence folder. It returns one row per case with the proof and the screenshot
+path. The launching session checks each proof before it records a pass. The runner reports a defect and never fixes code. When
+Haiku is not available, stop and tell the user.
+
 Load the `orca-cli` skill, then `orca skills get orca-cli --reference references/browser.md`: that guide matches the installed
 version and wins over this section. In a session that sets `ORCA_CLI_COMMAND`, use its value for `orca`.
 
@@ -172,7 +183,7 @@ Launch a new subagent with `.agents/prompt-uat-explore.md`. Give it the `ACn` an
 and the fixture accounts. Never give it the diff, the plan, or notes of the builder. Start it after 7a ended; never run both
 at once with one Account.
 
-- **Harness `orca` with a desktop:** open one tab per persona in an isolated profile, and give the subagent each
+- **Harness `orca` with a desktop:** the subagent is Haiku with effort `high` (Live Orca browser → Model). Open one tab per persona in an isolated profile, and give the subagent each
   `browserPageId`. It does not reuse a tab of 7a.
 - **Else:** it uses the Playwright MCP tools.
 

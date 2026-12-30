@@ -291,7 +291,7 @@ Owner: `docs/conventions/testing-policy.md`. Recipes: `docs/testing/README.md`.
 
 - Backend services and operations, frontend logic, and every bug fix are test-first.
 - Presentation-only UI needs visual evidence, not a new test. A browser check uses the live Orca browser under
-  the `orca` harness, else Playwright. It runs without a question,
+  the `orca` harness, always run by a Claude Haiku subagent with effort `high`, else Playwright. It runs without a question,
   except an E2E write to a non-`_uat_` database (FQ06).
 - Per task, run only the tests of the module or feature under change. The full gate runs once
   on the final code, in `branch-finish` or O7.

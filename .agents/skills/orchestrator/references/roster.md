@@ -56,6 +56,9 @@ Detected: transport <orca|cli>; CLIs <claude x.y, codex x.y, agy x.y, opencode x
    selesai? ya / tidak (`github-tracking`)
 ```
 
+The runner of a live Orca browser check is not a roster row. It is always Claude Haiku with effort `high`
+(`docs/testing/browser-ui.md` → Live Orca browser).
+
 Lines 4 and 5 have no default (flow §5 → Executor rule). Ask them as choices, one per track,
 with the agent's choice tool when it has one. Show a proposal only as a recommendation. Each
 needs its own answer; a blanket "ok" leaves them `PENDING`, and a `PENDING` one blocks O5.

@@ -3,7 +3,8 @@
 Use this template for the 7b layer of the UAT phase (`docs/testing/browser-ui.md` → UAT phase,
 `docs/architecture/0012-uat-phase.md`). Launch a **new** subagent. Its browser comes from the harness (flow §2.0a):
 the live Orca browser under `orca` with a desktop, else the Playwright MCP tools. The builder of the change
-never runs it.
+never runs it. In the live Orca browser, the subagent is always Claude Haiku with effort `high`
+(`docs/testing/browser-ui.md` → Live Orca browser).
 
 Give the subagent only the four inputs below. Never give it the diff, the plan, the review records, or the
 builder's notes: it must judge the product, not the code.

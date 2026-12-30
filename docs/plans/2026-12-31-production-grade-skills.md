@@ -12,6 +12,7 @@ backend, database, and frontend standards, clear business wording in the UI, and
 ## Design
 
 1. Under the harness `orca`, the live Orca browser replaces Playwright for each browser check. Playwright stays the default elsewhere.
+   The runner there is always Claude Haiku with effort `high` (owner, 2026-12-31).
 2. Row level security stays. A search uses operators that PostgreSQL can use in an index under a policy.
 3. A rule enters a catalog only when it prevents a named failure of this product, and has a check or a review step.
 4. The UX skill `sap-fiori` joins as guidance below `docs/DESIGN.md` and `frontend-design`.

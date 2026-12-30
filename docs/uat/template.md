@@ -9,6 +9,7 @@ Result: passed | failed | skipped — <reason> · Sign-off: <UAT ok | revisi …
 - Database: `hris_core_dev_uat_<topic>` (name checked) · Redis index <n>
 - API <port>, worker, <app> <port>
 - Browser: <live Orca browser <version> | Playwright Chromium <version>, because <reason>> · Viewports: <list>, touch: <yes | no>
+- Runner: <haiku, effort high (live Orca browser) | agent:model (Playwright)>
 - Real device: <model and browser | none>
 - Fixture accounts: <persona → email, Companies, keys; never a password>
 
