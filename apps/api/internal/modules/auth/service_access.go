@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"log/slog"
 	"net/netip"
 	"time"
 	"uuid"
@@ -10,6 +11,7 @@ import (
 
 	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/audit"
 	"hris/api/internal/platform/db"
 	"hris/api/internal/platform/ratelimit"
@@ -72,18 +74,27 @@ func (s *Service) IssueAccessLink(ctx context.Context, caller actor.Actor, targe
 	if err != nil {
 		return AccessLinkDTO{}, err
 	}
-	// The Group has no Company in the transaction above, so the phone is read in the Company of the Employee. A
-	// failure here loses the answer, and HR issues again.
 	if bound != nil {
-		err = db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) (err error) {
-			result.Phone, err = s.employees.Phone(ctx, tx, bound.CompanyID, bound.EmployeeID)
-			return err
-		})
-		if err != nil {
-			return AccessLinkDTO{}, err
-		}
+		result.Phone = s.phoneForLink(ctx, targetID, *bound)
 	}
 	return result, nil
+}
+
+// phoneForLink reads the phone after the commit, in the Company of the Employee: the Group has no Company in the
+// transaction of the link. The answer is the only place of the token, so a failure does not fail it (C07). It gives
+// no phone and a log line, and HR sends the link another way.
+func (s *Service) phoneForLink(ctx context.Context, targetID uuid.UUID, bound store.GetBoundEmployeeRow) *string {
+	var phone *string
+	err := db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) (err error) {
+		phone, err = s.employees.Phone(ctx, tx, bound.CompanyID, bound.EmployeeID)
+		return err
+	})
+	if err != nil {
+		slog.ErrorContext(ctx, "phone of the access link not read",
+			"request_id", apierror.RequestID(ctx), "account_id", targetID.String(), "error", err)
+		return nil
+	}
+	return phone
 }
 
 func newAccessLink(
