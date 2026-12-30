@@ -18,6 +18,12 @@ const (
 	jobTimeout  = 2 * time.Minute // J12
 	// softStop is shorter than the time that the supervisor waits before it kills the process.
 	softStop = 30 * time.Second
+
+	// The jobs that run at the same time, per queue. The heavy queue holds imports and large exports.
+	defaultWorkers = 8
+	heavyWorkers   = 2
+	// riverConns is for River itself: it listens, elects a leader, and fetches beside the running jobs.
+	riverConns = 4
 )
 
 // Client inserts jobs. In the worker it also runs them.
@@ -33,6 +39,19 @@ func NewInserter(pool *pgxpool.Pool) (*Client, error) {
 		return nil, fmt.Errorf("make job inserter: %w", err)
 	}
 	return client, nil
+}
+
+func queues() map[string]river.QueueConfig {
+	return map[string]river.QueueConfig{
+		river.QueueDefault: {MaxWorkers: defaultWorkers},
+		"heavy":            {MaxWorkers: heavyWorkers},
+	}
+}
+
+// PoolSize is the size of the pool of the worker. It is configured plus the connections of River, and never less
+// than the job workers need: each running job can hold a connection (J08).
+func PoolSize(configured int32) int32 {
+	return max(configured, defaultWorkers+heavyWorkers) + riverConns
 }
 
 // Work runs the jobs and the schedules until ctx ends. Then it takes no new job and gives the running ones softStop.
@@ -67,10 +86,7 @@ func newWorker(
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,
 		// Keep the sum below the pool size of the worker (J08).
-		Queues: map[string]river.QueueConfig{
-			river.QueueDefault: {MaxWorkers: 8},
-			"heavy":            {MaxWorkers: 2}, // imports and large exports
-		},
+		Queues:          queues(),
 		PeriodicJobs:    schedules,
 		MaxAttempts:     maxAttempts,
 		JobTimeout:      jobTimeout,

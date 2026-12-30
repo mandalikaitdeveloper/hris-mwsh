@@ -29,7 +29,7 @@ func run(ctx context.Context) error {
 	}
 	logger := app.NewLogger(config)
 	slog.SetDefault(logger)
-	pool, err := db.Open(ctx, config.DatabaseURL, config.MaxConns+4) // River holds a few connections itself
+	pool, err := db.Open(ctx, config.DatabaseURL, jobs.PoolSize(config.MaxConns))
 	if err != nil {
 		return err
 	}
