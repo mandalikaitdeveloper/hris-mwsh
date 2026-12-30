@@ -9,6 +9,7 @@ passed the type check with TanStack Start 1.170 on 2026-12-30. All paths are pla
 `src/app/bff.c.$companyId.imports.$importId.events.ts` in `apps/hr-web`:
 
 ```ts
+import { company } from "@hris/web-core/active-context";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { env } from "#/server/env";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/bff/c/$companyId/imports/$importId/events
       GET: async ({ request, params }) => {
         const ids = Params.safeParse(params);
         if (!ids.success) return new Response(null, { status: 404 });
-        const { token } = await requireOperation("GET /hr/employees/imports/{id}/events");
+        const { token } = await requireOperation("GET /hr/employees/imports/{id}/events", company(ids.data.companyId));
         const upstream = await fetch(new URL(`/hr/employees/imports/${ids.data.importId}/events`, env.API_URL), {
           headers: { authorization: `Bearer ${token}`, "x-company-id": ids.data.companyId },
           signal: request.signal, // ends the API stream when the browser leaves

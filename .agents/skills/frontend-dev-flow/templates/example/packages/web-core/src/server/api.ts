@@ -1,0 +1,30 @@
+import type { paths } from "@hris/api-client";
+import createClient from "openapi-fetch";
+import type { ActiveContext } from "../active-context";
+
+const TIMEOUT_MS = 10_000;
+
+type Options = {
+    baseUrl: string;
+    /** Proves to the API that the client IP comes from our own web server (S15). */
+    webServerSecret: string;
+    requestId: string;
+    token?: string;
+    clientIp?: string;
+    context?: ActiveContext;
+};
+
+/** One client per request: it holds the token of one person and one active context (FA07). */
+export function createApi({ baseUrl, webServerSecret, requestId, token, clientIp, context }: Options) {
+    const headers: Record<string, string> = { "X-Request-Id": requestId, "X-Web-Server-Secret": webServerSecret };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (clientIp) headers["X-Client-Ip"] = clientIp;
+    if (context?.kind === "company") headers["X-Company-Id"] = context.companyId;
+    return createClient<paths>({
+        baseUrl,
+        headers,
+        fetch: (request) => fetch(new Request(request, { signal: AbortSignal.timeout(TIMEOUT_MS) })),
+    });
+}
+
+export type Api = ReturnType<typeof createApi>;

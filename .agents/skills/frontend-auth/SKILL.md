@@ -1,0 +1,89 @@
+---
+name: frontend-auth
+description: 'Frontend session of hr-web and employee-web: session cookie, src/server/session.ts, guards operation and sessionOnly, layout guard, sign-in, sign-out, session end, safeRedirect, CSRF, CSP headers. Use for login, logout, cookie, or start.ts work. For permission checks use rbac.'
+---
+
+# Frontend: Session
+
+Rules: FA07, FA09, FD05, FD10, FS01, FS02, FS04, FS07, FS08, FS11, FS14. Decisions: ADR 0005, 0010. Permission checks: `rbac`.
+Working code: `../frontend-dev-flow/templates/example/apps/hr-web/src/` → `server/`, `start.ts`, `features/session/`.
+
+**Open decisions:** session lifetime and idle time per app, MFA, and how an Account gets its rights
+(`AGENTS.md` → Open decisions). Ask the user before you build the sign-in. The paths `/auth/sign-in`, `/auth/sign-out`,
+`/hr/session`, and `/me/session` in the example are placeholders until the contract exists.
+
+## Two apps, two sessions
+
+| App | Cookie | Audience | Token works on |
+|---|---|---|---|
+| `apps/hr-web` | `__Host-hris-hr-session` | `hr` | `/hr/*` |
+| `apps/employee-web` | `__Host-hris-employee-session` | `employee` | `/me/*` |
+
+- One Account can sign in to both. A sign-out ends the session of one app.
+- Attributes: `httpOnly`, `secure`, `sameSite: "lax"`, `path: "/"`, no `domain`, and the expiry that the API returns.
+- Only `src/server/session.ts` of the app reads or writes the cookie. `packages/web-core` gets the parts it needs from the app
+  and knows no cookie name.
+- Two apps on `localhost` share one cookie jar: a port does not separate cookies. The names differ, so they do not collide.
+
+## Request
+
+`src/start.ts` sets the chain. `requestMiddleware`, in this order:
+
+1. `requestScope`: the request id for the logs of both servers.
+2. `securityHeaders`: CSP with a new nonce, `nosniff`, `no-referrer`, and `Cache-Control: no-store`.
+3. `createCsrfMiddleware` of TanStack Start for server functions and for every method except GET and HEAD. Start adds this check
+   by itself only while no `start.ts` exists. It compares `Sec-Fetch-Site`, then `Origin`, then `Referer`.
+
+`functionMiddleware`: `errorBoundary`. `serializationAdapters`: `appErrorAdapter`.
+
+- `getRouter()` passes the nonce as `ssr: { nonce }`. Zod runs with `z.config({ jitless: true })`, because the CSP has no
+  `unsafe-eval`.
+- The client IP comes from `getRequestIP()`. Behind a proxy it needs `{ xForwardedFor: true }`, and that is safe only when the
+  proxy overwrites the header (`docs/conventions/operations.md`). The API trusts the address only with the secret of the
+  web server (S15).
+- The API reads the session on each request. The web server caches no session between two requests.
+
+## Guards
+
+| Place | Check | Kind |
+|---|---|---|
+| server function | `operation(...)`, `sessionOnly` | security |
+| server route | `requireOperation(...)`, `requireSession()` | security |
+| `beforeLoad` of `(app)/route.tsx` | no session → `/login?redirect=<page>` | UX |
+| a page | the operation that fills it, else the no-permission page | UX |
+| a button or menu item | `can(rights, operation)` | UX |
+
+Anyone can call a server function without the page. So only the first two rows protect data, and the API checks again.
+
+`src/server/operation.ts` of `employee-web`:
+
+```ts
+const session = createServerOnlyFn(() => ({ apiFor, readActor, readToken }));
+
+export const { sessionOnly } = createGuards<MeOperation>(session);
+export const requireSession = createServerOnlyFn(() =>
+    authorize(session(), { requestId: getGlobalStartContext()?.requestId ?? crypto.randomUUID() }),
+);
+```
+
+## Sign-in, sign-out, session end
+
+- **Sign-in** is a public POST server function. It sends the audience and the client IP, writes the cookie, and returns no
+  token. All failures show one text, so nobody learns which email exists.
+- After the sign-in, clear the query cache. The target goes through `safeRedirect` (FS04). It checks its own result again,
+  because the URL parser turns `/.//evil.test` into another site.
+- **Sign-out** is public too: a dead session must also sign out. It clears the cookie in a `finally`, tells the other tabs, and
+  opens `/login` with a full page load, so nothing of the person stays in memory (FS14).
+- **Session end:** the first 401 of any query or mutation clears the cache and opens
+  `/login?reason=ended&redirect=<page>`. `createQueryClient` does this in one place.
+- **Another account in a second tab:** the tab channel loads the open tabs again (FD10).
+- `currentSessionFn` returns the name, the rights, and the Companies for the navigation. Never the token, the email of another
+  person, or the expiry.
+
+## Check
+
+- [ ] Each new server function has a test without a session, and one without the right (FQ04).
+- [ ] The cookie test reads the attributes from the real `Set-Cookie` header.
+- [ ] A session of the other app does not open this one.
+- [ ] A request with `Sec-Fetch-Site: cross-site` gets 403.
+- [ ] After the sign-out, back shows no private page.

@@ -1,0 +1,39 @@
+import { appErrorAdapter } from "@hris/web-core/app-error";
+import { errorBoundary, requestScope } from "@hris/web-core/request-scope";
+import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
+import { setResponseHeaders } from "@tanstack/react-start/server";
+
+/** With an own `start.ts` the built-in CSRF check is off, so this list must hold it (FS07). */
+const sameOrigin = createCsrfMiddleware({
+    filter: ({ handlerType, request }) => handlerType === "serverFn" || !["GET", "HEAD"].includes(request.method),
+});
+
+const securityHeaders = createMiddleware().server(({ next }) => {
+    const nonce = crypto.randomUUID();
+    // `import.meta.env.DEV`: the dev server of Vite injects scripts without a nonce.
+    const script = import.meta.env.DEV ? "'self' 'unsafe-inline' 'unsafe-eval'" : `'self' 'nonce-${nonce}'`;
+    setResponseHeaders(
+        new Headers({
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": [
+                "default-src 'self'",
+                `script-src ${script}`,
+                "style-src 'self' 'unsafe-inline'", // reason: Radix and Sonner insert style tags
+                "img-src 'self' data:",
+                "object-src 'none'",
+                "base-uri 'none'",
+                "form-action 'self'",
+                "frame-ancestors 'none'",
+            ].join("; "),
+            "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
+        }),
+    );
+    return next({ context: { nonce } });
+});
+
+export const startInstance = createStart(() => ({
+    serializationAdapters: [appErrorAdapter],
+    requestMiddleware: [requestScope, securityHeaders, sameOrigin],
+    functionMiddleware: [errorBoundary],
+}));

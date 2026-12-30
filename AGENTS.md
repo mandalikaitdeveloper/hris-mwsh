@@ -246,8 +246,9 @@ Binding catalog: `.agents/skills/backend-dev-flow/references/rules.md` (IDs G, C
 Binding catalog: `.agents/skills/frontend-dev-flow/references/rules.md` (IDs FA, FT, FD, FF, FU, FS, FQ).
 
 - BFF: only server code reaches the API. The browser never holds a token (FA02, FS02).
-- The browser enters the server only through a server function. Each one validates its input, then checks the
-  session and the operation (FS01, FS12). A route guard and a hidden button are UX only.
+- The browser enters the server through a server function. Its guard checks the session and the operation first, then
+  its input is validated (FS01, FS12). A route guard and a hidden button are UX only.
+- A server route is the only exception: a stream, a file download, or a health check (FA10).
 - Feature code in `src/features/<feature>/`; thin routes (FA01).
 - One owner per value: server data in TanStack Query, list state and active context in the URL, form values in
   React Hook Form (ADR 0007).

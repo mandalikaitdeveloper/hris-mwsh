@@ -1,0 +1,14 @@
+{
+    "name": "hris-frontend-example",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "scripts": {
+        "check": "bun run --cwd apps/hr-web check",
+        "test": "bun run --cwd apps/hr-web test",
+        "build": "bun run --cwd apps/hr-web build"
+    }
+}

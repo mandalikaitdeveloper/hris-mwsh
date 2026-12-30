@@ -41,7 +41,7 @@ The owner approved the start on 2026-12-30.
       Verify: the workflow contract names only existing skills.
 - [ ] **T4 Backend skills.** `.agents/skills/backend-*`, with the Go rule catalog.
       Verify: Go examples pass `gofmt -e`; no term of another backend stack.
-- [ ] **T5 Frontend skills.** `.agents/skills/frontend-*`, with the TanStack Start rule catalog.
+- [x] **T5 Frontend skills.** `.agents/skills/frontend-*`, with the TanStack Start rule catalog.
       Verify: no term of another frontend stack.
 - [x] **T6 Design and conventions.** `docs/DESIGN.md`, `docs/conventions/`, `docs/testing/`, folder
       README files, and the shared skills (`rbac`, `live-updates`, `import-pipeline`, `export-csv`,
