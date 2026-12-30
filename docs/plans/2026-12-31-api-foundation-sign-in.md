@@ -126,6 +126,9 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T12 | claude:sonnet | 930882e → 7319dcf | the Verification of T12 and the end checks | 0 | the code was read by the coordinator; each guard mutation failed its test |
 | task | T13 | claude:sonnet | 2d0e1fd → 3186d84 | the Verification of T13 and the end checks | 0 | report-T13.md; the code was read by the coordinator. It ran beside T11 and T12 in an own worktree |
 | merge | T11 into T13, T13 into the branch | claude:opus-5.6 | → 6bce182, → ab71077 | lint, sqlc diff, rules, auth with -race, app, archtest, employee | 0 | both sides kept; two double test helpers removed |
+| task | T14 | claude:sonnet | 422750c → 30ba1c9 | the Verification of T14 and the end checks | 0 | report-T14.md; the code was read by the coordinator. It found an older 500 on two own-account operations with `X-Company-Id`; fixed in the next row |
+| task | T15, first holder | claude:sonnet | 6bce182 → ba6472f | AC41 and the end checks | 0 | report-t15b.md; the code was read by the coordinator. Never run on `hris_core_dev` |
+| merge | T15, first holder | claude:opus-5.6 | → 780cf60 | lint, sqlc diff, rules, auth with -race, app, archtest, cmd | 0 | one lock function for the system role instead of two |
 
 ## Record
 
