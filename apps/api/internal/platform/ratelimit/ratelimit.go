@@ -3,11 +3,13 @@ package ratelimit
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -24,22 +26,27 @@ return count`)
 // Key names one counter. Only NewKey makes it, so no name of a person reaches Redis (S03).
 type Key struct{ value string }
 
+// Limiter allows a number of attempts per window.
+type Limiter struct {
+	redis     *redis.Client
+	serverKey []byte
+}
+
+// New takes the server key of the subject hashes (RATE_LIMIT_KEY). A name has three letters, so without the key
+// anybody who reads Redis could try all of them.
+func New(client *redis.Client, serverKey []byte) *Limiter {
+	return &Limiter{redis: client, serverKey: slices.Clone(serverKey)}
+}
+
 // NewKey keeps the operation readable and hashes the subject: a name, a client bucket, or both.
-func NewKey(operation string, subject ...string) Key {
-	hash := sha256.New()
+func (l *Limiter) NewKey(operation string, subject ...string) Key {
+	hash := hmac.New(sha256.New, l.serverKey)
 	for _, part := range subject {
 		// The length keeps ("ab", "c") apart from ("a", "bc"). A hash never returns a write error.
 		_, _ = fmt.Fprintf(hash, "%d:%s", len(part), part)
 	}
 	return Key{value: "ratelimit:" + operation + ":" + hex.EncodeToString(hash.Sum(nil))}
 }
-
-// Limiter allows a number of attempts per window.
-type Limiter struct {
-	redis *redis.Client
-}
-
-func New(client *redis.Client) *Limiter { return &Limiter{redis: client} }
 
 // Allow counts one attempt and returns rate_limited above the limit.
 // An unreachable Redis returns unavailable: a sign-in then fails closed.

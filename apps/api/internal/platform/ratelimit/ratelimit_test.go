@@ -1,6 +1,8 @@
 package ratelimit_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/netip"
@@ -29,6 +31,9 @@ func cache(t *testing.T) (*redis.Client, string) {
 	return client, "test-" + uuid.NewV7().String()
 }
 
+// serverKey stands for RATE_LIMIT_KEY. It is not a secret.
+var serverKey = []byte("test server key of thirty-two by")
+
 func status(t *testing.T, err error) int {
 	t.Helper()
 	body, ok := errors.AsType[*apierror.ErrorBody](err)
@@ -38,15 +43,15 @@ func status(t *testing.T, err error) int {
 
 func TestTheAttemptAboveTheLimitWaitsUntilTheWindowEnds(t *testing.T) {
 	client, operation := cache(t)
-	limiter := ratelimit.New(client)
-	key := ratelimit.NewKey(operation, "bds", "192.0.2.1")
+	limiter := ratelimit.New(client, serverKey)
+	key := limiter.NewKey(operation, "bds", "192.0.2.1")
 	const window = 300 * time.Millisecond
 
 	for range 3 {
 		require.NoError(t, limiter.Allow(t.Context(), key, 3, window))
 	}
 	require.Equal(t, http.StatusTooManyRequests, status(t, limiter.Allow(t.Context(), key, 3, window)))
-	require.NoError(t, limiter.Allow(t.Context(), ratelimit.NewKey(operation, "bds", "192.0.2.2"), 3, window),
+	require.NoError(t, limiter.Allow(t.Context(), limiter.NewKey(operation, "bds", "192.0.2.2"), 3, window),
 		"another client is not blocked")
 
 	require.Eventually(t, func() bool { return limiter.Allow(t.Context(), key, 3, window) == nil },
@@ -56,30 +61,54 @@ func TestTheAttemptAboveTheLimitWaitsUntilTheWindowEnds(t *testing.T) {
 func TestNoSubjectReachesRedisAndEveryCounterEnds(t *testing.T) {
 	client, operation := cache(t)
 
-	require.NoError(t, ratelimit.New(client).Allow(t.Context(), ratelimit.NewKey(operation, "zqname"), 3, time.Minute))
+	limiter := ratelimit.New(client, serverKey)
+
+	require.NoError(t, limiter.Allow(t.Context(), limiter.NewKey(operation, "zqname"), 3, time.Minute))
 
 	keys, err := client.Keys(t.Context(), "ratelimit:"+operation+":*").Result()
 	require.NoError(t, err)
 	require.Len(t, keys, 1)
 	require.NotContains(t, strings.ToLower(keys[0]), "zqname")
+	// Three letters can be tried out, so no hash that anybody can compute without the server key is in Redis.
+	for _, guess := range []string{"zqname", "6:zqname"} {
+		sum := sha256.Sum256([]byte(guess))
+		require.NotContains(t, keys[0], hex.EncodeToString(sum[:]))
+	}
 	left, err := client.PTTL(t.Context(), keys[0]).Result()
 	require.NoError(t, err)
 	require.Positive(t, left)
 	require.LessOrEqual(t, left, time.Minute)
 }
 
+func TestTwoServerKeysGiveTwoCounters(t *testing.T) {
+	client, operation := cache(t)
+	one := ratelimit.New(client, serverKey)
+	two := ratelimit.New(client, []byte("another server key of thirty-two"))
+
+	require.NoError(t, one.Allow(t.Context(), one.NewKey(operation, "bds"), 1, time.Minute))
+	require.NoError(t, two.Allow(t.Context(), two.NewKey(operation, "bds"), 1, time.Minute))
+
+	keys, err := client.Keys(t.Context(), "ratelimit:"+operation+":*").Result()
+	require.NoError(t, err)
+	require.Len(t, keys, 2)
+}
+
 func TestSubjectsDoNotRunIntoEachOther(t *testing.T) {
-	require.NotEqual(t, ratelimit.NewKey("op", "ab", "c"), ratelimit.NewKey("op", "a", "bc"))
-	require.NotEqual(t, ratelimit.NewKey("op", "a"), ratelimit.NewKey("other", "a"))
-	first := ratelimit.NewKey("op", "a", "b")
-	require.Equal(t, first, ratelimit.NewKey("op", "a", "b"), "the same subject counts in the same place")
+	limiter := ratelimit.New(nil, serverKey)
+
+	require.NotEqual(t, limiter.NewKey("op", "ab", "c"), limiter.NewKey("op", "a", "bc"))
+	require.NotEqual(t, limiter.NewKey("op", "a"), limiter.NewKey("other", "a"))
+	first := limiter.NewKey("op", "a", "b")
+	require.Equal(t, first, limiter.NewKey("op", "a", "b"), "the same subject counts in the same place")
 }
 
 func TestAnUnreachableRedisAnswers503(t *testing.T) {
 	client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1, DialerRetries: 1})
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 
-	err := ratelimit.New(client).Allow(t.Context(), ratelimit.NewKey("sign-in", "bds"), 3, time.Minute)
+	limiter := ratelimit.New(client, serverKey)
+
+	err := limiter.Allow(t.Context(), limiter.NewKey("sign-in", "bds"), 3, time.Minute)
 
 	require.Equal(t, http.StatusServiceUnavailable, status(t, err))
 	require.NotContains(t, err.Error(), "127.0.0.1")
