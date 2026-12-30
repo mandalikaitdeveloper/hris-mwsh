@@ -35,16 +35,18 @@ test("skips with a clear text when nothing exists yet", () => {
     expect(code).toBe(0);
 });
 
-test("a symlink out of the app is not read", () => {
+test("a symlink in src is a hit, and its target is not read", () => {
     const outside = mkdtempSync(join(scratch, "outside-"));
     writeFileSync(join(outside, "bad.ts"), 'import createClient from "openapi-fetch";');
     const root = mkdtempSync(join(scratch, "link-"));
     mkdirSync(join(root, "apps/hr-web/src/lib"), { recursive: true });
+    writeFileSync(join(root, "apps/hr-web/vite.config.ts"), "");
     writeFileSync(join(root, "apps/hr-web/src/lib/ok.ts"), "export const ok = 1;");
     symlinkSync(outside, join(root, "apps/hr-web/src/lib/linked"));
     const { code, out } = scan(root);
+    expect(out).toContain("apps/hr-web/src/lib/linked");
     expect(out).not.toContain("bad.ts");
-    expect(code).toBe(0);
+    expect(code).toBe(1);
 });
 
 test("the example of frontend-dev-flow has no hit", () => {

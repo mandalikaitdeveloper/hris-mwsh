@@ -7,7 +7,7 @@
 // repo from its own location, so it runs from any folder. --root <dir> scans <dir> instead: use it for a probe in a
 // scratch folder. It is a flag, not an environment variable, so the environment cannot redirect a gate.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,7 +42,7 @@ function findTargets(): Target[] {
 
 function walk(dir: string): string[] {
     if (!isDir(dir)) return [];
-    // An entry type does not follow a symlink, so a link out of the app is never read.
+    // An entry type does not follow a symlink, so a link out of the app is never read. `symlinks` reports it.
     return readdirSync(dir, { withFileTypes: true })
         .sort((a, b) => (a.name < b.name ? -1 : 1))
         .flatMap((entry) => {
@@ -50,6 +50,17 @@ function walk(dir: string): string[] {
             if (entry.isDirectory()) return walk(path);
             return entry.isFile() ? [path] : [];
         });
+}
+
+/** A link hides its code from every check below, so each one is a hit. */
+function symlinks(dir: string): string[] {
+    if (!existsSync(dir)) return [];
+    if (lstatSync(dir).isSymbolicLink()) return [dir];
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isSymbolicLink()) return [path];
+        return entry.isDirectory() ? symlinks(path) : [];
+    });
 }
 
 const GENERATED = /\.gen\.ts$/;
@@ -376,6 +387,11 @@ if (targets.length === 0) {
 const sources = readSources(targets);
 const results = [
     ...CHECKS.map((check) => ({ id: check.id, rule: check.rule, hits: runCheck(check, sources) })),
+    {
+        id: "link",
+        rule: "FA01 a symbolic link in src: the checks do not read it. Put the real file there",
+        hits: targets.flatMap((target) => symlinks(join(target.dir, "src")).map(show)),
+    },
     {
         id: "6j",
         rule: "FA03 an import cycle between features",

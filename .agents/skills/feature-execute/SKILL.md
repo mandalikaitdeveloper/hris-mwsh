@@ -28,7 +28,8 @@ Stop before any code when one of these fails:
 - `Code reviewer` is not the agent and model family of any executor whose code it reviews
   (`.agents/prompt-review.md` rule 1).
 - Every task row has `REQUIRED SKILL` and `Verification`. If not, fix the plan.
-- You are on the plan's branch or worktree, not `main`.
+- You are on the plan's branch or worktree, not `main`:
+  `bun scripts/check-protected-branch.ts --branch "$(git branch --show-current)"` exits 0. Run it before the first commit.
 - `Session environment` is recorded and matches a fresh flow §2.0a check. Another machine or
   harness → stop and ask; the transport may change.
 - `Transport` is recorded. Who checks it:

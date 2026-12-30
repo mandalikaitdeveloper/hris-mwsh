@@ -33,7 +33,7 @@
 //
 // --root <dir> scans <dir>/apps/api: use it for probes in a scratch folder, never create probe files under apps/.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -58,9 +58,20 @@ const walk = (dir: string, extension = ".go"): string[] =>
     existsSync(dir)
         ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
               const path = join(dir, e.name);
-              return e.isDirectory() ? walk(path, extension) : e.name.endsWith(extension) ? [path] : [];
+              return e.isDirectory() ? walk(path, extension) : e.isFile() && e.name.endsWith(extension) ? [path] : [];
           })
         : [];
+
+/** `walk` follows no symbolic link, so a link would hide its code from every rule. Each one is a hit. */
+const symlinks = (dir: string): string[] =>
+    !existsSync(dir)
+        ? []
+        : lstatSync(dir).isSymbolicLink()
+          ? [dir]
+          : readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+                const path = join(dir, e.name);
+                return e.isSymbolicLink() ? [path] : e.isDirectory() ? symlinks(path) : [];
+            });
 
 /** Splits Go text into code without comments, once with and once without the text of string literals. */
 export const blank = (source: string): { code: string[]; text: string[] } => {
@@ -376,7 +387,9 @@ export const checkBackend = (root: string): Hit[] | null => {
         const { code, text } = blank(content);
         sources.push({ path: rel, lines: content.split("\n"), code, text, imports: importsOf(text) });
     }
-    const hits: Hit[] = [];
+    const hits: Hit[] = ["cmd", "internal", "migrations"]
+        .flatMap((dir) => symlinks(join(api, dir)))
+        .map((path) => ({ id: "A01", where: relative(root, path).split(sep).join("/"), message: "symbolic link: the rules do not read it. Put the real file there" }));
     for (const file of sources) {
         checkFile(file, hits);
         if (file.path.includes("/internal/modules/")) {

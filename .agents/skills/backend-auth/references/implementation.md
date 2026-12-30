@@ -63,8 +63,8 @@ import (
 const (
 	saltBytes = 16
 	keyBytes  = 32
-	// maxMemory refuses a damaged row that asks for more memory than the process has (KiB).
-	maxMemory = 256 * 1024
+	// The limits refuse a damaged row that would cost the process its memory (KiB) or its CPU.
+	maxMemory, maxTime, maxThreads = 256 * 1024, 10, 16
 )
 
 type argonParams struct {
@@ -144,10 +144,12 @@ func decode(stored string) (p argonParams, salt, key []byte, err error) {
 		return p, nil, nil, errPasswordHash
 	}
 	_, scanErr := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &p.memory, &p.time, &p.threads)
+	exact := parts[3] == fmt.Sprintf("m=%d,t=%d,p=%d", p.memory, p.time, p.threads) // no text after the numbers
 	salt, saltErr := base64.RawStdEncoding.DecodeString(parts[4])
 	key, keyErr := base64.RawStdEncoding.DecodeString(parts[5])
-	if scanErr != nil || saltErr != nil || keyErr != nil || len(key) != keyBytes ||
-		p.time == 0 || p.threads == 0 || p.memory == 0 || p.memory > maxMemory {
+	inLimits := p.memory >= 1 && p.memory <= maxMemory && p.time >= 1 && p.time <= maxTime &&
+		p.threads >= 1 && p.threads <= maxThreads
+	if scanErr != nil || saltErr != nil || keyErr != nil || !exact || !inLimits || len(key) != keyBytes {
 		return p, nil, nil, errPasswordHash
 	}
 	return p, salt, key, nil

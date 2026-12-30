@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { blank, checkBackend } from "./check-backend-rules.ts";
@@ -31,6 +31,19 @@ const ids = (files: Record<string, string>, candidates = false): string[] =>
 const imports = (pkg: string, ...targets: string[]) => `package ${pkg}\n\nimport (\n${targets.map((t) => `\t"${t}"\n`).join("")})\n`;
 
 describe("layers and direction", () => {
+    test("a symbolic link is a hit: a file and a folder cannot hide from the rules", () => {
+        const root = write({ "internal/modules/leave/service.go": "package leave\n" });
+        const outside = mkdtempSync(join(scratch, "outside-"));
+        writeFileSync(join(outside, "bad.go"), 'package leave\n\nfunc f() { panic("x") }\n');
+        symlinkSync(outside, join(root, "apps/api/internal/modules/leave/linked"));
+        symlinkSync(join(outside, "bad.go"), join(root, "apps/api/internal/modules/leave/bad.go"));
+        const hits = (checkBackend(root) ?? []).map((h) => `${h.id} ${h.where}`);
+        expect(hits.sort()).toEqual([
+            "A01 apps/api/internal/modules/leave/bad.go",
+            "A01 apps/api/internal/modules/leave/linked",
+        ]);
+    });
+
     test("a clean module passes", () => {
         expect(
             ids({
