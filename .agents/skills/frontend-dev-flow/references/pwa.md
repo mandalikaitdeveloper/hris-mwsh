@@ -55,8 +55,8 @@ agrees, and without `runtimeCaching`.
 4. An installed app stays open for days. So the app checks again each time it becomes visible.
 
 - The proxy sends `/sw.js`, the manifest, and the HTML with a check on each request (`docs/conventions/operations.md`).
-- An old version calls the server functions of the new server until the update. The id of a server function comes from its
-  file and name. When an id is gone, the call fails: show the generic text and the update strip.
+- An old version calls the server functions of the new server until the update. A changed `X-App-Build` makes the app
+  look for the new service worker at once (`app-update.ts`). When a function is gone: `reliability.md`.
 - To remove the service worker for good, ship a `sw.js` that deletes its caches and calls
   `self.registration.unregister()`. A deleted file alone changes nothing on the phone.
 
@@ -90,6 +90,9 @@ A phone can go to another person. Back after the sign-out must show no private p
 load do that. Test it. Do not send `Clear-Site-Data: "cookies"` or `"*"`: it clears the cookies of the whole registered
 domain (<https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data>), so it can also end the session
 of `hr-web`.
+
+A device permission of a later decision also needs its entry in `Permissions-Policy` (`src/start.ts`), for example
+`geolocation=(self)`. Until then all are off.
 
 ## Open decisions: do not build
 

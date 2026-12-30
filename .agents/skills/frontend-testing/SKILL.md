@@ -1,6 +1,6 @@
 ---
 name: frontend-testing
-description: 'Write, fix, and run frontend tests: Vitest project server (server functions, schemas, keys), Vitest project ui (React components), Playwright for UAT. Use for any frontend logic change (test-first), a frontend bug, red or flaky tests: "tambah test", "vitest error".'
+description: 'Write, fix, and run frontend tests: Vitest project server (server functions, schemas, keys), Vitest project ui (React components), Orca browser or Playwright for UAT. Use for any frontend logic change (test-first), a frontend bug, red or flaky tests: "tambah test", "vitest error".'
 ---
 
 # Frontend: Tests
@@ -13,7 +13,7 @@ files in `src/features/` (in an app they are named `*.test.ts`).
 |---|---|---|
 | Server functions, server code, schemas, keys, helpers | `server` (Node environment) | `*.test.ts` |
 | Components with behavior risk | `ui` (happy-dom, Testing Library) | `*.test.tsx` |
-| A complete flow on the real stack | Playwright in the UAT phase | `docs/testing/browser-ui.md` |
+| A complete flow on the real stack | The live Orca browser, else Playwright, in the UAT phase (FQ06) | `docs/testing/browser-ui.md` |
 
 A test sits next to its source. Write it first and watch it fail for the right reason.
 
@@ -62,6 +62,17 @@ Only `fetch` is a fake (FQ03): `mockApi()` answers like the API and records each
 - happy-dom has no layout and does not check colors. Overflow, sticky headers, and contrast need a browser.
 - No snapshot, no class assertion, and no fixed wait. Presentation alone needs a browser look, not a test.
 
+## What each layer proves
+
+| Risk | Test |
+|---|---|
+| Guard, mapped errors, number of calls | project `server` |
+| Contract drift | `check`: `satisfies` on schemas, labels, and `ERROR_TEXT`. The fake API uses the generated types, so a changed DTO breaks it too |
+| Texts of an error | `errorText` and `fieldText` in `packages/web-core`; the feature tests only its own `<FEATURE>_ERRORS` |
+| Time and money | the formatters with a moment close to midnight in the three zones |
+| Name, role, focus, keyboard of a component | project `ui`, with `getByRole` and `userEvent.keyboard` |
+| Contrast, zoom, overflow, focus that is covered | the browser run with axe. axe finds only a part, so also use the keyboard |
+
 ## Service worker
 
 Vitest cannot run it. The checks of `docs/testing/browser-ui.md` → PWA checks run in Chromium on a production build.
@@ -69,6 +80,6 @@ Vitest cannot run it. The checks of `docs/testing/browser-ui.md` → PWA checks 
 ## Flaky or red
 
 Find the cause (`bug-fix`). Do not raise a timeout, add a retry, or skip. Usual causes: a missing `await` before `findBy...`,
-state shared by a module, a real clock, or a query client that two tests share.
+state shared by a module, a real clock (`vi.useFakeTimers`), a date near midnight, or a query client that two tests share.
 
 Prove a new guard test: remove the guard once, and see the test fail.

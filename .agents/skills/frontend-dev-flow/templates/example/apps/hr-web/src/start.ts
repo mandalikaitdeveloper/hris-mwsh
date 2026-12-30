@@ -1,7 +1,9 @@
 import { appErrorAdapter } from "@hris/web-core/app-error";
 import { errorBoundary, requestScope } from "@hris/web-core/request-scope";
+import { BUILD_HEADER, createServerFnFetch } from "@hris/web-core/server-fn-fetch";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
+import { appBuild } from "#/lib/app-build";
 
 /** With an own `start.ts` the built-in CSRF check is off, so this list must hold it (FS07). */
 const sameOrigin = createCsrfMiddleware({
@@ -25,8 +27,11 @@ const securityHeaders = createMiddleware().server(({ next }) => {
                 "form-action 'self'",
                 "frame-ancestors 'none'",
             ].join("; "),
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
             "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff",
+            [BUILD_HEADER]: appBuild(),
         }),
     );
     return next({ context: { nonce } });
@@ -36,4 +41,5 @@ export const startInstance = createStart(() => ({
     serializationAdapters: [appErrorAdapter],
     requestMiddleware: [requestScope, securityHeaders, sameOrigin],
     functionMiddleware: [errorBoundary],
+    serverFns: { fetch: createServerFnFetch(appBuild) },
 }));

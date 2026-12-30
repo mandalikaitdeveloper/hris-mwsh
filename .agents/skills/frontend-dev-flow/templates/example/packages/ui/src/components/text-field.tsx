@@ -25,7 +25,7 @@ export function TextField<T extends FieldValues>({ control, name, label, require
                 aria-required={required}
                 aria-invalid={error !== undefined}
                 aria-describedby={error ? `${id}-error` : undefined}
-                className="h-9 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive"
+                className="h-9 rounded-md border border-input bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm aria-invalid:border-destructive"
             />
             {error && (
                 <p id={`${id}-error`} className="text-xs text-destructive">

@@ -159,6 +159,38 @@ const registryKeys = walk(registry)
 const ACTIONS = "read|write|import|export|print|publish|approve|reject|void|reset|manage";
 const keyByHand = new RegExp(`(["'\`])(?:${[`[a-z]+(?:_[a-z]+)*:(?:${ACTIONS})`, ...registryKeys].join("|")})\\1`, "g");
 
+// ---------------------------------------------------------------- UI text (DS-W01 to DS-W10)
+
+const ENGLISH = "Submit|Save|Cancel|Delete|Edit|Close|Back|Next|Search|Yes|No|Retry|Loading(?:\\.{3}|…)?|Sign (?:in|out)|Log ?(?:in|out)";
+const STOCK =
+    "Are you sure|Something went wrong|An error occurred|Please (?:enter|select|try|wait|fill)|Try again|No (?:data|results?|records?) ?(?:found|available)?(?=[.\"'`<])|Invalid \\w+|is required|(?:[Tt]idak|[Tt]ak) valid|Apakah Anda yakin|Terjadi (?:error|kesalahan) server";
+const line = (text: string, index: number) => text.slice(text.lastIndexOf("\n", index) + 1).split("\n", 1)[0] ?? "";
+/** A text for developers is English on purpose. */
+const forUser = (text: string, index: number) => !/\bnew \w*Error\(|\bconsole\.|\blog\(/.test(line(text, index));
+
+const badWording = ({ text }: Source) => [
+    // "Ya" and "Tidak" are fine as a value in a table, never as a button.
+    ...indexes(text, new RegExp(`>\\s*(?:OK|Ok|Oke|Ya|Tidak|${ENGLISH})\\s*</(?:Button|\\w*(?:Action|Cancel|Trigger))>`, "g")),
+    ...indexes(text, new RegExp(`(?<!=)>\\s*(?:${ENGLISH})\\s*</(?!Button|\\w*(?:Action|Cancel|Trigger)>)`, "g")),
+    ...indexes(text, new RegExp(`\\b(?:label|title|placeholder|aria-label|header|confirm)(?:=|:\\s*)["'](?:${ENGLISH}|Submit)["']`, "g")),
+    ...indexes(text, new RegExp(`["'\`>][^"'\`<>\n]*\\b(?:${STOCK})`, "g"), ({ index }) => forUser(text, index)),
+    ...indexes(text, /\btoast\.success\([^)\n]*\bberhasil\b/gi),
+];
+
+/** The message of an exception: English, technical, and sometimes with data (FS06). `fieldState.error` is a Zod text. */
+const rawMessage = ({ text }: Source) =>
+    indexes(text, /(?:\{\s*|\btoast\.\w+\(\s*|\?\s*)(?:\w+\??\.)*(?:error|err|cause|reason)\??\.message\b/g, ([match]) =>
+        !/fieldState/.test(match),
+    );
+
+/** A sentence has three words or more and ends with a mark. A JSX text may stand alone on its line. */
+const inlineSentence = ({ text }: Source) => [
+    ...indexes(text, /(["'`])[A-Z][^"'`\n]*\s[^"'`\n]*\s[^"'`\n]*[.?]\1/g, ({ index }) => forUser(text, index)),
+    ...indexes(text, /(?<!=)>[ \t]*[A-Z][^<>{}\n;]*\s[^<>{}\n;]*\s[^<>{}\n;]*[.?]\s*(?:<|$)/gm),
+    ...indexes(text, /^\s+[A-Z][\w,-]*(?: [\w,-]+){2,}[.?]$/gm),
+    ...indexes(text, /\btoast\.\w+\(\s*["'`]/g),
+];
+
 const CHECKS: Check[] = [
     {
         id: "6a",
@@ -183,7 +215,8 @@ const CHECKS: Check[] = [
     {
         id: "6e",
         rule: "FA02 / FS13 fetch, openapi-fetch, or process.env outside server code",
-        where: (source) => isScript(source) && !isServer(source) && !isTest(source),
+        // server-fn-fetch.ts of web-core is the one `fetch` of all server functions (FA15).
+        where: (source) => isScript(source) && !isServer(source) && !isTest(source) && source.path !== "src/server-fn-fetch.ts",
         find: /(?<![\w.$])(?:(?:window|globalThis)\.)?fetch\(|^(?!\s*import\s+type\b).*['"]openapi-fetch['"]|\bprocess\.env\b/gm,
     },
     {
@@ -271,6 +304,19 @@ const CHECKS: Check[] = [
         where: ({ path, target }) => target.kind === "app" && path === "src/start.ts",
         find: ({ text }) => (/\bcreateCsrfMiddleware\(/.test(text) ? [] : [0]),
     },
+    {
+        id: "6v",
+        rule: "DS-W01 to DS-W06 an English or empty UI text: a button is a verb, a message says what to do",
+        where: (source) => isScript(source) && !isTest(source) && !isServer(source),
+        find: badWording,
+    },
+    { id: "6w", rule: "FS06 / FU12 the raw message of an error on the screen: use errorText(cause)", where: (source) => source.path.endsWith(".tsx") && isScreen(source), find: rawMessage },
+    {
+        id: "6x",
+        rule: "FU11 a sentence or a toast text inside a component: move it to <feature>.labels.ts or UI_TEXT",
+        where: (source) => source.path.endsWith(".tsx") && isScreen(source),
+        find: inlineSentence,
+    },
 ];
 
 function runCheck({ where, find }: Check, sources: Source[]): string[] {
@@ -342,4 +388,4 @@ if (total > 0) {
     console.log(`\nverify-greps: ${total} hit(s) in ${scope}. Each one is a finding with the rule above.`);
     process.exit(1);
 }
-console.log(`verify-greps: no hit (6a–6u) in ${scope}`);
+console.log(`verify-greps: no hit (6a–6x) in ${scope}`);

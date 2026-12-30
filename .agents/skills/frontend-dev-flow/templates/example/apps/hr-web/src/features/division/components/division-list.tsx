@@ -6,7 +6,7 @@ import { formatNumber } from "@hris/web-core/format";
 import { can, type Rights } from "@hris/web-core/rights";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { DIVISION_STATUS } from "../division.labels";
+import { DIVISION_STATUS, DIVISION_TEXT } from "../division.labels";
 import { divisionQueries } from "../division.queries";
 import { type DivisionSearch, divisionSearch } from "../division.schema";
 import type { DivisionRow } from "../division.server";
@@ -28,13 +28,14 @@ const column = columnHelper<DivisionRow>();
 export function DivisionList({ context, rights, search, onSearch }: Props) {
     const [panel, setPanel] = useState<Panel>();
     const divisions = useQuery({ ...divisionQueries.list(context, search), placeholderData: keepPreviousData });
+    const mayCreate = can(rights, "POST /hr/divisions");
     const mayEdit = can(rights, "PATCH /hr/divisions/{id}");
 
     const columns = useMemo(
         () =>
             column.columns([
                 column.accessor("name", {
-                    header: "Nama",
+                    header: "Nama Divisi",
                     cell: ({ getValue }) => <span className="font-bold">{getValue()}</span>,
                 }),
                 column.accessor("status", {
@@ -43,7 +44,7 @@ export function DivisionList({ context, rights, search, onSearch }: Props) {
                     cell: ({ getValue }) => DIVISION_STATUS[getValue()],
                 }),
                 column.accessor("employee_count", {
-                    header: "Karyawan",
+                    header: "Jumlah Karyawan",
                     enableSorting: false,
                     meta: { align: "right" },
                     cell: ({ getValue }) => formatNumber(getValue()),
@@ -75,7 +76,7 @@ export function DivisionList({ context, rights, search, onSearch }: Props) {
         <section className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-bold tracking-tight">Divisi</h1>
-                {can(rights, "POST /hr/divisions") && (
+                {mayCreate && (
                     <Button onClick={() => setPanel({ kind: "form" })}>Tambah Divisi</Button>
                 )}
             </div>
@@ -104,7 +105,7 @@ export function DivisionList({ context, rights, search, onSearch }: Props) {
                         ? { text: errorText(divisions.error), onRetry: () => void divisions.refetch() }
                         : undefined
                 }
-                empty={search.status ? "Tidak ada divisi yang cocok." : "Belum ada divisi."}
+                empty={search.status ? DIVISION_TEXT.noMatch : mayCreate ? DIVISION_TEXT.empty : DIVISION_TEXT.emptyForReader}
             />
             {/* Keyset pages have no total and no page number (ADR 0004). */}
             <nav aria-label="Halaman" className="flex justify-end gap-2">

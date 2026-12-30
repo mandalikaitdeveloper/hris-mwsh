@@ -31,8 +31,8 @@ export async function listDivisions(api: Api, query: DivisionSearch) {
 
 - `api` comes from the guard. It holds the token, the request id, the client IP, and, for a Company, `X-Company-Id`. Never
   make a client in a module.
-- `unwrap` maps the error once and throws `AppError` with status, code, field details, and an Indonesian text. A 5xx gets the
-  generic text. An unknown 4xx code gets a neutral text: add the code to the table in `packages/web-core`.
+- `unwrap` maps the error once and throws `AppError` with status, code, field details, and the text of `ERROR_TEXT` (FU12). A new code of
+  the contract fails the type check in `messages.ts`: write its text there. A better text of one feature goes to `<FEATURE>_ERRORS`.
 - Return named fields. Never spread the API answer (FD02).
 - Independent calls run in `Promise.all`. A call per row is a missing batch operation in the API.
 - No business rule here (FA12). A value that the API does not answer is a contract change.
@@ -97,7 +97,7 @@ export const Route = createFileRoute("/bff/c/$companyId/divisions/$divisionId")(
 ```
 
 - It returns `{ api, token, actor, requestId }`. A stream uses the `token` with its own `fetch`: the client of `api` stops
-  after 10 seconds. Recipe: `live-updates`.
+  after 35 seconds. Recipe: `live-updates`.
 - A failed check throws `AppError`. Start answers with its status and a neutral body.
 - Copy only the headers that the browser needs. Never pass all headers of the API on.
 - A GET route is not covered by the CSRF check, so it never changes data.

@@ -13,13 +13,14 @@ apps/<app>/
   src/router.tsx             getRouter(): one QueryClient per server request and per tab
   src/routeTree.gen.ts       generated; never edit it
   src/app/                   file routes: __root.tsx, (auth)/, (app)/, bff.* server routes (FA10)
+  src/lib/app-build.ts       the release that made this page (FA15)
   src/server/env.ts          every environment variable with its schema (FS13)
   src/server/session.ts      the cookie of this app, the API client of this request, the actor
   src/server/operation.ts    operation(...), sessionOnly, requireOperation(...) for this app
   src/components/layout/     shell, navigation, route error and not-found page
   src/features/<feature>/
     <feature>.schema.ts      Zod: URL state, forms, input of each server function
-    <feature>.labels.ts      enum → Indonesian text
+    <feature>.labels.ts      enum → text, <FEATURE>_TEXT (sentences), <FEATURE>_ERRORS (FU11, FU12)
     <feature>.server.ts      calls the API and picks the fields; server only
     <feature>.functions.ts   createServerFn with its guard: the door from the browser
     <feature>.queries.ts     key factory and queryOptions
@@ -31,7 +32,7 @@ apps/<app>/
 | Package | Holds | Never holds |
 |---|---|---|
 | `packages/ui` | primitives, form fields, `DataTable`, `styles.css` with the tokens | a feature, a server call, a business rule |
-| `packages/web-core` | API client factory, `unwrap`, `AppError`, guard factory, `can`, query client, tab sync, `safeRedirect`, `id-ID` formats | a cookie name, a route, a name of an app |
+| `packages/web-core` | API client factory, `unwrap`, `AppError`, guard factory, `can`, query client, tab sync, `safeRedirect`, formats, `messages.ts`, `createServerFnFetch` | a cookie name, a route, a name of an app |
 | `packages/api-client` | generated types and the operation map | code written by hand, except `index.ts` |
 
 Direction: apps → `ui` → `web-core` → `api-client`. An app never imports the other app, and a package never imports an app
@@ -73,11 +74,22 @@ the development server a wrong import becomes a mock with a message in the conso
 ## Errors
 
 - `unwrap` in `packages/web-core` is the one place that reads an API error. It makes an `AppError` with status, code, field
-  details, request id, and an Indonesian text that is safe to show.
+  details, request id, and the text of `messages.ts`.
+- `ERROR_TEXT` in `messages.ts` has one text per code of the contract. A new code fails the type check there (tested). It needs the
+  `enum` of `ErrorBody.code` in `openapi.json`.
 - `appErrorAdapter` in `src/start.ts` carries it to the browser. Without the adapter only the message arrives.
+- `errorText(cause, <FEATURE>_ERRORS)` is the only way to a text on the screen. Every other failure: `reliability.md`.
 - `errorBoundary` in `src/start.ts` turns every other error into the generic text and logs it once (FS06).
 - A refused server function answers HTTP 200 with the error in the body. Read the outcome from the log, not from the access
   log. A server route answers with the status of the error.
+
+## Size and boundaries
+
+- A feature component stays in its feature until a second feature needs it. Then its look moves to `packages/ui` and its logic to
+  `packages/web-core`. A package takes data and callbacks as props; it never calls a server function.
+- One component has one job: a list, a form, a dialog. A page component only connects the URL with them.
+- A native client shares the API, the contract, and the texts of `messages.ts`, not the components. So a rule or a text that only the
+  web app knows is a gap for it (FA12).
 
 ## Why not another way
 

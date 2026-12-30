@@ -1,6 +1,7 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { AppError, errorText } from "@hris/web-core/app-error";
+import { UI_TEXT } from "@hris/web-core/messages";
 import { Link, useRouter } from "@tanstack/react-router";
 
 /** Never shows a raw message: `errorText` knows only our own texts (FS06). */
@@ -9,7 +10,7 @@ export function RouteError({ error }: { error: unknown }) {
     const refused = error instanceof AppError && error.status === 403;
     return (
         <section className="flex flex-col gap-4 p-6">
-            <h1 className="text-2xl font-bold">{refused ? "Akses ditolak" : "Halaman belum bisa dimuat"}</h1>
+            <h1 className="text-2xl font-bold">{refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}</h1>
             <Alert>
                 {errorText(error)}
                 {!refused && (
@@ -26,9 +27,9 @@ export function RouteError({ error }: { error: unknown }) {
 export function NotFoundPage() {
     return (
         <section className="flex flex-col items-start gap-4 p-6">
-            <h1 className="text-2xl font-bold">Halaman tidak ditemukan</h1>
+            <h1 className="text-2xl font-bold">{UI_TEXT.pageMissing}</h1>
             <Button asChild variant="outline">
-                <Link to="/">Ke beranda</Link>
+                <Link to="/">Ke Beranda</Link>
             </Button>
         </section>
     );

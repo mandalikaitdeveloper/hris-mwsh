@@ -1,0 +1,64 @@
+import type { DetailCode, ErrorCode } from "@hris/api-client";
+
+/** Codes that the web app sets itself: the API did not answer, or its answer never arrived. */
+type WebCode = "no_connection" | "app_outdated" | "unknown";
+
+/** The one Indonesian text per code (FU12). A new code of the contract fails the type check here. */
+export const ERROR_TEXT = {
+    bad_request: "Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.",
+    conflict: "Isian ini sudah dipakai oleh data lain. Gunakan isian lain.",
+    idempotency_in_progress: "Penyimpanan sebelumnya masih diproses. Tunggu sebentar, lalu coba lagi.",
+    idempotency_key_reused: "Isian berbeda dari pengiriman sebelumnya. Tutup formulir ini, lalu buka lagi.",
+    internal: "Terjadi kendala di sistem. Coba lagi.",
+    invalid_credentials: "Email atau kata sandi salah. Periksa, lalu coba lagi.",
+    invalid_state: "Status data ini sudah berubah. Muat ulang untuk melihat status terbaru.",
+    method_not_allowed: "Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.",
+    not_found: "Data ini tidak ditemukan. Mungkin sudah dihapus, atau Anda tidak memiliki akses.",
+    payload_too_large: "Berkas atau isian terlalu besar. Perkecil, lalu coba lagi.",
+    permission_denied: "Anda tidak memiliki akses untuk tindakan ini. Hubungi admin jika Anda membutuhkannya.",
+    rate_limited: "Terlalu banyak percobaan. Tunggu beberapa saat, lalu coba lagi.",
+    stale_version: "Data ini sudah diubah sejak Anda membukanya. Muat ulang untuk melihat data terbaru.",
+    timeout: "Proses ini terlalu lama. Coba lagi.",
+    unauthenticated: "Waktu masuk Anda sudah berakhir. Masuk lagi untuk melanjutkan.",
+    unavailable: "Aplikasi tidak dapat digunakan untuk sementara. Coba lagi beberapa menit lagi.",
+    validation_failed: "Ada isian yang belum sesuai. Periksa kembali isian Anda.",
+    no_connection: "Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.",
+    app_outdated: "Aplikasi sudah diperbarui. Muat ulang halaman untuk melanjutkan.",
+    unknown: "Permintaan tidak dapat diproses. Coba lagi.",
+} satisfies Record<ErrorCode | WebCode, string>;
+/** Sentences that both apps show on many screens. */
+export const UI_TEXT = {
+    changedElsewhere: "Data ini sudah berubah. Muat ulang untuk melihat data terbaru.",
+    discard: "Buang perubahan?",
+    discardEffect: "Perubahan yang belum disimpan akan hilang.",
+    /** Only for an operation with an `Idempotency-Key`: the promise in the last sentence needs it (S11). */
+    uncertain:
+        "Status penyimpanan belum pasti. Pilih Kirim Ulang untuk memastikan. Data tidak akan tersimpan dua kali.",
+    newVersion: "Versi baru tersedia. Simpan pekerjaan Anda, lalu muat ulang.",
+    sessionEnded: "Waktu masuk Anda sudah berakhir. Masuk lagi untuk melanjutkan.",
+    pageFailed: "Halaman belum dapat dimuat",
+    pageRefused: "Anda tidak memiliki akses ke halaman ini",
+    pageMissing: "Halaman tidak ditemukan",
+} as const;
+
+export type KnownCode = keyof typeof ERROR_TEXT;
+
+/** Better texts of one feature, in its `labels.ts`: by error code, or by `<field>.<detail code>`. */
+export type FeatureErrors = Partial<Record<ErrorCode | "no_connection" | `${string}.${DetailCode}`, string>>;
+
+export const isKnownCode = (code: string): code is KnownCode => Object.hasOwn(ERROR_TEXT, code);
+
+/** The user reads it to the admin, who finds the log line by the start of the request id. */
+export const helpCode = (requestId: string) => (requestId ? ` Kode bantuan: ${requestId.slice(0, 8).toUpperCase()}.` : "");
+
+type Detail = { path: string; code: string; message: string };
+
+/** Text at a field. Only the API knows why a value is `invalid`, so its own text is shown as a sentence. */
+export function fieldText({ path, code, message }: Detail, texts: FeatureErrors = {}): string {
+    const own = (texts as Record<string, string | undefined>)[`${path}.${code}`];
+    if (own) return own;
+    if (code === "required") return "Wajib diisi.";
+    if (code === "taken") return "Sudah dipakai. Gunakan yang lain.";
+    const text = message.trim();
+    return text.charAt(0).toUpperCase() + text.slice(1) + (/[.?!]$/.test(text) ? "" : ".");
+}

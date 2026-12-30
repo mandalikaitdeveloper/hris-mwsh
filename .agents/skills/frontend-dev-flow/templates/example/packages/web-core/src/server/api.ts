@@ -2,7 +2,8 @@ import type { paths } from "@hris/api-client";
 import createClient from "openapi-fetch";
 import type { ActiveContext } from "../active-context";
 
-const TIMEOUT_MS = 10_000;
+/** Longer than the 30 s of the API, so its clear answer arrives first (`docs/conventions/operations.md` → Time limits). */
+const TIMEOUT_MS = 35_000;
 
 type Options = {
     baseUrl: string;

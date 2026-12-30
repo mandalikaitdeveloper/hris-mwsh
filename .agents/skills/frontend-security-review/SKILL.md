@@ -8,7 +8,7 @@ description: 'Frontend security gate before commit: guard on every server functi
 **Fixed gate:** run it, record the findings, give each a disposition, and fix the accepted ones test-first. It does not wait
 for the user. It stops only for a flow §5 blocker.
 
-Rules: FS01–FS14, FA02, FA04, FA07, FA10–FA14, FD02, FD10, FF05, FF07, FF08 (`frontend-dev-flow/references/rules.md`). The Go
+Rules: FS01–FS16, FF09, FA02, FA04, FA07, FA10–FA14, FD02, FD10, FF05, FF07, FF08 (`frontend-dev-flow/references/rules.md`). The Go
 API is the authorization boundary. This gate covers the web server and the browser. Anyone can call a server function or a
 server route with any input.
 
@@ -43,7 +43,8 @@ grep -rnE 'createServerFn\(|handlers:' apps/<app>/src
 
 **Data to the browser (FD02, FA07)**
 - [ ] The answer names its fields. No token, cookie, or raw API answer in a result, in loader data, or in the router context.
-- [ ] A sensitive field (identity number, salary, bank account, health) is there only when this screen needs it.
+- [ ] A sensitive field (identity number, salary, bank account, health) is there only when this screen needs it, masked by the API.
+      Its full value comes only from its own POST operation and never enters the query cache (FS16).
 - [ ] No request or user data in a module (grep 6o). The `QueryClient` is made in `getRouter()`.
 - [ ] A tab message holds the account id and query keys only. An SSE event holds a kind and an id only.
 - [ ] Sign-in, sign-out, session end, and account change clear the client data (FS14).
@@ -58,12 +59,13 @@ grep -rnE 'createServerFn\(|handlers:' apps/<app>/src
 - [ ] `href` and `src` from data allow `https:` only. React does not stop every dangerous address.
 - [ ] Every redirect target passes `safeRedirect`.
 - [ ] The CSP keeps the nonce, has no `unsafe-eval` and no `unsafe-inline` for scripts, and has `frame-ancestors 'none'`. A new
-      origin has a reason.
+      origin has a reason. `Permissions-Policy` allows only the device features that a decision covers.
 
 **Errors and logs (FS06, FS11)**
 - [ ] The user sees a known text or the generic text. No stack, SQL, or text of the API.
 - [ ] No name, email, identity number, salary, or token in a log or a URL. A GET server function has its input in the URL.
-- [ ] No variable with the prefix `VITE_` holds a secret. New variables are in the `.env.example` of the app.
+- [ ] An error or speed report holds only the fields of FS15.
+- [ ] `verify-bundle.ts` finds no server variable and no source map in the public files. No `VITE_` variable holds a secret. New variables are in the `.env.example` of the app.
 
 **Integrity (FS10, backend S10–S11)**
 - [ ] Each S11 mutation sends one `Idempotency-Key` per opened form. A disabled button is not a guard.

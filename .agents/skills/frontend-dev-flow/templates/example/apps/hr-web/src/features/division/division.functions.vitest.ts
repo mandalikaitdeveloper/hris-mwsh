@@ -72,14 +72,14 @@ test("a Company of somebody else is 404 from the API", async () => {
 
 test("field details and known codes reach the form; upstream text does not (FF06, FS06)", async () => {
     const api = useMockApi();
-    const details = [{ path: "name", code: "too_long", message: "Maksimal 100 karakter." }];
+    const details = [{ path: "name", code: "invalid" as const, message: "maksimal 100 karakter" }];
     api.failures.set("POST /hr/divisions", { status: 422, code: "validation_failed", details });
     expect((await inRequest(create)).error).toMatchObject({
         status: 422,
-        details: [{ path: "name", message: "Maksimal 100 karakter." }],
+        details,
     });
     api.failures.set("POST /hr/divisions", { status: 500, code: "internal" });
-    expect((await inRequest(create)).error).toMatchObject({ message: "Terjadi kesalahan di server. Coba lagi." });
+    expect((await inRequest(create)).error).toMatchObject({ message: "Terjadi kendala di sistem. Coba lagi." });
 });
 
 test("a repeated deactivation sends the same Idempotency-Key and applies once (FS10)", async () => {

@@ -13,7 +13,7 @@ Working code: `../frontend-dev-flow/templates/example/apps/hr-web/src/features/d
 
 ```ts
 export const divisionForm = z.object({
-    name: z.string().trim().min(1, "Isi nama divisi.").max(100, "Maksimal 100 karakter."),
+    name: z.string().trim().min(1, "Nama divisi wajib diisi.").max(100, "Nama divisi maksimal 100 karakter."),
 }) satisfies z.ZodType<Schemas["CreateDivisionRequest"]>;
 ```
 
@@ -30,11 +30,11 @@ const form = useForm({ resolver: zodResolver(divisionForm), defaultValues: { nam
 const save = useMutation({
     mutationFn: (body: Values) => createDivisionFn({ data: { context, body } }),
     onSuccess: () => {
-        toast.success("Divisi disimpan");
+        toast.success(DIVISION_TEXT.saved);
         refresh(divisionQueries.all(context));
         onClose();
     },
-    onError: (cause) => applyFormError(form, cause),
+    onError: (cause) => applyFormError(form, cause, DIVISION_ERRORS),
 });
 ```
 
@@ -50,6 +50,7 @@ const save = useMutation({
 
 - `zodResolver` comes from `@hookform/resolvers/zod`. Give every field a default value.
 - `mutateAsync(...).catch(() => {})` keeps `handleSubmit` busy until the answer; `onError` handles the failure.
+- `autoComplete`: the right token for the own data of the person, "off" for data about another person (FF09).
 - `method="post"`: a submit before the hydration must not write the values into the URL.
 - A field component uses `useController`. It owns label, required mark, `aria-invalid`, and message (DS-O01).
 - Read another field with `useWatch({ control, name })`, not with `form.watch()`.
@@ -57,14 +58,14 @@ const save = useMutation({
 
 ## 3. Server errors (FF06)
 
-`applyFormError(form, cause)` of `packages/web-core`:
+`applyFormError(form, cause, <FEATURE>_ERRORS)` of `packages/web-core`:
 
 | Answer | Shown |
 |---|---|
-| 422 with details of known fields | at the fields; the first one gets the focus |
-| 422 with a field that the form does not show | the form message |
+| 422 or 409 `conflict` with details of known fields | at the fields; the first one gets the focus. `required` and `taken` have a fixed text or the one of `<FEATURE>_ERRORS`; `invalid` shows the text of the API |
+| a detail that no field shows | also the form message |
 | 409, 403, 404, 429 | the form message with the known text |
-| 5xx, unknown | the generic text |
+| 5xx, unknown | the generic text with "Kode bantuan" |
 | 401 | the query client ends the session and opens the sign-in page |
 
 A failed save keeps the input. `FormAlert` takes the focus. An error never goes to a toast (DS-M01).
@@ -101,7 +102,8 @@ const blocker = useBlocker({
 3. `isUncertain(cause)` is true for a lost network and a 5xx: the change may have happened. Show "Status penyimpanan belum
    pasti", make the fields read-only, and offer "Kirim Ulang" and "Periksa Data" (DS-M07).
 4. 409 `idempotency_in_progress`: wait and send again. 422 `idempotency_key_reused`: the body changed, so open a new form.
-5. The browser never says "gagal" for an answer that it did not get.
+5. The browser never says "gagal" for an answer that it did not get. A save without a key sends the user to the list first:
+   set `no_connection` in `<FEATURE>_ERRORS`.
 
 `crypto.randomUUID()` needs HTTPS or `localhost`. A phone that opens `http://<LAN address>` has neither: test with HTTPS.
 

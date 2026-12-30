@@ -2,7 +2,7 @@ import { company } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
 import { createQueryClient } from "@hris/web-core/query-client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { RefreshContext } from "#/features/session/use-refresh";
@@ -16,7 +16,7 @@ vi.mock("../division.functions");
 const server = vi.mocked(functions);
 const row = { id: "a1", name: "Operasional", status: "active", version: 1, employee_count: 1200 } as const;
 const failure = (shape: Partial<AppError>) =>
-    new AppError({ status: 409, code: "x", message: "Pesan", details: [], requestId: "", ...shape });
+    new AppError({ status: 409, code: "conflict", message: "Pesan", details: [], requestId: "", ...shape });
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -45,11 +45,20 @@ const button = (name: string) => screen.findByRole("button", { name });
 
 test("sort and page change the URL, not the rows (FU06)", async () => {
     const { user, onSearch } = setup();
-    await user.click(await button("Nama"));
+    await user.click(await button("Nama Divisi"));
     expect(onSearch).toHaveBeenLastCalledWith({ sort: "name", dir: "desc", cursor: undefined });
     await user.click(await button("Berikutnya"));
     expect(onSearch).toHaveBeenLastCalledWith({ cursor: "next" });
     expect(screen.getByRole("cell", { name: "1.200" })).toBeTruthy();
+});
+
+test("a closed sheet gives the focus back to the button that opened it (DS-A07)", async () => {
+    const { user } = setup();
+    const add = await button("Tambah Divisi");
+    await user.click(add);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Nama Divisi/)));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(add));
 });
 
 test("a reader sees no write action", async () => {
@@ -62,13 +71,13 @@ test("a reader sees no write action", async () => {
 test("a refused save keeps the input: field error, then form message (FF06)", async () => {
     const { user, refresh } = setup();
     server.createDivisionFn
-        .mockRejectedValueOnce(failure({ status: 422, details: [{ path: "name", message: "Nama terlalu umum." }] }))
+        .mockRejectedValueOnce(failure({ status: 422, details: [{ path: "name", code: "taken", message: "x" }] }))
         .mockRejectedValueOnce(failure({ message: "Nama ini sudah dipakai." }));
     await user.click(await button("Tambah Divisi"));
     const name = await screen.findByLabelText(/Nama Divisi/);
     await user.type(name, "Umum");
     await user.click(await button("Simpan"));
-    await screen.findByText("Nama terlalu umum.");
+    await screen.findByText("Nama divisi ini sudah dipakai. Gunakan nama lain.");
     expect(document.activeElement).toBe(name);
     await user.click(await button("Simpan"));
     expect((await screen.findByRole("alert")).textContent).toBe("Nama ini sudah dipakai.");
@@ -82,7 +91,7 @@ test("a newer version shows the banner and keeps the draft (FD11)", async () => 
     await user.click(await button("Ubah"));
     const name = await screen.findByLabelText<HTMLInputElement>(/Nama Divisi/);
     await user.type(name, " A");
-    await screen.findByText("Data ini sudah berubah.");
+    await screen.findByText(/Data ini sudah berubah/);
     expect(name.value).toBe("Operasional A");
     await user.click(await button("Muat Ulang"));
     await screen.findByText("Buang perubahan?");

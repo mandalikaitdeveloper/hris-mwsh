@@ -1,9 +1,29 @@
 // Stands for the generated package @hris/api-client (FD01). Never write these types by hand in the product.
 type Json<T> = { content: { "application/json": T } };
+/** The `enum` of `ErrorBody.code` in the contract. A new code of the API arrives here and fails the check of `messages.ts`. */
+export type ErrorCode =
+    | "bad_request"
+    | "conflict"
+    | "idempotency_in_progress"
+    | "idempotency_key_reused"
+    | "internal"
+    | "invalid_credentials"
+    | "invalid_state"
+    | "method_not_allowed"
+    | "not_found"
+    | "payload_too_large"
+    | "permission_denied"
+    | "rate_limited"
+    | "stale_version"
+    | "timeout"
+    | "unauthenticated"
+    | "unavailable"
+    | "validation_failed";
+export type DetailCode = "required" | "unknown_field" | "invalid" | "taken";
 export type ErrorBody = {
-    code: string;
+    code: ErrorCode;
     message: string;
-    details?: { path: string; code: string; message: string }[];
+    details?: { path: string; code: DetailCode; message: string }[];
     request_id: string;
 };
 type Failure = { default: Json<ErrorBody> };

@@ -29,8 +29,9 @@ State each decision in one line in the module `ui.md` or the plan mini.
    (`AGENTS.md` → Open decisions).
 6. **Place the actions** and choose at most one primary action (DS-B01 to DS-B06).
 7. **Define the states:** empty cases, loading, error, no permission, busy, confirmation, lost answer (DS-M01 to
-   DS-M09). EMP: also no network and a new version (DS-EMP05, DS-EMP06).
-8. **Write the UI text** with `references/ux-writing.md`.
+   DS-M11). EMP: also no network and a new version (DS-EMP05, DS-EMP06).
+8. **Write the copy table** of `ui.md` with `references/ux-writing.md`: every title, button, message, and state. The user reviews it
+   before the code (DS-W10).
 9. **Map each part to a component** (`references/component-map.md`). A missing one follows DS-N04.
 10. **Record it** in `docs/modules/<module>/ui.md` with a `wireframe` block (`module-documentation`). Render options with
     `design-board` when the user must compare.
@@ -45,7 +46,7 @@ A Fast change skips step 10. It follows the other steps for the part it touches 
 - [ ] Identifier first, alignment by data type, row actions last (DS-G02 to DS-G04).
 - [ ] Every data region has its empty, loading, error, and no-permission state (DS-G06, DS-M08).
 - [ ] The message channel fits the case. A lost answer is shown as uncertain (DS-M01, DS-M07).
-- [ ] The UI text uses the standard verbs (DS-W01 to DS-W05).
+- [ ] The UI text uses the standard verbs (DS-W01 to DS-W10), and the copy table is reviewed.
 - [ ] HR: the active Company or "Grup" is visible; a Group action names its Companies (DS-HR01, DS-HR05).
 - [ ] EMP: touch targets, safe areas, no network, new version (DS-EMP01 to DS-EMP10).
 - [ ] No personal data in a URL (FS11).

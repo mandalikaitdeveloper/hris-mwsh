@@ -321,6 +321,7 @@ bun turbo run build --filter=@hris/api-client     # when openapi.json changed
 bun run lint:web                                  # planned with the first web app: Prettier and ESLint
 bun turbo run check test build --filter=./packages/* --filter=./apps/*-web
 bun .agents/skills/frontend-verify/scripts/verify-greps.ts
+bun .agents/skills/frontend-verify/scripts/verify-bundle.ts   # after the build: secrets and size
 bun audit                                         # when dependencies changed
 ```
 
