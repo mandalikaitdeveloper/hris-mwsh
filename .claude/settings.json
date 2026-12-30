@@ -59,7 +59,6 @@
       "Bash(bun docs/lessons/lessons.mjs find *)",
       "Bash(go -C apps/api test ./...)",
       "Bash(go -C apps/api test -race ./...)",
-      "Bash(go -C apps/api test ./internal/*)",
       "Bash(go -C apps/api vet ./...)",
       "Bash(go -C apps/api build ./...)",
       "Bash(golangci-lint run ./...)",
