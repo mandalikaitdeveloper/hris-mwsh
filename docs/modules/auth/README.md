@@ -76,7 +76,7 @@ In scope:
   worker, tests, and the checks of `AGENTS.md` → Definition of done (backend).
 - Sign-in for both apps, second factor, the change between the apps, sign-out, own sessions, password change.
 - Access links for activation and reset.
-- Roles per Company and Group roles as data, with the check on each request. The first administrator comes from `cmd/seed`.
+- Roles per Company and Group roles as data, with the check on each request. The first administrator comes from `cmd/bootstrap`.
 - A basic Company record and a basic Employee record: number, name, phone, Company, active status.
 
 Out of scope:
@@ -106,6 +106,7 @@ Out of scope:
 | BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | planned |
 | BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | planned |
 | BR27 | The system role changes no other rule: its holder needs the second factor, works in one Company at a time, and each change is in the audit log | service | planned |
+| BR29 | The first holder of the system role comes from a command on the server. It works only while no Account ever held the role | service | planned |
 | BR28 | Only a holder of the system role gives it, takes it away, or touches the access of another holder. At least one active Account holds it | service | planned |
 | BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | planned |
 | BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | planned |
@@ -152,6 +153,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC38 | BR26 | Given a new key in the registry, then Rudi holds it without a change of the data; an update or a delete of the system role is refused by the database | - | service and DB test |
 | AC39 | BR27 | Given Rudi without a code or a trusted device, then he gets no HR session; his change in PT B has an audit entry with his Account and PT B | - | HTTP test |
 | AC40 | BR28 | Given Rudi is the last holder, when his Account would close, then it is refused with `invalid_state`; with a second active holder it closes | - | service test |
+| AC41 | BR29 | Given an empty system, when the command runs, then one Account without a password holds the role and one activation link is printed; a second run, also at the same time, changes nothing and fails | - | command test |
 | AC18 | BR12 | Given an activation link of yesterday 09.00, then it works today at 08.59 and is refused at 09.01; a reset link is refused after 61 minutes | - | service test |
 | AC19 | BR13 | Given a link, when HR makes a new one, then the first is refused | - | HTTP test |
 | AC20 | BR14 | Given Budi with two sessions, when he redeems a reset link, then both sessions end, and the answer holds no session | - | HTTP test |
@@ -236,7 +238,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
   between the apps (AB9) → these values; the start bundle shows them
 - Design, 2026-12-31: "closed at once" covers both apps (BR19), because the answer of the user named every session
 - ASSUMPTION: ended sessions, links, and trusted devices are deleted 30 days after their end, challenges and handoff keys after 1 day → the start bundle shows it
-- ASSUMPTION: this job makes no operation that creates an Account or an Employee → seed and tests make them until the employee module
+- ASSUMPTION: this job makes no operation that creates an Account or an Employee, except the first administrator → tests make them until the employee module
 
 ## Ready
 

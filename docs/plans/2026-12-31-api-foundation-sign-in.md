@@ -24,7 +24,8 @@ The requirements are in [the auth module](../modules/auth/README.md). The platfo
 
 | # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
 |---|---|---|---|---|---|---|---|
-| T1 | be | module setup | `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/sqlc.yaml`, `apps/api/.golangci.yml`, `apps/api/package.json`, `apps/api/.env.example`, `package.json`, `turbo.json`, `bun.lock` | `backend-dev-flow` | G13, G15, S04 | `go build ./...` and `golangci-lint config verify` in `apps/api` | – |
+| T0 | docs | checker | `scripts/check-agent-refs.ts`, `scripts/check-agent-refs.test.ts` | `module-documentation` | – | `bun test scripts/check-agent-refs.test.ts` with a plan of 16 tasks (fails first); `bun run check:refs` | – |
+| T1 | be | module setup | `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/sqlc.yaml`, `apps/api/.golangci.yml`, `apps/api/package.json`, `apps/api/.env.example`, `package.json`, `turbo.json`, `bun.lock` | `backend-dev-flow` | G13, G15, S04 | `go build ./...` and `golangci-lint config verify` in `apps/api` | T0 |
 | T2 | be | migration, platform | `apps/api/migrations/`, `apps/api/cmd/migrate/` | `backend-database` | D01, S17 | goose up, down, up on the job database; the role `hris_app` owns nothing | T1 |
 | T3 | be | platform, request side | `P/permission`, `P/apierror`, `P/actor`, `P/httpserver`, `P/ratelimit` | `backend-dev-flow`, `rbac`, `backend-testing` | E01, E04, H05, S01, S15, S20, S22, S31 | `./internal/platform/...`, see N1 | T2 |
 | T4 | be | platform, data side | `P/db`, `P/audit`, `P/testkit` | `backend-database`, `backend-testing` | C08, C09, D03, D16, S02, S17, T04 | `./internal/platform/...` | T3 |
@@ -38,7 +39,7 @@ The requirements are in [the auth module](../modules/auth/README.md). The platfo
 | T12 | be | trusted device, handoff | `M` trusted device, handoff, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, S02, S05, S20, T02, T07 | HTTP: AC11, AC12, AC13, AC29, AC30, AC32, AB2, AB9, AB10; list the own devices; a removed device asks for the code again; the device of another Account is 404 | T11 |
 | T13 | be | access links | `M` access link, access state, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D12, D14, S05, S09, S14, T02, T07, T10 | HTTP: AC18, AC19, AC20, AC21, AB3, AB4, AB5, AB8, AB11, void; the same operations of the Group | T12 |
 | T14 | be | own account, end of access | `M` password change, end sessions, reset of the factor, close, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D03, S02, S14, S25, T02, T07 | HTTP: AC25, AC26, AC28, AC31, AC40, AB11, AB12, end the other sessions, end by HR and by the Group | T13 |
-| T15 | be | cleanup job, seed | `M/jobs.go`, `apps/api/cmd/seed/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; the seed makes the system role and its first holder, and refuses a foreign database name | T14 |
+| T15 | be | cleanup job, first administrator | `M/jobs.go`, `M` bootstrap, `apps/api/cmd/bootstrap/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; AC41, with two runs at the same time | T14 |
 | T16 | docs | docs | `docs/modules/auth/`, `docs/prd/README.md`, `docs/architecture/`, `docs/qa/`, `AGENTS.md`, `scripts/`, `.agents/skills/backend-auth/`, `.agents/skills/backend-dev-flow/`, `.agents/skills/rbac/`, `.agents/skills/frontend-auth/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists; see N6 | T15 |
 
 Notes:
@@ -46,27 +47,26 @@ Notes:
 - N1: T2 to T5 start from the tested code in the skill references. Copy it, then adapt it. `division`, `employee` with its suspend action, and
   `balance` are examples and do not ship. `pagination`, `idempotency`, and `localtime` have no user in this job, so they come with their
   first feature.
-- N2: lock order for each change of an Account: the row of the system role when a holder can go away (BR28), then the `accounts` row, then its sessions, links, devices, and factor. No other order.
+- N2: lock order for each change of an Account: the row of the system role for each change of a role and each close, then the `accounts` row, then its sessions, links, devices, and factor. No other order.
 - N3: the rate limit counts the normalized name with the client address, and the address alone. The name is hashed in the Redis key (S03).
   The key uses the client address of the web server only together with its secret (ADR 0010).
 - N4: `company` and `employee` have a package doc, the queries that `auth` needs, and one exported service each. No operation.
 - N5: the values of BR7, BR9, BR12, BR18, and BR23 are constants of `auth` in one file, with the rule id. They are no settings yet.
 - N6: T16 also sets ADR 0015 and 0022 to accepted, updates the session values of ADR 0010, removes the answered rows from `AGENTS.md` → Open
-  decisions, adds the setup commands to `AGENTS.md` → Local setup, and moves the own-account route group into the skill text.
+  decisions, adds the setup commands and `cmd/bootstrap` to `AGENTS.md` → Local setup, adds `cmd/bootstrap` to ADR 0006, and moves the own-account route group into the skill text.
 - N7: this session installs dependencies and tools before the worker starts, because those commands ask for the permission of the user.
 - N8: each mutation writes the entry of `flow.md` → Audit, and its test reads that entry (T01).
 - N9: T10 to T14 test each operation that they add with the whole matrix of T02: success, 401 without a session, 401 with the other audience,
   403 without the key, and the main 4xx. An operation of the own Account has no key, so it has the first three. A public operation has success, the
-  uniform refusal, 422, and 429. A test over `openapi.json` fails for an operation without its row in the matrix of the module.
-- N10: the reference checker reads a task number above 14 as an unknown rule of the T group. This session fixes the script right after the
-  approval, before T1.
+  uniform refusal, 422, 429, and 503 when Redis is down. A test over `openapi.json` fails for an operation without its row in the matrix of the module.
+- N10: T0 exists because the reference checker reads a task number above 14 as an unknown rule of the T group.
 
 ## Ownership
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
 | be | claude:sonnet, one task per launch | this checkout, `feature/api-foundation-sign-in` | `apps/api/`, and in T1 the root `package.json`, `turbo.json`, `bun.lock` | `docs/`, `.agents/`, `scripts/`, `packages/` |
-| docs | this session | the same branch, after T15 | the paths of T16, the ledger, the review records | `apps/` |
+| docs | this session | the same branch, T0 before T1 and T16 after T15 | the paths of T0 and T16, the ledger, the review records | `apps/` |
 
 One writer works at a time. This session writes nothing under `apps/` while a worker runs.
 

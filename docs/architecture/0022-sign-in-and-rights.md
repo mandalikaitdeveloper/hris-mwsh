@@ -33,6 +33,7 @@ Technical part:
 - The system role is a set of rights, not a way around the checks. The Authenticator gives its holder all keys of the registry for the wanted
   scope. `Require`, the Company of the request, row level security, the second factor, and the audit log work as for each other person. No
   code asks "is this the system role" outside the module `auth`.
+- `cmd/bootstrap` makes the first holder of the system role once. No operation of the API can do it.
 - A sliding session needs no refresh token: the API reads the session row on each request, so a use moves the idle end, and a revoke works
   at once.
 - Rights are read on each request. `account_company_roles` has the policies of ADR 0015:

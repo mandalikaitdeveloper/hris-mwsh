@@ -114,7 +114,7 @@ A holder of a Group key may do it for an Account whose Group keys the actor hold
 
 The policy of a Company hides the roles in other Companies. So the service works in one transaction, in this order:
 
-1. Lock the row of the target in `accounts`. Each change of a role takes the same lock first, so no right appears in between.
+1. Lock the row of the target in `accounts`. Each change of a role takes the lock of this row too, so no right appears in between.
 2. Set `app.account_id` to the target, read all its roles, and clear the setting.
 3. Set `app.company_id`, check that the target belongs to this Company → else 404, compare the rights → else 403, then write.
 
@@ -131,8 +131,13 @@ A target with the system role needs an actor with the system role, in every oper
 | Sessions ended by HR | `hr-web` | all sessions ended, trusted devices removed, audit entry |
 | Reset of the second factor | HR with the Group key | factor and recovery codes deleted, trusted devices removed, sessions ended, audit entry |
 
-The close of an Account that holds the system role first locks the role row, then the Account row, and is refused with `invalid_state` when no
-other active holder is left (BR28). This is the one exception to the lock order "Account first": the role row always comes before it.
+**Lock order.** One order holds for the whole module: the row of the system role, then the row of the Account, then its sessions, links, devices, and
+factor.
+
+- An operation that gives or takes a role, or closes an Account, always starts with the role row, also when the Account holds no system role. It
+  cannot know that before it has the lock.
+- Every other operation starts with the Account row and never takes the role row afterwards.
+- Under both locks, the close and the loss of the role are refused with `invalid_state` when no other active holder is left (BR28).
 
 An `/me/*` request also checks on each call that the Employee is active, so a missed call of `CloseAccount` opens nothing there.
 
@@ -140,11 +145,23 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
 
 1. Hash the token. Find the live session of the wanted audience with an active Account. A read that a person asked for, and
    each write, moves the idle time. A background read (`X-Background-Read`, or a stream) never does (BR7, S31).
-2. `/hr/*` with a Company: read the role keys in `db.InAccount`. No row for this Company, or an inactive Company → 404.
-   A holder of the system role has all Company keys of the registry in each active Company.
+2. `/hr/*` with a Company: read the roles in `db.InAccount`. An inactive or unknown Company → 404 for everybody. A holder of the
+   system role gets all Company keys of the registry, without a role in this Company. Anybody else needs a role in it → else 404.
 3. `/hr/group/*`: read the keys of the Group role, or all Group keys for the system role.
 4. `/hr/session`, `/hr/account/*`: an own route group with the `hr` audience. It never calls `Require`. With `X-Company-Id`, the session answer also holds the keys of that Company.
 5. `/me/*`: read the bound Employee in `db.InAccount`, then check in `db.InCompany` that it is active → else 401.
+
+## First holder of the system role
+
+`cmd/bootstrap` runs once on the server, by a person who has the database login of the owner. It takes a name and an optional email.
+
+1. Lock the row of the system role. The first migration of the roles makes this row.
+2. When an Account ever held the role → stop with an error and change nothing. "Ever" comes from the audit log, so a later loss of all holders is
+   no way in.
+3. Make the Account without a password, give it the role, make an activation link, and write the audit entries, in one transaction.
+4. Print the username and the link token once.
+
+The API has no operation for this. The person then sets the password with the link and the second factor at the first sign-in.
 
 ## Ends of a session (BR25)
 
