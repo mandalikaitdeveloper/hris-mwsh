@@ -41,6 +41,8 @@ type App struct {
 	Probe   *httpserver.Probe
 	// Routes are the route groups. New registers every module in them.
 	Routes actor.Routes
+
+	auths *auth.Service // cmd/worker runs its jobs
 }
 
 // New builds the services in the order of their dependencies and registers their operations. It opens no connection
@@ -68,6 +70,7 @@ func New(deps Deps) (*App, error) {
 		API:     api,
 		Probe:   probe,
 		Routes:  actor.NewRoutes(api, auths.Authenticate),
+		auths:   auths,
 	}, nil
 }
 

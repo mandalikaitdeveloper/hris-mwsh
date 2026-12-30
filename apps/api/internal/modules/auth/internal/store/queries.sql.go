@@ -12,6 +12,115 @@ import (
 	"uuid"
 )
 
+const deleteEndedAccessLinks = `-- name: DeleteEndedAccessLinks :execrows
+DELETE FROM access_links WHERE id = ANY (ARRAY(
+    SELECT l.id FROM access_links l
+    WHERE LEAST(l.used_at, l.voided_at, l.expires_at) < now() - make_interval(mins => $1::int)
+    LIMIT $2::int FOR UPDATE SKIP LOCKED))
+`
+
+type DeleteEndedAccessLinksParams struct {
+	KeptMinutes int32
+	Batch       int32
+}
+
+func (q *Queries) DeleteEndedAccessLinks(ctx context.Context, arg DeleteEndedAccessLinksParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEndedAccessLinks, arg.KeptMinutes, arg.Batch)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteEndedChallenges = `-- name: DeleteEndedChallenges :execrows
+DELETE FROM sign_in_challenges WHERE id = ANY (ARRAY(
+    SELECT c.id FROM sign_in_challenges c
+    WHERE LEAST(c.used_at, c.expires_at) < now() - make_interval(mins => $1::int)
+    LIMIT $2::int FOR UPDATE SKIP LOCKED))
+`
+
+type DeleteEndedChallengesParams struct {
+	KeptMinutes int32
+	Batch       int32
+}
+
+func (q *Queries) DeleteEndedChallenges(ctx context.Context, arg DeleteEndedChallengesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEndedChallenges, arg.KeptMinutes, arg.Batch)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteEndedHandoffKeys = `-- name: DeleteEndedHandoffKeys :execrows
+
+DELETE FROM handoff_keys WHERE id = ANY (ARRAY(
+    SELECT h.id FROM handoff_keys h
+    WHERE LEAST(h.used_at, h.expires_at) < now() - make_interval(mins => $1::int)
+    LIMIT $2::int FOR UPDATE SKIP LOCKED))
+`
+
+type DeleteEndedHandoffKeysParams struct {
+	KeptMinutes int32
+	Batch       int32
+}
+
+// The clean-up (D11). The age of a row counts from its first end; LEAST skips a NULL. ARRAY runs the sub-select
+// once, so a statement never takes more than the batch. A locked row waits for the next run.
+func (q *Queries) DeleteEndedHandoffKeys(ctx context.Context, arg DeleteEndedHandoffKeysParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEndedHandoffKeys, arg.KeptMinutes, arg.Batch)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteEndedSessions = `-- name: DeleteEndedSessions :execrows
+DELETE FROM sessions WHERE id = ANY (ARRAY(
+    SELECT s.id FROM sessions s
+    WHERE LEAST(s.revoked_at, s.expires_at,
+                CASE WHEN s.audience = 'employee' THEN s.last_seen_at + make_interval(mins => $1::int) END)
+          < now() - make_interval(mins => $2::int)
+      AND NOT EXISTS (SELECT 1 FROM handoff_keys h WHERE h.session_id = s.id)
+    LIMIT $3::int FOR UPDATE SKIP LOCKED))
+`
+
+type DeleteEndedSessionsParams struct {
+	IdleMinutes int32
+	KeptMinutes int32
+	Batch       int32
+}
+
+// Only an employee session ends by the idle time here: an HR session has a fixed end. A session stays while a
+// handoff key names it.
+func (q *Queries) DeleteEndedSessions(ctx context.Context, arg DeleteEndedSessionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEndedSessions, arg.IdleMinutes, arg.KeptMinutes, arg.Batch)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteEndedTrustedDevices = `-- name: DeleteEndedTrustedDevices :execrows
+DELETE FROM trusted_devices WHERE id = ANY (ARRAY(
+    SELECT d.id FROM trusted_devices d
+    WHERE d.expires_at < now() - make_interval(mins => $1::int)
+    LIMIT $2::int FOR UPDATE SKIP LOCKED))
+`
+
+type DeleteEndedTrustedDevicesParams struct {
+	KeptMinutes int32
+	Batch       int32
+}
+
+func (q *Queries) DeleteEndedTrustedDevices(ctx context.Context, arg DeleteEndedTrustedDevicesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEndedTrustedDevices, arg.KeptMinutes, arg.Batch)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getBoundEmployee = `-- name: GetBoundEmployee :one
 SELECT company_id, employee_id FROM account_employees WHERE account_id = $1
 `
