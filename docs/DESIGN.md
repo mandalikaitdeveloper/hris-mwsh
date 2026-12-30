@@ -21,7 +21,7 @@ colors:
   destructive: "#C0392B"
   destructive-foreground: "#FFFFFF"
   border: "#CBDAE6"
-  input: "#B8CCD9"
+  input: "#608DAA"
   ring: "#6F9FBC"
   sidebar: "#19293B"
   sidebar-foreground: "#EDF4F8"
@@ -88,8 +88,8 @@ The product is a daily work tool: tables, forms, and status. It is not a landing
 | Text on accent | `text-accent-foreground` | `#253E51` |
 | Quiet surface | `bg-muted`, `text-muted-foreground` | `#E8F0F5`, `#526B7C` |
 | Border | `border-border` | `#CBDAE6` |
-| Control border | `border-input` | `#B8CCD9` |
-| Focus | `ring-ring`, `border-ring` | `#6F9FBC` |
+| Control border | `border-input` | `#608DAA` |
+| Focus | `ring-ring`, `border-primary` | `#6F9FBC` |
 | Behind a sheet or dialog | `bg-foreground/50` | `#19293B` at 50% |
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground` | `#19293B`, `#EDF4F8` |
 | Sidebar, idle item and group label | `text-sidebar-muted` | `#A3ADB6` |
@@ -405,8 +405,9 @@ The light theme is decided and is the only one to build. A dark theme is planned
 
 ## Accessibility
 
-- **DS-A01** Text contrast is at least 4.5:1 (large text 3:1). The boundary of a control SHOULD reach 3:1. The approved
-  `input` color has 1.66:1 on a card, so a field always has a visible label, and its error never depends on the border.
+- **DS-A01** Text contrast is at least 4.5:1 (large text 3:1). The boundary of a control MUST reach 3:1. The `input`
+  color has 3.57:1 on a card, 3.34:1 on the page, and 3.09:1 on `muted`. A field still has a visible label, and its
+  error never depends on the border.
 - **DS-A02** Every control works with the keyboard and shows a focus ring. The ring color has 2.85:1 on a card, so the
   focused control also changes its border to `primary`.
 - **DS-A03** An icon button has an `aria-label`. A decorative icon is `aria-hidden`.
