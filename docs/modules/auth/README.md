@@ -30,7 +30,7 @@ Company, and with which rights. Every later module depends on it.
 - Affected: ADR 0010 (session values), ADR 0015 (Company of an employee session), `AGENTS.md` → Open decisions.
 - Practice: a password without a second factor has at least 15 characters; with one, at least 8. No rule about character kinds, no
   forced change, a blocklist check. NIST SP 800-63B-4 §3.1.1.2, <https://pages.nist.gov/800-63-4/sp800-63b.html> (read 2026-12-31).
-- Practice: overall session time at most 30 days for a password alone (AAL1); at most 24 hours and 1 hour idle with two factors
+- Practice: overall session time should be at most 30 days for a password alone (AAL1); at most 24 hours and 1 hour idle with two factors
   (AAL2). Same page, §2.
 - Practice: 4 to 8 hours for a full office day, 15 to 30 minutes idle.
   <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html> (read 2026-12-31).
@@ -62,6 +62,7 @@ Company, and with which rights. Every later module depends on it.
 | Data | Purpose | Permission to see it | Kept for | Who receives it |
 |---|---|---|---|---|
 | Email, username | sign-in | own Account; `account:access` | with the Account. Period after the end of employment: open decision | nobody outside |
+| Display name of an Account without an Employee | HR and the audit reader recognize the Account | own Account; `account:access`, `account_setup:access` | with the Account. Period after its end: open decision | nobody outside |
 | Employee number, name, active status, Company | bind a session to a person | own row; later the employee module | with the Employee | nobody outside |
 | Phone number for WhatsApp | HR hands over the link | `account:access` | with the Employee | WhatsApp, when HR presses the button |
 | Client address of a sign-in attempt | rate limit, investigation | nobody in the product | rate limit window; log: open decision | nobody outside |
@@ -95,11 +96,12 @@ Out of scope:
 | BR4 | A sign-in to the HR app needs the password and a 6-digit code of an authenticator app. On a trusted device (BR23) the password is enough | service | planned |
 | BR5 | The first sign-in to the HR app sets up the second factor before anything else opens, and shows ten recovery codes once | service | planned |
 | BR6 | A sign-in to the employee app needs the password only | service | planned |
-| BR7 | An HR session ends 8 hours after the sign-in, or after 30 minutes without use. An employee session ends after 30 days, or after 14 days without use | service | planned |
+| BR7 | An HR session ends 12 hours after the sign-in, or after 30 minutes without use. An employee session has no fixed end: it lives while the person uses the app, and ends after 30 days without use. A background read is no use | service, DB constraint | planned |
 | BR8 | From a live HR session, the employee app opens without a new sign-in | service | planned |
 | BR9 | From a live employee session, the HR app opens with the 6-digit code when the password was typed at most 8 hours ago; else with the password and the code. On a trusted device, the password alone also opens it | service | planned |
 | BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | planned |
 | BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | planned |
+| BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | planned (the sign-in screens) |
 | BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | planned |
 | BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data | service, DB constraint | planned |
 | BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | planned |
@@ -126,8 +128,8 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC6 | BR5 | Given Sari without a second factor, when she signs in to the HR app, then only its setup opens; after a right code she has a session and ten recovery codes | - | HTTP test |
 | AC7 | BR5 | Given a recovery code, when it is used twice, then the first works and the second is refused | - | HTTP test |
 | AC8 | BR6 | Given Budi's right password, then he has an employee session without a code | - | HTTP test |
-| AC9 | BR7 | Given an HR session of 08.00, then it works at 15.59 and is refused at 16.01, also with use in between | - | service test |
-| AC10 | BR7 | Given an HR session without use for 31 minutes, then it is refused; an employee session is refused after 14 days and 1 minute | - | service test |
+| AC9 | BR7 | Given an HR session of 08.00 with use at least every 20 minutes, then it works at 19.59 and is refused at 20.01 | - | service test |
+| AC10 | BR7 | Given an HR session without use for 31 minutes, then it is refused. Given an employee session that is used every day, then it still works after 400 days; without use it is refused after 30 days and 1 minute, also when background reads went on | - | service test |
 | AC11 | BR8 | Given Sari's HR session, when she opens the employee app, then she has an employee session without a password | - | HTTP test |
 | AC12 | BR9 | Given Sari typed her password 2 hours ago in the employee app, when she opens the HR app, then the code is enough | - | HTTP test |
 | AC13 | BR9 | Given she typed it 9 hours ago, then the code alone is refused, and password with code works | - | HTTP test |
@@ -135,6 +137,10 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC30 | BR23 | Given a trusted laptop, when she signs in from another browser, or Rina signs in on that laptop, then the code is asked | - | HTTP test |
 | AC31 | BR23 | Given a trusted laptop, when HR ends Sari's sessions, or she changes her password, then the next sign-in there asks for the code | - | HTTP test |
 | AC32 | BR24 | Given a trusted device and a key from the employee app without password and code, then no HR session opens | - | HTTP test |
+| AC33 | BR25 | Given an HR page is open at the end of the session, when Sari clicks, or the laptop wakes up, or she returns to the tab, then the sign-in page opens with "Waktu masuk Anda sudah berakhir", and after the sign-in the same page opens | sign-in screens | UAT |
+| AC34 | BR25 | Given three open tabs, when the session ends or she signs out in one, then all three show the sign-in page; after one sign-in the others work after a reload | sign-in screens | UAT |
+| AC35 | BR25 | Given she signed out, when she presses Back, then no page with data shows. Given an old cookie in the browser, when she opens the app, then the sign-in page opens once, without a loop | sign-in screens | UAT |
+| AC36 | BR3 | Given the email `sari@contoh.id`, when she types `Sari@Contoh.ID`, then she is signed in; and a second Account with `SARI@contoh.id` is refused | - | HTTP and DB test |
 | AC14 | BR10 | Given Budi without a role, when he signs in to the HR app, then he gets the same answer as for a wrong password | - | HTTP test |
 | AC15 | BR10 | Given an HR Account without an Employee, when it signs in to the employee app, then it is refused | - | HTTP test |
 | AC16 | BR11 | Given Sari's role in PT A, when she asks for PT B, then the answer is 404 | - | HTTP test |
@@ -173,7 +179,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | S11 | Exception, to be approved at the start bundle: no operation of this module takes an `Idempotency-Key` | A state guard gives the same outcome: a link, a code, a challenge, and a handoff key work once; a new link voids the earlier one; ending a session twice changes nothing |
 | D11 | Sessions, links, challenges, handoff keys: hard delete by a job. Accounts: never deleted, `closed` instead | The audit log and later records name the Account |
 | D16 | `accounts`, `sessions`, and the other tables of one Account have no `company_id` and no policy. `account_employees` and `account_company_roles` have two policies (ADR 0015) | The Company is not known before the session is proven |
-| S01 | `/hr/session` and `/hr/account/*` need an `hr` session and no key | They reach the own Account only (ADR 0022) |
+| S01 | `/hr/session` and `/hr/account/*` need an `hr` session and declare `x-permission: session`, which is no key of the registry | They reach the own Account only (ADR 0022) |
 | S15 | Redis down: a sign-in answers 503 | A sign-in without a limit is open to guessing |
 
 ## Coverage
@@ -201,6 +207,9 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Scope of the first job? → A: API foundation and the sign-in API (user)
 - Q: Second factor in the HR app? → A: required (user)
 - Q: Session times? → A: HR 8 hours, 30 minutes idle; employee 30 days, 14 days idle (user)
+- Q: Session times, changed later the same day → A: HR 12 hours with 30 minutes idle; employee stays signed in while the app is used, 30 days
+  idle (user). This passes the 30 days of NIST AAL1; BR19, BR20, and the end by HR are the balance
+- Q: Browser stays on a dead page at the end of a session? → A: must not happen (user). BR25
 - Q: Rights? → A: one role per Company, plus a Group role (user)
 - Q: Employee sign-in now? → A: yes; one Account works for the back office and for attendance (user)
 - Q: One Account in two Companies as an Employee? → A: no (user)
@@ -216,7 +225,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - ASSUMPTION: 10 attempts per name and client in 15 minutes (BR18), 5 codes per started sign-in (AB6), 1 minute for the change
   between the apps (AB9) → these values; the start bundle shows them
 - Design, 2026-12-31: "closed at once" covers both apps (BR19), because the answer of the user named every session
-- ASSUMPTION: ended sessions, links, and challenges are deleted 30 days after their end → the start bundle shows it
+- ASSUMPTION: ended sessions, links, and trusted devices are deleted 30 days after their end, challenges and handoff keys after 1 day → the start bundle shows it
 - ASSUMPTION: this job makes no operation that creates an Account or an Employee → seed and tests make them until the employee module
 
 ## Ready

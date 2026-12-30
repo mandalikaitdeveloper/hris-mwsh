@@ -74,6 +74,7 @@ stateDiagram-v2
     open --> voided: HR issues a new one, HR voids, the Account closes, or the password changes
     open --> used: the person sets a password
     open --> expired: 24 hours for activate, 1 hour for reset
+    expired --> voided: HR issues a new one
     used --> [*]
     voided --> [*]
     expired --> [*]
@@ -90,11 +91,34 @@ stateDiagram-v2
   the fragment of the address, so no server log sees it.
 - An unknown, used, voided, or expired link and a closed Account get the same 404.
 
+## Audit (S02)
+
+Each successful change writes one audit entry in its transaction: Account id, session or row id, and the outcome. No token, name, email, code,
+or phone.
+
+| Action | When |
+|---|---|
+| `auth.sign_in`, `auth.sign_out` | a session starts or ends by the person; the entry names the audience and the way: password, code, recovery code, trusted device, handoff |
+| `auth.second_factor_set`, `auth.recovery_codes_replaced` | setup, and new codes |
+| `auth.device_trusted`, `auth.device_removed` | one entry per device |
+| `auth.password_changed`, `auth.link_redeemed` | with the count of ended sessions |
+| `auth.link_issued`, `auth.link_voided`, `auth.sessions_ended`, `auth.second_factor_reset`, `auth.account_closed` | by HR or the system; actor and target |
+
+A challenge, a wrong attempt, and the issue of a handoff key are no change of the business data. They go to the log with their outcome (S30).
+
 ## Rights of a target (AB4)
 
 HR of a Company may issue a link, void it, or end sessions only when both hold: every key of the target in this Company is a key of
 the actor, and the target has no role in another Company and no Group role. Otherwise 403, and a holder of the Group key does it.
 A holder of a Group key may do it for an Account whose Group keys the actor holds.
+
+The policy of a Company hides the roles in other Companies. So the service works in one transaction, in this order:
+
+1. Lock the row of the target in `accounts`. Each change of a role takes the same lock first, so no right appears in between.
+2. Set `app.account_id` to the target, read all its roles, and clear the setting.
+3. Set `app.company_id`, check that the target belongs to this Company → else 404, compare the rights → else 403, then write.
+
+`platform/db` has one function for this order. The two settings are never set at the same time.
 
 ## Account lifecycle
 
@@ -112,8 +136,15 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
 1. Hash the token. Find the live session of the wanted audience with an active Account. Move the idle time (S31).
 2. `/hr/*` with a Company: read the role keys in `db.InAccount`. No row for this Company, or an inactive Company → 404.
 3. `/hr/group/*`: read the keys of the Group role.
-4. `/hr/session`, `/hr/account/*`: no key. With `X-Company-Id`, the session answer also holds the keys of that Company.
+4. `/hr/session`, `/hr/account/*`: an own route group with the `hr` audience. It never calls `Require`. With `X-Company-Id`, the session answer also holds the keys of that Company.
 5. `/me/*`: read the bound Employee in `db.InAccount`, then check in `db.InCompany` that it is active → else 401.
+
+## Ends of a session (BR25)
+
+- `GET /hr/session` and `GET /me/session` hold `idle_ends_at`, and `expires_at` for the HR app. For the employee app `expires_at` is null.
+- The apps compare these times with the clock of the answer, not with a timer: a timer stops while a computer sleeps.
+- The API never tells an app why a session is over. The app knows it had one, and says that the time is over.
+- The web server renews the cookie of the employee app with each session answer, because a browser keeps a cookie at most 400 days.
 
 ## Jobs
 

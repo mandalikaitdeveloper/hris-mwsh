@@ -39,7 +39,7 @@ Example: Account `sri` · Sari · Employee 0007 of PT A · role "Staf HR" in PT 
 | `role_keys` | auth | The keys of a role | group | PK `(role_id, key)` | – |
 | `account_company_roles` | auth | The role of an Account in one Company | company | PK `(company_id, account_id)`; `scope` fixed to `company` with FK `(role_id, scope)` | `(account_id)`, `(role_id)` |
 | `account_group_roles` | auth | The Group role of an Account | group | PK `account_id`; `scope` fixed to `group` with FK `(role_id, scope)` | `(role_id)` |
-| `sessions` | auth | One session of one audience, with `password_at` | group | `UNIQUE (token_hash)`; audience `hr`, `employee`; `expires_at > created_at` | `(account_id)`, `(expires_at)` |
+| `sessions` | auth | One session of one audience, with `password_at` | group | `UNIQUE (token_hash)`; audience `hr`, `employee`; `expires_at > created_at`; only an `employee` session may have no `expires_at` | `(account_id)`, `(expires_at)` |
 | `sign_in_challenges` | auth | A proven password that waits for the second factor | group | `UNIQUE (token_hash)`; kind `code`, `setup`; `attempts` 0 to 5 | `(account_id)`, `(expires_at)` |
 | `second_factors` | auth | The sealed secret, `confirmed_at`, the last used time step | group | PK `account_id` | – |
 | `trusted_devices` | auth | Hash of a device token, label, last use, end | group | `UNIQUE (token_hash)`; `expires_at > created_at` | `(account_id)`, `(expires_at)` |
@@ -80,4 +80,8 @@ module that owns a table reads or writes it (A02).
   the environment, never from the database.
 - Grants of `hris_app`: no `DELETE` on `companies`, `employees`, `accounts`; `INSERT` and `SELECT` only on `audit_log`; the worker
   deletes ended rows of the job tables.
+- `account_company_roles` has the same two policies as `account_employees`: one for the set Company, for reads and writes, and one for the
+  set Account, for reads only (ADR 0022). A policy test covers: only the Account, only the Company, nothing.
+- The open-link index does not know the time. So the issue of a link first voids each open link of the Account, an expired one included,
+  in the same transaction and under the lock of the Account row. The cleanup job voids nothing.
 - `sessions.password_at` is the time when the person typed the password. A handoff copies it and never renews it (BR9).

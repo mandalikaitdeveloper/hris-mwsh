@@ -38,8 +38,8 @@ CREATE POLICY account_employees_self ON account_employees FOR SELECT
     USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));
 ```
 
-- `platform/db` gets one more function, `InAccount`. It sets `app.account_id` for one transaction. Only the Authenticator calls
-  it, with the Account of a proven session.
+- `platform/db` gets one more function, `InAccount`. It sets `app.account_id` for one transaction. The Authenticator calls
+  it with the Account of a proven session. ADR 0022 names the only other caller.
 - Two policies join with OR. So `InAccount` never sets a Company, and `InCompany` never sets an Account.
 - Then `db.InCompany` checks that the Employee is active. A session without an active Employee is 401.
 - The rights of an `hr` Account per Company can use the same pair of policies. Their model is a separate open decision.

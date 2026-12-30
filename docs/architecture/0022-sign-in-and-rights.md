@@ -5,14 +5,14 @@ Status: Proposed 2026-12-31. The owner decided the rules. The start bundle of th
 ## Context
 
 One Account opens two apps with different risk. The HR app shows salaries and identity numbers. The employee app runs on a phone with
-a session of 30 days. HR gives access without an email provider.
+a long session. HR gives access without an email provider.
 
 ## Decision
 
 The owner decided:
 
 - One Account and one password for both apps. The HR app also needs a code of an authenticator app.
-- HR session: 8 hours, 30 minutes idle. Employee session: 30 days, 14 days idle.
+- HR session: 12 hours, 30 minutes idle. Employee session: no fixed end, 30 days idle.
 - A trusted device skips the code for 30 days. The password is typed at each sign-in.
 - One role per Company, and at most one Group role. A Group role opens setup only.
 - The way from the HR app to the employee app needs nothing. The way back needs a code, and also the password when it was typed more
@@ -26,15 +26,29 @@ Technical part:
 - A trusted device is a random token in an own `__Host-` cookie of the HR app, stored as a hash and bound to one Account. No fingerprint of
   the browser: it is easy to copy and hard to explain to the person.
 - A one-time handoff key joins the two origins. It lives 1 minute and never is a session token.
-- A fourth and fifth route group exist for the own Account: `/hr/session` and `/hr/account/*`. They need an `hr` session and declare
-  `x-permission: session`. Each other `/hr/*` operation still declares a key (S01).
-- Rights are read on each request with the two policies of ADR 0015, also for `account_company_roles`.
+- An own route group serves the own Account in the HR app: `/hr/session` and `/hr/account/*`. Its guard checks an `hr` session and nothing
+  else. It documents `x-permission: session`, as `/me/*` does. The word is no key of the registry, and the guard never passes it to
+  `Require`. A test fails when an operation of another `/hr` group declares it (S01).
+- A sliding session needs no refresh token: the API reads the session row on each request, so a use moves the idle end, and a revoke works
+  at once.
+- Rights are read on each request. `account_company_roles` has the policies of ADR 0015:
+
+```sql
+CREATE POLICY account_company_roles_company ON account_company_roles
+    USING (company_id = (SELECT nullif(current_setting('app.company_id', true), '')::uuid));
+CREATE POLICY account_company_roles_self ON account_company_roles FOR SELECT
+    USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));
+GRANT SELECT, INSERT, UPDATE, DELETE ON account_company_roles TO hris_app;
+```
+
+- `app.account_id` is set by two callers only: the Authenticator for the Account of a proven session, and the check of the rights of a
+  target (`docs/modules/auth/flow.md`). The first job tests both policies with the role `hris_app`.
 
 ## Consequences
 
 - A person who loses the phone and the recovery codes needs a holder of the Group right.
 - Somebody with an unlocked phone and the authenticator on it can open the HR app within 8 hours after the password. The employee app
-  alone stays open for 30 days. Ending the sessions of that person closes both.
+  alone stays open while somebody uses it. Ending the sessions of that person closes both.
 - The web apps put handoff keys and link tokens in the fragment of an address only.
 
 ## Revisit when
