@@ -42,3 +42,7 @@ Coverage: docs, skills, and their scripts only. No application code.
 - Review by another model family: Codex `gpt-6-luna`, effort medium, read-only CLI (owner, 2026-12-31). Records:
   `docs/reviews/2026-12-31-production-grade-skills-design-r<n>.md`.
 - Merge: the owner approved the local merge into `main` in advance, for the case that the review is `APPROVED` (2026-12-31).
+- Review result: APPROVED in round 3 (`0ed01eb`). Rounds 1 and 2 had ten medium and two low findings; one was rejected with a reason.
+- Known deviation: `check:plan-gate` fails on `3e71cad`, because this plan and the first change share one commit. The owner had ordered
+  the work directly (flow §5). The history stays as reviewed.
+- UAT: n/a — no screen changed. Lessons: none — the deviation above has its check already.
