@@ -23,6 +23,7 @@ Test from the outside, without the code. Derive every case from an `AC` row of t
 - the main case, and negative cases with the expected message or status;
 - boundary cases: minimum, maximum, zero, empty list, long text, date edges;
 - permission per role: allowed, refused (403 or hidden action), and no session;
+- Company isolation: a record of another Company, and in `employee-web` a record of a colleague, is not found;
 - the loading, empty, and error states of the screen.
 
 A case is `PASS` only when evidence checks every clause of its expected result. Never put a password,

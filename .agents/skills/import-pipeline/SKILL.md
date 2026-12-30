@@ -1,0 +1,133 @@
+---
+name: import-pipeline
+description: 'Import a CSV end to end, API and hr-web: template, upload, preview with row errors, execute in the worker, progress, result, for one Company or as Group setup. Use for any bulk import, its endpoints, wizard, or plan rows: "import karyawan", "template CSV", "import macet".'
+---
+
+# Import Pipeline (API and hr-web)
+
+Every bulk import uses one pipeline: **template → preview → execute → result**. The API checks the file inside fixed
+limits, and the worker writes the rows. A request never writes them: it would hit the timeout, a retry would write twice, and
+the user would see no progress. Rules: S01, S05, S06, S09, S18, S19, D09, D13, J02–J04, J11, S27.
+
+**State on 2026-12-30:** planned, no import exists. The first import builds this pattern and becomes the example. Fix this
+skill when the code differs. `employee-web` has no import.
+
+| Reference | Read when |
+|---|---|
+| `references/csv.md` | Template, separator, encoding, lost zeros, formula signs |
+| `references/frontend.md` | The wizard, its queries, its states |
+| `../backend-jobs/references/long-running.md` | The table, the worker, dead runs, clean-up |
+
+## Company or Group
+
+Decide first (ADR 0008). Ask the user when the PRD does not say it.
+
+| | Company import | Group import |
+|---|---|---|
+| Use | operational or master data of one Company | setup data, for example the first employees of several Companies |
+| Route | `/hr/<feature>/imports` | `/hr/group/<feature>/imports` |
+| Key | `<module>:import`, scope Company | its own key, scope Group |
+| Company of a row | the active Company. A Company column is refused | a required column with the Company code. The API checks each code against the Companies of the actor |
+| Transaction | chunks in `db.InCompany` | the rows sorted by Company, chunks per Company in `db.InCompany`. No chunk mixes two |
+| Duplicate check | inside the Company | inside each Company. An equal row in two Companies is no error and is not reported (ADR 0008) |
+| Result | counts | counts per Company. One can fail while another is done, and the screen says so |
+
+## Limits
+
+These are proposed defaults. The owner confirms them in the discovery of the first import.
+
+| Limit | Default |
+|---|---|
+| File | 5 MB, 10 000 rows, CSV only |
+| Running imports per Company (or in the Group mode) | 1 per module |
+| Checks at the same time per API process | 2; a third one waits, then gets 429 |
+| Rows per transaction | 500 |
+| Life of the file and of the wrong-rows file | **open**: personal data, so the owner decides (`docs/conventions/privacy.md`) |
+
+**Where the file lives.** Object storage is an open decision, so the default is a `bytea` column in a table of its own, beside
+the import row, with the same policy (ADR 0009). A file of 5 MB with a short life needs no storage service. Never use the
+local disk: the worker can run on another machine.
+
+## Flow
+
+```
+template  → GET  <base>/imports/template      → CSV with the header row, from the column list
+upload    → POST <base>/imports               → check EVERY row, store the file, write no business row → 201 previewed
+confirm   → POST <base>/imports/{id}/start    → previewed → pending, and InsertTx of the job, one transaction → 202
+worker    → 500 rows per transaction, counters after each
+follow    → GET  <base>/imports/{id}          → status and counters; the client polls (`live-updates`)
+result    → GET  <base>/imports/{id}/rejected → CSV of the wrong rows with a reason column
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> previewed
+  previewed --> pending: start
+  pending --> running: worker
+  running --> done
+  pending --> failed: no progress within the limit
+  running --> failed: error, or no progress within the limit
+```
+
+## Contract (first task of the plan)
+
+- One key for every route above (`rbac`).
+- **One column list** in the backend: name, required, type, length for a code, example, help. The template, the parser, the
+  help on the upload page (`GET <base>/imports/columns`), and the export headers read it.
+- Preview answer: import id, counts (`valid`, `rejected`, `existing`), warnings, and the first 100 wrong rows with row number,
+  column, and message.
+- `start` takes `existing`: `skip` (default) or `update`. A module that forbids an update offers `skip` only.
+- Errors: 413 for a large file. 422 `validation_failed` with a detail code for a wrong kind of file, a missing column (named),
+  or too many rows. 404 for another Company. 409 `invalid_state` for a second start or a running import.
+
+## API
+
+| Step | Work |
+|---|---|
+| Upload | multipart, own body limit, kind from the bytes (`file-upload`) |
+| Check | decode, separator, header, row count, then each cell. Stop when `ctx` ends |
+| Database checks | in batches with `= ANY(@keys)`: existing natural keys, and the ids behind names. Never per row (D09) |
+| Duplicates inside the file | the first row wins; each later one is a wrong row that names the first |
+| Start | conditional `UPDATE … WHERE status = 'previewed'`; a partial unique index refuses a second running import |
+| Worker | loads the file by id, checks the rights of the starter again, and checks the rows again: the data can be old |
+| Write | one `INSERT … SELECT FROM unnest(…) … ON CONFLICT` per chunk, with the Company of the import row, and the counters in the same transaction |
+| Audit | one entry for the start and one for the end, with counts, never with row data (S02, S28) |
+
+- The payload of the job holds the import id only (J04).
+- A wrong row is data, not a failed job. The valid rows go in, and the wrong rows go into the result file.
+- Match a stored record by a unique, not-null column that the user knows, for example the employee number. Never match a
+  person by name.
+- A balance or an amount never comes from a file without its own rules (S10, S12).
+- An import creates no Account and sends no mail, unless the module design says so.
+- After an import of more than 1 000 rows, run `ANALYZE` on the table.
+
+## Tests
+
+- [ ] The template with one filled row passes the check. The cases of `references/csv.md` §6.
+- [ ] 100 rows with 3 wrong ones: 97 stored, 3 in the file with a reason.
+- [ ] One row above the limit, and a file above the size: refused, nothing stored.
+- [ ] Two parallel starts: one import. Another Company can start at the same time.
+- [ ] The job runs twice, or stops after chunk 1 and runs again: no double row, right counters (J03).
+- [ ] A dead run becomes `failed` after its limit, a late chunk writes nothing, and the next import starts (J11).
+- [ ] Another Company: 404 on every route. Without the key: 403 on every route.
+- [ ] The statement count of the check is the same for 20 and 2 000 rows of one batch size (T09).
+- [ ] Group: a Company code that the actor may not use is a wrong row with the same text as an unknown code.
+- [ ] Group: a Company key gives 403. A failure in one Company leaves the others correct.
+- [ ] UAT: one file saved by Excel with Indonesian settings, and one from Google Sheets, with accents, quotes, a comma in a
+      name, and an empty last line. All persons are invented.
+
+## Plan rows
+
+`contract` (migration, key, column list, DTO) → `be` template and preview → `be` start, worker, clean-up → `fe` server
+functions and queries → `fe` wizard → `docs` → `qa`. An import with its wizard is a Full change.
+
+## Anti-patterns
+
+| Do not | Do instead |
+|---|---|
+| Write the rows in the request | a job; 202 |
+| Put rows into the job payload | the id |
+| Copy the header names into the web app | `GET <base>/imports/columns` |
+| Return the raw error of a failed job | a fixed Indonesian text; the log holds the cause (E04) |
+| Report "sudah ada di perusahaan lain" | nothing: it tells one Company about another |
+| Fix a lost zero silently | a warning in the preview |

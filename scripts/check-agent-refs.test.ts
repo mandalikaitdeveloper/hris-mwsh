@@ -109,7 +109,7 @@ describe("check-agent-refs", () => {
       ".agents/skills/frontend-dev-flow/references/rules.md": "| FA02 | x |",
       "AGENTS.md": "`backend-verify` `backend-dev-flow` `frontend-dev-flow`",
     };
-    expect(check({ ...catalogs, "docs/a.md": "S09 and FA02" }, 3)).toEqual([]);
+    expect(check({ ...catalogs, "docs/a.md": "S09 and FA02, DS-C08" }, 3)).toEqual([]);
     expect(check({ ...catalogs, "docs/a.md": "S99 and FA77" }, 3)).toEqual([
       "docs/a.md:1 rule not defined: S99",
       "docs/a.md:1 rule not defined: FA77",

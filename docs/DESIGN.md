@@ -1,0 +1,438 @@
+---
+name: HRIS Operational UI
+description: >-
+  Visual language of the HRIS web apps: operational blue, dense, flat, clear borders, on shadcn/ui.
+  The tokens below mirror packages/ui/src/styles.css (light theme).
+colors:
+  background: "#F5F8FA"
+  foreground: "#19293B"
+  card: "#FFFFFF"
+  card-foreground: "#19293B"
+  popover: "#FFFFFF"
+  popover-foreground: "#19293B"
+  primary: "#416E8B"
+  primary-foreground: "#FFFFFF"
+  secondary: "#CBDAE6"
+  secondary-foreground: "#19293B"
+  muted: "#E8F0F5"
+  muted-foreground: "#526B7C"
+  accent: "#CBDAE6"
+  accent-foreground: "#253E51"
+  destructive: "#C0392B"
+  destructive-foreground: "#FFFFFF"
+  border: "#CBDAE6"
+  input: "#B8CCD9"
+  ring: "#6F9FBC"
+  sidebar: "#19293B"
+  sidebar-foreground: "#EDF4F8"
+  sidebar-muted: "#A3ADB6"
+  sidebar-accent: "#6F9FBC"
+  success: "#167249"
+  success-foreground: "#FFFFFF"
+  warning: "#8A5900"
+  warning-foreground: "#FFFFFF"
+  info: "#416E8B"
+  info-foreground: "#FFFFFF"
+typography:
+  fontFamily: Poppins
+rounded:
+  sm: 4px
+  md: 6px
+  lg: 8px
+  full: 9999px
+spacing:
+  control-small: 32px
+  control-filter: 36px
+  control-default: 40px
+  control-touch: 44px
+  topbar: 56px
+  sidebar: 256px
+  sidebar-collapsed: 64px
+---
+
+# HRIS Design System
+
+This file owns every UI rule and visual token of the web apps. Nothing here is built yet: `packages/ui`,
+`apps/hr-web`, and `apps/employee-web` are planned (ADR 0005). `packages/ui/src/styles.css` owns the token values
+after it exists; the front matter mirrors it. Change both in one commit.
+
+Each rule has a stable ID (`DS-xxx`) that plans and reviews cite. **MUST** blocks a review. **SHOULD** needs a reason
+to deviate. **[GATED]** marks a rule that `verify-greps.ts` checks. The skill `frontend-design` explains how to apply
+the screen rules. The skill `frontend-ui` explains how to build them.
+
+| Part | Applies to |
+|---|---|
+| Colors to Writing, Themes, Accessibility, Print | both apps, through `packages/ui` |
+| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, desktop first in use, usable on a phone |
+| Shell of `employee-web` (DS-EMP) | `apps/employee-web`: mobile-first PWA |
+
+## Overview
+
+The product is a daily work tool: tables, forms, and status. It is not a landing page.
+
+- Operational blue for structure and the main action. Green, amber, and red carry status only.
+- Dense: compact tables and forms, small bold labels, tabular digits. `employee-web` is roomier (DS-EMP03).
+- Flat: borders and surfaces make the hierarchy, not shadows.
+- Mobile-first styles and full width.
+- One component layer: shadcn/ui on Radix, in `packages/ui`.
+- The brand name and the logo are data of the deployment (DS-C03).
+
+## Colors
+
+| Role | Utility | Value |
+|---|---|---|
+| Canvas | `bg-background`, `text-foreground` | `#F5F8FA`, `#19293B` |
+| Card, popover | `bg-card`, `bg-popover` | `#FFFFFF` |
+| Main action | `bg-primary`, `text-primary-foreground` | `#416E8B`, `#FFFFFF` |
+| Soft surface | `bg-secondary`, `bg-accent` | `#CBDAE6` |
+| Text on accent | `text-accent-foreground` | `#253E51` |
+| Quiet surface | `bg-muted`, `text-muted-foreground` | `#E8F0F5`, `#526B7C` |
+| Border | `border-border` | `#CBDAE6` |
+| Control border | `border-input` | `#B8CCD9` |
+| Focus | `ring-ring`, `border-ring` | `#6F9FBC` |
+| Behind a sheet or dialog | `bg-foreground/50` | `#19293B` at 50% |
+| Sidebar | `bg-sidebar`, `text-sidebar-foreground` | `#19293B`, `#EDF4F8` |
+| Sidebar, idle item and group label | `text-sidebar-muted` | `#A3ADB6` |
+| Sidebar, active mark | `text-sidebar-accent`, `bg-sidebar-accent/15` | `#6F9FBC` |
+| Success | `bg-success`, `text-success` | `#167249` |
+| Warning | `bg-warning`, `text-warning` | `#8A5900` |
+| Information | `bg-info`, `text-info` | `#416E8B` |
+| Danger | `bg-destructive`, `text-destructive` | `#C0392B` |
+
+The canvas has a faint blue glow at the top, from two radial gradients of `#6F9FBC` (14%) and `#416E8B` (8%).
+`--shadow-card` and `--shadow-elevated` use `#19293B`:
+
+```css
+--shadow-card-value: 0 1px 2px rgba(25, 41, 59, 0.04), 0 4px 16px -8px rgba(25, 41, 59, 0.10);
+--shadow-elevated-value: 0 2px 4px rgba(25, 41, 59, 0.06), 0 16px 40px -16px rgba(25, 41, 59, 0.22);
+```
+
+Contrast, calculated on 2026-12-30: each text and surface pair of the table is at least 4.5:1. The lowest is
+`muted-foreground` on `muted`, 4.85:1. A status text on its own 10% tint over a card is at least 4.69:1. A test in
+`packages/ui` MUST repeat this check.
+
+- **DS-C01 [GATED]** MUST NOT use a named Tailwind palette (`slate-*`, `blue-*`, `red-*`, and so on).
+- **DS-C02 [GATED]** MUST NOT write a color literal (hex, `rgb()`, `hsl()`, `oklch()`) in a component. Add a token to
+  `styles.css` first.
+- **DS-C03** MUST NOT put the name of a customer, Group, or Company in a token, a component name, or fixed text. The
+  brand name and logo come from the deployment.
+- **DS-C04** MUST pair a solid semantic surface with its own foreground: `bg-success text-success-foreground`.
+- **DS-C05** Status meaning wins over brand color.
+- **DS-C06 [GATED]** MUST NOT use `bg-black`. SHOULD NOT use `bg-white` or `text-white`: they block a later dark theme.
+- **DS-C07** A tint uses the opacity of a token (`bg-primary/10`, `border-info/25`).
+- **DS-C08** One semantic color has one meaning: negative `destructive`, critical `warning`, positive `success`,
+  information `info`, neutral `muted`. One state per element. Never decorate with a status color.
+- **DS-C10 [GATED]** MUST NOT put an opacity on a text color (`text-foreground/60`). Use `text-muted-foreground`, or
+  `text-sidebar-muted` in the sidebar.
+
+## Typography
+
+Poppins is the only font, served from the app itself. `font-mono` means tabular digits in Poppins
+(`font-feature-settings: "tnum" 1, "ss01" 1`).
+
+| Use | Class |
+|---|---|
+| Page title | `text-2xl font-bold tracking-tight` |
+| Object page title | `text-lg font-bold md:text-2xl` |
+| Dialog and sheet title | `text-base font-bold text-foreground` |
+| Body, secondary text | `text-sm`, `text-sm text-muted-foreground` |
+| Main cell of a table | `text-sm font-bold text-foreground` |
+| Other table cell | `text-[11px]` |
+| Table metadata | `text-[10px] text-muted-foreground` |
+| Form label | `text-[10px] font-extrabold uppercase text-muted-foreground` |
+| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold tabular-nums` |
+| Status badge | `text-[10px] font-black uppercase tracking-widest` |
+| Table header | `text-[10px] font-black uppercase tracking-wider` |
+| Sidebar item, group label | `text-[13px]`, `text-[10px] font-bold uppercase tracking-[0.2em]` |
+| Number, code, money | `font-mono tabular-nums` |
+
+- **DS-T01** MUST NOT use another font.
+- **DS-T02** Numbers that the user compares in a column MUST be `tabular-nums` and right-aligned.
+- **DS-T03** UI text is Indonesian. Dates, numbers, and money use the shared formatters of `packages/web-core`
+  (`id-ID`, `Asia/Jakarta`).
+- **DS-T04 [GATED]** MUST NOT set text below 10px, and MUST NOT use an `em` text size.
+
+## Layout
+
+- Page root: `flex w-full flex-col gap-5`.
+- Main region: `flex-1 overflow-auto p-4 md:p-6`.
+- Filter row: `flex flex-col gap-4 rounded-md border border-border bg-muted/50 p-4 md:flex-row md:items-center
+  md:justify-between`. Controls: `h-9 text-xs bg-card`. The reset button shows only while a filter is active.
+- Sign-in pages: one centered card with the logo above the form, at most 420px wide.
+
+- **DS-L01** MUST NOT limit the page width (`max-w-* mx-auto` on the page root). Only dialogs, sheets, popovers, their
+  forms, and the sign-in card have a limit. `employee-web`: DS-EMP02.
+- **DS-L02** Mobile-first: base style for a small screen, then `sm`, `md`, `lg`, `xl`.
+- **DS-L03** The mobile sidebar MUST be a `Sheet` with an `sr-only` title.
+- **DS-L04** A top bar element that is not essential hides on a small screen. The active Company is essential.
+- **DS-L05** The page MUST NOT scroll sideways. A wide table scrolls in its own container.
+- **DS-L06** Sidebar groups follow the order of the work. At most one level below a group label. A group name is a word
+  the user knows, not "Core" or "System". Own-account pages sit in the account menu.
+- **DS-L07** Breakpoints: `md` from 768px, `lg` from 1024px, `xl` from 1280px. Form columns: 1 at base, up to 2 from
+  `md`, up to 3 from `lg`. Page padding belongs to the shell.
+
+## Elevation and shape
+
+- **DS-E01** Flat by default: `border border-border` and a surface step (`bg-background` → `bg-card` → `bg-muted`).
+- **DS-E02** Only `shadow-card` and `shadow-elevated`. MUST NOT write a literal shadow. The active sidebar item may use
+  `shadow-[inset_2px_0_0_var(--sidebar-accent)]`.
+- **DS-E03** Layers follow the primitives. MUST NOT raise a z-index by hand.
+- **DS-E04** Elevation follows the container. Page content and tables are flat. A card that must lift uses
+  `shadow-card`. Menus, popovers, toasts, dialogs, and sheets use `shadow-elevated` inside their primitive.
+- **DS-S01 [GATED]** Radius comes from `--radius` (6px): `rounded-md` for cards, inputs, and buttons, `rounded-full` for
+  a badge. MUST NOT use `rounded-xl` and up, or an arbitrary radius.
+
+## Components
+
+`packages/ui/src/components/` holds only the components that a screen uses. Add one when its first screen needs it.
+
+| Need | Use |
+|---|---|
+| Button, link that acts | `Button` with `variant` and `size` |
+| Text, number, long text | `Input`, `Textarea`; in a form their field wrappers |
+| One of a few options | `RadioGroup`, `Select`; many options: combobox (`Popover` + `Command`) |
+| On or off | `Checkbox` in a form, `Switch` when it applies at once |
+| Date, range, month | `Calendar` in a `Popover` |
+| Create or edit | `Sheet` |
+| Decision | `AlertDialog` |
+| Row menu | `DropdownMenu` |
+| Data table | the shared `DataTable`; a small fixed table: the `Table` parts |
+| Status | `StatusBadge` |
+| Key facts | `Card`, `InfoField` |
+| Expand, steps, measured progress | `Collapsible`, `Stepper`, `Progress` |
+| Result message | `toast.success` of `sonner` |
+| Loading | `Skeleton` |
+
+`Button` sizes: `xs` 28px, `sm` 32px, `default` 40px, `lg` 44px, `icon` 32 × 32px. Variants: `default`, `outline`,
+`secondary`, `ghost`, `link`, `success`, `info`, `warning`, `destructive`. A form field is 36px high; a stand-alone
+`Input` is 40px. On a phone the text of a field is 16px, because iOS zooms into smaller text.
+
+- **DS-N01** MUST NOT render a raw interactive element (`<button>`, `<input>`, `<select>`) in a feature or a route. It
+  may appear only in a primitive of `packages/ui`.
+- **DS-N02 [GATED]** MUST NOT use a native select, dialog, date, checkbox, radio, or range control, `<details>`,
+  `<progress>`, `alert()`, `confirm()`, `prompt()`, a raw `<table>`, or `title=` as a tooltip. A form sets `noValidate`.
+- **DS-N03** A file input is the one exception. Hide it and open it from a `Button` or a drop zone.
+- **DS-N04** A component is missing: search `packages/ui`, then add it from the shadcn/ui registry and tune it to the
+  tokens, then compose it from existing primitives. MUST NOT add another UI kit.
+- **DS-N05** A new primitive uses semantic tokens, works with the keyboard, shows a focus ring, passes `className`
+  through `cn()`, and holds no business logic.
+
+Shared patterns:
+
+- Card: `rounded-md border border-border bg-card p-4`. The icon of a KPI sits on `bg-primary/10 text-primary`.
+- Data table: header `sticky top-0 bg-muted text-muted-foreground px-4 py-3`, cells `px-4 py-3`, a border on each row
+  and column, row hover `bg-muted/50`, a sort button in the header. The scroll box is at most
+  `min(600px, 100dvh - 14rem)` high. The header stays visible in it.
+- Badge: `rounded-full border px-2 py-0.5` plus `border-success/25 bg-success/10 text-success` or the matching state of
+  DS-C08. Neutral: `border-border bg-muted text-muted-foreground`.
+- Sheet and dialog header: an icon in `rounded-md bg-primary/10 p-2.5 text-primary`, the title, and one line of help.
+- Sheet: full width on a phone, 480 to 640px from `md`. Its body scrolls; header and footer stay.
+- Dialog: `rounded-lg p-6`, at most 448px wide for a confirmation, with 16px free space at each side on a phone.
+
+## Shell of `hr-web`
+
+```text
+┌───────────────┬──────────────────────────────────────────────────┐
+│ logo  Brand   │ [≡] PT Contoh › Karyawan        [env] [account]  │ 56px
+│ [Company   ▾] ├──────────────────────────────────────────────────┤
+│ [Cari Menu  ] │ h1 Karyawan                   [+ Tambah Karyawan]│
+│ GROUP LABEL   │ filter row                                       │
+│ ▌ Karyawan    │ table                                            │
+│   Divisi      │                                                  │
+│ ───────────── │                                                  │
+│ (AB) Account ▾│                                                  │
+└───────────────┴──────────────────────────────────────────────────┘
+```
+
+- Frame: `flex h-dvh w-full overflow-hidden bg-background`. Sidebar `hidden shrink-0 lg:block`, `w-64`, or `w-16` when
+  collapsed. ⌘B or Ctrl+B toggles it; the width changes in 200ms. The choice is a cookie, so the server renders the
+  right width.
+- Sidebar, top to bottom: brand row (`h-14`, logo 32px), Company switcher, menu search, groups (`overflow-y-auto`),
+  account block with a border above it. Below `lg` the same sidebar opens in a left `Sheet`, 288px wide.
+- Item: `flex items-center gap-3 rounded-md px-3 py-2 text-[13px]` with a 16px icon. Idle: `text-sidebar-muted
+  hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground`. Active: `bg-sidebar-accent/15
+  text-sidebar-foreground font-semibold`, the icon in `text-sidebar-accent`, the inset line of DS-E02, and
+  `aria-current="page"`.
+- A collapsed sidebar shows icons with a `Tooltip`. A branch opens a flyout.
+- Menu search opens with ⌘K or Ctrl+K. It lists only the pages that the user may open.
+- Top bar: `h-14 border-b border-border bg-background/80 backdrop-blur-sm px-4 md:px-6`. Left: menu button, then the
+  breadcrumb. Right: a badge of the environment outside production, then the account menu.
+
+- **DS-HR01** The active context MUST stay visible on every page: the switcher in the sidebar and the first part of the
+  breadcrumb. It shows the name of the Company, or "Grup".
+- **DS-HR02** The switcher is a combobox with the Companies that the Account may use. "Grup" is a separate entry above
+  the list, and shows only when the Account may use the Group mode. With one entry it is plain text, not a menu.
+- **DS-HR03** The context lives in the URL: `/c/$companyId/...` or `/group/...` (ADR 0008). A switch is a navigation, so
+  Back returns to the earlier Company, and two tabs can show two Companies. MUST NOT keep it in a store or a cookie that
+  another tab reads. A cookie may remember the last context for the start page only.
+- **DS-HR04** A switch opens the same list screen in the new context. It drops the object id, filters, search, and
+  cursor. When the target context has no such screen, it opens the first page that the user may open. An open form with
+  changes asks first (DS-O05).
+- **DS-HR05** In the Group mode the sidebar shows setup screens only, and the page shows a badge "Grup" beside its title.
+  A Group action MUST name the Companies that it changes and their count before it runs.
+- **DS-HR06** A Company in the URL that the Account may not use shows the not-found page with the switcher. It MUST NOT
+  say whether the Company exists.
+
+## Shell of `employee-web`
+
+The app is a PWA for a phone, with attendance as its first purpose. It uses the same tokens and components. The Company
+is not in the URL and has no switcher: the Employee of the session fixes it.
+
+**Open: the exact navigation** (bottom bar, home screen, or both). The design of the first employee screen proposes it
+with wireframes, and the user decides. The rules below hold for each choice.
+
+- **DS-EMP01** Design at 360 × 800px first, then 390px, then wider. The main task of a screen MUST be reachable with one
+  thumb and without sideways scroll.
+- **DS-EMP02** The content column is at most 640px wide and centered on a larger screen. This is the exception to DS-L01.
+- **DS-EMP03** A touch target is at least 44 × 44px, with 8px between two targets. Text is at least 12px, body text and
+  fields 16px. A list uses cards or rows, not a `DataTable`.
+- **DS-EMP04** The page sets `viewport-fit=cover`. A fixed header, bar, or button adds `env(safe-area-inset-*)`. Use
+  `dvh`, not `vh`. The keyboard MUST NOT hide the field in use or the save button.
+- **DS-EMP05** Without a network the app MUST say so in a lasting strip: "Tidak ada koneksi." An action that needs the
+  server is not offered as if it worked. Nothing shows "tersimpan" before the server answers. Offline work, such as a
+  stored clock-in, is an open decision.
+- **DS-EMP06** A new version shows a strip: "Versi baru tersedia." with "Muat Ulang". The app MUST NOT reload by itself,
+  and never while a form has changes.
+- **DS-EMP07** The install prompt SHOULD come after the first finished task, not on the first visit. It can be dismissed
+  and stays available in the account page. iOS has no prompt, so show the steps "Bagikan" and "Tambah ke Layar Utama".
+- **DS-EMP08** Ask for a device permission (location, camera, notification) only at the action that needs it, after one
+  line that says why. A refusal has its own state with the next step. Which data the app may use is an open decision
+  (`docs/conventions/privacy.md`).
+- **DS-EMP09** Show the server time for anything that counts as a time of record. The clock of the phone is never shown
+  as the recorded time.
+- **DS-EMP10** The screen stays usable with a slow phone and network: a skeleton at once, no layout jump, and no
+  decorative animation.
+
+## Screens
+
+- **DS-F01** Every screen MUST name one floorplan in the module `ui.md`: list, worklist, object page, wizard, overview,
+  initial page, or sign-in. A Fast change states it in its plan mini.
+- **DS-F02** A list shows, top to bottom: title with the create button at its right, optional tabs, filter row, table. A
+  worklist has tabs with counts and no filter row.
+- **DS-F03** An object page keeps one layout for reading, editing, and creating. Its header shows a back link, the name,
+  the status, and the actions. It stays visible during scroll. A key-fact group shows at most 5 pairs.
+- **DS-F04** Create and edit use a right `Sheet` when the form has at most 8 fields, one group, and no line items.
+  Otherwise use an object page. A dialog is for a decision, not for a form.
+- **DS-F05** A wizard has 3 to 8 steps and ends with a read-only summary. The user submits only there. An import confirms
+  in its check step (`import-pipeline`).
+- **DS-F06** Every page has one `h1`.
+
+### Lists
+
+- **DS-G01** A filter applies at once. Filters, tab, sort, and cursor live in the URL (FD04). A search text that can hold
+  a name or an identity number does not (FS11). A list with many filters may group them in a dialog behind one button
+  "Filter" with the count of active filters. That dialog applies on "Terapkan".
+- **DS-G02** The identifier is the first data column, bold, and always visible.
+- **DS-G03** Text, codes, and status align left. Numbers align right. A header aligns like its cells.
+- **DS-G04** The action column is last. Several actions go into one `DropdownMenu`, the main one first. A row shows at
+  most two buttons. A destructive item is last, after a separator. Hide an action that the user cannot use.
+- **DS-G05** MUST NOT disable a row checkbox. Disable a bulk action when no selected row qualifies. A partial run warns
+  first with the counts.
+- **DS-G06** Each empty case has its own text: no record yet, no match, load failed, filter needed.
+
+A list has no total count and no page number (ADR 0004). The footer of a `paged` list shows the row count of the page,
+"Halaman Pertama", and "Berikutnya". Back in the browser returns to the page before.
+
+### Forms
+
+- **DS-O01** The label sits above the field. The field component adds the required mark. One column on a phone and in a
+  sheet.
+- **DS-O02** Control by option count: radio up to 8, select 2 to 12, combobox above 12, server search above about 200. A
+  switch applies at once; a checkbox saves with the form.
+- **DS-O03** Hide a control the user can never use. Show a fixed value as text. Disable a control only when the way to
+  enable it is clear.
+- **DS-O04** The whole form validates on save. A message sits at its field and says how to fix it. MUST NOT disable the
+  save button because the form is invalid.
+- **DS-O05** A changed sheet or page form asks "Buang perubahan?" before it closes, with "Buang" and "Batal". No question
+  when nothing changed.
+- **DS-O06** A delete or an action that ends access goes through `AlertDialog` and names the object. MUST NOT promise an
+  undo.
+
+### Actions
+
+- **DS-B01** At most one primary action per page and per dialog. The save button uses the `success` variant and counts as
+  that action.
+- **DS-B02** Finishing actions sit in the footer: "Batal", then the primary at the right. Page actions sit in the header
+  at the right. Table actions sit in one toolbar above the table: title, selection count, and the menu "Aksi" for the
+  selected rows at the left; reload, columns, "CSV", "Cetak", and "Lainnya" at the right, in that order.
+- **DS-B03** The variants `success`, `destructive`, and `warning` keep their meaning. A pair such as "Setujui" and "Tolak"
+  has no other primary action beside it.
+- **DS-B04** When space runs out, secondary actions move into a menu named "Lainnya".
+- **DS-B05** An icon-only button serves only a well-known action. It has an `aria-label` and a `Tooltip`.
+- **DS-B06** A view of deleted records offers only actions for deleted records: "Pulihkan" and, when the module allows
+  it, "Hapus Permanen". It hides create, import, and export.
+
+### Messages and states
+
+- **DS-M01 [GATED]** Choose the channel by the case. Success: `toast.success`. Nothing changed: `toast.info`. A field
+  problem: at the field. A failed save: an `Alert` directly above the submit button, which gets the focus. A page state:
+  an `Alert` under the header. A decision: `AlertDialog`. MUST NOT use a toast for an error or a warning.
+- **DS-M02** MUST NOT confirm a success with a dialog. Exception: a value shown once, such as recovery codes.
+- **DS-M03** Confirm only what destroys saved data, ends access, or drops unsaved work.
+- **DS-M04** A busy state covers only the region that waits. A skeleton shows at the first load. Later reads keep the old
+  rows, dimmed. Never block the shell.
+- **DS-M05** Work that can take more than 10 seconds runs in the worker. The page shows its progress, and the user may
+  leave.
+- **DS-M06** A field has one validation state at a time. A read-only field has none.
+- **DS-M07** A save whose answer was lost shows an uncertain outcome, never a failure: "Status penyimpanan belum pasti",
+  with "Kirim Ulang" (same `Idempotency-Key`) and "Periksa Data". The fields stay read-only until the answer is known.
+- **DS-M08** Every data view handles loading (skeleton), empty (DS-G06), error (with "Coba Lagi"), and no permission.
+- **DS-M09** When the record of an open form changed elsewhere, an `Alert` (`info`) shows above the form: "Data ini sudah
+  berubah." with the button "Muat Ulang". It names no person, takes no focus, and is announced politely
+  (`role="status"`). The draft stays until the user presses the button.
+
+### Writing
+
+- **DS-W01** One verb, one meaning: Buat (a document or process), Tambah (a master record or an item), Simpan (a change),
+  Terapkan (settings, filters), Ajukan (start an approval), Hapus (a saved object), Keluarkan (a link or an unsaved
+  line), Buang (unsaved changes), Batal (stop a dialog), Tutup (dismiss).
+- **DS-W02** Title case for titles, tabs, menu items, buttons, labels, and column headers. Sentence case for messages,
+  help, placeholders, empty states, and questions. An ellipsis marks wait text only.
+- **DS-W03** An error says what happened and what to do. No code, no field name of the API. A toast names the object and
+  the result, without "berhasil": "Divisi disimpan".
+- **DS-W04** A confirmation asks the action as a question: "Hapus divisi Keuangan?" Its buttons are the verb and "Batal".
+  A business cancellation uses "Batalkan <objek>" and "Kembali". MUST NOT use "Ya", "Tidak", "OK", or "Apakah Anda
+  yakin".
+- **DS-W05** An empty state has a headline that names the object, one line, and an action when the user may act.
+
+## Themes
+
+The light theme is decided and is the only one to build. A dark theme is planned, not approved.
+
+- No component names a theme, and no code adds a `dark` class or a theme switch before the owner approves it.
+- DS-C01, DS-C02, DS-C04, and DS-C06 keep it cheap: a dark theme then only defines the same variables again.
+- `color-scheme` is `light`. Print is always light.
+
+## Accessibility
+
+- **DS-A01** Text contrast is at least 4.5:1 (large text 3:1). The boundary of a control SHOULD reach 3:1. The approved
+  `input` color has 1.66:1 on a card, so a field always has a visible label, and its error never depends on the border.
+- **DS-A02** Every control works with the keyboard and shows a focus ring. The ring color has 2.85:1 on a card, so the
+  focused control also changes its border to `primary`.
+- **DS-A03** An icon button has an `aria-label`. A decorative icon is `aria-hidden`.
+- **DS-A04** A dialog and a sheet have a title. It may be `sr-only`.
+- **DS-A05** Color is never the only sign of a state. There is always a text.
+- **DS-A06** Motion takes 100 to 200ms for a small interaction and at most 500ms for a panel. It respects
+  `prefers-reduced-motion`.
+
+## Print
+
+- **DS-P01** A print layout is grayscale on A4: strong borders, a repeated table header, page numbers. A list prints in
+  landscape with zebra rows. Literal black and white are allowed only in `packages/ui/src/components/print/` and
+  `@media print`.
+- **DS-P02** A signature block stays on one page. The module design names its signers; a component holds no job title.
+
+## Checklist for a UI change
+
+- [ ] The floorplan is in `ui.md`, with the app and, for `hr-web`, the context: `company` or `group`.
+- [ ] Only semantic tokens; no native control.
+- [ ] Loading, empty, error, and no-permission states exist.
+- [ ] `hr-web`: checked at 390px and 1280px, with the keyboard.
+- [ ] `employee-web`: checked at 360px and 390px, with touch, without a network, and with large text.
+
+## Change a rule
+
+1. Change the token in `styles.css` and in the front matter in one commit.
+2. Give a new rule a new ID. Never use an old ID for another meaning.
+3. Grep the ID and its key phrase in `.agents/` and `docs/`, and fix every hit in the same commit.
+4. Write **[GATED]** only when a check enforces the rule.

@@ -43,7 +43,7 @@ The owner approved the start on 2026-12-30.
       Verify: Go examples pass `gofmt -e`; no term of another backend stack.
 - [ ] **T5 Frontend skills.** `.agents/skills/frontend-*`, with the TanStack Start rule catalog.
       Verify: no term of another frontend stack.
-- [ ] **T6 Design and conventions.** `docs/DESIGN.md`, `docs/conventions/`, `docs/testing/`, folder
+- [x] **T6 Design and conventions.** `docs/DESIGN.md`, `docs/conventions/`, `docs/testing/`, folder
       README files, and the shared skills (`rbac`, `live-updates`, `import-pipeline`, `export-csv`,
       `print-report`, `file-upload`). Verify: every skill they name exists.
 - [ ] **T7 Check scripts.** `scripts/*.ts` with tests. Verify: `bun test scripts/`, `check:workflow`,

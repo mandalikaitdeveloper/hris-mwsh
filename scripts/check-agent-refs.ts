@@ -29,7 +29,7 @@ const FORBIDDEN = new RegExp(
   "gi",
 );
 /** A rule id with a two-digit number, for example S09 or FA02. */
-const RULE = /\b((?:F[ATDFUSQ]|[GCAEDHSTJ])\d{2})\b/g;
+const RULE = /(?<!-)\b((?:F[ATDFUSQ]|[GCAEDHSTJ])\d{2})\b/g;
 const CATALOGS = [".agents/skills/backend-dev-flow/references/rules.md", ".agents/skills/frontend-dev-flow/references/rules.md"];
 /** A design rule id, for example DS-L01. docs/DESIGN.md defines it. */
 const DESIGN_RULE = /\b(DS-[A-Z]+\d+)\b/g;
