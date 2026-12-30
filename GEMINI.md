@@ -17,7 +17,7 @@ If this file and `AGENTS.md` disagree, `AGENTS.md` wins. Update `AGENTS.md` firs
 2. Use `feature-context-load` at the start of each track.
 3. Before a design or plan, run discovery with the CodeGraph CLI (`docs/conventions/discovery.md`).
    On Standard and Full, run `feature-discovery` with the user until the Ready stop.
-4. Use `backend-dev-flow` for `apps/api`. Use `frontend-dev-flow` for `apps/web` or `packages/`.
+4. Use `backend-dev-flow` for `apps/api`. Use `frontend-dev-flow` for a web app or `packages/`.
 
 Skills live in `.agents/skills/` (`.gemini/settings.json` → `skills.paths`). Load the full
 `SKILL.md` and follow it. This file does not restate skill content.

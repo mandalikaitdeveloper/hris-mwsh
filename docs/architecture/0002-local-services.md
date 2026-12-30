@@ -13,7 +13,8 @@ The developer machine runs PostgreSQL 18 and Redis 8 as Homebrew services, share
 | PostgreSQL | Database `hris_core_dev`; tests create temporary databases with the prefix `hris_core_test_` |
 | Redis | Index 6 for development, index 7 for tests |
 | API | `127.0.0.1:3200` |
-| Web | `http://localhost:3201` |
+| HR web | `http://localhost:3201` |
+| Employee web | `http://localhost:3202` |
 
 - CI uses service containers, because the runner has no Homebrew services.
 - A tool may drop only a database whose name starts with `hris_core_`.

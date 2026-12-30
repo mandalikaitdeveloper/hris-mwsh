@@ -18,12 +18,13 @@ Do these steps in order before your first edit.
 
 HRIS is a human resource information system for one group with several companies
 (`docs/product-context.md`). Turborepo monorepo. **Go backend** `apps/api` (`net/http` + Huma + `pgx` + `sqlc`):
-a **modular monolith organized by feature**. **TanStack Start frontend** `apps/web`: a **BFF**, so only its
-server code calls the API. The contract flows one way:
-Go DTO → `apps/api/openapi.json` → `packages/api-client` (generated TS) → `apps/web`.
+a **modular monolith organized by feature**. **Two TanStack Start apps**, each a **BFF**, so only its
+server code calls the API: `apps/hr-web` for HR management and `apps/employee-web` for employees (PWA first,
+attendance first; native Android, then iOS, come later) (ADR 0005). The contract flows one way:
+Go DTO → `apps/api/openapi.json` → `packages/api-client` (generated TS) → the web apps.
 
-**State on 2026-12-30.** Built: this development flow. Not built: `apps/api`, `apps/web`, and
-`packages/api-client`. Every path below them is the agreed layout, not existing code. Copy a pattern from the
+**State on 2026-12-30.** Built: this development flow. Not built: everything under `apps/` and
+`packages/`. Every path below them is the agreed layout, not existing code. Copy a pattern from the
 skill until the first module exists. `scripts/planned-paths.json` lists the planned paths.
 
 ## Communication rules
@@ -72,7 +73,7 @@ For docs, specs, plans, skills, code comments, OpenAPI descriptions, commits, an
 2. **Discover first** (`docs/conventions/discovery.md`): CodeGraph for the code, sourced research
    for business rules and libraries, memory as a hint only. Lead with a supported recommendation.
 3. **Reuse before you write (DRY).** Use an existing primitive from `apps/api/internal/platform/`,
-   `apps/web/src/components/`, or `apps/web/src/lib/`. A pattern that appears a second time moves into the
+   `packages/ui`, or `packages/web-core`. A pattern that appears a second time moves into the
    shared place; one use stays local (`docs/conventions/discovery.md` §4).
 4. **Readable code.** Names use the domain terms of `docs/product-context.md`. One responsibility
    per function and file. Follow each library's official guidance at the version in Stack.
@@ -98,8 +99,12 @@ For docs, specs, plans, skills, code comments, OpenAPI descriptions, commits, an
 - **Bun** is the JS package manager and runtime (`bun install`, `bun run`, `bunx`). Never npm,
   yarn, pnpm, or node. The **Go toolchain** builds the API; Turbo wraps it through `apps/api/package.json`.
 - `apps/api` (`@hris/api`) — binaries `api`, `worker`, `migrate`, `openapi`, `seed` in `cmd/`.
-- `apps/web` (`@hris/web`) — the BFF, port 3201, cookie `__Host-hris-session`. Two areas: HR and employee (ADR 0005).
+- `apps/hr-web` (`@hris/hr-web`) — HR BFF, port 3201, cookie `__Host-hris-hr-session`, calls `/hr/*`.
+- `apps/employee-web` (`@hris/employee-web`) — employee BFF and PWA, port 3202, cookie `__Host-hris-employee-session`, calls `/me/*`.
+- `packages/ui` (`@hris/ui`) — components, form fields, `DataTable`, design tokens.
+- `packages/web-core` (`@hris/web-core`) — BFF logic that knows no app identity.
 - `packages/api-client` (`@hris/api-client`) — generated `schema.d.ts` and `operations.ts` (gitignored, never edit) + `index.ts`.
+- Each app owns its session, navigation, shell, and routes. An app never imports another app.
 
 ```
 apps/api/internal/platform/          # permission, audit, db, jobs, idempotency, pagination, ratelimit, apierror, testkit
@@ -107,10 +112,10 @@ apps/api/internal/modules/<feature>/ # module, routes, handlers_hr, handlers_me,
                                      #   queries.sql, internal/store (sqlc), tests (ADR 0006)
 apps/api/internal/app/               # wiring of all modules
 apps/api/migrations/                 # goose
-apps/web/src/app/                    # thin file routes: (auth), (hr), (me)
-apps/web/src/features/<feature>/     # schema, labels, server, functions, queries, components/ (ADR 0007)
-apps/web/src/components/             # ui/ primitives, layout/ (sidebar, top bar, object page)
-apps/web/src/server/                 # session, API client per request, env, error mapping
+apps/<app>/src/app/                  # thin file routes
+apps/<app>/src/features/<feature>/   # schema, labels, server, functions, queries, components/ (ADR 0007)
+apps/<app>/src/components/layout/    # shell and navigation of the app
+apps/<app>/src/server/               # session, env, thin wrappers of @hris/web-core
 ```
 
 ## Stack (versions checked 2026-12-30)
@@ -127,7 +132,7 @@ apps/web/src/server/                 # session, API client per request, env, err
 | Go lint and audit | `golangci-lint` 2.16, `govulncheck` |
 | Go tests | `testing` + `testify`, real PostgreSQL |
 | Frontend | TanStack Start 1.170, TanStack Router 1.172, React 19, Vite 8 |
-| TypeScript | TS 7 in `apps/web`; TS 6 only for tools that need its API |
+| TypeScript | TS 7 in the web apps; TS 6 only for tools that need its API |
 | FE data | TanStack Query 5 through server functions; URL for list state (ADR 0007) |
 | FE contract | `openapi-typescript` 7 + `openapi-fetch` (server code only) |
 | FE forms | React Hook Form 7 + Zod 4 |
@@ -169,7 +174,7 @@ A small, reversible change inside one module. It has **none** of these triggers:
 Write the plan mini first (`feature-plan/templates/plan-mini.md`): brief, design of at most 10
 lines, 1–3 tasks. Render it on the design board. Then ask the Plan stop: the user approves
 the plan mini and chooses `Main executor` (flow §5). Then change the code, add or adjust its
-test, and run `backend-verify` (or `frontend-verify` for `apps/web` or `packages/`). No module docs, no doc review, no mode question. Frontend triggers: `frontend-dev-flow`.
+test, and run `backend-verify` (or `frontend-verify` for a web app or `packages/`). No module docs, no doc review, no mode question. Frontend triggers: `frontend-dev-flow`.
 
 ### Standard and Full path
 
@@ -220,6 +225,7 @@ Binding catalog: `.agents/skills/backend-dev-flow/references/rules.md` (IDs G, C
 - handler → service → repository; thin handlers; SQL only in `queries.sql` and `repository.go` (A04, A05).
 - No `panic`, no ignored `error`, no `fmt.Println`, no lossy integer conversion outside tests (G01–G06).
 - `context.Context` is the first parameter of every call that waits. A goroutine has an owner and an end (C01–C07).
+- A session has one audience; an `hr` token is 401 on `/me/*` and the reverse (S20, ADR 0010).
 - Every `/hr/*` operation declares and checks one permission key (S01). A `/me/*` operation takes the person from
   the session and reaches only the own rows (S05). One key finishes one task (S27, `rbac`).
 - Every mutation writes an audit entry in the same transaction (S02, D03).
@@ -245,12 +251,15 @@ Binding catalog: `.agents/skills/frontend-dev-flow/references/rules.md` (IDs FA,
 - Feature code in `src/features/<feature>/`; thin routes (FA01).
 - One owner per value: server data in TanStack Query, list state and active context in the URL, form values in
   React Hook Form (ADR 0007).
-- One `QueryClient` per request on the server. No request or user data in a module (FA07). Query keys carry the
-  active context (FA06).
+- One `QueryClient` per request on the server. No request or user data in a module (FA07). In `hr-web`, query keys
+  carry the active context (FA06).
+- No business rule in a BFF: a native app calls `/me/*` without it (ADR 0005).
+- The service worker of `employee-web` stores static files and an offline page only, never an API answer or
+  personal data (`frontend-dev-flow/references/pwa.md`).
 - DTO types come from `@hris/api-client`; form schemas `satisfies` them (FT02, FF02).
 - API errors become a field error, a form message, or a generic text (FD03, FF06, FS06).
 - No `useEffect` to derive or fetch (FT05).
-- Components from `src/components/ui/` and semantic tokens only; `docs/DESIGN.md` owns the UI rules (FU01, FU02).
+- Components from `@hris/ui` and semantic tokens only; `docs/DESIGN.md` owns the UI rules (FU01, FU02).
 - Every edit sends its `version`. An open form shows a banner when its record changed elsewhere (FD11, D12).
 - After a mutation, invalidate only the related keys (FD10). Clear the cache on sign-out, session end, and account
   change (FD05).
@@ -261,7 +270,7 @@ Binding catalog: `.agents/skills/frontend-dev-flow/references/rules.md` (IDs FA,
 | File | Owns |
 |---|---|
 | `docs/ai-development-flow.md` | Lifecycle: tiers, phases → skills, mode, parallel work, contract lock, evidence |
-| `docs/product-context.md` | Product identity, vocabulary, Company and area invariants |
+| `docs/product-context.md` | Product identity, vocabulary, Company and app invariants |
 | `docs/prd/README.md` | Feature list with status. The owner fills it |
 | `docs/team.md`, `docs/qa/` | Team mode, the positions SA, ARC, BE, FE, QA, and their hand-offs; QA reports |
 | `docs/architecture/` | Architecture decision records |
@@ -307,8 +316,8 @@ If a step cannot run (tool missing, PostgreSQL down), say which step and why. Do
 
 ```bash
 bun turbo run build --filter=@hris/api-client     # when openapi.json changed
-bun run lint:web                                  # planned with apps/web: Prettier and ESLint
-bun turbo run check test build --filter=@hris/web
+bun run lint:web                                  # planned with the first web app: Prettier and ESLint
+bun turbo run check test build --filter=./packages/* --filter=./apps/*-web
 bun .agents/skills/frontend-verify/scripts/verify-greps.ts
 bun audit                                         # when dependencies changed
 ```
@@ -329,7 +338,8 @@ No Docker (ADR 0002). PostgreSQL and Redis run on the host and are shared with o
 | PostgreSQL 18 | Database `hris_core_dev`. Tests create `hris_core_test_*`, so the role needs `CREATEDB` |
 | Redis 8 | Index 6 for development (`REDIS_URL`), index 7 for tests (`REDIS_TEST_URL`) |
 | API | `127.0.0.1:3200` |
-| Web | `http://localhost:3201` |
+| HR web | `http://localhost:3201` |
+| Employee web | `http://localhost:3202` |
 
 The API, the worker, and the tests run as the role `hris_app` (ADR 0009). The databases `hris`, `hris_dev`, and
 `hris_test` on this machine belong to other work: never touch them. The first `apps/api` job adds the setup commands here.
@@ -362,8 +372,10 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | Decision | Blocks |
 |---|---|
 | The list of modules and their order | `docs/prd/README.md` and every module design |
-| Session lifetime, idle time, and MFA | The sign-in module |
+| Session lifetime and idle time per app, and MFA | The sign-in module |
 | How an Account gets its rights per Company and for the Group mode | The sign-in and permission modules |
+| Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
+| Native technology, and the test that the PWA succeeded | The native Android app |
 | Object storage provider | `file-upload`, photos, documents |
 | Release branch model and deployment target | The first deploy and `docs/testing/ci.md` |
 | Loading mode of each new list screen: `paged` (default), `infinite`, or `infinite-virtual` | That screen; record the answer in `ui.md` |

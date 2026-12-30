@@ -34,18 +34,20 @@ coding agent follows. This work delivers documents, skills, and check scripts on
 
 | Web shape | Trade-off | Result |
 |---|---|---|
-| One app, two layouts (HR, employee) | One sign-in and deploy; server checks must separate the areas | Chosen |
-| Two apps | Better isolation; double auth and deploy | Rejected |
+| Two apps: `hr-web`, and `employee-web` as a PWA | Isolation, own release pace, a path to native; double auth and deploy | Chosen (owner, revised the same day) |
+| One app, two layouts (HR, employee) | One sign-in and deploy; blocks the path to native | Rejected |
 
 ## Decisions of the owner
 
 1. Backend in Go. Frontend in TanStack Start.
 2. One Group (Grup) holds several Companies (Perusahaan). Operational modules work strictly inside one
    Company. The Group mode holds setup work only.
-3. One web app with two layouts.
+3. Two web apps: HR management, and an employee app that is PWA first with attendance first. Native Android comes
+   after the PWA succeeds, then iOS.
 4. The `superpowers` plugin helps with this setup only. After the setup it is off in this repo.
 5. Plans and module docs replace a root CHANGELOG and TODO.
-6. The product is not released. A schema change may reset the development data.
+6. No decision, code, or document of an earlier HRIS is used.
+7. The product is not released. A schema change may reset the development data.
 
 ## Architecture
 

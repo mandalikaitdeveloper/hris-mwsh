@@ -107,7 +107,7 @@ integration with a mock without an approved technical reason.
 - Do not commit passwords, tokens, private keys, connection strings, cookies, or other secrets.
 - Keep local configuration in ignored `.env` files. List every variable name, without a value,
   in the matching `.env.example`.
-- Do not expose backend secrets to browser code. In `apps/web`, only code in `src/server/` reads
+- Do not expose backend secrets to browser code. In each web app, only code in `src/server/` reads
   private environment variables. Never give a secret the `VITE_` prefix.
 - Every new endpoint and page applies authentication and a permission check
   (`backend-auth`, `frontend-auth`).

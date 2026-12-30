@@ -18,6 +18,7 @@ The owner approved the start on 2026-12-30.
 - No file names another repository of the owner or says that its content came from one.
 - Docs, skills, and scripts in English. UI text and replies to the user in Indonesian.
 - Planned parts are marked as planned. No invented HR business rule: write it as an open decision.
+- Two web apps: `apps/hr-web` and `apps/employee-web` (ADR 0005).
 - Rule IDs: backend G, C, A, E, D, H, S, T, J. Frontend FA, FT, FD, FF, FU, FS, FQ.
 - `AGENTS.md` at most 32768 bytes. Each skill description at most 1024 characters, all at most 11000.
 

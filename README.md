@@ -1,6 +1,7 @@
 # HRIS
 
-Human resource information system for one group with several companies. Go API and TanStack Start web app.
+Human resource information system for one group with several companies. Go API,
+an HR web app, and an employee PWA (TanStack Start). Native Android, then iOS, come later.
 
 **State:** the development flow exists. The apps are not built yet.
 

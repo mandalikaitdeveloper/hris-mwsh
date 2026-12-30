@@ -6,7 +6,7 @@ vocabulary, and the boundaries. It is not a backlog: the owner names the next mo
 ## Product
 
 HRIS is a human resource information system. HR staff manage the employees of several companies in one group.
-Employees use their own data in the same app.
+Employees use their own data in a separate app, attendance first.
 
 The product has no built-in organization or brand. The name, logo, and legal data of a group or company are
 data of the deployment. Never write them in code.
@@ -32,12 +32,12 @@ One term has one meaning. Code uses the English term. The UI uses the Indonesian
 |---|---|---|
 | Group | Grup | The whole deployment: the parent of all Companies. Also the name of the setup mode |
 | Company | Perusahaan | A legal company in the Group, and the boundary of operational data |
-| Active context | – | What a browser tab works in: one Company, or the Group mode |
+| Active context | – | What a browser tab of the HR app works in: one Company, or the Group mode |
 | Group mode | Grup | Setup work for several Companies at once. It holds no operational data |
 | Account | Akun | A sign-in: credentials, status, and permissions |
 | Employee | Karyawan | A person who works in one Company. An Employee can have an Account |
-| HR area | Area HR | The part of the app for HR staff. Each operation needs a permission key |
-| Employee area | Area Karyawan | The part of the app where a person sees only the own data |
+| HR app | Aplikasi HR | `apps/hr-web`, for HR management. Each operation needs a permission key |
+| Employee app | Aplikasi Karyawan | `apps/employee-web`, a PWA where a person sees only the own data. Native Android, then iOS, come later (ADR 0005) |
 | Permission key | Hak akses | The right to do one task (ADR 0011) |
 
 Add a term in the change that designs its module. Do not add a term for a module that nobody asked for.
@@ -49,7 +49,7 @@ Add a term in the change that designs its module. Do not add a term for a module
 2. **Group mode is for setup.** Employee import, working hours, and settings are examples of setup work.
    Attendance, leave, overtime, and payroll are operational and exist only inside one Company (ADR 0008).
 3. **Comparison stays inside a Company.** A duplicate or fraud check never compares employees of two Companies.
-4. **An employee sees only the own rows** in the employee area. The API takes the person from the session, never
+4. **An employee sees only the own rows** in the employee app. The API takes the person from the session, never
    from the request (S05).
 5. **The server decides** status, money, balances, and owner fields. The client sends choices and text (S10).
 6. **Every change has an actor.** Each mutation writes an audit entry in the same transaction (S02).
@@ -60,7 +60,7 @@ Add a term in the change that designs its module. Do not add a term for a module
 
 - Several Groups in one installation.
 - Reports of operational data across Companies.
-- A native mobile app or a public API.
+- The start of the native apps, and a public API.
 
 ## Business rules
 

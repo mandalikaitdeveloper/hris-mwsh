@@ -3,7 +3,7 @@
 ## Claude Code notes
 
 - Invoke skills with the Skill tool. For any backend work in `apps/api`, start
-  with `backend-dev-flow`; it routes to the other backend skills. For any frontend work in `apps/web`
+  with `backend-dev-flow`; it routes to the other backend skills. For any frontend work in a web app
   or `packages/`, start with `frontend-dev-flow`.
 - Invoke `backend-verify` / `frontend-verify` before you say the work is done.
 - For every UI plan and every UI task, read `docs/DESIGN.md` first. It owns the UI rules. Then invoke

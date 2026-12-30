@@ -11,7 +11,7 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0002](0002-local-services.md) | Local services without Docker |
 | [0003](0003-jobs.md) | Background jobs in PostgreSQL |
 | [0004](0004-platform-primitives.md) | Platform primitives |
-| [0005](0005-one-web-app.md) | One web app with two areas |
+| [0005](0005-client-apps.md) | Client apps: HR web, employee PWA, native later |
 | [0006](0006-module-layout.md) | Backend module layout |
 | [0007](0007-frontend-layout-and-state.md) | Frontend layout and state owners |
 | [0008](0008-company-context.md) | Group, Company, and the active context |

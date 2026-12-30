@@ -4,7 +4,7 @@ Status: Accepted 2026-12-30. Not built yet.
 
 ## Context
 
-A flat list of handlers does not show who owns a table or which area a route serves.
+A flat list of handlers does not show who owns a table or which app a route serves.
 
 ## Decision
 
@@ -17,7 +17,7 @@ apps/api/
 │  ├─ module.go                     # package doc, constructor, public API of the module
 │  ├─ routes.go                     # registers the operations
 │  ├─ handlers_hr.go                # /hr/* handlers
-│  ├─ handlers_me.go                # /me/* handlers, only when the module serves the employee area
+│  ├─ handlers_me.go                # /me/* handlers, only when the module serves the employee app
 │  ├─ service.go                    # business rules, transactions, audit
 │  ├─ repository.go                 # the only file that uses internal/store and SQL
 │  ├─ dto.go   errors.go   jobs.go
@@ -35,7 +35,7 @@ apps/api/
 
 ## Consequences
 
-- Both areas of a feature share one service, so a rule exists once.
+- Both route groups of a feature share one service, so a rule exists once.
 - A module without an employee screen has no `handlers_me.go`.
 
 ## Revisit when

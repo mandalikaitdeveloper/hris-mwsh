@@ -4,15 +4,15 @@ Status: Accepted 2026-12-30. Not built yet.
 
 ## Context
 
-HRIS needs one typed contract between a backend and a web app. The owner chose Go and TanStack Start.
+HRIS needs one typed contract between a backend and several client apps. The owner chose Go and TanStack Start.
 
 ## Decision
 
 - One Turborepo monorepo. Bun runs the JavaScript side. The Go toolchain builds the backend.
 - `apps/api`: Go, `net/http` with Huma v2. A modular monolith organized by feature.
-- `apps/web`: TanStack Start with React 19. It is a BFF (backend for frontend): only its server code
-  calls the API, and the browser never holds a token.
-- The contract flows one way: Go DTO → `apps/api/openapi.json` → `packages/api-client` → `apps/web`.
+- `apps/hr-web` and `apps/employee-web`: TanStack Start with React 19 (ADR 0005). Each is a BFF (backend for
+  frontend): only its server code calls the API, and the browser never holds a token.
+- The contract flows one way: Go DTO → `apps/api/openapi.json` → `packages/api-client` → the web apps.
 - PostgreSQL is the only system of record. `pgx` is the driver, `sqlc` generates typed query code, and
   `goose` owns the migrations.
 - `sqlc` and `goose` are pinned as tools in `apps/api/go.mod` and run with `go tool`.

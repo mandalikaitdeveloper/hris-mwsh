@@ -15,8 +15,8 @@ user also needs the read key of B. Roles then collect keys that nobody meant to 
   passes with a key that lists the reference, or with the read key of B.
 - A save checks the chosen id again.
 - Keys per module: `read`, `write`, and one key per sensitive action. No key per button.
-- Each operation documents its key as `x-permission`. The client build makes a typed map from it, and the web
-  app asks for the operation (FS12). The API is the only place that names a key for an operation.
+- Each operation documents its key as `x-permission`. The client build makes a typed map from it, and `hr-web`
+  asks for the operation (FS12). The API is the only place that names a key for an operation.
 
 ## Consequences
 

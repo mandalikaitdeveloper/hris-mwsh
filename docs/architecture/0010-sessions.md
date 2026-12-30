@@ -10,13 +10,18 @@ hold anything the API accepts directly from another origin.
 ## Decision
 
 - A session is a row in PostgreSQL. The token is 32 random bytes; the database stores its SHA-256 hash.
-- The browser holds the token only in the cookie `__Host-hris-session`: HttpOnly, Secure, SameSite=Lax.
+- A session has one audience: `hr` for `/hr/*` or `employee` for `/me/*`. A token of one audience answers 401 on
+  the other group (S20).
+- The browser holds the token only in a cookie: `__Host-hris-hr-session` in `hr-web` and
+  `__Host-hris-employee-session` in `employee-web`. Both are HttpOnly, Secure, and SameSite=Lax.
 - The web server sends it to the API as `Authorization: Bearer`. The API loads the session, the Account, and
   its permission keys on each request, so a revoke or a role change applies at the next request.
 - Passwords use Argon2id. A DTO with a secret redacts it in every log and `%v` output (S03).
 - The API trusts the client IP header only together with the web server's own secret (S15).
 
-Open decisions: session lifetime, idle time, and whether MFA is required (`AGENTS.md` → Open decisions).
+A later native app keeps its `employee` token in the secure storage of the platform.
+
+Open decisions: session lifetime and idle time per audience, and whether MFA is required (`AGENTS.md` → Open decisions).
 
 ## Consequences
 
@@ -24,4 +29,4 @@ Open decisions: session lifetime, idle time, and whether MFA is required (`AGENT
 
 ## Revisit when
 
-- A client other than `apps/web` needs the API.
+- The native app starts: check device binding and token rotation.

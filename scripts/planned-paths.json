@@ -1,0 +1,11 @@
+{
+  "paths": [
+    "apps/api",
+    "apps/hr-web",
+    "apps/employee-web",
+    "packages/ui",
+    "packages/web-core",
+    "packages/api-client",
+    ".github"
+  ]
+}
