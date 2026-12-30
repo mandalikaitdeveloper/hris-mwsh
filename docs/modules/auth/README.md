@@ -1,6 +1,6 @@
 # Auth
 
-Status: planned (docs/plans/2026-12-31-api-foundation-sign-in.md)
+Status: implemented (API). The screens of BR25 are planned (the sign-in screens)
 Code: `apps/api/internal/modules/auth/`
 Apps: both. This job builds the API only. The screens follow in later jobs
 Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md)
@@ -12,7 +12,7 @@ Company, and with which rights. Every later module depends on it.
 
 ## Problem and impact
 
-- **Problem:** nothing is built. No module can check a person, a Company, or a right.
+- **Problem:** before this job, no module can check a person, a Company, or a right.
 - **Who has it:** HR staff, who will open salaries and identity numbers. Employees, who will clock in every day on a phone.
 - **Outcome:** one password for both apps. The HR app needs a second factor. HR gives access by a WhatsApp link and never
   knows a password.
@@ -50,12 +50,12 @@ Company, and with which rights. Every later module depends on it.
 
 | Actor | App | Mode | Can | Permission key | References (S27, `rbac`) | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|---|
-| Anyone | both | – | sign in, redeem a link | public | – | – | planned |
-| HR staff | hr-web | company | see the access state, issue or void an access link, end the sessions of a person | `account:access` | – | Accounts of Employees of the active Company | planned |
-| HR management | hr-web | group (access of HR staff who work for several Companies) | the same for each Account | `account_setup:access` | – | the whole Group | planned |
-| HR management | hr-web | group (the bypass of a lost phone needs one place) | reset a second factor | `account_setup:reset_factor` | – | the whole Group | planned |
-| Account owner | both | own rows | change the password, end the own sessions, set up the second factor | session only | – | own Account | planned |
-| Employee | employee-web | own rows | open the employee app | session only | – | own Employee | planned |
+| Anyone | both | – | sign in, redeem a link | public | – | – | implemented |
+| HR staff | hr-web | company | see the access state, issue or void an access link, end the sessions of a person | `account:access` | – | Accounts of Employees of the active Company | implemented |
+| HR management | hr-web | group (access of HR staff who work for several Companies) | the same for each Account | `account_setup:access` | – | the whole Group | implemented |
+| HR management | hr-web | group (the bypass of a lost phone needs one place) | reset a second factor | `account_setup:reset_factor` | – | the whole Group | implemented |
+| Account owner | both | own rows | change the password, end the own sessions, set up the second factor | session only | – | own Account | implemented |
+| Employee | employee-web | own rows | open the employee app | session only | – | own Employee | implemented |
 
 ## Personal data
 
@@ -88,36 +88,36 @@ Out of scope:
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | One person has one Account with one password for both apps | DB constraint | planned |
-| BR2 | An Account belongs to at most one Employee, and an Employee to one Company | DB constraint | planned |
-| BR3 | The sign-in field takes an email or a username. Both are unique in the Group, without a difference between capital and small letters. The email is optional | service, DB constraint | planned |
-| BR21 | Each Account has a username of exactly three letters `a` to `z`. The system makes it from the name; when each form of the name is taken, it takes a free one | service, DB constraint | planned |
-| BR22 | Only a person with a Group role and the right for it resets the second factor of another Account. The reset ends every session of that Account, is in the audit log, and the next HR sign-in sets the factor up again | service | planned |
-| BR4 | A sign-in to the HR app needs the password and a 6-digit code of an authenticator app. On a trusted device (BR23) the password is enough | service | planned |
-| BR5 | The first sign-in to the HR app sets up the second factor before anything else opens, and shows ten recovery codes once | service | planned |
-| BR6 | A sign-in to the employee app needs the password only | service | planned |
-| BR7 | An HR session ends 12 hours after the sign-in, or after 30 minutes without use. An employee session has no fixed end: it lives while the person uses the app, and ends after 30 days without use. A background read is no use | service, DB constraint | planned |
-| BR8 | From a live HR session, the employee app opens without a new sign-in | service | planned |
-| BR9 | From a live employee session, the HR app opens with the 6-digit code when the password was typed at most 8 hours ago; else with the password and the code. On a trusted device, the password alone also opens it | service | planned |
-| BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | planned |
-| BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | planned |
+| BR1 | One person has one Account with one password for both apps | DB constraint | implemented |
+| BR2 | An Account belongs to at most one Employee, and an Employee to one Company | DB constraint | implemented |
+| BR3 | The sign-in field takes an email or a username. Both are unique in the Group, without a difference between capital and small letters. The email is optional | service, DB constraint | implemented |
+| BR21 | Each Account has a username of exactly three letters `a` to `z`. The system makes it from the name; when each form of the name is taken, it takes a free one | service, DB constraint | implemented |
+| BR22 | Only a person with a Group role and the right for it resets the second factor of another Account. The reset ends every session of that Account, is in the audit log, and the next HR sign-in sets the factor up again | service | implemented |
+| BR4 | A sign-in to the HR app needs the password and a 6-digit code of an authenticator app. On a trusted device (BR23) the password is enough | service | implemented |
+| BR5 | The first sign-in to the HR app sets up the second factor before anything else opens, and shows ten recovery codes once | service | implemented |
+| BR6 | A sign-in to the employee app needs the password only | service | implemented |
+| BR7 | An HR session ends 12 hours after the sign-in, or after 30 minutes without use. An employee session has no fixed end: it lives while the person uses the app, and ends after 30 days without use. A background read is no use | service, DB constraint | implemented |
+| BR8 | From a live HR session, the employee app opens without a new sign-in | service | implemented |
+| BR9 | From a live employee session, the HR app opens with the 6-digit code when the password was typed at most 8 hours ago; else with the password and the code. On a trusted device, the password alone also opens it | service | implemented |
+| BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | implemented |
+| BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | implemented |
 | BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | planned (the sign-in screens) |
-| BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | planned |
-| BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | planned |
-| BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | planned |
-| BR27 | The system role changes no other rule: its holder needs the second factor, works in one Company at a time, and each change is in the audit log | service | planned |
-| BR29 | The first holder of the system role comes from a command on the server. It works only while no Account ever held the role | service | planned |
-| BR28 | Only a holder of the system role touches the access of another holder. At least one active Account holds it | service | planned |
+| BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | implemented |
+| BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
+| BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | implemented |
+| BR27 | The system role changes no other rule: its holder needs the second factor, works in one Company at a time, and each change is in the audit log | service | implemented |
+| BR29 | The first holder of the system role comes from a command on the server. It works only while no Account ever held the role | service | implemented |
+| BR28 | Only a holder of the system role touches the access of another holder. At least one active Account holds it | service | implemented |
 | BR30 | Only a holder of the system role gives it to somebody or takes it away, never for the own Account | service | later: the module for roles |
-| BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | planned |
-| BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | planned |
-| BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | planned |
-| BR15 | Nobody except the person ever knows the password. HR sees the link once, at its creation | service | planned |
-| BR16 | A password has at least 15 characters for an Account without a second factor and at least 8 with one, at most 128, and is not on the list of common passwords. There is no rule about character kinds | service, form | planned |
-| BR17 | A failed sign-in gives one answer, also for an unknown name, a closed Account, or an Account without a password | service | planned |
-| BR18 | After 10 failed attempts for one name and client in 15 minutes, the next ones wait. The Account is never locked for its owner on other clients | service | planned |
-| BR19 | When an Employee becomes inactive, the Account closes: every session of both apps ends at once, and no new one starts | service | planned |
-| BR20 | A password change ends all other sessions of the Account | service | planned |
+| BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | implemented |
+| BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | implemented |
+| BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | implemented |
+| BR15 | Nobody except the person ever knows the password. HR sees the link once, at its creation | service | implemented |
+| BR16 | A password has at least 15 characters for an Account without a second factor and at least 8 with one, at most 128, and is not on the list of common passwords. There is no rule about character kinds | service, form | implemented |
+| BR17 | A failed sign-in gives one answer, also for an unknown name, a closed Account, or an Account without a password | service | implemented |
+| BR18 | After 10 failed attempts for one name and client in 15 minutes, the next ones wait. The same holds after 100 failed attempts of one client address over all names, and after 10 wrong codes for one Account and client. The Account is never locked for its owner on other clients | service | implemented |
+| BR19 | When an Employee becomes inactive, the Account closes: every session of both apps ends at once, and no new one starts | service | implemented |
+| BR20 | A password change ends all other sessions of the Account | service | implemented |
 
 ## Acceptance criteria
 
@@ -171,24 +171,24 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 
 | ID | Case | Attack | Expected result | Rule | Test | Status |
 |---|---|---|---|---|---|---|
-| AB1 | Wrong audience | An employee session calls `/hr/*`, and an HR session calls `/me/*` | 401 `unauthenticated` | S20 | HTTP test | planned |
-| AB2 | Lost unlocked phone | The finder opens the HR app from the employee app with the authenticator on the same phone | The password is needed after 8 hours | BR9 | AC13 | planned |
-| AB3 | Double redeem | 20 parallel redeems of one link | One success, the others get the uniform refusal | BR13, D12 | race test | planned |
-| AB4 | HR takes over an Account | HR issues a reset link for the own Account, or for an Account with rights that HR does not hold | 403 `permission_denied` | S14 | HTTP test | planned |
-| AB11 | Way up to the system role | A holder of `account_setup:access` or `account_setup:reset_factor` without the system role issues a link for Rudi, ends his sessions, or resets his factor | 403 `permission_denied` | S14, BR28 | HTTP test | planned |
-| AB12 | Two holders leave at the same time | The last two holders close in parallel | One closes, the other is refused | BR28, D14 | race test | planned |
-| AB5 | Other Company | HR of PT A issues a link for an Account of PT B | 404 `not_found` | S09 | HTTP test | planned |
-| AB6 | Code guessing | Many codes for one started sign-in | At most 5 codes per started sign-in, then it ends | S15 | HTTP test | planned |
-| AB7 | Name search | Compare answers and times for known and unknown names | Same answer, same work | BR17 | HTTP test | planned |
-| AB8 | Link in a log | The token shows up in a log or an audit row | It is in neither | S03 | log test | planned |
-| AB10 | Copied trust | The device token of Sari is sent with the name and password of Rina, or after it ended | The code is asked; the answer does not say why | BR23 | HTTP test | planned |
-| AB9 | Handoff theft | The one-time key of BR8 is used twice, or after one minute | Refused | BR8 | HTTP test | planned |
+| AB1 | Wrong audience | An employee session calls `/hr/*`, and an HR session calls `/me/*` | 401 `unauthenticated` | S20 | HTTP test | implemented |
+| AB2 | Lost unlocked phone | The finder opens the HR app from the employee app with the authenticator on the same phone | The password is needed after 8 hours | BR9 | AC13 | implemented |
+| AB3 | Double redeem | 20 parallel redeems of one link | One success, the others get the uniform refusal | BR13, D12 | race test | implemented |
+| AB4 | HR takes over an Account | HR issues a reset link for the own Account, or for an Account with rights that HR does not hold | 403 `permission_denied` | S14 | HTTP test | implemented |
+| AB11 | Way up to the system role | A holder of `account_setup:access` or `account_setup:reset_factor` without the system role issues a link for Rudi, ends his sessions, or resets his factor | 403 `permission_denied` | S14, BR28 | HTTP test | implemented |
+| AB12 | Two holders leave at the same time | The last two holders close in parallel | One closes, the other is refused | BR28, D14 | race test | implemented |
+| AB5 | Other Company | HR of PT A issues a link for an Account of PT B | 404 `not_found` | S09 | HTTP test | implemented |
+| AB6 | Code guessing | Many codes for one started sign-in | At most 5 codes per started sign-in, then it ends | S15 | HTTP test | implemented |
+| AB7 | Name search | Compare answers and times for known and unknown names | Same answer, same work | BR17 | HTTP test | implemented |
+| AB8 | Link in a log | The token shows up in a log or an audit row | It is in neither | S03 | log test | implemented |
+| AB10 | Copied trust | The device token of Sari is sent with the name and password of Rina, or after it ended | The code is asked; the answer does not say why | BR23 | HTTP test | implemented |
+| AB9 | Handoff theft | The one-time key of BR8 is used twice, or after one minute | Refused | BR8 | HTTP test | implemented |
 
 ## SOP decisions
 
 | Rule | Decision | Reason |
 |---|---|---|
-| S11 | Exception, to be approved at the start bundle: no operation of this module takes an `Idempotency-Key` | A state guard gives the same outcome: a link, a code, a challenge, and a handoff key work once; a new link voids the earlier one; ending a session twice changes nothing |
+| S11 | Exception, approved at the start bundle: no operation of this module takes an `Idempotency-Key` | A state guard gives the same outcome: a link, a code, a challenge, and a handoff key work once; a new link voids the earlier one; ending a session twice changes nothing |
 | D11 | Sessions, links, challenges, handoff keys: hard delete by a job. Accounts: never deleted, `closed` instead | The audit log and later records name the Account |
 | D16 | `accounts`, `sessions`, and the other tables of one Account have no `company_id` and no policy. `account_employees` and `account_company_roles` have two policies (ADR 0015) | The Company is not known before the session is proven |
 | S01 | `/hr/session` and `/hr/account/*` need an `hr` session and declare `x-permission: session`, which is no key of the registry | They reach the own Account only (ADR 0022) |
@@ -240,6 +240,8 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
   between the apps (AB9) → these values; the start bundle shows them
 - Design, 2026-12-31: "closed at once" covers both apps (BR19), because the answer of the user named every session
 - ASSUMPTION: ended sessions, links, and trusted devices are deleted 30 days after their end, challenges and handoff keys after 1 day → the start bundle shows it
+- Build, 2026-12-31: an HR session whose roles are all gone still reaches the own Account (`/hr/session`, `/hr/account/*`), and nothing else
+- Build, 2026-12-31: "end the other sessions" of the own Account keeps the trusted devices; the end by HR removes them
 - ASSUMPTION: this job makes no operation that creates an Account or an Employee, except the first administrator → tests make them until the employee module
 
 ## Ready
@@ -249,5 +251,6 @@ Ready: 2026-12-31, user; confirmed again the same day with BR23 and BR24 — the
 ## Open questions
 
 - A second holder of the system role, and the recovery of a locked holder (BR30) — owner: user, blocks: the first release. Until then the only
-  holder who loses the phone and the recovery codes is locked out
+  holder who loses the phone and the recovery codes is locked out. The same holds when the first activation link of `cmd/bootstrap` is lost
+  or passes its 24 hours: the command does not run twice, so only SQL of the database owner helps
 - Retention of an Account, an Employee, and sign-in logs after the employment ends — owner: user, blocks: the first deploy

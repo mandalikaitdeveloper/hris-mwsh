@@ -1,6 +1,6 @@
 # 0022 Sign-in, second factor, and rights
 
-Status: Proposed 2026-12-31. The owner decided the rules. The start bundle of the sign-in job approves the technical part.
+Status: Accepted 2026-12-31 (owner, start bundle of the sign-in job). The API is built.
 
 ## Context
 

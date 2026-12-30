@@ -11,7 +11,7 @@ Employees use their own data in a separate app, attendance first.
 The product has no built-in organization or brand. The name, logo, and legal data of a group or company are
 data of the deployment. Never write them in code.
 
-**State:** nothing is built. The product is not released and no database holds data to keep. A schema change may
+**State:** the API foundation and the sign-in API are built, no screen is. The product is not released and no database holds data to keep. A schema change may
 replace a table and reset the development database. This ends at the first release or the first deployment.
 
 ## Structure

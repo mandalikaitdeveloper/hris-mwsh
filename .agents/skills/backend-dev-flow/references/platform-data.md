@@ -156,7 +156,8 @@ func milliseconds(d time.Duration) string { return fmt.Sprint(d.Milliseconds()) 
 ```
 
 - `set_config(…, true)` is `SET LOCAL` with an argument. The value ends with the transaction.
-- `CheckRole` stops the API and the worker at the start when the role is a superuser, bypasses policies, or owns a table (ADR 0009).
+- `CheckRole` stops the API and the worker at the start when the role is a superuser, bypasses policies, or owns a table (ADR 0009). The real
+  one in `internal/platform/db/` also refuses a role that is a member of such a role: `SET ROLE` would open the same door.
 - `ListRead` and `InCompany` take the Company as an argument, because a worker has no actor.
 - A list in the Group mode over a table without `company_id` passes `uuid.Nil()`. Company tables then look empty.
 

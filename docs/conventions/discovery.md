@@ -26,8 +26,8 @@ Answer these with evidence (`path:line`) before you ask the user anything:
    (ADR 0005).
 5. What is missing: write "not found" for each item that you searched for and did not find.
 
-Everything under `apps/` and `packages/` is planned on 2026-12-30. Until the first module exists, the pattern of the
-layer skill is the evidence. Say so in the findings. Do not search other folders of the machine for an example.
+The backend has code since 2026-12-31: `internal/modules/auth` is the nearest module. The web apps and `packages/` are planned. There the
+pattern of the layer skill is the evidence. Say so in the findings. Do not search other folders of the machine for an example.
 
 Tools, in this order:
 

@@ -23,9 +23,8 @@ server code calls the API: `apps/hr-web` for HR management and `apps/employee-we
 attendance first; native Android, then iOS, come later) (ADR 0005). The contract flows one way:
 Go DTO → `apps/api/openapi.json` → `packages/api-client` (generated TS) → the web apps.
 
-**State on 2026-12-30.** Built: this development flow. Not built: everything under `apps/` and
-`packages/`. Every path below them is the agreed layout, not existing code. Copy a pattern from the
-skill until the first module exists. `scripts/planned-paths.json` lists the planned paths.
+**State on 2026-12-31.** Built: `apps/api` with the platform and the module `auth` (`docs/modules/auth/`). Not built: the web apps and
+`packages/`; their paths are the agreed layout, so copy a pattern from the skill. `scripts/planned-paths.json` lists the planned paths.
 
 ## Communication rules
 
@@ -345,7 +344,17 @@ No Docker (ADR 0002). PostgreSQL and Redis run on the host and are shared with o
 | Employee web | `http://localhost:3202` |
 
 The API, the worker, and the tests run as the role `hris_app` (ADR 0009). The databases `hris`, `hris_dev`, and
-`hris_test` on this machine belong to other work: never touch them. The first `apps/api` job adds the setup commands here.
+`hris_test` on this machine belong to other work: never touch them. Set up the API once:
+
+```bash
+cp apps/api/.env.example apps/api/.env             # fill it; each secret is explained in the file
+psql -d postgres -c "CREATE ROLE hris_app LOGIN PASSWORD '<password>'" -c "CREATE DATABASE hris_core_dev"
+cd apps/api && set -a && . ./.env && set +a        # each program and the tests read the environment
+go run ./cmd/migrate && go run ./cmd/api           # the worker: go run ./cmd/worker
+```
+
+`cmd/bootstrap -name "<full name>"` makes the first Account, once per database. Only the owner of the product runs it. Read the data of
+`hris_core_dev` with `bun scripts/dev-sql.ts "SELECT …"`.
 
 ## Skills
 
@@ -375,11 +384,9 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | Decision | Blocks |
 |---|---|
 | The list of modules and their order | `docs/prd/README.md` and every module design |
-| Session lifetime and idle time per app, and MFA | The sign-in module |
-| How an Account gets its rights per Company and for the Group mode | The sign-in and permission modules |
+| Who gives and takes the system role, and the recovery of a locked holder (BR30, `docs/modules/auth/README.md`) | The first release |
 | Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
 | Native technology, and the test that the PWA succeeded | The native Android app |
-| How a sign-in finds the Company of an Employee (ADR 0015) | The sign-in module |
 | The source of the time zone: Company or work location (ADR 0014) | Attendance, schedules, each rule about a day |
 | Column encryption, and the record of who read a value (ADR 0016, 0017) | The first identity number, bank account, or salary |
 | The telemetry tool (ADR 0018) | The first deploy |

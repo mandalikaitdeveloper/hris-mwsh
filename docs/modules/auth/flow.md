@@ -1,6 +1,6 @@
 # Auth — Flows
 
-Status of every flow: planned (docs/plans/2026-12-31-api-foundation-sign-in.md).
+Status of every flow: implemented in the API. The web server steps are planned (the sign-in screens).
 
 ## Sign-in to the HR app
 
@@ -32,7 +32,7 @@ sequenceDiagram
   The web app keeps it in an own HttpOnly cookie for 30 days and sends it with the next sign-in.
 - A recovery code never makes a device trusted.
 - A device token that is unknown, ended, or of another Account changes nothing: the code is asked.
-- A challenge lives 10 minutes and ends after 5 wrong codes. Then the person starts again with the password.
+- A challenge lives 10 minutes and ends after 5 attempts, a wrong password at the code step included. Then the person starts again with the password.
 - A code follows RFC 6238: 6 digits, 30 seconds, one step of tolerance on each side. The stored last step refuses a second use.
 - The conditional update of the last step and the insert of the session share one transaction (D12).
 
@@ -83,7 +83,7 @@ stateDiagram-v2
 | Transition | Who (app) | Guard (D12) | Side effects |
 |---|---|---|---|
 | → open | HR (`hr-web`) | Account active and not the own one; the actor holds every right of the target | voids the open link, audit entry |
-| open → used | the person (public) | one conditional update: open, not expired, Account active | password hash, all sessions ended, trusted devices removed, audit entry |
+| open → used | the person (public) | one conditional update: open, not expired, Account active | password hash, all sessions ended, trusted devices and started sign-ins removed, audit entry |
 | open → voided | HR, or the system | still open | audit entry |
 
 - The purpose comes from the Account: no password yet is `activate`, else `reset`.
@@ -127,10 +127,11 @@ A target with the system role needs an actor with the system role, in every oper
 
 | Event | Who calls | Effect in one transaction |
 |---|---|---|
-| Employee becomes inactive | the later employee module, through `auth.CloseAccount(ctx, tx, …)` | Account `closed`, sessions ended, trusted devices removed, link voided, audit entry |
-| Password change by the owner | both apps | other sessions ended, trusted devices removed, link voided, audit entry |
-| Sessions ended by HR | `hr-web` | all sessions ended, trusted devices removed, audit entry |
-| Reset of the second factor | HR with the Group key | factor and recovery codes deleted, trusted devices removed, sessions ended, audit entry |
+| Employee becomes inactive | the later employee module, through `auth.CloseAccount(ctx, tx, …)` | Account `closed`, sessions ended, trusted devices and started sign-ins removed, link voided, audit entry |
+| Password change by the owner | both apps | other sessions ended, trusted devices and started sign-ins removed, link voided, audit entry |
+| Other sessions ended by the owner | both apps | other sessions ended, audit entry. Trusted devices stay |
+| Sessions ended by HR | `hr-web` | all sessions ended, trusted devices and started sign-ins removed, audit entry |
+| Reset of the second factor | HR with the Group key | factor and recovery codes deleted, trusted devices and started sign-ins removed, sessions ended, audit entry |
 
 **Lock order.** One order holds for the whole module: the row of the system role, then the row of the Account, then its sessions, links, devices, and
 factor.
@@ -138,6 +139,7 @@ factor.
 - An operation that gives or takes a role, or closes an Account, always starts with the role row, also when the Account holds no system role. It
   cannot know that before it has the lock.
 - Every other operation starts with the Account row and never takes the role row afterwards.
+- A change of the own Account then checks the session in use again under the lock, so a session that ended in the meantime changes nothing.
 - Under both locks, the close and the loss of the role are refused with `invalid_state` when no other active holder is left (BR28).
 
 An `/me/*` request also checks on each call that the Employee is active, so a missed call of `CloseAccount` opens nothing there.
@@ -176,4 +178,4 @@ The API has no operation for this. The person then sets the password with the li
 
 | Name | Trigger | Idempotent by (J03) | Retry |
 |---|---|---|---|
-| `auth.cleanup` | daily schedule | deletes by age, in batches | River default |
+| `auth.cleanup` | daily at 19:30 UTC | deletes by age, in batches | River default |

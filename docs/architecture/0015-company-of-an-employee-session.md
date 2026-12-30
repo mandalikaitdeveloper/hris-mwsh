@@ -1,6 +1,6 @@
 # 0015 How a sign-in finds the Company of an Employee
 
-Status: Proposed 2026-12-31. The SQL was tested on PostgreSQL 18.4. Blocks the sign-in module.
+Status: Accepted 2026-12-31 (owner, start bundle of the sign-in job). Built.
 
 ## Context
 
@@ -20,7 +20,7 @@ audience has the same question: in which Companies may this Account work?
 
 ## Decision
 
-Proposed: **B**.
+**B**.
 
 ```sql
 CREATE TABLE account_employees (

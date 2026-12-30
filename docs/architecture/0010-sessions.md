@@ -1,6 +1,6 @@
 # 0010 Sessions
 
-Status: Accepted 2026-12-30. Not built yet.
+Status: Accepted 2026-12-30. Built 2026-12-31.
 
 ## Context
 
@@ -21,7 +21,8 @@ hold anything the API accepts directly from another origin.
 
 A later native app keeps its `employee` token in the secure storage of the platform.
 
-Open decisions: session lifetime and idle time per audience, and whether MFA is required (`AGENTS.md` → Open decisions).
+Values (ADR 0022): an `hr` session lives 12 hours, 30 minutes without use at most, and needs a second factor. An `employee` session has no
+fixed end and ends after 30 days without use.
 
 ## Consequences
 

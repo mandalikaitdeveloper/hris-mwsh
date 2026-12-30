@@ -1,6 +1,7 @@
 # Bootstrap: The First `apps/api` Job
 
-Nothing of `apps/api` exists yet. The first job builds the platform in the order below. All code of this page and of the files that it
+**Done on 2026-12-31.** The real files in `apps/api` win over the code of this page. Read it for the reasons and for a part that is not
+built yet: `pagination`, `idempotency`, `localtime` (with its `date` override in `sqlc.yaml`), `cmd/seed`. All code of this page and of the files that it
 names was compiled, linted, and tested on 2026-12-31 with Go 1.27.5 and PostgreSQL 18.4, in a scratch module `hris/api`. Copy it, then
 check the versions again (`AGENTS.md` → Stack). `division`, `employee`, and `balance` are examples: do not ship them, unless the owner
 chose that module.
@@ -12,11 +13,11 @@ chose that module.
 | 1 | `go.mod`, tools, `.golangci.yml`, `sqlc.yaml`, `package.json` | this page | `go build ./...` |
 | 2 | Role `hris_app`, databases, first migrations | this page, `backend-database` | `goose` up, down, up |
 | 3 | `platform/{permission,apierror,actor,httpserver,ratelimit}` | `platform-request.md`, `rbac` | package tests |
-| 4 | `platform/{db,audit,pagination,idempotency,localtime}` | `platform-data.md`, `backend-database` → `references/time-and-history.md` | package tests |
+| 4 | `platform/{db,audit}`; `testkit` with them, because their tests need it | `platform-data.md`, `backend-database` → `references/time-and-history.md` | package tests |
 | 5 | `platform/jobs`, `cmd/worker` | `backend-jobs` → `references/setup.md` | start and stop the worker |
 | 6 | `internal/app`, `cmd/{api,openapi,migrate}` | `app-and-state.md`, this page | `/health/ready` is 204; unknown path is 404 with `ErrorBody` |
 | 7 | `platform/testkit`, `internal/archtest`, contract and schema tests | `backend-testing` → `references/http-helpers.md`, `rules/architecture.md` | `go test -race ./...` |
-| 8 | Sign-in and sessions | `backend-auth`; waits for the open decisions | 401 tests in both directions |
+| 8 | Sign-in and sessions | `backend-auth` | 401 tests in both directions |
 
 `cmd/seed` comes with the first screen that needs data. It refuses a database that is not local, and it makes invented people only.
 

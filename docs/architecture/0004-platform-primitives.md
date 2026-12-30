@@ -1,6 +1,6 @@
 # 0004 Platform primitives
 
-Status: Accepted 2026-12-30. Not built yet.
+Status: Accepted 2026-12-30. Built, except the parts without a first use.
 
 ## Context
 

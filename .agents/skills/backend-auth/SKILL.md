@@ -8,10 +8,8 @@ description: 'Backend sessions and scope: opaque tokens, audience hr or employee
 Rules: S01, S05, S09, S15, S20, S25, T02. Decision: ADR 0010. Code: `references/implementation.md`. Route groups and the actor:
 `../backend-dev-flow/references/platform-request.md`. Permission keys: `rbac`.
 
-**State on 2026-12-30:** planned. **Open decisions** (`AGENTS.md` → Open decisions): session lifetime and idle time per audience,
-MFA, and how
-an Account gets its keys per Company and for the Group mode. Ask before you build a part that depends on one. Do not invent a role
-table.
+**State on 2026-12-31:** built in `apps/api/internal/modules/auth/`. Rules, flows, and the lock order: `docs/modules/auth/`. Read them before a
+change. The next module that touches an Account calls the exported service, for example `CloseAccount`.
 
 ## How a request is authorized
 
