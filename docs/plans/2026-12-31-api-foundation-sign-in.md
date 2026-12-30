@@ -24,40 +24,44 @@ The requirements are in [the auth module](../modules/auth/README.md). The platfo
 
 | # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
 |---|---|---|---|---|---|---|---|
-| T1 | be | module setup | `apps/api/go.mod`, `apps/api/sqlc.yaml`, `apps/api/.golangci.yml`, `apps/api/package.json`, `apps/api/.env.example`, `package.json`, `turbo.json`, `bun.lock` | `backend-dev-flow` | G13, G15, S04 | `go build ./...` and `golangci-lint config verify` in `apps/api` | – |
-| T2 | be | platform, request side | `P/permission`, `P/apierror`, `P/actor`, `P/httpserver`, `P/ratelimit` | `backend-dev-flow`, `rbac`, `backend-testing` | E01, E04, H05, S01, S15, S20, S22, S31 | `./internal/platform/...`, see N1 | T1 |
-| T3 | be | platform, data side | `P/db`, `P/audit`, `P/pagination`, `P/idempotency`, `P/localtime`, `P/testkit`, `apps/api/migrations/`, `apps/api/cmd/migrate/` | `backend-database`, `backend-testing` | C08, C09, D01, D03, D16, S17, T04 | `./internal/platform/...`, and goose up, down, up on the job database | T2 |
-| T4 | be | jobs, wiring, contract | `P/jobs`, `apps/api/internal/app/`, `apps/api/internal/archtest/`, `apps/api/cmd/api/`, `apps/api/cmd/worker/`, `apps/api/cmd/openapi/`, `apps/api/openapi.json` | `backend-jobs`, `backend-dev-flow`, `backend-testing` | A03, A06, H07, H08, J01, J08, S06, S24 | `./internal/app/... ./internal/archtest/...`; `/health/ready` answers | T3 |
-| T5 | be | migration | `apps/api/migrations/`, `apps/api/internal/modules/company/`, `apps/api/internal/modules/employee/`, `M/queries.sql`, `M/internal/store/` | `backend-database` | D02, D07, D11, D13, D16, S09, S17 | schema and policy tests: AC2, AC3, AC36, both policies of ADR 0022, the grants | T4 |
-| T6 | be | secrets | `P/sealed`, `M` password, code, token, username | `backend-auth`, `backend-testing` | S03, S25, T13 | `./internal/platform/sealed/... ./internal/modules/auth/...`: vectors of RFC 6238, AC22, AC27, an old hash, a changed row does not open | T5 |
-| T7 | be | sessions, authenticator | `M` session, authenticator, rights, `P/actor`, `P/db`, `apps/api/internal/app/` | `backend-auth`, `rbac` | S01, S05, S09, S20, S31, T09 | AC9, AC10, AC16, AC17, AB1, statement count, the own-account route group | T6 |
-| T8 | be | employee sign-in | `M` employee sign-in, sign-out, own session, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | H01, S02, S15, S30, T02 | AC1, AC8, AC15, AC23, AC24, AB7 | T7 |
-| T9 | be | HR sign-in | `M` challenge, second factor, recovery codes, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, D14, S02, S15, T07 | AC4, AC5, AC6, AC7, AC14, AB6, race on one code | T8 |
-| T10 | be | trusted device, handoff | `M` trusted device, handoff, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, S02, S20, T07 | AC11, AC12, AC13, AC29, AC30, AC32, AB2, AB9, AB10 | T9 |
-| T11 | be | access links | `M` access link, access state, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D12, D14, S05, S09, S14, T07, T10 | AC18, AC19, AC20, AC21, AB3, AB4, AB5, AB8 | T10 |
-| T12 | be | own account, end of access | `M` password change, end sessions, reset of the factor, close, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D03, S02, S14, S25, T07 | AC25, AC26, AC28, AC31 | T11 |
-| T13 | be | cleanup job, seed | `M/jobs.go`, `apps/api/cmd/seed/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; the seed refuses a foreign database name | T12 |
-| T14 | docs | docs | `docs/modules/auth/`, `docs/prd/README.md`, `docs/architecture/`, `AGENTS.md`, `scripts/planned-paths.json`, `.agents/skills/backend-auth/`, `.agents/skills/backend-dev-flow/`, `.agents/skills/rbac/`, `.agents/skills/frontend-auth/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; see N6 | T13 |
+| T1 | be | module setup | `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/sqlc.yaml`, `apps/api/.golangci.yml`, `apps/api/package.json`, `apps/api/.env.example`, `package.json`, `turbo.json`, `bun.lock` | `backend-dev-flow` | G13, G15, S04 | `go build ./...` and `golangci-lint config verify` in `apps/api` | – |
+| T2 | be | migration, platform | `apps/api/migrations/`, `apps/api/cmd/migrate/` | `backend-database` | D01, S17 | goose up, down, up on the job database; the role `hris_app` owns nothing | T1 |
+| T3 | be | platform, request side | `P/permission`, `P/apierror`, `P/actor`, `P/httpserver`, `P/ratelimit` | `backend-dev-flow`, `rbac`, `backend-testing` | E01, E04, H05, S01, S15, S20, S22, S31 | `./internal/platform/...`, see N1 | T2 |
+| T4 | be | platform, data side | `P/db`, `P/audit`, `P/testkit` | `backend-database`, `backend-testing` | C08, C09, D03, D16, S02, S17, T04 | `./internal/platform/...` | T3 |
+| T5 | be | jobs, wiring, contract | `P/jobs`, `apps/api/internal/app/`, `apps/api/internal/archtest/`, `apps/api/cmd/api/`, `apps/api/cmd/worker/`, `apps/api/cmd/openapi/`, `apps/api/openapi.json` | `backend-jobs`, `backend-dev-flow`, `backend-testing` | A03, A06, H07, H08, J01, J08, S06, S24 | `./internal/app/... ./internal/archtest/...`; `/health/ready` answers | T4 |
+| T6 | be | migration, tables | `apps/api/migrations/`, `apps/api/internal/app/` (schema tests) | `backend-database`, `backend-testing` | D01, D02, D07, D11, D13, D16, S09, S17 | schema and policy tests: AC2, AC3 and AC36 (the constraint), both policies of ADR 0022, the grants | T5 |
+| T7 | be | module scaffold | `apps/api/internal/modules/company/`, `apps/api/internal/modules/employee/`, `M` module, queries, `M/internal/store/` | `backend-module`, `backend-database`, `backend-testing` | A01, A02, A04, A05, D06 | `./internal/modules/...`, `go tool sqlc diff`; see N4 | T6 |
+| T8 | be | secrets | `P/sealed`, `M` password, code, token, username | `backend-auth`, `backend-testing` | S03, S25, T13 | `./internal/platform/sealed/... ./internal/modules/auth/...`: vectors of RFC 6238, AC22, AC27, an old hash, a changed row does not open | T7 |
+| T9 | be | sessions, authenticator | `M` session, authenticator, rights, `P/actor`, `P/db`, `apps/api/internal/app/` | `backend-auth`, `rbac`, `backend-testing` | S01, S05, S09, S20, S31, T09 | AC9, AC10, AC16, AC17, AB1, statement count, the own-account route group | T8 |
+| T10 | be | employee sign-in | `M` employee sign-in, sign-out, own session, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | H01, S02, S15, S30, T02 | HTTP: AC1, AC3, AC8, AC15, AC23, AC24, AC36, AB7; both session answers; sign-out with a live and a dead token | T9 |
+| T11 | be | HR sign-in | `M` challenge, second factor, recovery codes, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, D14, S02, S15, T02, T07 | HTTP: AC4, AC5, AC6, AC7, AC14, AB6, race on one code; new recovery codes with a right code, 422 with a wrong one, and the old codes stop | T10 |
+| T12 | be | trusted device, handoff | `M` trusted device, handoff, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, S02, S05, S20, T02, T07 | HTTP: AC11, AC12, AC13, AC29, AC30, AC32, AB2, AB9, AB10; list the own devices; a removed device asks for the code again; the device of another Account is 404 | T11 |
+| T13 | be | access links | `M` access link, access state, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D12, D14, S05, S09, S14, T02, T07, T10 | HTTP: AC18, AC19, AC20, AC21, AB3, AB4, AB5, AB8, void; the same operations of the Group | T12 |
+| T14 | be | own account, end of access | `M` password change, end sessions, reset of the factor, close, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D03, S02, S14, S25, T02, T07 | HTTP: AC25, AC26, AC28, AC31, end the other sessions, end by HR and by the Group | T13 |
+| T15 | be | cleanup job, seed | `M/jobs.go`, `apps/api/cmd/seed/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; the seed refuses a foreign database name | T14 |
+| T16 | docs | docs | `docs/modules/auth/`, `docs/prd/README.md`, `docs/architecture/`, `docs/qa/`, `AGENTS.md`, `scripts/planned-paths.json`, `.agents/skills/backend-auth/`, `.agents/skills/backend-dev-flow/`, `.agents/skills/rbac/`, `.agents/skills/frontend-auth/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists; see N6 | T15 |
 
 Notes:
 
-- N1: T2 to T4 start from the tested code in the skill references. Copy it, then adapt it. `division`, `employee` with its suspend action, and
-  `balance` are examples and do not ship.
+- N1: T2 to T5 start from the tested code in the skill references. Copy it, then adapt it. `division`, `employee` with its suspend action, and
+  `balance` are examples and do not ship. `pagination`, `idempotency`, and `localtime` have no user in this job, so they come with their
+  first feature.
 - N2: lock order for each change of an Account: the `accounts` row first, then its sessions, links, devices, and factor. No other order.
 - N3: the rate limit counts the normalized name with the client address, and the address alone. The name is hashed in the Redis key (S03).
   The key uses the client address of the web server only together with its secret (ADR 0010).
 - N4: `company` and `employee` have a package doc, the queries that `auth` needs, and one exported service each. No operation.
 - N5: the values of BR7, BR9, BR12, BR18, and BR23 are constants of `auth` in one file, with the rule id. They are no settings yet.
-- N6: T14 also sets ADR 0015 and 0022 to accepted, updates the session values of ADR 0010, removes the answered rows from `AGENTS.md` → Open
+- N6: T16 also sets ADR 0015 and 0022 to accepted, updates the session values of ADR 0010, removes the answered rows from `AGENTS.md` → Open
   decisions, adds the setup commands to `AGENTS.md` → Local setup, and moves the own-account route group into the skill text.
 - N7: this session installs dependencies and tools before the worker starts, because those commands ask for the permission of the user.
+- N8: each mutation writes the entry of `flow.md` → Audit, and its test reads that entry (T01).
 
 ## Ownership
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
 | be | claude:sonnet, one task per launch | this checkout, `feature/api-foundation-sign-in` | `apps/api/`, and in T1 the root `package.json`, `turbo.json`, `bun.lock` | `docs/`, `.agents/`, `scripts/`, `packages/` |
-| docs | this session | the same branch, after T13 | the paths of T14, the ledger, the review records | `apps/` |
+| docs | this session | the same branch, after T15 | the paths of T16, the ledger, the review records | `apps/` |
 
 One writer works at a time. This session writes nothing under `apps/` while a worker runs.
 
@@ -78,7 +82,7 @@ One writer works at a time. This session writes nothing under `apps/` while a wo
 - UAT: `n/a — no screen; the HTTP tests cover each criterion of this job. AC33 to AC35 belong to the sign-in screens`
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=n/a; QA=Owner`
-- QA report: `docs/qa/2026-12-31-api-foundation-sign-in.md` (operations change)
+- QA report: docs/qa/2026-12-31-api-foundation-sign-in.md, written by this session in T16 (operations change)
 - Contract SHA: `n/a`, no frontend track
 - Fork SHA: `n/a`, one track
 - Base commit: `PENDING`
