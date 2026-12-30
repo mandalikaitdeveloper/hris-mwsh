@@ -122,6 +122,7 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T10 | claude:sonnet | 2b464e0 → ebb7d7b | the Verification of T10 and the end checks | 0 | report-T10.md; the code was read by the coordinator. `check-backend-rules.ts` did not know the own-account group: fixed with a test |
 | task | T15, cleanup | claude:sonnet | 2b464e0 → c42e97b | job tests, the real worker once | 0 | 19 broken forms failed the right test |
 | merge | T15, cleanup | claude:opus-5.6 | → 5f639f0 | lint, rules, all tests with -race on the merged tree | 0 | both sides of `queries.sql` and `app.go` kept |
+| task | T11 | claude:sonnet | 2d0e1fd → 18f22da | the Verification of T11 and the end checks | 0 | the code was read by the coordinator; each guard mutation failed its test. The disk was full once: the Go build cache was cleaned with the consent of the user |
 
 ## Record
 
