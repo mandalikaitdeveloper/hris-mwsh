@@ -1,0 +1,18 @@
+{
+  "name": "hris",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "check:refs": "bun scripts/check-agent-refs.ts",
+    "check:workflow": "bun scripts/check-workflow.ts",
+    "check:skills": "bun scripts/check-skill-descriptions.ts",
+    "check:lessons": "bun docs/lessons/lessons.mjs check",
+    "check:plan-gate": "bun scripts/check-plan-gate.ts",
+    "check:commit-msg": "bun scripts/check-commit-msg.ts"
+  }
+}

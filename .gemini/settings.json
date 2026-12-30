@@ -1,0 +1,77 @@
+{
+  "$schema": "https://antigravity.google/schema/settings.json",
+  "guidelines": [
+    "GEMINI.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "skills": {
+    "paths": [
+      ".agents/skills"
+    ]
+  },
+  "agent": {
+    "name": "Antigravity",
+    "defaultModel": "Gemini 3.1 Pro (High)",
+    "defaultPackageManager": "bun",
+    "capabilities": [
+      "guidelines",
+      "skills"
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "command(bun run check*)",
+      "command(bun turbo run check*)",
+      "command(bun turbo run test*)",
+      "command(bun turbo run build*)",
+      "command(bun test scripts*)",
+      "command(bun audit)",
+      "command(git status*)",
+      "command(git diff *)",
+      "command(git log *)",
+      "command(git show *)",
+      "command(git ls-files*)",
+      "command(git rev-parse *)",
+      "command(go -C apps/api test *)",
+      "command(golangci-lint run *)"
+    ],
+    "ask": [
+      "command(*bun install*)",
+      "command(*bun add*)",
+      "command(*npm install*)",
+      "command(*pnpm install*)",
+      "command(*yarn add*)",
+      "command(*brew services stop*)",
+      "command(*dropdb*)",
+      "command(*git pull*)",
+      "command(*git push*)",
+      "command(*rm *)",
+      "command(*rmdir*)",
+      "command(*git rm*)",
+      "command(*createdb*)",
+      "command(*git merge*)",
+      "command(*git worktree add*)",
+      "command(*git worktree remove*)",
+      "command(*gh pr*)",
+      "command(*go get*)",
+      "command(*go install*)"
+    ],
+    "deny": [
+      "command(*git push* -f*)",
+      "command(*git push* -uf*)",
+      "command(*git push*--force*)",
+      "command(*git push*+*)",
+      "command(*hooksPath*)",
+      "command(*rm -r* apps*)",
+      "command(*rm -r* packages*)",
+      "command(*rm -r* docs*)",
+      "command(*rm -r* .agents*)",
+      "command(*rm -R* apps*)",
+      "command(*git clean -*f*)",
+      "command(*git reset --hard*)",
+      "command(*git checkout -- .*)",
+      "command(*git restore .*)"
+    ]
+  }
+}
