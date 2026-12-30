@@ -73,7 +73,7 @@ One writer works at a time. This session writes nothing under `apps/` while a wo
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: `1`, Full execution (user, 2026-12-31)
 - Session environment: `Env: local-dev · Harness: orca 1.4.327 · Session: claude:opus-5.6`
 - Transport: `orca` (the executor is another agent)
 - Orchestrator: this session, `claude:opus-5.6` (user: "pemegang kendali sesi ini")
