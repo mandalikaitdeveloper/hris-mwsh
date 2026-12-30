@@ -9,15 +9,15 @@ export interface Problem {
   message: string;
 }
 
-const SKILL_COUNT = 40;
+const SKILL_COUNT = 41;
 const ENTRY_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "POLICY.md", "README.md"];
 const ENTRY_DIRS = ["docs", ".agents", "scripts", ".github"];
 const PLANNED = "scripts/planned-paths.json";
 /** History: the setup of the flow. */
 const SKIPPED = ["docs/superpowers/"];
-/** Upstream text of a vendored skill. Its SOURCE.md stays checked. */
-const VENDORED = [".agents/skills/lessons-learned/", "docs/lessons/lessons.mjs"];
-const LOCAL = /\/SOURCE\.md$/;
+/** Upstream text of a vendored skill. Its SOURCE.md and its project adapter stay checked. */
+const VENDORED = [".agents/skills/sap-fiori/", ".agents/skills/lessons-learned/", "docs/lessons/lessons.mjs"];
+const LOCAL = /\/(SOURCE|references\/project-adapter)\.md$/;
 /** Words of another product or stack. Built from parts, so this file does not match its own rule. */
 const FORBIDDEN = new RegExp(
   [
@@ -96,6 +96,8 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
       if (!isDoc) return;
       for (const match of [...line.matchAll(PATH), ...line.matchAll(SCRIPT_FILE)]) {
         const raw = match[1] ?? "";
+        // `docs/<topic>` after `Branch:` is a job branch (flow §2.0), not a folder.
+        if (/\bBranch: $/.test(line.slice(0, match.index))) continue;
         const target = clean(raw);
         if (EXAMPLE.test(raw) || existsSync(join(root, target))) continue;
         if (!isPlanned(target)) add(`path not found: ${target}`);

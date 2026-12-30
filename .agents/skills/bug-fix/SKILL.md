@@ -53,7 +53,7 @@ Pick the lowest layer that shows the bug:
 | Status code, auth, validation, response shape | HTTP test in the module folder (`backend-testing`) |
 | Job | Worker test with the job arguments, run twice (J03) |
 | Server function, schema, query options | Vitest (`frontend-testing`) |
-| Installed app, offline page, or old version in `employee-web` | Playwright against a production build with the service worker |
+| Installed app, offline page, or old version in `employee-web` | The browser of the harness (FQ06) against a production build with the service worker |
 | Rendering or interaction only | Written repro (steps + screenshot); a component test only for a behavior risk |
 
 Run it and keep the failing output. The failure must match the symptom. If you cannot

@@ -58,7 +58,7 @@ that the change touches. For `employee-web`, also touch, no network, and the ins
 `docs/testing/browser-ui.md`. Report unavailable browser verification honestly. A successful build does not prove visual
 correctness.
 
-Run Playwright without asking, except an E2E write to a database without `_uat_` in its name (FQ06). The UAT phase runs
+A browser check uses the live Orca browser under the harness `orca`, else Playwright. Run it without asking, except an E2E write to a database without `_uat_` in its name (FQ06). The UAT phase runs
 after the CODE review.
 
 ## Existing tests and gates

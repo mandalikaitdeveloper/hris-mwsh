@@ -5,7 +5,6 @@ description: >-
   or when the user corrects you.
 license: MIT
 metadata:
-  author: mikaeladityan
   version: "1.3.0"
 ---
 

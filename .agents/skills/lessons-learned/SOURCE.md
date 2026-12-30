@@ -2,16 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Upstream | https://github.com/mikaeladityan/lessons-learned |
-| Version, commit | 1.3.0, `db28cf0` |
-| Installed | 2026-12-30, a copy of `skills/lessons-learned/` |
+| Version | 1.3.0 |
 | License | MIT (`LICENSE`) |
 
 ## Local files and edits
 
 - `SOURCE.md` is local.
 - `SKILL.md`: a shorter `description` (the listing budget of `scripts/check-skill-descriptions.ts`).
-- The upstream test file (`lessons.test.mjs`) is not here, because it slows each run of the skill tests.
 
 ## Setup of this repo
 
@@ -21,6 +18,5 @@ the text says `node`.
 
 ## Update
 
-1. Clone upstream into `/tmp/<topic>/`. Read the diff of `lessons.mjs`, and run its tests there.
-2. Replace the upstream files, repeat the edit above, and keep `SOURCE.md`.
-3. Run `bun .agents/skills/lessons-learned/scripts/lessons.mjs init`. It updates `docs/lessons/lessons.mjs`.
+Edit the script and the skill in this repo. Then run `bun .agents/skills/lessons-learned/scripts/lessons.mjs init`: it updates
+`docs/lessons/lessons.mjs`.

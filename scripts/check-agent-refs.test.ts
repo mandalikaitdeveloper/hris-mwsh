@@ -34,6 +34,10 @@ describe("check-agent-refs", () => {
     expect(check({ "docs/a.png": `PNG ${word}` })).toEqual([]);
     expect(check({ "docs/a.md": word })).toHaveLength(1);
   });
+  test("a docs branch name is not a path, the same text elsewhere is", () => {
+    expect(check({ "docs/a.md": "Job: docs · Branch: `docs/new-rules`" })).toEqual([]);
+    expect(check({ "docs/a.md": "See `docs/new-rules`" })).toEqual(["docs/a.md:1 path not found: docs/new-rules"]);
+  });
   test("a line suffix, a section, and a trailing slash still name the path", () => {
     expect(check({ "docs/a.md": "`docs/a.md:12` `docs/a.md` `docs/`" })).toEqual([]);
   });

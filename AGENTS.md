@@ -137,7 +137,7 @@ apps/<app>/src/server/               # session, env, thin wrappers of @hris/web-
 | FE contract | `openapi-typescript` 7 + `openapi-fetch` (server code only) |
 | FE forms | React Hook Form 7 + Zod 4 |
 | FE UI | shadcn/ui on Radix, Tailwind 4, TanStack Table 9, Sonner, Lucide |
-| FE lint and tests | ESLint 10, Prettier 3, Vitest 5, Testing Library, Playwright for UAT |
+| FE lint and tests | ESLint 10, Prettier 3, Vitest 5, Testing Library, live Orca browser or Playwright for UAT |
 
 Check the version again in the job that installs a library. The table then follows the lockfile.
 
@@ -199,7 +199,7 @@ load `frontend-design`.
 8. Gates: `backend-security-review` / `frontend-security-review` in the building session, then
    the code review by another model family, once per complete track (flow §7). Gates stop only
    for a flow §5 blocker.
-   Then UAT for a user-visible change: scripted Playwright cases, an exploratory subagent, and
+   Then UAT for a user-visible change: scripted cases, an exploratory subagent, and
    the user's sign-off (`docs/testing/browser-ui.md` → UAT phase, ADR 0012).
 9. `branch-finish`: the full gate once, then the local merge path. Push and PR only when a remote exists.
 10. The end stop: the user approves the merge after `POLICY.md` → Merge rule (ADR 0013).
@@ -215,7 +215,7 @@ Explicit user instructions to skip the module docs or the plan win; do not recre
 | `.agents/prompt-execution.md` | Executing an approved plan. The mode is required |
 | `.agents/prompt-review.md` | Reviewing another agent's docs, plan, or code (read-only, other model family). Never your own code |
 | `.agents/prompt-pipeline.md` | Running a change end to end with several agents (`orchestrator`) |
-| `.agents/prompt-uat-explore.md` | The 7b exploratory UAT run: a new subagent, no diff. Orca browser (Live QA) under the `orca` harness, else Playwright MCP |
+| `.agents/prompt-uat-explore.md` | The 7b exploratory UAT run: a new subagent, no diff. The live Orca browser under the `orca` harness, else Playwright MCP |
 
 ## Backend rules (summary)
 
@@ -290,7 +290,8 @@ Binding catalog: `.agents/skills/frontend-dev-flow/references/rules.md` (IDs FA,
 Owner: `docs/conventions/testing-policy.md`. Recipes: `docs/testing/README.md`.
 
 - Backend services and operations, frontend logic, and every bug fix are test-first.
-- Presentation-only UI needs visual evidence, not a new test. Playwright runs without a question,
+- Presentation-only UI needs visual evidence, not a new test. A browser check uses the live Orca browser under
+  the `orca` harness, else Playwright. It runs without a question,
   except an E2E write to a non-`_uat_` database (FQ06).
 - Per task, run only the tests of the module or feature under change. The full gate runs once
   on the final code, in `branch-finish` or O7.
@@ -359,7 +360,7 @@ English. Keep each `SKILL.md` short; details go to `references/` or `templates/`
   `backend-database`, `backend-auth`, `backend-jobs`, `backend-testing`,
   `backend-security-review`, `backend-code-review`, `backend-verify`.
 - **Frontend:** `frontend-dev-flow` (always first), `frontend-api-client`, `frontend-route`,
-  `frontend-forms`, `frontend-ui`, `frontend-design`, `frontend-auth`, `frontend-testing`,
+  `frontend-forms`, `frontend-ui`, `frontend-design`, `sap-fiori` (only for a UX question that the others leave open), `frontend-auth`, `frontend-testing`,
   `frontend-security-review`, `frontend-code-review`, `frontend-verify`.
 - **Backend and frontend together:** `rbac`, `live-updates`, `import-pipeline`, `export-csv`, `print-report`, `file-upload`.
 

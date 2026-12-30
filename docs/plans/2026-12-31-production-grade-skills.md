@@ -1,0 +1,37 @@
+# Plan mini: production-grade skills
+
+- Job: docs · Branch: `docs/production-grade-skills` · Tier: Fast by job type, with a larger scope named by the owner
+- Plan approved: owner, 2026-12-31, by direct instruction in the conversation ("Sebelum ke codebase kita coba update")
+- Main executor: this session, with subagents for T4 and T5
+
+## Brief
+
+The owner wants the skills ready for production work before the first code: a live browser test under Orca, stronger
+backend, database, and frontend standards, clear business wording in the UI, and no gap in the skill set.
+
+## Design
+
+1. Under the harness `orca`, the live Orca browser replaces Playwright for each browser check. Playwright stays the default elsewhere.
+2. Row level security stays. A search uses operators that PostgreSQL can use in an index under a policy.
+3. A rule enters a catalog only when it prevents a named failure of this product, and has a check or a review step.
+4. The UX skill `sap-fiori` joins as guidance below `docs/DESIGN.md` and `frontend-design`.
+
+Coverage: docs, skills, and their scripts only. No application code.
+
+## Tasks
+
+| ID | Task | Verification |
+|---|---|---|
+| T1 | Live Orca browser: browser playbook, 7b prompt, UAT template, ADR 0012, FQ06, flow | Commands run against a real page |
+| T2 | `lessons-learned` without a link to an account | `check:lessons`, grep |
+| T3 | `sap-fiori` with a project adapter | `check:refs`, `check:skills` |
+| T4 | Backend, database, and operations standards; search under row level security | Compiled examples, `check:refs` |
+| T5 | Frontend standards and Indonesian business wording | Tests of the example, `check:refs` |
+| T6 | Cross-read and final checks | `AGENTS.md` → Definition of done (docs, skills, scripts) |
+
+## Record
+
+- Search under row level security, PostgreSQL 18, 60 000 rows per Company, 3 Companies: `ILIKE` on a rare text 54 ms; word
+  prefix on an indexed terms table 0.12 ms; a common word prefix 28 ms.
+- Orca browser 1.4.327: isolated profile, phone viewport with touch, fill, click, offline on and off, screenshot, console,
+  and network worked on a local page.

@@ -8,14 +8,24 @@ The rules come from `docs/DESIGN.md` and the skills `frontend-design` and `front
 
 This section owns the browser run rule. Skills point here.
 
-Run Playwright without asking. This covers a visual check, the UAT phase (7a and 7b), and E2E against a throwaway `_uat_`
-database. Two cases still ask:
+The harness decides the browser (flow §2.0a). One run uses one browser.
+
+| Harness | Browser for a visual check, 7a, and 7b |
+|---|---|
+| `orca` with a desktop | The **live Orca browser**. It replaces Playwright, and the user can watch |
+| `cli`, CI, or Orca without a desktop | **Playwright** (default): the test runner for 7a, the Playwright MCP tools for 7b |
+
+Under `orca`, use Playwright only for what the Orca browser cannot do: a second browser engine, a video, or many isolated
+sessions at the same time. Name the reason in the report. A failing Orca command is not a reason: read its error first.
+
+Run without asking. This covers a visual check, the UAT phase, and E2E against a throwaway `_uat_` database. Two cases still
+ask:
 
 - **E2E that writes to another database:** ask once, before the run, with the scope of its writes:
   `E2E ini menulis ke database <name>: <cases>. Lanjut?` with "Ya" and "Tidak". A missing or unclear answer means skip.
   Record `Browser verification: skipped — not confirmed`.
-- **No Playwright MCP on this machine:** ask once before the install: `Install Playwright MCP (@playwright/mcp via bunx)?`
-  Without it, record `7b: skipped — no MCP install`.
+- **Playwright is needed and not installed:** ask once before the install. Without it, record
+  `Browser verification: skipped — no Playwright install`.
 
 Rules for a run:
 
@@ -31,6 +41,32 @@ Rules for a run:
 - Sign in through the real sign-in page. Never add a development bypass or a fake session to reach a protected screen.
 - Each app has its own session and cookie. A test signs in to the app that it tests.
 - Give the Account only the Companies and keys of the case.
+
+## Live Orca browser
+
+Load the `orca-cli` skill, then `orca skills get orca-cli --reference references/browser.md`: that guide matches the installed
+version and wins over this section. In a session that sets `ORCA_CLI_COMMAND`, use its value for `orca`.
+
+```bash
+orca browser tab profile create --label uat-<topic>-<persona> --scope isolated --json   # result.profile.id
+orca browser tab create --url <app URL> --profile <id> --json                           # result.browserPageId
+orca browser viewport --page <page> --width 390 --height 844 --scale 3 --mobile --json  # phone with touch
+orca browser snapshot --page <page> --interactive                                       # controls with their refs
+orca browser click --page <page> --element @e3 --json                                   # result.effects tells what changed
+<read one password from its file> | orca browser fill --page <page> --element @e2 --value-stdin --json
+orca browser wait --page <page> --text "<text>" --json
+orca browser exec --page <page> --command "read"                                        # page text, with messages
+orca browser exec --page <page> --command "set offline on"                              # then "set offline off"
+orca browser screenshot --page <page>                                                   # prints the path of the PNG
+orca browser console --page <page> --limit 50                                           # also: network
+```
+
+- **One isolated profile per persona.** Two personas never share a profile. The own browser session of the user stays out of the test.
+- Pass `--page` on every command. Add `--focus` only when the user asked to watch, and never run `orca open` for a test.
+- Prove a result with the page text, `result.effects`, or `eval`. A click that returned `ok` is not a pass.
+- Keep the last command and its output for each case. For an absence ("no toast"), wait for the end state first.
+- Run axe through `eval` after the page loaded a local copy of it. Without one, record the axe check as `pending`.
+- At the end, close each tab and delete each test profile.
 
 ## Setup
 
@@ -58,21 +94,21 @@ Under the harness `orca`, Orca starts the servers (flow §2.0a).
 
 Check only what the change touches. For a data view, always include loading, error, and empty.
 
-A Playwright device profile emulates the size, touch, and user agent of a phone. It is not the phone: a camera, a
+A phone viewport emulates the size, touch, and user agent of a phone. It is not the phone: a camera, a
 location prompt, the iOS keyboard, and the install flow need one check on a real device. Name each part that nobody
 checked on a device.
 
 ## PWA checks (`employee-web`)
 
 Run them on a production build over HTTPS or `localhost`, because a service worker needs a secure context. Use a new
-browser context per case. Playwright supports service workers in Chromium only
+isolated profile (Orca) or browser context (Playwright) per case. Playwright supports service workers in Chromium only
 (<https://playwright.dev/docs/service-workers>).
 
 - [ ] The manifest loads with name, icons, `start_url`, and `display`. The browser offers the install.
 - [ ] After a full signed-in session, list every cache with `caches.keys()` and its requests. Only build files and the
       offline page are there: no document of a signed-in page, no server function answer, no API answer.
 - [ ] `localStorage`, `sessionStorage`, and IndexedDB hold no token and no personal data.
-- [ ] `context.setOffline(true)`: a navigation shows the offline page. An action says that there is no connection, and
+- [ ] Without a network (Orca: `set offline on`; Playwright: `context.setOffline(true)`): a navigation shows the offline page. An action says that there is no connection, and
       nothing claims to be saved (DS-EMP05).
 - [ ] After the network returns, the page recovers without a new sign-in.
 - [ ] A second build shows "Versi baru tersedia." An open form keeps its values until the user presses "Muat Ulang"
@@ -87,7 +123,7 @@ browser context per case. Playwright supports service workers in Chromium only
 App: hr-web · Route: /c/<companyId>/employees?status=active
 Account: fixture "hr-staff", Company A; employee:read (no employee:write)
 Viewports: 390x844, 820x1180, 1440x900
-Browser: Chromium <version>
+Browser: Orca <version> | Playwright Chromium <version>
 States: pending, empty, populated, write actions hidden, direct call → 403
 Evidence: screenshot <path> | browser unavailable (<reason>)
 Result: pass | fail | blocked
@@ -118,13 +154,17 @@ CODE review is `APPROVED`. Every other job records `UAT: n/a — <reason>`. It h
 
 ### 7a: scripted cases
 
-- A test title starts with its plain `ACn` tags: `test("AC3 shows the new division", …)`. A test without a tag is
-  `untraced` and is not a pass.
+Write the case table first: `ACn`, persona, steps, expected result, and the check that proves it. Then run it.
+
+- **Orca:** run the table case by case with `orca browser`. Save the commands of a case in `.uat/<topic>/<app>/ACn.md`, so a
+  rerun repeats the same steps.
+- **Playwright:** a test title starts with its plain `ACn` tags: `test("AC3 shows the new division", …)`.
+- A case without a tag is `untraced` and is not a pass.
 - Each assertion fails when the behavior is missing. For an absence ("no toast"), break the code once and see it fail.
 - Locate by role and accessible name, from the rendered component.
-- Each spec creates its own rows and finds them by search. Never assume an empty table.
-- `employee-web` runs in a phone profile with touch. Add a Company isolation case for each HR screen.
-- Keep video, screenshot, and trace under `.uat/<topic>/<app>/`.
+- Each case creates its own rows and finds them by search. Never assume an empty table.
+- `employee-web` runs in a phone viewport with touch. Add a Company isolation case for each HR screen.
+- Keep each screenshot, and a Playwright video or trace, under `.uat/<topic>/<app>/`.
 
 ### 7b: exploratory run
 
@@ -132,9 +172,9 @@ Launch a new subagent with `.agents/prompt-uat-explore.md`. Give it the `ACn` an
 and the fixture accounts. Never give it the diff, the plan, or notes of the builder. Start it after 7a ended; never run both
 at once with one Account.
 
-- **Harness `orca` with a desktop:** it drives the Orca browser while the user watches. Open the tab first with
-  `orca tab create --url <app URL> --focus --json`, and give the subagent its `browserPageId`.
-- **Harness `cli`:** it uses the Playwright MCP tools.
+- **Harness `orca` with a desktop:** open one tab per persona in an isolated profile, and give the subagent each
+  `browserPageId`. It does not reuse a tab of 7a.
+- **Else:** it uses the Playwright MCP tools.
 
 Name the rate limits of the screens in the brief. When a limit is reached, wait, or delete that one key on the UAT Redis
 index. Never run `FLUSHDB`.
@@ -162,5 +202,5 @@ the answer in the plan's `## Record` as `UAT sign-off: <answer>, YYYY-MM-DD`. It
 
 ### Cleanup
 
-`branch-finish` §7 drops the UAT database and deletes `.uat/<topic>/`. Under Orca, close the Live QA tab and the UAT
-server terminals.
+`branch-finish` §7 drops the UAT database and deletes `.uat/<topic>/`. Under Orca, close each test tab, delete
+each `uat-` profile, and close the UAT server terminals.
