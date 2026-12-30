@@ -157,8 +157,9 @@ WHERE l.id = @id AND a.id = l.account_id AND a.status = 'active'
 UPDATE sessions SET revoked_at = now(), updated_at = now()
 WHERE account_id = @account_id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now());
 
--- name: DeleteAccountTrustedDevices :execrows
-DELETE FROM trusted_devices WHERE account_id = @account_id;
+-- name: DeleteAccountTrustedDevices :many
+-- The ids are for one audit entry per removed device.
+DELETE FROM trusted_devices WHERE account_id = @account_id RETURNING id;
 
 -- name: DeleteAccountChallenges :exec
 -- A sign-in that was started with the old password must not finish.
@@ -267,3 +268,26 @@ WHERE id = @id AND used_at IS NULL AND expires_at > now();
 
 -- name: GetPasswordHash :one
 SELECT password_hash FROM accounts WHERE id = @id;
+
+-- Own account and end of access
+
+-- name: RevokeOtherSessions :execrows
+-- The session in use stays (BR20).
+UPDATE sessions SET revoked_at = now(), updated_at = now()
+WHERE account_id = @account_id AND id <> @keep_id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now());
+
+-- name: DeleteSecondFactor :exec
+DELETE FROM second_factors WHERE account_id = @account_id;
+
+-- name: LockSystemRole :one
+-- Each change that can take a holder away starts here, before the Account row (N2, BR28).
+SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE;
+
+-- name: CountOtherSystemHolders :one
+-- Only an active Account counts as a holder (BR28).
+SELECT count(*) FROM account_group_roles r
+JOIN accounts a ON a.id = r.account_id AND a.status = 'active'
+WHERE r.role_id = @role_id AND r.account_id <> @account_id;
+
+-- name: SetAccountClosed :exec
+UPDATE accounts SET status = 'closed', updated_at = now() WHERE id = @id;

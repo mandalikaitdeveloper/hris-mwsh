@@ -27,6 +27,9 @@ var (
 	// errNoAccess is a signed-in Account that may not open the other app.
 	errNoAccess = errors.New("the other app is closed to the account")
 	errNoDevice = errors.New("no trusted device")
+	// errWrongPassword is a wrong current password from a person who is signed in: no 401, as for errWrongCode.
+	errWrongPassword = errors.New("current password refused")
+	errSamePassword  = errors.New("new password equals the current one")
 )
 
 // passwordError refuses a new password with the reason of BR16.
@@ -85,6 +88,16 @@ func toAPIError(err error) error {
 	if errors.Is(err, errWrongCode) {
 		return apierror.ValidationFailed(apierror.Detail{
 			Path: "code", Code: "invalid", Message: "Kode tidak sesuai. Buka aplikasi autentikator, lalu isi kode terbaru.",
+		})
+	}
+	if errors.Is(err, errWrongPassword) {
+		return apierror.ValidationFailed(apierror.Detail{
+			Path: "current_password", Code: "invalid", Message: "Kata sandi saat ini tidak sesuai.",
+		})
+	}
+	if errors.Is(err, errSamePassword) {
+		return apierror.ValidationFailed(apierror.Detail{
+			Path: "password", Code: "same_password", Message: "Pakai kata sandi yang berbeda dari kata sandi saat ini.",
 		})
 	}
 	if errors.Is(err, errNoAccess) {

@@ -35,6 +35,13 @@ type RedeemLinkInput struct {
 	Password Secret `json:"password" minLength:"1" maxLength:"512" doc:"New password"`
 }
 
+// ChangePasswordInput is the body of the change of the own password. The limits are wider than the password rule,
+// so the answer can name the reason of BR16.
+type ChangePasswordInput struct {
+	CurrentPassword Secret `json:"current_password" minLength:"1" maxLength:"512" doc:"Password in use"`
+	Password        Secret `json:"password" minLength:"1" maxLength:"512" doc:"New password"`
+}
+
 // AccessStateDTO is the access of an Account as HR sees it. It never holds a link (BR15).
 type AccessStateDTO struct {
 	State         string     `json:"state" enum:"no_password,active,closed" doc:"State of the Account"`

@@ -39,6 +39,7 @@ func Register(r actor.Routes, svc *Service) {
 	registerHRSignIn(r, h, tags)
 	registerHandoff(r, h, tags)
 	registerDevices(r, h, tags)
+	registerOwnAccount(r, h, tags)
 
 	huma.Register(r.Account, huma.Operation{
 		OperationID: "get-my-hr-session", Method: http.MethodGet, Path: "/session", Tags: tags,
@@ -124,6 +125,13 @@ func registerGroupAccess(r actor.Routes, h *handlers, tags []string) {
 		DefaultStatus: http.StatusNoContent,
 		Errors:        []int{401, 403, 404, 422, 504},
 	}, h.endSessionsOfGroupAccount)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "reset-second-factor", Method: http.MethodPost, Path: "/accounts/{id}/second-factor/reset", Tags: tags,
+		Summary:       "Reset the second factor of an Account and end its sessions",
+		Extensions:    map[string]any{"x-permission": permission.AccountSetupResetFactor},
+		DefaultStatus: http.StatusNoContent,
+		Errors:        []int{401, 403, 404, 422, 504},
+	}, h.resetSecondFactor)
 }
 
 // registerHRSignIn adds the sign-in to the HR app and the new recovery codes.
@@ -208,4 +216,31 @@ func registerDevices(r actor.Routes, h *handlers, tags []string) {
 		Tags: tags, Summary: "Remove one own trusted device",
 		Errors: []int{401, 404, 422, 504},
 	}, h.removeTrustedDevice)
+}
+
+// registerOwnAccount adds the password change and the end of the other sessions, one operation per app.
+func registerOwnAccount(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Account, huma.Operation{
+		OperationID: "change-my-hr-password", Method: http.MethodPut, Path: "/account/password", Tags: tags,
+		Summary: "Change the own password in the HR app", DefaultStatus: http.StatusNoContent,
+		Errors: []int{400, 401, 404, 422, 429, 503, 504},
+	}, h.changePassword)
+
+	huma.Register(r.Me, huma.Operation{
+		OperationID: "change-my-password", Method: http.MethodPut, Path: "/account/password", Tags: tags,
+		Summary: "Change the own password in the employee app", DefaultStatus: http.StatusNoContent,
+		Errors: []int{400, 401, 422, 429, 503, 504},
+	}, h.changePassword)
+
+	huma.Register(r.Account, huma.Operation{
+		OperationID: "end-my-other-hr-sessions", Method: http.MethodPost, Path: "/account/sessions/end-others", Tags: tags,
+		Summary: "End the other sessions of the own Account from the HR app", DefaultStatus: http.StatusNoContent,
+		Errors: []int{401, 404, 422, 504},
+	}, h.endOtherSessions)
+
+	huma.Register(r.Me, huma.Operation{
+		OperationID: "end-my-other-sessions", Method: http.MethodPost, Path: "/account/sessions/end-others", Tags: tags,
+		Summary: "End the other sessions of the own Account from the employee app", DefaultStatus: http.StatusNoContent,
+		Errors: []int{401, 504},
+	}, h.endOtherSessions)
 }

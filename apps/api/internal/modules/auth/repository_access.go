@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hris/api/internal/modules/auth/internal/store"
+	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/audit"
 )
 
 type openLink struct {
@@ -23,12 +25,13 @@ type redeemable struct {
 	Factors       factors
 }
 
-// voidOpenLinks ends each link that is neither used nor voided, an expired one too.
-func voidOpenLinks(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) error {
-	if _, err := store.New(tx).VoidOpenAccessLinks(ctx, accountID); err != nil {
-		return fmt.Errorf("void open access links: %w", err)
+// voidOpenLinks ends each link that is neither used nor voided, an expired one too. It returns their count.
+func voidOpenLinks(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (int64, error) {
+	voided, err := store.New(tx).VoidOpenAccessLinks(ctx, accountID)
+	if err != nil {
+		return 0, fmt.Errorf("void open access links: %w", err)
 	}
-	return nil
+	return voided, nil
 }
 
 // voidLiveLink ends the link that still works. Errors: errNoOpenLink.
@@ -92,19 +95,81 @@ func useAccessLink(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 }
 
 // endAccess ends every session of both apps, removes the trusted devices, and drops each sign-in that waits for
-// its code. The caller holds the lock of the
-// Account row (N2). It returns the counts for the audit entry.
-func endAccess(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (map[string]any, error) {
+// its code. The caller holds the lock of the Account row (N2). It returns the counts for the audit entry.
+func endAccess(ctx context.Context, tx pgx.Tx, caller actor.Actor, accountID uuid.UUID) (map[string]any, error) {
 	sessions, err := store.New(tx).RevokeAccountSessions(ctx, accountID)
 	if err != nil {
 		return nil, fmt.Errorf("end sessions of the account: %w", err)
 	}
-	devices, err := store.New(tx).DeleteAccountTrustedDevices(ctx, accountID)
+	devices, err := dropTrust(ctx, tx, caller, accountID)
 	if err != nil {
-		return nil, fmt.Errorf("remove trusted devices: %w", err)
-	}
-	if err := store.New(tx).DeleteAccountChallenges(ctx, accountID); err != nil {
-		return nil, fmt.Errorf("delete sign-in challenges: %w", err)
+		return nil, err
 	}
 	return map[string]any{"sessions": sessions, "devices": devices}, nil
+}
+
+// dropTrust removes what could open the HR app again without a new proof: the trusted devices, each with its audit
+// entry, and the sign-ins that wait for their code. It returns the count of the devices.
+func dropTrust(ctx context.Context, tx pgx.Tx, caller actor.Actor, accountID uuid.UUID) (int, error) {
+	devices, err := store.New(tx).DeleteAccountTrustedDevices(ctx, accountID)
+	if err != nil {
+		return 0, fmt.Errorf("remove trusted devices: %w", err)
+	}
+	if err := store.New(tx).DeleteAccountChallenges(ctx, accountID); err != nil {
+		return 0, fmt.Errorf("delete sign-in challenges: %w", err)
+	}
+	if len(devices) == 0 {
+		return 0, nil
+	}
+	err = audit.RecordMany(ctx, tx, audit.Entry{
+		Actor: caller, Action: actionDeviceRemoved, Details: map[string]any{"account_id": accountID},
+	}, devices)
+	return len(devices), err
+}
+
+func revokeOtherSessions(ctx context.Context, tx pgx.Tx, accountID, keepID uuid.UUID) (int64, error) {
+	ended, err := store.New(tx).RevokeOtherSessions(ctx, store.RevokeOtherSessionsParams{
+		AccountID: accountID, KeepID: keepID,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("end other sessions: %w", err)
+	}
+	return ended, nil
+}
+
+// deleteFactor removes the second factor and its recovery codes.
+func deleteFactor(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) error {
+	if err := store.New(tx).DeleteSecondFactor(ctx, accountID); err != nil {
+		return fmt.Errorf("delete second factor: %w", err)
+	}
+	if err := store.New(tx).DeleteRecoveryCodes(ctx, accountID); err != nil {
+		return fmt.Errorf("delete recovery codes: %w", err)
+	}
+	return nil
+}
+
+// lockSystemRole locks the row of the system role until the end of the transaction and returns its id.
+func lockSystemRole(ctx context.Context, tx pgx.Tx) (uuid.UUID, error) {
+	id, err := store.New(tx).LockSystemRole(ctx)
+	if err != nil {
+		return uuid.Nil(), fmt.Errorf("lock system role: %w", err)
+	}
+	return id, nil
+}
+
+func countOtherSystemHolders(ctx context.Context, tx pgx.Tx, roleID, accountID uuid.UUID) (int64, error) {
+	count, err := store.New(tx).CountOtherSystemHolders(ctx, store.CountOtherSystemHoldersParams{
+		RoleID: roleID, AccountID: accountID,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("count system holders: %w", err)
+	}
+	return count, nil
+}
+
+func setAccountClosed(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	if err := store.New(tx).SetAccountClosed(ctx, id); err != nil {
+		return fmt.Errorf("close account: %w", err)
+	}
+	return nil
 }

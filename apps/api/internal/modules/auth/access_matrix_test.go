@@ -32,7 +32,15 @@ func accessRows() map[string]row {
 		rows["POST "+prefix+"/access-link/void"] = keyedRow(http.MethodPost, "/access-link/void", actors, http.StatusNoContent)
 		rows["POST "+prefix+"/sessions/end"] = keyedRow(http.MethodPost, "/sessions/end", actors, http.StatusNoContent)
 	}
+	reset := "POST /hr/group/accounts/{id}" + factorResetEnding
+	rows[reset] = keyedRow(http.MethodPost, factorResetEnding, resetActors, http.StatusNoContent)
 	return rows
+}
+
+func resetActors(t *testing.T, a *testkit.App, _ uuid.UUID) (allowed, without caller) {
+	t.Helper()
+	// The access key alone does not open the reset.
+	return resetter(t, a), groupHR(t, a)
 }
 
 // actorsOf makes the two actors of one route: with the key and without it.

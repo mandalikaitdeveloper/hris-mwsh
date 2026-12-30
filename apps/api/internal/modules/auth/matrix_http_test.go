@@ -132,8 +132,12 @@ func matrix() map[string]row {
 			t.Run("success and 404 for another Account", TestTheOwnDevicesAreListedAndARemovedOneAsksForTheCodeAgain)
 			t.Run("401 without a session, 401 with the other audience, 404, 422", deleteDeviceAccess)
 		},
-		"POST " + hrHandoffPath: handoffIssueRow(hrHandoffPath, hrAudience),
-		"POST " + myHandoffPath: handoffIssueRow(myHandoffPath, employeeAudience),
+		"PUT " + hrPasswordPath:   passwordRow(hrPasswordPath, hrAudience),
+		"PUT " + myPasswordPath:   passwordRow(myPasswordPath, employeeAudience),
+		"POST " + hrEndOthersPath: sessionRow(http.MethodPost, hrEndOthersPath, hrAudience, http.StatusNoContent),
+		"POST " + myEndOthersPath: sessionRow(http.MethodPost, myEndOthersPath, employeeAudience, http.StatusNoContent),
+		"POST " + hrHandoffPath:   handoffIssueRow(hrHandoffPath, hrAudience),
+		"POST " + myHandoffPath:   handoffIssueRow(myHandoffPath, employeeAudience),
 		"POST " + employeeHandoffPath: publicRow(publicCases{
 			success:     TestAnHRSessionOpensTheEmployeeAppWithoutAPassword,
 			refusal:     TestAHandoffKeyWorksOnceAndOnlyForItsAppAndForOneMinute,
@@ -151,6 +155,16 @@ func matrix() map[string]row {
 	}
 	maps.Copy(rows, accessRows())
 	return rows
+}
+
+// passwordRow is the row of the own password of one app.
+func passwordRow(path string, who audience) row {
+	return func(t *testing.T) {
+		t.Run("success", TestAPasswordChangeEndsTheOtherSessionsOfBothApps)
+		t.Run("401 without a session, 401 with the other audience, 422", ownPasswordAccess(path, who))
+		t.Run("429", TestTenWrongCurrentPasswordsMakeTheNextChangeWait)
+		t.Run("503 without Redis", TestAPasswordChangeWithoutALimiterAnswers503)
+	}
 }
 
 type contract struct {

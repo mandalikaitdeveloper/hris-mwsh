@@ -101,6 +101,17 @@ func (h *handlers) endSessionsOfGroupAccount(ctx context.Context, in *accountInp
 	return h.endSessions(ctx, caller, in.ID)
 }
 
+func (h *handlers) resetSecondFactor(ctx context.Context, in *accountInput) (*struct{}, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.AccountSetupResetFactor); err != nil {
+		return nil, err
+	}
+	if err := h.svc.ResetSecondFactor(ctx, caller, in.ID); err != nil {
+		return nil, toAPIError(err)
+	}
+	return nil, nil
+}
+
 func (h *handlers) accessState(ctx context.Context, caller actor.Actor, id uuid.UUID) (*accessStateOutput, error) {
 	state, err := h.svc.AccessState(ctx, caller, id)
 	if err != nil {

@@ -92,7 +92,7 @@ func newAccessLink(
 	if !account.Active {
 		return AccessLinkDTO{}, errAccountClosed
 	}
-	if err := voidOpenLinks(ctx, tx, targetID); err != nil {
+	if _, err := voidOpenLinks(ctx, tx, targetID); err != nil {
 		return AccessLinkDTO{}, err
 	}
 	purpose, lifetime := purposeReset, resetLinkLife
@@ -132,7 +132,7 @@ func (s *Service) VoidAccessLink(ctx context.Context, caller actor.Actor, target
 // no error. Errors: errAccountNotFound and permission_denied.
 func (s *Service) EndAccountSessions(ctx context.Context, caller actor.Actor, targetID uuid.UUID) error {
 	return s.changeTarget(ctx, caller, targetID, func(ctx context.Context, tx pgx.Tx, _ accessTarget) error {
-		counts, err := endAccess(ctx, tx, targetID)
+		counts, err := endAccess(ctx, tx, caller, targetID)
 		if err != nil {
 			return err
 		}
@@ -190,11 +190,12 @@ func usePasswordLink(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, tokenH
 	if err := setPasswordHash(ctx, tx, accountID, passwordHash); err != nil {
 		return err
 	}
-	counts, err := endAccess(ctx, tx, accountID)
+	person := actor.Actor{AccountID: accountID}
+	counts, err := endAccess(ctx, tx, person, accountID)
 	if err != nil {
 		return err
 	}
 	return audit.Record(ctx, tx, audit.Entry{
-		Actor: actor.Actor{AccountID: accountID}, Action: actionLinkRedeemed, EntityID: link.ID, Details: counts,
+		Actor: person, Action: actionLinkRedeemed, EntityID: link.ID, Details: counts,
 	})
 }

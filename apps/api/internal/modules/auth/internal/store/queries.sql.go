@@ -49,6 +49,25 @@ func (q *Queries) CountChallengeAttempt(ctx context.Context, arg CountChallengeA
 	return result.RowsAffected(), nil
 }
 
+const countOtherSystemHolders = `-- name: CountOtherSystemHolders :one
+SELECT count(*) FROM account_group_roles r
+JOIN accounts a ON a.id = r.account_id AND a.status = 'active'
+WHERE r.role_id = $1 AND r.account_id <> $2
+`
+
+type CountOtherSystemHoldersParams struct {
+	RoleID    uuid.UUID
+	AccountID uuid.UUID
+}
+
+// Only an active Account counts as a holder (BR28).
+func (q *Queries) CountOtherSystemHolders(ctx context.Context, arg CountOtherSystemHoldersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOtherSystemHolders, arg.RoleID, arg.AccountID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteAccountChallenges = `-- name: DeleteAccountChallenges :exec
 DELETE FROM sign_in_challenges WHERE account_id = $1
 `
@@ -59,16 +78,29 @@ func (q *Queries) DeleteAccountChallenges(ctx context.Context, accountID uuid.UU
 	return err
 }
 
-const deleteAccountTrustedDevices = `-- name: DeleteAccountTrustedDevices :execrows
-DELETE FROM trusted_devices WHERE account_id = $1
+const deleteAccountTrustedDevices = `-- name: DeleteAccountTrustedDevices :many
+DELETE FROM trusted_devices WHERE account_id = $1 RETURNING id
 `
 
-func (q *Queries) DeleteAccountTrustedDevices(ctx context.Context, accountID uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteAccountTrustedDevices, accountID)
+// The ids are for one audit entry per removed device.
+func (q *Queries) DeleteAccountTrustedDevices(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, deleteAccountTrustedDevices, accountID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteEndedAccessLinks = `-- name: DeleteEndedAccessLinks :execrows
@@ -203,6 +235,15 @@ DELETE FROM recovery_codes WHERE account_id = $1
 
 func (q *Queries) DeleteRecoveryCodes(ctx context.Context, accountID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteRecoveryCodes, accountID)
+	return err
+}
+
+const deleteSecondFactor = `-- name: DeleteSecondFactor :exec
+DELETE FROM second_factors WHERE account_id = $1
+`
+
+func (q *Queries) DeleteSecondFactor(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSecondFactor, accountID)
 	return err
 }
 
@@ -825,6 +866,18 @@ func (q *Queries) LockLiveSession(ctx context.Context, arg LockLiveSessionParams
 	return password_at, err
 }
 
+const lockSystemRole = `-- name: LockSystemRole :one
+SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE
+`
+
+// Each change that can take a holder away starts here, before the Account row (N2, BR28).
+func (q *Queries) LockSystemRole(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockSystemRole)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows
 UPDATE sessions SET revoked_at = now(), updated_at = now()
 WHERE account_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
@@ -832,6 +885,27 @@ WHERE account_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_
 
 func (q *Queries) RevokeAccountSessions(ctx context.Context, accountID uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeAccountSessions, accountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeOtherSessions = `-- name: RevokeOtherSessions :execrows
+
+UPDATE sessions SET revoked_at = now(), updated_at = now()
+WHERE account_id = $1 AND id <> $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
+`
+
+type RevokeOtherSessionsParams struct {
+	AccountID uuid.UUID
+	KeepID    uuid.UUID
+}
+
+// Own account and end of access
+// The session in use stays (BR20).
+func (q *Queries) RevokeOtherSessions(ctx context.Context, arg RevokeOtherSessionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeOtherSessions, arg.AccountID, arg.KeepID)
 	if err != nil {
 		return 0, err
 	}
@@ -869,6 +943,15 @@ func (q *Queries) SaveUnconfirmedFactor(ctx context.Context, arg SaveUnconfirmed
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setAccountClosed = `-- name: SetAccountClosed :exec
+UPDATE accounts SET status = 'closed', updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) SetAccountClosed(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setAccountClosed, id)
+	return err
 }
 
 const setPasswordHash = `-- name: SetPasswordHash :exec
