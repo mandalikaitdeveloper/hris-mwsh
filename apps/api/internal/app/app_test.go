@@ -53,8 +53,8 @@ func address(ctx context.Context, _ *struct{}) (*answer, error) {
 	return &answer{Body: answerBody{Address: httpserver.ClientAddr(ctx).String()}}, nil
 }
 
-// No sign-in exists yet, so each guarded group is closed for every token.
-func TestEveryGuardedGroupAnswers401WithoutAnAuthenticator(t *testing.T) {
+// The wired Authenticator knows no such token, so each guarded group is closed.
+func TestEveryGuardedGroupAnswers401ForAnUnknownToken(t *testing.T) {
 	a := testkit.NewApp(t)
 	probes := map[string]struct {
 		api huma.API

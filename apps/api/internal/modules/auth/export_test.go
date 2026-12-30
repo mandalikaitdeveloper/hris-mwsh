@@ -11,4 +11,19 @@ var (
 
 	ErrNoSession = errNoSession
 	ErrNotBound  = errNotBound
+
+	NewSession = newSession
+)
+
+// The times of the business rules (settings.go).
+const (
+	HRSessionLife      = hrSessionLife
+	HRIdle             = hrIdle
+	EmployeeIdle       = employeeIdle
+	PasswordFreshFor   = passwordFreshFor
+	ActivationLinkLife = activationLinkLife
+	ResetLinkLife      = resetLinkLife
+	SignInAttempts     = signInAttempts
+	SignInWindow       = signInWindow
+	TrustedDeviceLife  = trustedDeviceLife
 )

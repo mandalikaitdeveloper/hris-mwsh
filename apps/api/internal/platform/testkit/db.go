@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"uuid"
 
@@ -31,6 +32,8 @@ const prefix = "hris_core_test_"
 type DB struct {
 	Owner *pgxpool.Pool // fixtures and assertions; a superuser sees every Company
 	App   *pgxpool.Pool // the code under test; the role hris_app, with the policies active
+
+	accounts atomic.Uint32 // the next username
 }
 
 // NewDB makes a database for one test and drops it at the end. A missing server fails the test (T05).

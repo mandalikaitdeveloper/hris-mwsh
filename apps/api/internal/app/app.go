@@ -12,18 +12,26 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"hris/api/internal/modules/auth"
+	"hris/api/internal/modules/company"
+	"hris/api/internal/modules/employee"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/httpserver"
+	"hris/api/internal/platform/ratelimit"
+	"hris/api/internal/platform/sealed"
 )
 
 // Deps is what the outside gives to the app. A test passes fakes for external systems only (T04).
 type Deps struct {
-	Pool  *pgxpool.Pool
-	Redis *redis.Client
-	// Authenticate proves the session of a request. While it is nil, every guarded group answers 401.
-	Authenticate    actor.Authenticator
+	Pool            *pgxpool.Pool
+	Redis           *redis.Client
 	WebServerSecret string
+
+	// Sealed, RecoveryCodeKey, and RateLimitKey come from the environment (Config).
+	Sealed          *sealed.Box
+	RecoveryCodeKey []byte
+	RateLimitKey    []byte
 }
 
 // App holds the wired API.
@@ -48,11 +56,18 @@ func New(deps Deps) (*App, error) {
 	})
 	api := humago.New(mux, humaConfig())
 
+	// The order follows the dependencies (A06).
+	auths := auth.New(auth.Deps{
+		Pool: deps.Pool, Companies: company.New(), Employees: employee.New(),
+		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey,
+		Limiter: ratelimit.New(deps.Redis, deps.RateLimitKey),
+	})
+
 	return &App{
 		Handler: httpserver.ClientAddress(deps.WebServerSecret, httpserver.Wrap(mux)),
 		API:     api,
 		Probe:   probe,
-		Routes:  actor.NewRoutes(api, deps.Authenticate),
+		Routes:  actor.NewRoutes(api, auths.Authenticate),
 	}, nil
 }
 

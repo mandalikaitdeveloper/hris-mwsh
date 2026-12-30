@@ -7,16 +7,36 @@ import (
 
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/platform/ratelimit"
+	"hris/api/internal/platform/sealed"
 )
+
+// Deps is what internal/app gives to the module.
+type Deps struct {
+	Pool      *pgxpool.Pool
+	Companies *company.Service
+	Employees *employee.Service
+	// Sealed encrypts the secret of the second factor.
+	Sealed          *sealed.Box
+	RecoveryCodeKey []byte
+	// Limiter counts the attempts of a sign-in (S15).
+	Limiter *ratelimit.Limiter
+}
 
 // Service holds the rules of the module. It asks the owners about a Company and an Employee (A02).
 type Service struct {
-	pool      *pgxpool.Pool
-	companies *company.Service
-	employees *employee.Service
+	pool        *pgxpool.Pool
+	companies   *company.Service
+	employees   *employee.Service
+	sealed      *sealed.Box
+	recoveryKey []byte
+	limiter     *ratelimit.Limiter
 }
 
 // New makes the service.
-func New(pool *pgxpool.Pool, companies *company.Service, employees *employee.Service) *Service {
-	return &Service{pool: pool, companies: companies, employees: employees}
+func New(deps Deps) *Service {
+	return &Service{
+		pool: deps.Pool, companies: deps.Companies, employees: deps.Employees,
+		sealed: deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter,
+	}
 }

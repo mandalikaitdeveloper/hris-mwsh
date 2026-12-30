@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
+	"golang.org/x/text/unicode/norm"
 )
 
 // The password policy of BR16. Lengths count characters, not bytes.
@@ -53,8 +54,13 @@ func lineSet(text string) map[string]struct{} {
 	return set
 }
 
+// normalize gives one text one form (NIST SP 800-63B-4 §3.1.1.2). Only checkPassword, hash, and verify call it,
+// each on its own input, so no caller of them can forget it.
+func normalize(password string) string { return norm.NFC.String(password) }
+
 // checkPassword applies BR16 to a new password. There is no rule about character kinds.
 func checkPassword(password string, has factors) passwordReason {
+	password = normalize(password)
 	shortest := minPasswordOnly
 	if has == withSecondFactor {
 		shortest = minWithFactor
@@ -110,7 +116,7 @@ func (p *passwords) hash(ctx context.Context, password string) (string, error) {
 	defer func() { <-p.slots }()
 	salt := make([]byte, saltBytes)
 	_, _ = rand.Read(salt) // never fails
-	return encode(current, salt, derive(current, password, salt)), nil
+	return encode(current, salt, derive(current, normalize(password), salt)), nil
 }
 
 // verify checks the password. An empty stored hash means "no such account": it does the same work, so the time of
@@ -129,7 +135,7 @@ func (p *passwords) verify(ctx context.Context, password, stored string) (ok, st
 	if err != nil {
 		return false, false, err
 	}
-	ok = subtle.ConstantTimeCompare(derive(params, password, salt), want) == 1 && known
+	ok = subtle.ConstantTimeCompare(derive(params, normalize(password), salt), want) == 1 && known
 	return ok, ok && params != current, nil
 }
 

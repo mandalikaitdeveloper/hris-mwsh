@@ -16,6 +16,7 @@ import (
 	"hris/api/internal/app"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/sealed"
 )
 
 // WebServerSecret is the secret that the test app expects with a client address.
@@ -30,7 +31,14 @@ type App struct {
 	handler http.Handler
 }
 
-// NewApp wires the app as cmd/api does. No sign-in exists yet, so every guarded group answers 401.
+// The keys of a test app. They protect nothing: each test database is new.
+var (
+	sealedKey    = bytes.Repeat([]byte{1}, 32)
+	recoveryKey  = bytes.Repeat([]byte{2}, 32)
+	rateLimitKey = bytes.Repeat([]byte{3}, 32)
+)
+
+// NewApp wires the app as cmd/api does. HR, Group, System, and Employee make sessions for it.
 func NewApp(t *testing.T) *App {
 	t.Helper()
 	options, err := redis.ParseURL(env(t, "REDIS_TEST_URL"))
@@ -39,7 +47,12 @@ func NewApp(t *testing.T) *App {
 	t.Cleanup(func() { require.NoError(t, cache.Close()) })
 
 	kit := NewDB(t)
-	wired, err := app.New(app.Deps{Pool: kit.App, Redis: cache, WebServerSecret: WebServerSecret})
+	box, err := sealed.New(1, map[byte][]byte{1: sealedKey})
+	require.NoError(t, err)
+	wired, err := app.New(app.Deps{
+		Pool: kit.App, Redis: cache, WebServerSecret: WebServerSecret,
+		Sealed: box, RecoveryCodeKey: recoveryKey, RateLimitKey: rateLimitKey,
+	})
 	require.NoError(t, err)
 	return &App{DB: kit, Routes: wired.Routes, handler: wired.Handler}
 }

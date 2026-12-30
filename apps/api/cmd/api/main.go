@@ -42,7 +42,10 @@ func run(ctx context.Context) error {
 	}
 	cache := redis.NewClient(options)
 	defer func() { _ = cache.Close() }() // the process ends
-	a, err := app.New(app.Deps{Pool: pool, Redis: cache, WebServerSecret: config.WebServerSecret})
+	a, err := app.New(app.Deps{
+		Pool: pool, Redis: cache, WebServerSecret: config.WebServerSecret,
+		Sealed: config.Sealed, RecoveryCodeKey: config.RecoveryCodeKey, RateLimitKey: config.RateLimitKey,
+	})
 	if err != nil {
 		return err
 	}
