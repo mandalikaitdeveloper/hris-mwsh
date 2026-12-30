@@ -42,11 +42,13 @@ function findTargets(): Target[] {
 
 function walk(dir: string): string[] {
     if (!isDir(dir)) return [];
-    return readdirSync(dir)
-        .sort()
-        .flatMap((name) => {
-            const path = join(dir, name);
-            return statSync(path).isDirectory() ? walk(path) : [path];
+    // An entry type does not follow a symlink, so a link out of the app is never read.
+    return readdirSync(dir, { withFileTypes: true })
+        .sort((a, b) => (a.name < b.name ? -1 : 1))
+        .flatMap((entry) => {
+            const path = join(dir, entry.name);
+            if (entry.isDirectory()) return walk(path);
+            return entry.isFile() ? [path] : [];
         });
 }
 

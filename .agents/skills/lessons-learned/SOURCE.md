@@ -13,8 +13,7 @@
 ## Setup of this repo
 
 Folder `docs/lessons/`, fold mode `ask`, trigger block in `AGENTS.md` only. `CLAUDE.md` imports that
-file and `.gemini/settings.json` lists it. This repo runs scripts with Bun: write `bun` where
-the text says `node`.
+file and `.gemini/settings.json` lists it. Every command runs with Bun.
 
 ## Update
 

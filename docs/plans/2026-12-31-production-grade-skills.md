@@ -39,4 +39,6 @@ Coverage: docs, skills, and their scripts only. No application code.
 - Owner decisions of 2026-12-31: ADR 0019, 0020, and 0021 accepted; "HR perusahaan Anda" is the contact in every help text.
 - Checks on the final state: 236 script tests, `check:refs`, `check:skills`, `check:workflow`, `check:lessons`; example app type check, 47
   tests, and build. Go templates: compiled, linted, and tested on PostgreSQL by the T4 subagent.
-- Review by another model family: not done. The owner decides before the merge.
+- Review by another model family: Codex `gpt-6-luna`, effort medium, read-only CLI (owner, 2026-12-31). Records:
+  `docs/reviews/2026-12-31-production-grade-skills-design-r<n>.md`.
+- Merge: the owner approved the local merge into `main` in advance, for the case that the review is `APPROVED` (2026-12-31).

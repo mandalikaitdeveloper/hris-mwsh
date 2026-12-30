@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // lessons-learned helper. One file per lesson in the lessons folder, one index row in its README.md.
-// Zero dependencies: Node >= 22 built-ins only. Run `node lessons.mjs` for the command list.
+// Zero dependencies: Node >= 22 built-ins only. Run `bun lessons.mjs` for the command list.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -496,12 +496,12 @@ export function writeConfig(dir, cfg) {
     writeFileSync(join(dir, CONFIG), `${JSON.stringify(cfg, null, 2)}\n`);
 }
 
-/** The lessons folder named in a trigger block (`node <dir>/lessons.mjs`), or null. Text outside the markers is ignored. */
+/** The lessons folder named in a trigger block (`bun <dir>/lessons.mjs`, or `node`), or null. Text outside the markers is ignored. */
 export function dirFromBlock(text) {
     const start = text.indexOf(MARK_START);
     const end = text.indexOf(MARK_END, start);
     if (start < 0 || end < 0) return null;
-    const named = /node (\S+)\/lessons\.mjs/.exec(text.slice(start, end))?.[1] ?? null;
+    const named = /(?:bun|node) (\S+)\/lessons\.mjs/.exec(text.slice(start, end))?.[1] ?? null;
     return named !== null && SAFE_DIR_RE.test(named) ? named : null;
 }
 
@@ -532,11 +532,11 @@ export function renderBlock(dirRel) {
 
 This repo records agent mistakes as lessons in \`${dirRel}/\` so they do not repeat.
 
-- Before a task that changes code, run \`node ${dirRel}/lessons.mjs find <keywords>\`. Read every hit.
+- Before a task that changes code, run \`bun ${dirRel}/lessons.mjs find <keywords>\`. Read every hit.
 - After a mistake that will likely repeat and is not written down anywhere, record a lesson before the next task. Skip one-offs.
-- To record a lesson, use the \`lessons-learned\` skill. Without the skill, run \`node ${dirRel}/lessons.mjs new\` and fill the five sections.
-- End every report with \`Lessons: L0NN | none — <reason>\`. If you recorded a lesson, run \`node ${dirRel}/lessons.mjs check\` first.
-- Gate commits on the check: \`node ${dirRel}/lessons.mjs check && git commit ...\`.
+- To record a lesson, use the \`lessons-learned\` skill. Without the skill, run \`bun ${dirRel}/lessons.mjs new\` and fill the five sections.
+- End every report with \`Lessons: L0NN | none — <reason>\`. If you recorded a lesson, run \`bun ${dirRel}/lessons.mjs check\` first.
+- Gate commits on the check: \`bun ${dirRel}/lessons.mjs check && git commit ...\`.
 - When \`status\` or \`check\` prints \`fold: due\`, run the fold from the \`lessons-learned\` skill. In mode \`ask\`, show the fold table and wait for approval.
 ${MARK_END}`;
 }
@@ -585,8 +585,8 @@ function renderIndex(dirRel) {
 Mistakes and incidents that must not repeat, one rule each. Agents read this index before work starts, and
 each rule also moves to the file an agent reads at the moment of the mistake (\`lessons-learned\` skill → Fold).
 
-Find: \`node ${dirRel}/lessons.mjs find <keyword> ...\`
-Check: \`node ${dirRel}/lessons.mjs check\`
+Find: \`bun ${dirRel}/lessons.mjs find <keyword> ...\`
+Check: \`bun ${dirRel}/lessons.mjs check\`
 
 A row with status \`folded → <file>\` has no entry file any more: its rule lives in that file.
 

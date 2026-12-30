@@ -526,6 +526,34 @@ import (
 	"hris/api/internal/platform/testkit"
 )
 
+// The same matrix as in division: each /hr operation of the module has a row (T02). /me/profile has its own test below.
+func TestEmployeeOperationsCheckSessionAudienceAndKey(t *testing.T) {
+	app := testkit.NewApp(t)
+	company, one := app.NewCompany(t), "/hr/employees/"+uuid.NewV7().String()
+	operations := []struct {
+		method, path string
+		other        permission.Key // a key that does not open the operation
+	}{
+		{http.MethodGet, "/hr/employees", permission.EmployeeSuspend},
+		{http.MethodPost, "/hr/employees", permission.EmployeeRead},
+		{http.MethodGet, one, permission.EmployeeSuspend},
+		{http.MethodPut, one, permission.EmployeeRead},
+		{http.MethodPost, one + "/suspend", permission.EmployeeWrite},
+		{http.MethodPost, "/hr/employees/bulk-suspend", permission.EmployeeWrite},
+	}
+	for _, op := range operations {
+		t.Run(op.method+" "+op.path, func(t *testing.T) {
+			request := testkit.Request{Method: op.method, Path: op.path, CompanyID: company}
+
+			testkit.RequireError(t, app.Do(t, request), http.StatusUnauthorized, "unauthenticated")
+			request.Token = app.Employee(company, uuid.NewV7())
+			testkit.RequireError(t, app.Do(t, request), http.StatusUnauthorized, "unauthenticated")
+			request.Token = app.HR(company, op.other)
+			testkit.RequireError(t, app.Do(t, request), http.StatusForbidden, "permission_denied")
+		})
+	}
+}
+
 func TestSuspendNeedsItsOwnKeyAndAnActiveEmployee(t *testing.T) {
 	app := testkit.NewApp(t)
 	company := app.NewCompany(t)

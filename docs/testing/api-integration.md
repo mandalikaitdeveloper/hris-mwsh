@@ -33,7 +33,7 @@ go -C apps/api test ./internal/modules/<feature>/...
 | Wrong state | 409 `invalid_state`, data unchanged |
 | Old `version` | 409 `stale_version`, data unchanged |
 | Idempotency (T08, S11) | Same key and body: same answer, one effect. Same key, other body: 422 `idempotency_key_reused` |
-| Race (T07, D12–D14) | At least 10 parallel calls: exactly one success, the others 409; the invariant holds in the database |
+| Race (T07, D12–D14) | At least 10 parallel calls that compete for the same record or balance: only as many succeed as the rule allows (one, for a state change), the others get 409, and the invariant holds in the database |
 | Server-computed fields (S10) | A body with a status, an amount, an owner, or a Company is refused; the stored value comes from the server |
 | Statement count (T09, D09) | Same count for 1 and 20 rows |
 | Limit reached | 429 `rate_limited` |

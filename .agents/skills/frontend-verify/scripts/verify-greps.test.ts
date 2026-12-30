@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -32,6 +32,18 @@ const COMPONENT = `${HR}/features/x/components/x.tsx`;
 test("skips with a clear text when nothing exists yet", () => {
     const { code, out } = scan(mkdtempSync(join(scratch, "empty-")));
     expect(out).toContain("nothing to check");
+    expect(code).toBe(0);
+});
+
+test("a symlink out of the app is not read", () => {
+    const outside = mkdtempSync(join(scratch, "outside-"));
+    writeFileSync(join(outside, "bad.ts"), 'import createClient from "openapi-fetch";');
+    const root = mkdtempSync(join(scratch, "link-"));
+    mkdirSync(join(root, "apps/hr-web/src/lib"), { recursive: true });
+    writeFileSync(join(root, "apps/hr-web/src/lib/ok.ts"), "export const ok = 1;");
+    symlinkSync(outside, join(root, "apps/hr-web/src/lib/linked"));
+    const { code, out } = scan(root);
+    expect(out).not.toContain("bad.ts");
     expect(code).toBe(0);
 });
 

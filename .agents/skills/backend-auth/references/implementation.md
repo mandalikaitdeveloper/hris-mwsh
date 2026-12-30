@@ -60,14 +60,20 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// The parameters follow the second recommendation of RFC 9106: 64 MiB, 3 passes, 4 lanes.
 const (
-	argonTime    = 3
-	argonMemory  = 64 * 1024
-	argonThreads = 4
-	saltBytes    = 16
-	keyBytes     = 32
+	saltBytes = 16
+	keyBytes  = 32
+	// maxMemory refuses a damaged row that asks for more memory than the process has (KiB).
+	maxMemory = 256 * 1024
 )
+
+type argonParams struct {
+	memory, time uint32
+	threads      uint8
+}
+
+// current follows the second recommendation of RFC 9106: 64 MiB, 3 passes, 4 lanes.
+var current = argonParams{memory: 64 * 1024, time: 3, threads: 4}
 
 var errPasswordHash = errors.New("stored password hash is not valid")
 
@@ -79,7 +85,7 @@ type passwords struct {
 
 func newPasswords(parallel int) *passwords {
 	p := &passwords{slots: make(chan struct{}, parallel)}
-	p.dummy = encode([]byte("0123456789abcdef"), derive("no account has this password", []byte("0123456789abcdef")))
+	p.dummy = encode(current, []byte("0123456789abcdef"), derive(current, "no account has this password", []byte("0123456789abcdef")))
 	return p
 }
 
@@ -90,26 +96,27 @@ func (p *passwords) hash(ctx context.Context, password string) (string, error) {
 	defer func() { <-p.slots }()
 	salt := make([]byte, saltBytes)
 	rand.Read(salt) // never fails
-	return encode(salt, derive(password, salt)), nil
+	return encode(current, salt, derive(current, password, salt)), nil
 }
 
 // verify checks the password. An empty stored hash means "no such account": it does the same work, so the time of
-// the answer does not tell whether an account exists (S15).
-func (p *passwords) verify(ctx context.Context, password, stored string) (bool, error) {
+// the answer does not tell whether an account exists (S15). stale means that the hash has older parameters: after a
+// correct password, the sign-in stores a new hash.
+func (p *passwords) verify(ctx context.Context, password, stored string) (ok, stale bool, err error) {
 	if err := p.acquire(ctx); err != nil {
-		return false, err
+		return false, false, err
 	}
 	defer func() { <-p.slots }()
 	known := stored != ""
 	if !known {
 		stored = p.dummy
 	}
-	salt, want, err := decode(stored)
+	params, salt, want, err := decode(stored)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	equal := subtle.ConstantTimeCompare(derive(password, salt), want) == 1
-	return equal && known, nil
+	ok = subtle.ConstantTimeCompare(derive(params, password, salt), want) == 1 && known
+	return ok, ok && params != current, nil
 }
 
 func (p *passwords) acquire(ctx context.Context) error {
@@ -121,36 +128,35 @@ func (p *passwords) acquire(ctx context.Context) error {
 	}
 }
 
-func derive(password string, salt []byte) []byte {
-	return argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, keyBytes)
+func derive(p argonParams, password string, salt []byte) []byte {
+	return argon2.IDKey([]byte(password), salt, p.time, p.memory, p.threads, keyBytes)
 }
 
-func params() string {
-	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$", argon2.Version, argonMemory, argonTime, argonThreads)
+func encode(p argonParams, salt, key []byte) string {
+	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, p.memory, p.time, p.threads,
+		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key))
 }
 
-func encode(salt, key []byte) string {
-	return params() + base64.RawStdEncoding.EncodeToString(salt) + "$" + base64.RawStdEncoding.EncodeToString(key)
-}
-
-// decode accepts the current parameters only. A change of them reads the old ones here and hashes again at sign-in.
-func decode(stored string) (salt, key []byte, err error) {
-	rest, ok := strings.CutPrefix(stored, params())
-	saltText, keyText, found := strings.Cut(rest, "$")
-	if !ok || !found {
-		return nil, nil, errPasswordHash
+// decode reads the parameters from the text, so a change of current does not lock out an existing account.
+func decode(stored string) (p argonParams, salt, key []byte, err error) {
+	parts := strings.Split(stored, "$")
+	if len(parts) != 6 || parts[1] != "argon2id" || parts[2] != fmt.Sprintf("v=%d", argon2.Version) {
+		return p, nil, nil, errPasswordHash
 	}
-	salt, saltErr := base64.RawStdEncoding.DecodeString(saltText)
-	key, keyErr := base64.RawStdEncoding.DecodeString(keyText)
-	if saltErr != nil || keyErr != nil || len(key) != keyBytes {
-		return nil, nil, errPasswordHash
+	_, scanErr := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &p.memory, &p.time, &p.threads)
+	salt, saltErr := base64.RawStdEncoding.DecodeString(parts[4])
+	key, keyErr := base64.RawStdEncoding.DecodeString(parts[5])
+	if scanErr != nil || saltErr != nil || keyErr != nil || len(key) != keyBytes ||
+		p.time == 0 || p.threads == 0 || p.memory == 0 || p.memory > maxMemory {
+		return p, nil, nil, errPasswordHash
 	}
-	return salt, key, nil
+	return p, salt, key, nil
 }
 ```
 
 - One hash takes 64 MiB and some 100 ms. Start with 2 to 4 slots per process and measure on the server.
-- A stored hash with old parameters: read them from the text, verify, and hash again with the new ones at the next sign-in.
+- To raise the parameters, change `current`. An old hash still verifies with its own parameters, and `stale` tells the sign-in to
+  store a new one. Test both: an old hash signs in, and the stored text then has the new parameters.
 
 ## Session table (sketch)
 
@@ -280,7 +286,8 @@ Steps 1 to 4 stay below a fixed number of statements (T09), because they run on 
   time. Refuse the
   3 000 most common ones, and names of the Company and the product (OWASP ASVS 5.0, 6.2.1 to 6.2.11). The owner sets the minimum.
 - Log each attempt with its outcome code, the Account id when it exists, and the client bucket (S30).
-- Read the Account, then `passwords.verify(ctx, password, stored)`. Pass `""` for an unknown Account. Every failure is 401
+- Read the Account, then `passwords.verify(ctx, password, stored)`. When it reports `stale`, store `hash(password)` in the same
+  transaction as the session. Pass `""` for an unknown Account. Every failure is 401
   `invalid_credentials` with one text.
 - Insert the session with the audience of the operation, write the audit entry, commit, answer with the token once.
 - The web server keeps the token in its cookie (ADR 0010). A native app keeps it in the secure storage of the platform.

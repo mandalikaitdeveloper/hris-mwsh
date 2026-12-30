@@ -27,7 +27,8 @@ Follow the repository execution workflow. Required:
    - `cli` or `orca`: a multi-agent run. Stop and tell me to use `.agents/prompt-pipeline.md`.
    - `inline`: this session builds; continue.
    - empty or `PENDING`: STOP and ask the run-shape question (`start-feature` step 4). Never choose it yourself.
-   A plan mini has no `Transport` line: it runs inline.
+   A plan mini has no `Transport` line: it runs inline in the session of its `Main executor`. When you are not that agent, stop
+   and hand over (flow §5 → Executor rule).
 4. If `Execution mode` is empty or `PENDING`, STOP and ask it as the start bundle:
 
    Execution mode?
