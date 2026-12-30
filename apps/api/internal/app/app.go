@@ -1,0 +1,78 @@
+// Package app wires the platform and every module. It is the only package that knows all modules (A06).
+package app
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/httpserver"
+)
+
+// Deps is what the outside gives to the app. A test passes fakes for external systems only (T04).
+type Deps struct {
+	Pool  *pgxpool.Pool
+	Redis *redis.Client
+	// Authenticate proves the session of a request. While it is nil, every guarded group answers 401.
+	Authenticate    actor.Authenticator
+	WebServerSecret string
+}
+
+// App holds the wired API.
+type App struct {
+	Handler http.Handler
+	API     huma.API
+	Probe   *httpserver.Probe
+	// Routes are the route groups. New registers every module in them.
+	Routes actor.Routes
+}
+
+// New builds the services in the order of their dependencies and registers their operations. It opens no connection
+// and reads no table, because cmd/openapi calls it without any dependency.
+func New(deps Deps) (*App, error) {
+	// Before the first registration: Huma computes the validation texts and the error schema then.
+	apierror.Install()
+
+	mux := http.NewServeMux()
+	probe := httpserver.AddHealth(mux, map[string]httpserver.Check{
+		"postgres": func(ctx context.Context) error { return deps.Pool.Ping(ctx) },
+		"redis":    func(ctx context.Context) error { return deps.Redis.Ping(ctx).Err() },
+	})
+	api := humago.New(mux, humaConfig())
+
+	return &App{
+		Handler: httpserver.ClientAddress(deps.WebServerSecret, httpserver.Wrap(mux)),
+		API:     api,
+		Probe:   probe,
+		Routes:  actor.NewRoutes(api, deps.Authenticate),
+	}, nil
+}
+
+func humaConfig() huma.Config {
+	config := huma.DefaultConfig("HRIS API", "1")
+	// No documentation or schema route is served (S24). cmd/openapi writes the contract.
+	config.OpenAPIPath, config.DocsPath, config.SchemasPath = "", "", ""
+	config.CreateHooks = nil // the default hook adds a $schema field to every answer
+	config.RejectUnknownQueryParameters = true
+	config.Transformers = []huma.Transformer{apierror.AddRequestID}
+	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"bearer": {Type: "http", Scheme: "bearer", Description: "Opaque session token (ADR 0010)"},
+	}
+	return config
+}
+
+// NewLogger makes the process logger. JSON escapes control characters in every value (S26).
+func NewLogger(config Config) *slog.Logger {
+	if config.LogJSON {
+		return slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	}
+	return slog.New(slog.NewTextHandler(os.Stdout, nil))
+}

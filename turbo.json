@@ -4,12 +4,34 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL", "REDIS_URL", "API_ADDR", "DB_MAX_CONNS", "LOG_FORMAT", "API_DRAIN"]
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "API_ADDR",
+        "DB_MAX_CONNS",
+        "LOG_FORMAT",
+        "API_DRAIN",
+        "SEALED_KEYS",
+        "SEALED_KEY_CURRENT",
+        "RECOVERY_CODE_KEY",
+        "RATE_LIMIT_KEY",
+        "WEB_SERVER_SECRET"
+      ]
     },
     "worker": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL", "REDIS_URL", "DB_MAX_CONNS", "LOG_FORMAT"]
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "DB_MAX_CONNS",
+        "LOG_FORMAT",
+        "SEALED_KEYS",
+        "SEALED_KEY_CURRENT",
+        "RECOVERY_CODE_KEY",
+        "RATE_LIMIT_KEY",
+        "WEB_SERVER_SECRET"
+      ]
     },
     "check": {
       "cache": false
