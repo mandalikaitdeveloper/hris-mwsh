@@ -77,3 +77,41 @@ UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = @id AND re
 -- name: ListAccountCompanyIDs :many
 -- The caller reads this as the Account, which shows its roles in every Company (ADR 0022).
 SELECT company_id FROM account_company_roles WHERE account_id = @account_id;
+
+-- The clean-up (D11). The age of a row counts from its first end; LEAST skips a NULL. ARRAY runs the sub-select
+-- once, so a statement never takes more than the batch. A locked row waits for the next run.
+
+-- name: DeleteEndedHandoffKeys :execrows
+DELETE FROM handoff_keys WHERE id = ANY (ARRAY(
+    SELECT h.id FROM handoff_keys h
+    WHERE LEAST(h.used_at, h.expires_at) < now() - make_interval(mins => @kept_minutes::int)
+    LIMIT @batch::int FOR UPDATE SKIP LOCKED));
+
+-- name: DeleteEndedSessions :execrows
+-- Only an employee session ends by the idle time here: an HR session has a fixed end. A session stays while a
+-- handoff key names it.
+DELETE FROM sessions WHERE id = ANY (ARRAY(
+    SELECT s.id FROM sessions s
+    WHERE LEAST(s.revoked_at, s.expires_at,
+                CASE WHEN s.audience = 'employee' THEN s.last_seen_at + make_interval(mins => @idle_minutes::int) END)
+          < now() - make_interval(mins => @kept_minutes::int)
+      AND NOT EXISTS (SELECT 1 FROM handoff_keys h WHERE h.session_id = s.id)
+    LIMIT @batch::int FOR UPDATE SKIP LOCKED));
+
+-- name: DeleteEndedAccessLinks :execrows
+DELETE FROM access_links WHERE id = ANY (ARRAY(
+    SELECT l.id FROM access_links l
+    WHERE LEAST(l.used_at, l.voided_at, l.expires_at) < now() - make_interval(mins => @kept_minutes::int)
+    LIMIT @batch::int FOR UPDATE SKIP LOCKED));
+
+-- name: DeleteEndedTrustedDevices :execrows
+DELETE FROM trusted_devices WHERE id = ANY (ARRAY(
+    SELECT d.id FROM trusted_devices d
+    WHERE d.expires_at < now() - make_interval(mins => @kept_minutes::int)
+    LIMIT @batch::int FOR UPDATE SKIP LOCKED));
+
+-- name: DeleteEndedChallenges :execrows
+DELETE FROM sign_in_challenges WHERE id = ANY (ARRAY(
+    SELECT c.id FROM sign_in_challenges c
+    WHERE LEAST(c.used_at, c.expires_at) < now() - make_interval(mins => @kept_minutes::int)
+    LIMIT @batch::int FOR UPDATE SKIP LOCKED));
