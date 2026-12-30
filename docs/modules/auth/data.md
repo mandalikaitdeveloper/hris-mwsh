@@ -35,7 +35,7 @@ Example: Account `sri` · Sari · Employee 0007 of PT A · role "Staf HR" in PT 
 | `employees` | employee | Basic Employee: number, name, phone, status | company | `UNIQUE (company_id, id)`, `UNIQUE (company_id, number)`; status `active`, `inactive` | the unique ones |
 | `accounts` | auth | One sign-in: username, email, display name, password hash, status | group | `UNIQUE (username)`, `CHECK (username ~ '^[a-z]{3}$')`; `UNIQUE (email)`, `CHECK (email = lower(email))`; status `active`, `closed`; the hash is null until the activation | the unique ones |
 | `account_employees` | auth | Binds an Account to its Employee | company | ADR 0015: PK `account_id`, `UNIQUE (company_id, employee_id)`, composite FK to `employees` | – |
-| `roles` | auth | A named set of keys with one scope | group | scope `company`, `group`; `UNIQUE (scope, name)`, `UNIQUE (id, scope)` | – |
+| `roles` | auth | A named set of keys with one scope | group | scope `company`, `group`; `UNIQUE (scope, name)`, `UNIQUE (id, scope)`; `is_system` only with scope `group`, and one such row at most (partial unique index) | – |
 | `role_keys` | auth | The keys of a role | group | PK `(role_id, key)` | – |
 | `account_company_roles` | auth | The role of an Account in one Company | company | PK `(company_id, account_id)`; `scope` fixed to `company` with FK `(role_id, scope)` | `(account_id)`, `(role_id)` |
 | `account_group_roles` | auth | The Group role of an Account | group | PK `account_id`; `scope` fixed to `group` with FK `(role_id, scope)` | `(role_id)` |
@@ -78,10 +78,14 @@ module that owns a table reads or writes it (A02).
 - Every token and code is stored as a hash: SHA-256 for 32 random bytes, HMAC-SHA-256 with a server key for a recovery code.
 - The secret of the second factor is sealed with AES-256-GCM. The additional data is table, column, and Account id. The key comes from
   the environment, never from the database.
-- Grants of `hris_app`: no `DELETE` on `companies`, `employees`, `accounts`; `INSERT` and `SELECT` only on `audit_log`; the worker
+- Grants of `hris_app`: no `UPDATE` of `roles.is_system`; no `DELETE` on `companies`, `employees`, `accounts`; `INSERT` and `SELECT` only on `audit_log`; the worker
   deletes ended rows of the job tables.
 - `account_company_roles` has the same two policies as `account_employees`: one for the set Company, for reads and writes, and one for the
   set Account, for reads only (ADR 0022). A policy test covers: only the Account, only the Company, nothing.
+- The system role has no rows in `role_keys`: the service takes all keys from the registry. A trigger refuses an update and a delete of its row, and
+  a row in `role_keys` for it.
+- "At least one active holder" (BR28) spans rows, so a constraint cannot hold it. Each change that can take a holder away first locks the row of
+  the system role in `roles`, then counts the active holders (D14).
 - The open-link index does not know the time. So the issue of a link first voids each open link of the Account, an expired one included,
   in the same transaction and under the lock of the Account row. The cleanup job voids nothing.
 - `sessions.password_at` is the time when the person typed the password. A handoff copies it and never renews it (BR9).

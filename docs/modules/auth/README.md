@@ -103,7 +103,10 @@ Out of scope:
 | BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | planned |
 | BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | planned (the sign-in screens) |
 | BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | planned |
-| BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data | service, DB constraint | planned |
+| BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | planned |
+| BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | planned |
+| BR27 | The system role changes no other rule: its holder needs the second factor, works in one Company at a time, and each change is in the audit log | service | planned |
+| BR28 | Only a holder of the system role gives it, takes it away, or touches the access of another holder. At least one active Account holds it | service | planned |
 | BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | planned |
 | BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | planned |
 | BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | planned |
@@ -145,6 +148,10 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC15 | BR10 | Given an HR Account without an Employee, when it signs in to the employee app, then it is refused | - | HTTP test |
 | AC16 | BR11 | Given Sari's role in PT A, when she asks for PT B, then the answer is 404 | - | HTTP test |
 | AC17 | BR11 | Given a Group role only, when it asks for data inside PT A, then the answer is 404 | - | HTTP test |
+| AC37 | BR26 | Given Rudi with the system role and no role in PT B, when he opens PT B, then he has every Company key there; a new Company opens to him without a change of his rights; an inactive one is 404 | - | HTTP test |
+| AC38 | BR26 | Given a new key in the registry, then Rudi holds it without a change of the data; an update or a delete of the system role is refused by the database | - | service and DB test |
+| AC39 | BR27 | Given Rudi without a code or a trusted device, then he gets no HR session; his change in PT B has an audit entry with his Account and PT B | - | HTTP test |
+| AC40 | BR28 | Given Rudi is the last holder, when his Account would close, then it is refused with `invalid_state`; with a second active holder it closes | - | service test |
 | AC18 | BR12 | Given an activation link of yesterday 09.00, then it works today at 08.59 and is refused at 09.01; a reset link is refused after 61 minutes | - | service test |
 | AC19 | BR13 | Given a link, when HR makes a new one, then the first is refused | - | HTTP test |
 | AC20 | BR14 | Given Budi with two sessions, when he redeems a reset link, then both sessions end, and the answer holds no session | - | HTTP test |
@@ -165,6 +172,8 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AB2 | Lost unlocked phone | The finder opens the HR app from the employee app with the authenticator on the same phone | The password is needed after 8 hours | BR9 | AC13 | planned |
 | AB3 | Double redeem | 20 parallel redeems of one link | One success, the others get the uniform refusal | BR13, D12 | race test | planned |
 | AB4 | HR takes over an Account | HR issues a reset link for the own Account, or for an Account with rights that HR does not hold | 403 `permission_denied` | S14 | HTTP test | planned |
+| AB11 | Way up to the system role | A holder of `account_setup:access` or `account_setup:reset_factor` without the system role issues a link for Rudi, ends his sessions, or resets his factor | 403 `permission_denied` | S14, BR28 | HTTP test | planned |
+| AB12 | Two holders leave at the same time | The last two holders close in parallel | One closes, the other is refused | BR28, D14 | race test | planned |
 | AB5 | Other Company | HR of PT A issues a link for an Account of PT B | 404 `not_found` | S09 | HTTP test | planned |
 | AB6 | Code guessing | Many codes for one started sign-in | At most 5 codes per started sign-in, then it ends | S15 | HTTP test | planned |
 | AB7 | Name search | Compare answers and times for known and unknown names | Same answer, same work | BR17 | HTTP test | planned |
@@ -222,6 +231,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Form of the username? → A: exactly three letters (user)
 - Q: Who resets a lost second factor? → A: a person with a Group role, never for the own Account, with an audit entry (user)
 - Q: A code at each HR sign-in on the same device? → A: no; a trusted device skips the code for 30 days (user, after the first Ready)
+- Q: A role with all rights (`is_system`)? → A: yes, in the Group and in all Companies (user, 2026-12-31)
 - ASSUMPTION: 10 attempts per name and client in 15 minutes (BR18), 5 codes per started sign-in (AB6), 1 minute for the change
   between the apps (AB9) → these values; the start bundle shows them
 - Design, 2026-12-31: "closed at once" covers both apps (BR19), because the answer of the user named every session

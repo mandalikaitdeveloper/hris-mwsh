@@ -29,24 +29,24 @@ The requirements are in [the auth module](../modules/auth/README.md). The platfo
 | T3 | be | platform, request side | `P/permission`, `P/apierror`, `P/actor`, `P/httpserver`, `P/ratelimit` | `backend-dev-flow`, `rbac`, `backend-testing` | E01, E04, H05, S01, S15, S20, S22, S31 | `./internal/platform/...`, see N1 | T2 |
 | T4 | be | platform, data side | `P/db`, `P/audit`, `P/testkit` | `backend-database`, `backend-testing` | C08, C09, D03, D16, S02, S17, T04 | `./internal/platform/...` | T3 |
 | T5 | be | jobs, wiring, contract | `P/jobs`, `apps/api/internal/app/`, `apps/api/internal/archtest/`, `apps/api/cmd/api/`, `apps/api/cmd/worker/`, `apps/api/cmd/openapi/`, `apps/api/openapi.json` | `backend-jobs`, `backend-dev-flow`, `backend-testing` | A03, A06, H07, H08, J01, J08, S06, S24 | `./internal/app/... ./internal/archtest/...`; `/health/ready` answers | T4 |
-| T6 | be | migration, tables | `apps/api/migrations/`, `apps/api/internal/app/` (schema tests) | `backend-database`, `backend-testing` | D01, D02, D07, D11, D13, D16, S09, S17 | schema and policy tests: AC2, AC3 and AC36 (the constraint), both policies of ADR 0022, the grants | T5 |
+| T6 | be | migration, tables | `apps/api/migrations/`, `apps/api/internal/app/` (schema tests) | `backend-database`, `backend-testing` | D01, D02, D07, D11, D13, D16, S09, S17 | schema and policy tests: AC2, AC3 and AC36 (the constraint), a second role in one Company and a second Group role are refused (BR11), AC38 (the trigger), both policies of ADR 0022, the grants | T5 |
 | T7 | be | module scaffold | `apps/api/internal/modules/company/`, `apps/api/internal/modules/employee/`, `M` module, queries, `M/internal/store/` | `backend-module`, `backend-database`, `backend-testing` | A01, A02, A04, A05, D06 | `./internal/modules/...`, `go tool sqlc diff`; see N4 | T6 |
 | T8 | be | secrets | `P/sealed`, `M` password, code, token, username | `backend-auth`, `backend-testing` | S03, S25, T13 | `./internal/platform/sealed/... ./internal/modules/auth/...`: vectors of RFC 6238, AC22, AC27, an old hash, a changed row does not open | T7 |
-| T9 | be | sessions, authenticator | `M` session, authenticator, rights, `P/actor`, `P/db`, `apps/api/internal/app/` | `backend-auth`, `rbac`, `backend-testing` | S01, S05, S09, S20, S31, T09 | AC9, AC10, AC16, AC17, AB1, statement count, the own-account route group | T8 |
+| T9 | be | sessions, authenticator | `M` session, authenticator, rights, `P/actor`, `P/db`, `apps/api/internal/app/` | `backend-auth`, `rbac`, `backend-testing` | S01, S05, S09, S20, S31, T09 | AC9, AC10, AC16, AC17, AC37, AC38, AB1, statement count, the own-account route group | T8 |
 | T10 | be | employee sign-in | `M` employee sign-in, sign-out, own session, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | H01, S02, S15, S30, T02 | HTTP: AC1, AC3, AC8, AC15, AC23, AC24, AC36, AB7; both session answers; sign-out with a live and a dead token | T9 |
-| T11 | be | HR sign-in | `M` challenge, second factor, recovery codes, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, D14, S02, S15, T02, T07 | HTTP: AC4, AC5, AC6, AC7, AC14, AB6, race on one code; new recovery codes with a right code, 422 with a wrong one, and the old codes stop | T10 |
+| T11 | be | HR sign-in | `M` challenge, second factor, recovery codes, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, D14, S02, S15, T02, T07 | HTTP: AC4, AC5, AC6, AC7, AC14, AC39, AB6, race on one code; new recovery codes with a right code, 422 with a wrong one, and the old codes stop | T10 |
 | T12 | be | trusted device, handoff | `M` trusted device, handoff, `apps/api/openapi.json` | `backend-endpoint`, `backend-auth`, `backend-testing` | D12, S02, S05, S20, T02, T07 | HTTP: AC11, AC12, AC13, AC29, AC30, AC32, AB2, AB9, AB10; list the own devices; a removed device asks for the code again; the device of another Account is 404 | T11 |
-| T13 | be | access links | `M` access link, access state, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D12, D14, S05, S09, S14, T02, T07, T10 | HTTP: AC18, AC19, AC20, AC21, AB3, AB4, AB5, AB8, void; the same operations of the Group | T12 |
-| T14 | be | own account, end of access | `M` password change, end sessions, reset of the factor, close, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D03, S02, S14, S25, T02, T07 | HTTP: AC25, AC26, AC28, AC31, end the other sessions, end by HR and by the Group | T13 |
-| T15 | be | cleanup job, seed | `M/jobs.go`, `apps/api/cmd/seed/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; the seed refuses a foreign database name | T14 |
-| T16 | docs | docs | `docs/modules/auth/`, `docs/prd/README.md`, `docs/architecture/`, `docs/qa/`, `AGENTS.md`, `scripts/planned-paths.json`, `.agents/skills/backend-auth/`, `.agents/skills/backend-dev-flow/`, `.agents/skills/rbac/`, `.agents/skills/frontend-auth/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists; see N6 | T15 |
+| T13 | be | access links | `M` access link, access state, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D12, D14, S05, S09, S14, T02, T07, T10 | HTTP: AC18, AC19, AC20, AC21, AB3, AB4, AB5, AB8, AB11, void; the same operations of the Group | T12 |
+| T14 | be | own account, end of access | `M` password change, end sessions, reset of the factor, close, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `backend-testing` | D03, S02, S14, S25, T02, T07 | HTTP: AC25, AC26, AC28, AC31, AC40, AB11, AB12, end the other sessions, end by HR and by the Group | T13 |
+| T15 | be | cleanup job, seed | `M/jobs.go`, `apps/api/cmd/seed/`, `apps/api/internal/app/` | `backend-jobs`, `backend-testing` | D11, J03, J09, J12, S04 | job test with rows before and after each limit; the seed makes the system role and its first holder, and refuses a foreign database name | T14 |
+| T16 | docs | docs | `docs/modules/auth/`, `docs/prd/README.md`, `docs/architecture/`, `docs/qa/`, `AGENTS.md`, `scripts/`, `.agents/skills/backend-auth/`, `.agents/skills/backend-dev-flow/`, `.agents/skills/rbac/`, `.agents/skills/frontend-auth/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists; see N6 | T15 |
 
 Notes:
 
 - N1: T2 to T5 start from the tested code in the skill references. Copy it, then adapt it. `division`, `employee` with its suspend action, and
   `balance` are examples and do not ship. `pagination`, `idempotency`, and `localtime` have no user in this job, so they come with their
   first feature.
-- N2: lock order for each change of an Account: the `accounts` row first, then its sessions, links, devices, and factor. No other order.
+- N2: lock order for each change of an Account: the row of the system role when a holder can go away (BR28), then the `accounts` row, then its sessions, links, devices, and factor. No other order.
 - N3: the rate limit counts the normalized name with the client address, and the address alone. The name is hashed in the Redis key (S03).
   The key uses the client address of the web server only together with its secret (ADR 0010).
 - N4: `company` and `employee` have a package doc, the queries that `auth` needs, and one exported service each. No operation.
@@ -55,6 +55,11 @@ Notes:
   decisions, adds the setup commands to `AGENTS.md` → Local setup, and moves the own-account route group into the skill text.
 - N7: this session installs dependencies and tools before the worker starts, because those commands ask for the permission of the user.
 - N8: each mutation writes the entry of `flow.md` → Audit, and its test reads that entry (T01).
+- N9: T10 to T14 test each operation that they add with the whole matrix of T02: success, 401 without a session, 401 with the other audience,
+  403 without the key, and the main 4xx. An operation of the own Account has no key, so it has the first three. A public operation has success, the
+  uniform refusal, 422, and 429. A test over `openapi.json` fails for an operation without its row in the matrix of the module.
+- N10: the reference checker reads a task number above 14 as an unknown rule of the T group. This session fixes the script right after the
+  approval, before T1.
 
 ## Ownership
 

@@ -120,6 +120,8 @@ The policy of a Company hides the roles in other Companies. So the service works
 
 `platform/db` has one function for this order. The two settings are never set at the same time.
 
+A target with the system role needs an actor with the system role, in every operation of this section and for the reset of the factor.
+
 ## Account lifecycle
 
 | Event | Who calls | Effect in one transaction |
@@ -129,6 +131,9 @@ The policy of a Company hides the roles in other Companies. So the service works
 | Sessions ended by HR | `hr-web` | all sessions ended, trusted devices removed, audit entry |
 | Reset of the second factor | HR with the Group key | factor and recovery codes deleted, trusted devices removed, sessions ended, audit entry |
 
+The close of an Account that holds the system role first locks the role row, then the Account row, and is refused with `invalid_state` when no
+other active holder is left (BR28). This is the one exception to the lock order "Account first": the role row always comes before it.
+
 An `/me/*` request also checks on each call that the Employee is active, so a missed call of `CloseAccount` opens nothing there.
 
 ## Each request
@@ -136,7 +141,8 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
 1. Hash the token. Find the live session of the wanted audience with an active Account. A read that a person asked for, and
    each write, moves the idle time. A background read (`X-Background-Read`, or a stream) never does (BR7, S31).
 2. `/hr/*` with a Company: read the role keys in `db.InAccount`. No row for this Company, or an inactive Company → 404.
-3. `/hr/group/*`: read the keys of the Group role.
+   A holder of the system role has all Company keys of the registry in each active Company.
+3. `/hr/group/*`: read the keys of the Group role, or all Group keys for the system role.
 4. `/hr/session`, `/hr/account/*`: an own route group with the `hr` audience. It never calls `Require`. With `X-Company-Id`, the session answer also holds the keys of that Company.
 5. `/me/*`: read the bound Employee in `db.InAccount`, then check in `db.InCompany` that it is active → else 401.
 

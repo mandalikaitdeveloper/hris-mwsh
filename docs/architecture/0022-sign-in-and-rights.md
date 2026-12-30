@@ -15,6 +15,7 @@ The owner decided:
 - HR session: 12 hours, 30 minutes idle. Employee session: no fixed end, 30 days idle.
 - A trusted device skips the code for 30 days. The password is typed at each sign-in.
 - One role per Company, and at most one Group role. A Group role opens setup only.
+- One Group role is the system role, `is_system`: all rights in the Group mode and in each Company.
 - The way from the HR app to the employee app needs nothing. The way back needs a code, and also the password when it was typed more
   than 8 hours ago.
 - HR sends a one-time link over WhatsApp. The person sets the password.
@@ -29,6 +30,9 @@ Technical part:
 - An own route group serves the own Account in the HR app: `/hr/session` and `/hr/account/*`. Its guard checks an `hr` session and nothing
   else. It documents `x-permission: session`, as `/me/*` does. The word is no key of the registry, and the guard never passes it to
   `Require`. A test fails when an operation of another `/hr` group declares it (S01).
+- The system role is a set of rights, not a way around the checks. The Authenticator gives its holder all keys of the registry for the wanted
+  scope. `Require`, the Company of the request, row level security, the second factor, and the audit log work as for each other person. No
+  code asks "is this the system role" outside the module `auth`.
 - A sliding session needs no refresh token: the API reads the session row on each request, so a use moves the idle end, and a revoke works
   at once.
 - Rights are read on each request. `account_company_roles` has the policies of ADR 0015:
@@ -49,6 +53,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON account_company_roles TO hris_app;
 - A person who loses the phone and the recovery codes needs a holder of the Group right.
 - Somebody with an unlocked phone and the authenticator on it can open the HR app within 8 hours after the password. The employee app
   alone stays open while somebody uses it. Ending the sessions of that person closes both.
+- The Account of a system holder is the most valuable target. Give the role to one or two persons, and never as a daily work account.
 - The web apps put handoff keys and link tokens in the fragment of an address only.
 
 ## Revisit when
