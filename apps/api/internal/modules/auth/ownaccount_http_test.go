@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"uuid"
 
 	"github.com/stretchr/testify/require"
 
@@ -187,30 +188,65 @@ func TestTenPasswordChangesAtOnceHaveOneWinner(t *testing.T) {
 	require.Equal(t, 1, auditCount(t, a, "auth.password_changed"))
 }
 
-// A session that HR ended while the change waits for the Account row changes no password.
-func TestASessionThatEndsDuringAPasswordChangeChangesNothing(t *testing.T) {
+// A session that HR ended while a change of the own Account waits for the Account row changes nothing.
+func TestASessionThatEndsDuringAnOwnAccountChangeChangesNothing(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	p := newPerson(t, a)
-	token := appSession(t, a, p)
-	before := passwordHashOf(t, a, p.accountID)
+	for name, prepare := range map[string]func(*testing.T, person, enrolled) (testkit.Request, string){
+		"password change": func(_ *testing.T, _ person, factor enrolled) (testkit.Request, string) {
+			return testkit.Request{
+				Method: http.MethodPut, Path: hrPasswordPath, Token: factor.session.Token,
+				Body: passwordBody(goodPassword, nextPassword),
+			}, "auth.password_changed"
+		},
+		"new recovery codes": func(t *testing.T, _ person, factor enrolled) (testkit.Request, string) {
+			return testkit.Request{
+				Method: http.MethodPost, Path: recoveryCodesPath, Token: factor.session.Token,
+				Body: map[string]any{"code": codeNow(t, factor.secret)},
+			}, "auth.recovery_codes_replaced"
+		},
+		"removal of a device": func(t *testing.T, p person, factor enrolled) (testkit.Request, string) {
+			token := trustDevice(t, a, p, factor).session.Token
+			id := devices(t, a, token)[0].ID.String()
+			return testkit.Request{Method: http.MethodDelete, Path: devicesPath + "/" + id, Token: token}, "auth.device_removed"
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newHRPerson(t, a)
+			factor := enroll(t, a, p)
+			request, action := prepare(t, p, factor)
+			before := ownStateOf(t, a, p.accountID)
+			holder, err := a.Owner.Begin(t.Context())
+			require.NoError(t, err)
+			defer func() { _ = holder.Rollback(context.WithoutCancel(t.Context())) }() // an error after the commit
+			_, err = holder.Exec(t.Context(), `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, p.accountID)
+			require.NoError(t, err)
+			answer := make(chan testkit.Response, 1)
+			go func() { answer <- a.Do(t, request) }()
+			a.WaitForLockWaiters(t, 1)
+			_, err = holder.Exec(t.Context(), `UPDATE sessions SET revoked_at = now() WHERE account_id = $1`, p.accountID)
+			require.NoError(t, err)
+			require.NoError(t, holder.Commit(t.Context()))
 
-	holder, err := a.Owner.Begin(t.Context())
-	require.NoError(t, err)
-	defer func() { _ = holder.Rollback(context.WithoutCancel(t.Context())) }() // an error after the commit
-	_, err = holder.Exec(t.Context(), `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, p.accountID)
-	require.NoError(t, err)
-	answer := make(chan testkit.Response, 1)
-	go func() {
-		answer <- changePassword(t, a, myPasswordPath, token, passwordBody(goodPassword, nextPassword))
-	}()
-	a.WaitForLockWaiters(t, 1)
-	_, err = holder.Exec(t.Context(), `UPDATE sessions SET revoked_at = now() WHERE account_id = $1`, p.accountID)
-	require.NoError(t, err)
-	require.NoError(t, holder.Commit(t.Context()))
+			testkit.RequireError(t, <-answer, http.StatusUnauthorized, apierror.CodeUnauthenticated)
 
-	testkit.RequireError(t, <-answer, http.StatusUnauthorized, apierror.CodeUnauthenticated)
-	require.Equal(t, before, passwordHashOf(t, a, p.accountID))
+			require.Equal(t, before, ownStateOf(t, a, p.accountID))
+			require.Zero(t, a.Count(t, `SELECT count(*) FROM audit_logs WHERE action = $1 AND account_id = $2`, action, p.accountID))
+		})
+	}
+}
+
+// ownStateOf is what the changes of the own Account write: the password, the recovery codes, the used time step, and
+// the trusted devices.
+func ownStateOf(t *testing.T, a *testkit.App, accountID uuid.UUID) (state string) {
+	t.Helper()
+	require.NoError(t, a.Owner.QueryRow(t.Context(), `
+		SELECT concat_ws('|',
+			(SELECT password_hash FROM accounts WHERE id = $1),
+			(SELECT string_agg(encode(code_hash, 'hex'), ',' ORDER BY code_hash) FROM recovery_codes WHERE account_id = $1),
+			(SELECT last_step FROM second_factors WHERE account_id = $1),
+			(SELECT count(*) FROM trusted_devices WHERE account_id = $1))`, accountID).Scan(&state))
+	return state
 }
 
 func TestEndOthersKeepsTheSessionInUse(t *testing.T) {

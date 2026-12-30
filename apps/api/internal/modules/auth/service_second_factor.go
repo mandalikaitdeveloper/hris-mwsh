@@ -210,7 +210,7 @@ func (s *Service) ReplaceRecoveryCodes(ctx context.Context, caller actor.Actor, 
 	}
 	var codes []string
 	err := db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) (err error) {
-		if _, err := lockAccount(ctx, tx, caller.AccountID); err != nil {
+		if _, err := lockOwnAccount(ctx, tx, caller); err != nil {
 			return err
 		}
 		if err := s.spendAuthenticatorCode(ctx, tx, caller.AccountID, code); err != nil {

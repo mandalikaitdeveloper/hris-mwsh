@@ -8,7 +8,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/audit"
@@ -148,20 +147,4 @@ func (s *Service) EndOtherSessions(ctx context.Context, caller actor.Actor) erro
 			Details: map[string]any{"sessions": sessions},
 		})
 	})
-}
-
-// lockOwnAccount locks the Account row and then the session in use (N2): a session that HR ended while this call
-// waited changes nothing.
-func lockOwnAccount(ctx context.Context, tx pgx.Tx, caller actor.Actor) (signInAccount, error) {
-	account, err := lockAccount(ctx, tx, caller.AccountID)
-	if err != nil {
-		return signInAccount{}, err
-	}
-	_, err = lockLiveSession(ctx, tx, store.LockLiveSessionParams{
-		ID: caller.SessionID, Audience: string(caller.Audience), IdleMinutes: idleMinutes(caller.Audience),
-	})
-	if errors.Is(err, errBadCredentials) {
-		return signInAccount{}, apierror.Unauthenticated()
-	}
-	return account, err
 }

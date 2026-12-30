@@ -67,7 +67,7 @@ func (s *Service) RemoveTrustedDevice(ctx context.Context, caller actor.Actor, i
 	caller = ofTheAccount(caller)
 	return db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		// The Account row comes before its devices (N2).
-		if _, err := lockAccount(ctx, tx, caller.AccountID); err != nil {
+		if _, err := lockOwnAccount(ctx, tx, caller); err != nil {
 			return err
 		}
 		if err := deleteTrustedDevice(ctx, tx, caller.AccountID, id); err != nil {
