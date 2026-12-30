@@ -163,3 +163,55 @@ DELETE FROM trusted_devices WHERE account_id = @account_id;
 -- name: DeleteAccountChallenges :exec
 -- A sign-in that was started with the old password must not finish.
 DELETE FROM sign_in_challenges WHERE account_id = @account_id;
+
+-- HR sign-in
+
+-- name: GetSecondFactor :one
+SELECT secret, confirmed_at FROM second_factors WHERE account_id = @account_id;
+
+-- name: InsertChallenge :exec
+INSERT INTO sign_in_challenges (id, account_id, kind, token_hash, password_at, expires_at)
+VALUES (@id, @account_id, @kind, @token_hash, now(), now() + make_interval(mins => @lifetime_minutes::int));
+
+-- name: GetChallengeByToken :one
+SELECT id, account_id FROM sign_in_challenges WHERE token_hash = @token_hash;
+
+-- name: CountChallengeAttempt :execrows
+-- The limit stands in the WHERE, so parallel calls cannot pass it (D08, S15).
+UPDATE sign_in_challenges SET attempts = attempts + 1, updated_at = now()
+WHERE id = @id AND used_at IS NULL AND expires_at > now() AND attempts < @max_attempts::int;
+
+-- name: LockChallenge :one
+-- The caller holds the lock of the Account row (N2). A challenge that also asks for the password belongs to the
+-- change between the apps, which this step does not serve.
+SELECT attempts, password_at FROM sign_in_challenges
+WHERE id = @id AND kind = @kind AND NOT needs_password AND used_at IS NULL AND expires_at > now()
+FOR UPDATE;
+
+-- name: UseChallenge :execrows
+UPDATE sign_in_challenges SET used_at = now(), updated_at = now() WHERE id = @id AND used_at IS NULL;
+
+-- name: SaveUnconfirmedFactor :execrows
+-- A confirmed factor is never replaced here: no row means that the Account has one (D12).
+INSERT INTO second_factors (account_id, secret) VALUES (@account_id, @secret)
+ON CONFLICT (account_id) DO UPDATE SET secret = EXCLUDED.secret, updated_at = now()
+WHERE second_factors.confirmed_at IS NULL;
+
+-- name: ConfirmFactor :execrows
+UPDATE second_factors SET confirmed_at = now(), last_step = @step, updated_at = now()
+WHERE account_id = @account_id AND confirmed_at IS NULL;
+
+-- name: UseFactorStep :execrows
+-- A time step works once: only a later one than the stored one passes (D12).
+UPDATE second_factors SET last_step = @step, updated_at = now()
+WHERE account_id = @account_id AND confirmed_at IS NOT NULL AND (last_step IS NULL OR last_step < @step::bigint);
+
+-- name: DeleteRecoveryCode :execrows
+DELETE FROM recovery_codes WHERE account_id = @account_id AND code_hash = @code_hash;
+
+-- name: DeleteRecoveryCodes :exec
+DELETE FROM recovery_codes WHERE account_id = @account_id;
+
+-- name: InsertRecoveryCodes :exec
+INSERT INTO recovery_codes (account_id, code_hash)
+SELECT @account_id, unnest(@code_hashes::bytea[]);

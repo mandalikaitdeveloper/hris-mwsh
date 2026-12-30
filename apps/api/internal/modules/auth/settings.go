@@ -18,6 +18,10 @@ const (
 	// BR18: failed attempts for one client address, for any name. It is wider, because many employees share the
 	// address of an office.
 	signInClientAttempts = 100
+	codeAttempts         = 10 // BR18: wrong codes for one Account and client, over all started sign-ins
+
+	challengeLife     = 10 * time.Minute // BR4: a started sign-in waits this long for the second factor
+	challengeAttempts = 5                // AB6: codes per started sign-in
 
 	trustedDeviceLife = 30 * 24 * time.Hour // BR23
 

@@ -25,6 +25,7 @@ func requireSignedOut(t *testing.T, res testkit.Response) {
 }
 
 func TestSignOutEndsTheSessionOfEachAudienceOnce(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	for audience, session := range map[string]testkit.Session{
@@ -46,6 +47,7 @@ func TestSignOutEndsTheSessionOfEachAudienceOnce(t *testing.T) {
 }
 
 func TestASignedOutTokenOpensNothing(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 	session := requireSignedIn(t, signIn(t, a, p.username, goodPassword))
@@ -58,6 +60,7 @@ func TestASignedOutTokenOpensNothing(t *testing.T) {
 }
 
 func TestADeadMalformedOrMissingTokenIsFineAndChangesNothing(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	idle := a.HR(t, companyID)
@@ -88,6 +91,7 @@ func TestADeadMalformedOrMissingTokenIsFineAndChangesNothing(t *testing.T) {
 
 // A sign-out must work when Redis is down, so it has no rate limit.
 func TestSignOutWorksWithoutRedis(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t, testkit.WithRedisDown())
 	session := a.HR(t, a.NewCompany(t))
 
@@ -98,6 +102,7 @@ func TestSignOutWorksWithoutRedis(t *testing.T) {
 
 // The row of the Account is held until several calls wait for it, so they overlap for certain (T07).
 func TestParallelSignOutsWriteOneEntry(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	session := a.HR(t, a.NewCompany(t))
 	holder, err := a.Owner.Begin(t.Context())

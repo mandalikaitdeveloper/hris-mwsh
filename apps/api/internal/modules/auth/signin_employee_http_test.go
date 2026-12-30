@@ -22,6 +22,7 @@ import (
 
 // AC8, AC1 (the employee app; the HR app follows with its sign-in).
 func TestTheRightPasswordOpensAnEmployeeSessionWithoutACode(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 
@@ -51,6 +52,7 @@ func TestTheRightPasswordOpensAnEmployeeSessionWithoutACode(t *testing.T) {
 
 // AC3, AC36.
 func TestTheNameIsAUsernameOrAnEmailInAnyCase(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 	run(t, a.DB, `UPDATE accounts SET email = 'sari@contoh.id' WHERE id = $1`, p.accountID)
@@ -63,6 +65,7 @@ func TestTheNameIsAUsernameOrAnEmailInAnyCase(t *testing.T) {
 
 // AC15, AC23, AB7: every reason has one answer.
 func TestEveryRefusalHasTheSameAnswer(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	known := newPerson(t, a)
 	closed := newPerson(t, a)
@@ -118,6 +121,7 @@ func TestAnUnknownNameCostsTheSameWorkAsAKnownOne(t *testing.T) {
 }
 
 func TestAnOldPasswordHashIsReplacedAtTheSignIn(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 	setPassword(t, a, p.accountID, auth.OldPasswordHash(goodPassword))
@@ -133,6 +137,7 @@ func TestAnOldPasswordHashIsReplacedAtTheSignIn(t *testing.T) {
 // N2: the session is made under the lock of the Account row, so a password change or a close that runs at the same
 // time cannot leave a session that was proven with the old password.
 func TestAChangeThatWinsTheAccountRowRefusesTheRunningSignIn(t *testing.T) {
+	parallel(t)
 	for name, change := range map[string]string{
 		"password changed": `UPDATE accounts SET password_hash = 'changed' WHERE id = $1`,
 		"account closed":   `UPDATE accounts SET status = 'closed' WHERE id = $1`,
@@ -159,6 +164,7 @@ func TestAChangeThatWinsTheAccountRowRefusesTheRunningSignIn(t *testing.T) {
 
 // AC24, BR18.
 func TestTenFailuresForOneNameAndClientMakeTheNextOneWait(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p, other := newPerson(t, a), newPerson(t, a)
 	const office, home = "192.0.2.10", "192.0.2.20"
@@ -176,6 +182,7 @@ func TestTenFailuresForOneNameAndClientMakeTheNextOneWait(t *testing.T) {
 }
 
 func TestARightPasswordCountsInNoLimit(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 
@@ -190,6 +197,7 @@ func TestARightPasswordCountsInNoLimit(t *testing.T) {
 }
 
 func TestATechnicalFailureCountsInNoLimit(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 	setPassword(t, a, p.accountID, "not a password hash")
@@ -217,6 +225,7 @@ func parallelSignIns(t *testing.T, a *testkit.App, count int, name func(i int) s
 }
 
 func TestParallelAttemptsDoNotPassTheNameLimit(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 
@@ -227,6 +236,7 @@ func TestParallelAttemptsDoNotPassTheNameLimit(t *testing.T) {
 
 // The wide limit is for one address, because many employees share the address of an office.
 func TestAHundredFailuresFromOneAddressStopEveryName(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 
@@ -240,6 +250,7 @@ func TestAHundredFailuresFromOneAddressStopEveryName(t *testing.T) {
 }
 
 func TestASignInWithoutALimiterAnswers503(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t, testkit.WithRedisDown())
 	p := newPerson(t, a)
 
@@ -249,6 +260,7 @@ func TestASignInWithoutALimiterAnswers503(t *testing.T) {
 }
 
 func TestABadBodyIsRefusedByItsField(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 
 	for name, test := range map[string]struct {

@@ -57,3 +57,55 @@ func (h *handlers) redeemAccessLink(ctx context.Context, in *redeemLinkInput) (*
 	}
 	return nil, nil
 }
+
+type hrSignInOutput struct {
+	Body HRSignInStep
+}
+
+func (h *handlers) signInHR(ctx context.Context, in *employeeSignInInput) (*hrSignInOutput, error) {
+	step, err := h.svc.SignInHR(ctx, in.Body, httpserver.ClientAddr(ctx))
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &hrSignInOutput{Body: step}, nil
+}
+
+type challengeCodeInput struct {
+	Body ChallengeCodeInput
+}
+
+func (h *handlers) finishWithCode(ctx context.Context, in *challengeCodeInput) (*sessionTokenOutput, error) {
+	session, err := h.svc.FinishWithCode(ctx, string(in.Body.Challenge), string(in.Body.Code), httpserver.ClientAddr(ctx))
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &sessionTokenOutput{Body: session}, nil
+}
+
+type challengeInput struct {
+	Body ChallengeInput
+}
+
+type factorSetupOutput struct {
+	Body FactorSetupDTO
+}
+
+func (h *handlers) setUpFactor(ctx context.Context, in *challengeInput) (*factorSetupOutput, error) {
+	setup, err := h.svc.SetUpFactor(ctx, string(in.Body.Challenge), httpserver.ClientAddr(ctx))
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &factorSetupOutput{Body: setup}, nil
+}
+
+type setupDoneOutput struct {
+	Body HRSetupDone
+}
+
+func (h *handlers) confirmFactor(ctx context.Context, in *challengeCodeInput) (*setupDoneOutput, error) {
+	done, err := h.svc.ConfirmFactor(ctx, string(in.Body.Challenge), string(in.Body.Code), httpserver.ClientAddr(ctx))
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &setupDoneOutput{Body: done}, nil
+}

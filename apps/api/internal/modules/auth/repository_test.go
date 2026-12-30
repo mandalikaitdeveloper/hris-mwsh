@@ -78,6 +78,7 @@ func find(t *testing.T, kit *testkit.DB, hash []byte, audience actor.Audience) e
 }
 
 func TestFindSessionReturnsTheSessionAndItsAccount(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	accountID := newAccount(t, kit, "abc")
 	minutes := lifetime
@@ -95,6 +96,7 @@ func TestFindSessionReturnsTheSessionAndItsAccount(t *testing.T) {
 }
 
 func TestOnlyALiveSessionOfTheAudienceIsFound(t *testing.T) {
+	parallel(t)
 	cases := []struct {
 		name     string
 		audience actor.Audience
@@ -124,6 +126,7 @@ func TestOnlyALiveSessionOfTheAudienceIsFound(t *testing.T) {
 }
 
 func TestASessionWithoutAFixedEndIsFound(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	hash := openSession(t, kit, newAccount(t, kit, "abc"), actor.AudienceEmployee, nil)
 
@@ -132,6 +135,7 @@ func TestASessionWithoutAFixedEndIsFound(t *testing.T) {
 }
 
 func TestInsertSessionSetsTheFixedEndFromTheLifetime(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	minutes := lifetime
 
@@ -142,6 +146,7 @@ func TestInsertSessionSetsTheFixedEndFromTheLifetime(t *testing.T) {
 }
 
 func TestTouchSessionWritesAtMostOnceAMinute(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	openSession(t, kit, newAccount(t, kit, "abc"), actor.AudienceEmployee, nil)
 	var id uuid.UUID
@@ -175,6 +180,7 @@ func bind(t *testing.T, kit *testkit.DB, accountID, companyID uuid.UUID) uuid.UU
 }
 
 func TestFindBoundEmployeeReadsTheOwnRowOnly(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	companyID := newCompany(t, kit, "A")
 	mine, other, unbound := newAccount(t, kit, "abc"), newAccount(t, kit, "def"), newAccount(t, kit, "ghi")
@@ -202,6 +208,7 @@ func TestFindBoundEmployeeReadsTheOwnRowOnly(t *testing.T) {
 }
 
 func TestCompanyRoleReturnsTheKeysOfThatCompanyOnly(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	a, b, c := newCompany(t, kit, "A"), newCompany(t, kit, "B"), newCompany(t, kit, "C")
 	accountID, colleague := newAccount(t, kit, "abc"), newAccount(t, kit, "def")
@@ -238,6 +245,7 @@ func TestCompanyRoleReturnsTheKeysOfThatCompanyOnly(t *testing.T) {
 }
 
 func TestGroupRoleTellsTheSystemRole(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	system, ordinary, none := newAccount(t, kit, "abc"), newAccount(t, kit, "def"), newAccount(t, kit, "ghi")
 	assign := `INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`

@@ -22,6 +22,8 @@ var (
 	errNoOpenLink      = errors.New("account has no open access link")
 	// errLinkDead is each link that does not work: unknown, used, voided, expired, or of a closed Account.
 	errLinkDead = errors.New("access link does not work")
+	// errWrongCode is a wrong code from a person who is signed in. A 401 would end the session in the web app.
+	errWrongCode = errors.New("code refused")
 )
 
 // passwordError refuses a new password with the reason of BR16.
@@ -76,6 +78,11 @@ func toAPIError(err error) error {
 		return apierror.InvalidState("Akun ini sudah ditutup.")
 	case errors.Is(err, errNoOpenLink):
 		return apierror.InvalidState("Tidak ada tautan akses yang masih berlaku.")
+	}
+	if errors.Is(err, errWrongCode) {
+		return apierror.ValidationFailed(apierror.Detail{
+			Path: "code", Code: "invalid", Message: "Kode tidak sesuai. Buka aplikasi autentikator, lalu isi kode terbaru.",
+		})
 	}
 	return apierror.From(err)
 }

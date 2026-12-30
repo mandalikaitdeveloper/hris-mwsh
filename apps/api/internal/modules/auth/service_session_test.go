@@ -19,6 +19,7 @@ import (
 )
 
 func TestNewSessionStoresTheHashAndTheEndOfTheAudience(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	accountID := a.NewAccount(t)
@@ -75,6 +76,7 @@ func TestNewSessionStoresTheHashAndTheEndOfTheAudience(t *testing.T) {
 
 // N5: the owner approved these values; a change of one is a change of a business rule.
 func TestTheTimesAreTheOnesTheOwnerApproved(t *testing.T) {
+	parallel(t)
 	require.Equal(t, 12*time.Hour, auth.HRSessionLife) // BR7
 	require.Equal(t, 30*time.Minute, auth.HRIdle)
 	require.Equal(t, 30*24*time.Hour, auth.EmployeeIdle)

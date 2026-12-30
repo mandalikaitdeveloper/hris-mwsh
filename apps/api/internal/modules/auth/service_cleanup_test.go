@@ -97,6 +97,7 @@ func cleanup(t *testing.T, kit *testkit.DB) auth.CleanupResult {
 
 // D11: a session goes 30 days after its end: the revoke, the fixed end, or for an employee the last idle day.
 func TestCleanupDeletesASession30DaysAfterItsEnd(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	rows := newCleanupRows(kit)
 	past, inside := 30*day+margin, 30*day-margin
@@ -129,6 +130,7 @@ func TestCleanupDeletesASession30DaysAfterItsEnd(t *testing.T) {
 }
 
 func TestCleanupDeletesAnAccessLink30DaysAfterUseVoidOrExpiry(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	rows := newCleanupRows(kit)
 	past, inside := 30*day+margin, 30*day-margin
@@ -153,6 +155,7 @@ func TestCleanupDeletesAnAccessLink30DaysAfterUseVoidOrExpiry(t *testing.T) {
 }
 
 func TestCleanupDeletesATrustedDevice30DaysAfterItsEnd(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	rows := newCleanupRows(kit)
 	device := func(name string, expires time.Time) {
@@ -171,6 +174,7 @@ func TestCleanupDeletesATrustedDevice30DaysAfterItsEnd(t *testing.T) {
 }
 
 func TestCleanupDeletesAChallenge1DayAfterUseOrExpiry(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	rows := newCleanupRows(kit)
 	past, inside := day+margin, day-margin
@@ -200,6 +204,7 @@ func (r *cleanupRows) handoffKey(t *testing.T, name string, sessionID uuid.UUID,
 }
 
 func TestCleanupDeletesAHandoffKey1DayAfterUseOrExpiry(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	sessions, keys := newCleanupRows(kit), newCleanupRows(kit)
 	live := sessions.session(t, "live", sessionTimes{"employee", ago(0), nil, nil})
@@ -218,6 +223,7 @@ func TestCleanupDeletesAHandoffKey1DayAfterUseOrExpiry(t *testing.T) {
 
 // The foreign key holds a session while a key of it stays.
 func TestCleanupDeletesAHandoffKeyBeforeItsSession(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	sessions, keys := newCleanupRows(kit), newCleanupRows(kit)
 	revoked := sessionTimes{"employee", ago(40 * day), nil, at(ago(40 * day))}
@@ -243,6 +249,7 @@ func endedDevices(t *testing.T, kit *testkit.DB, n int) {
 }
 
 func TestCleanupWorksInBatchesEachInItsOwnTransaction(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	endedDevices(t, kit, 2500)
 	// The trigger records the size and the transaction of each delete statement.
@@ -265,6 +272,7 @@ func TestCleanupWorksInBatchesEachInItsOwnTransaction(t *testing.T) {
 
 // J03: River can run a job more than once.
 func TestASecondCleanupFindsNothing(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	endedDevices(t, kit, 3)
 
@@ -274,6 +282,7 @@ func TestASecondCleanupFindsNothing(t *testing.T) {
 
 // A row that a request holds waits for the next run, so the job never blocks a request and never waits for one.
 func TestCleanupSkipsALockedRow(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	endedDevices(t, kit, 2)
 	tx, err := kit.Owner.Begin(t.Context())
@@ -292,6 +301,7 @@ func TestCleanupSkipsALockedRow(t *testing.T) {
 
 // J12: the end of the time limit stops the job with an error, so River tries again.
 func TestCleanupStopsWhenItsTimeEnds(t *testing.T) {
+	parallel(t)
 	kit := testkit.NewDB(t)
 	endedDevices(t, kit, 1)
 	ctx, cancel := context.WithCancel(t.Context())

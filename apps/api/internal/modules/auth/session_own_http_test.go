@@ -59,6 +59,7 @@ func getMySession(t *testing.T, a *testkit.App, token string) mySession {
 }
 
 func TestTheHRSessionNamesTheCompaniesAndTheKeys(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	beta := newNamedCompany(t, a, "PT Contoh Beta", "active")
 	alfa := newNamedCompany(t, a, "PT Contoh Alfa", "active")
@@ -87,6 +88,7 @@ func TestTheHRSessionNamesTheCompaniesAndTheKeys(t *testing.T) {
 }
 
 func TestTheSystemRoleSeesEveryActiveCompany(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	alfa := newNamedCompany(t, a, "PT Contoh Alfa", "active")
 	newNamedCompany(t, a, "PT Contoh Tutup", "inactive")
@@ -101,6 +103,7 @@ func TestTheSystemRoleSeesEveryActiveCompany(t *testing.T) {
 
 // The name of the Employee wins over the display name; without both, the username stays.
 func TestTheNameToShowComesFromTheEmployeeFirst(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	bare := a.HR(t, companyID)
@@ -116,6 +119,7 @@ func TestTheNameToShowComesFromTheEmployeeFirst(t *testing.T) {
 }
 
 func TestTheHRSessionOfAForeignCompanyIsNotFound(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	session := a.HR(t, a.NewCompany(t))
 
@@ -125,6 +129,7 @@ func TestTheHRSessionOfAForeignCompanyIsNotFound(t *testing.T) {
 }
 
 func TestMySessionNamesThePersonAndWhetherTheHRAppIsOpen(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := newNamedCompany(t, a, "PT Contoh Alfa", "active")
 	employeeID := a.NewEmployee(t, companyID)
@@ -143,6 +148,7 @@ func TestMySessionNamesThePersonAndWhetherTheHRAppIsOpen(t *testing.T) {
 }
 
 func TestAGroupRoleAloneAlsoOpensTheHRApp(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	session := a.Employee(t, companyID, a.NewEmployee(t, companyID))
@@ -153,6 +159,7 @@ func TestAGroupRoleAloneAlsoOpensTheHRApp(t *testing.T) {
 
 // ADR 0019: a normal read answers with the moved idle end; a background read moves nothing.
 func TestTheAnswerHoldsTheIdleEndThatThisReadLeaves(t *testing.T) {
+	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	session := a.Employee(t, companyID, a.NewEmployee(t, companyID))
