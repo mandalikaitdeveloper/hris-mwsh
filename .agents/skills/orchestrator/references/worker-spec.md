@@ -66,7 +66,7 @@ Final report (last message), in this order:
   2. Commands run, each with its exit code. Send each test run to a log file
      (/tmp/<topic>/<task>.log). Read its test result lines from that file
   3. RED → GREEN evidence per TDD task (failing output, then passing output). In every task, give RED evidence for each new guard test. Run it once on a broken form of the code
-  4. Visual evidence paths for UI tasks. Take visual evidence with Playwright into `.uat/` or `/tmp/<topic>/`. Never add a temporary test under `apps/` for it
+  4. Visual evidence paths for UI tasks. Take visual evidence with the browser of the harness (FQ06) into `.uat/` or `/tmp/<topic>/`. Never add a temporary test under `apps/` for it
   5. Skills read, per task
   6. Rules marked N/A, with reasons
   7. Commit SHAs

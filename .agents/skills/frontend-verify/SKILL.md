@@ -32,6 +32,9 @@ bun turbo run check test build --filter=./packages/* --filter=./apps/*-web
 # 3. Canonical greps: both web apps, packages/ui, packages/web-core
 bun .agents/skills/frontend-verify/scripts/verify-greps.ts
 
+# 3b. The build: size per route, server variables, source maps
+bun .agents/skills/frontend-verify/scripts/verify-bundle.ts
+
 # 4. Dependencies, when package.json or bun.lock changed
 bun audit
 
@@ -41,7 +44,7 @@ bun test scripts ./.agents/skills
 
 - `tsc` needs `src/routeTree.gen.ts`, which the build and the development server write. On a clean checkout the build runs
   first. The first web app sets this order in `turbo.json`.
-- While no app exists, step 3 prints that there is nothing to check. Report it as skipped, not as passed.
+- While no app exists, steps 3 and 3b print that there is nothing to check. Report it as skipped, not as passed.
 - When the example app or a frontend library version changed, prove the example again: `frontend-dev-flow` §5.
 
 ## What each step proves
@@ -74,6 +77,9 @@ TypeScript 7 (`AGENTS.md` → Stack).
 | 6s | `../../`, an import of another app | FA05, FA11 |
 | 6t | a service worker that stores an answer or skips the waiting | FA13, FA14 |
 | 6u | a `start.ts` without the CSRF check | FS07 |
+| 6v | English stock text, "OK", "Ya", "tidak valid", "berhasil" in a toast | DS-W01 to DS-W06, FU08 |
+| 6w | `error.message` on the screen | FU12, FS06 |
+| 6x | a sentence or toast text in a component | FU11 |
 
 `--root <dir>` scans a scratch folder. A grep cannot see a value built at runtime: that stays a review check. Playwright is not
 part of this gate; it runs in the UAT phase (`docs/testing/browser-ui.md`).
@@ -90,6 +96,8 @@ part of this gate; it runs in the UAT phase (`docs/testing/browser-ui.md`).
 | grep 6c | the component of `packages/ui` |
 | grep 6j | move the shared part to the feature that both use, or to a package |
 | grep 6o | the router context, a React context, or a value made per request |
+| grep 6x | move the text to `<feature>.labels.ts`; never drop its period to pass |
+| `verify-bundle` | load the heavy part later (`performance.md`); remove a server value from browser code |
 | grep 6q | `operation(...)`, `sessionOnly`, or a true `// public: <reason>` |
 | `bun audit` | update the package; when no fix exists, tell the user and record the risk |
 
@@ -102,7 +110,7 @@ grep (FT01, FQ05).
 Frontend verification (hr-web, employee-web, packages):
 - contract ⏭️ skipped, openapi.json unchanged
 - lint:web ✅   check ✅   test ✅ (<n> server, <n> ui)   build ✅
-- greps 6a–6u ✅ no hit
+- greps 6a–6x ✅ no hit   bundle ✅ <largest route> KB of <budget> KB
 - bun audit ⏭️ skipped, no dependency change
 ```
 

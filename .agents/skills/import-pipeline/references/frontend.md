@@ -33,7 +33,7 @@ comes from the stored status. So a reload, a second tab, or a colleague continue
 | State | Screen |
 |---|---|
 | No file | drop zone, "Unggah" disabled |
-| Uploading | "Memeriksa file...", disabled |
+| Uploading | "Memeriksa berkas...", disabled |
 | File refused | the reason and the fix above the button; the file stays chosen |
 | Another import runs | who may see it, its progress, no upload |
 | Status cannot be read | "Status tidak dapat dimuat" and "Coba Lagi"; never "gagal" |

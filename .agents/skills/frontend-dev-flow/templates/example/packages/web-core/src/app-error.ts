@@ -1,6 +1,7 @@
 import { createSerializationAdapter } from "@tanstack/react-router";
+import { ERROR_TEXT, type FeatureErrors, helpCode, isKnownCode } from "./messages";
 
-export type FieldDetail = { path: string; message: string };
+export type FieldDetail = { path: string; code: string; message: string };
 type Shape = { status: number; code: string; message: string; details: FieldDetail[]; requestId: string };
 
 /** The only error that a server function sends to the browser. Its text is safe to show (FS06). */
@@ -34,10 +35,22 @@ export const appErrorAdapter = createSerializationAdapter({
     fromSerializable: (shape: Shape) => new AppError(shape),
 });
 
-export const GENERIC_TEXT = "Terjadi kesalahan di server. Coba lagi.";
-/** Text for any failure: our own text, or the text for a lost connection. */
-export const errorText = (cause: unknown) =>
-    cause instanceof AppError ? cause.message : "Koneksi terputus. Periksa jaringan, lalu coba lagi.";
+/** An error that the browser itself finds, for example a lost network. */
+export const webError = (status: number, code: "no_connection" | "app_outdated" | "unavailable" | "internal" | "unknown") =>
+    new AppError({ status, code, message: ERROR_TEXT[code], details: [], requestId: "" });
 
-/** The save may have happened: the answer was lost, or the API ran out of time (DS-M07). */
-export const isUncertain = (cause: unknown) => !(cause instanceof AppError) || cause.status >= 500;
+/**
+ * The text for any failure. `texts` holds better texts of the feature. A failure without a next step for the user
+ * shows a help code. Everything that is no AppError is a defect in the browser: it never shows its own message (FS06).
+ */
+export function errorText(cause: unknown, texts: FeatureErrors = {}): string {
+    if (!(cause instanceof AppError)) return ERROR_TEXT.internal;
+    const { code, status, message, requestId } = cause;
+    const own = (texts as Record<string, string | undefined>)[code];
+    if (own) return own;
+    return status >= 500 || !isKnownCode(code) ? message + helpCode(requestId) : message;
+}
+
+/** The save may have happened: no answer arrived, or the API stopped in the middle (DS-M07). */
+export const isUncertain = (cause: unknown) =>
+    !(cause instanceof AppError) || cause.code === "no_connection" || cause.status >= 500;

@@ -6,12 +6,14 @@ import { Sheet } from "@hris/ui/overlay";
 import { TextField } from "@hris/ui/text-field";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { applyFormError } from "@hris/web-core/form-error";
+import { UI_TEXT } from "@hris/web-core/messages";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useRefresh } from "#/features/session/use-refresh";
 import { createDivisionFn, updateDivisionFn } from "../division.functions";
+import { DIVISION_ERRORS, DIVISION_TEXT } from "../division.labels";
 import { divisionQueries } from "../division.queries";
 import { type DivisionForm as Values, divisionForm } from "../division.schema";
 import type { DivisionRow } from "../division.server";
@@ -32,18 +34,17 @@ export function DivisionForm({ context, division, onClose }: Props) {
                 ? updateDivisionFn({ data: { context, id: base.id, body: { ...body, version: base.version } } })
                 : createDivisionFn({ data: { context, body } }),
         onSuccess: () => {
-            toast.success("Divisi disimpan");
+            toast.success(DIVISION_TEXT.saved);
             refresh(divisionQueries.all(context));
             onClose();
         },
-        onError: (cause) => applyFormError(form, cause),
+        onError: (cause) => applyFormError(form, cause, DIVISION_ERRORS),
     });
 
     // An open form watches its record. The draft stays until the user presses "Muat Ulang" (FD11, DS-M09).
     const watched = useQuery({
-        ...divisionQueries.detail(context, base?.id ?? ""),
+        ...divisionQueries.watch(context, base?.id ?? ""),
         enabled: base !== undefined,
-        refetchInterval: 60_000,
     });
     const newer = base && watched.data && watched.data.version > base.version ? watched.data : undefined;
 
@@ -66,7 +67,7 @@ export function DivisionForm({ context, division, onClose }: Props) {
             >
                 {newer && (
                     <Alert tone="info">
-                        Data ini sudah berubah.
+                        {UI_TEXT.changedElsewhere}
                         <Button variant="outline" onClick={() => askFirst(() => reload(newer))}>
                             Muat Ulang
                         </Button>

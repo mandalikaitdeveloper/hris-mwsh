@@ -18,9 +18,12 @@
 | `goose` fails inside a function body | It split at `;` | `-- +goose StatementBegin` and `StatementEnd` |
 | `source database "…" is being accessed by other users` in tests | Another session holds the template | Close that session; nobody connects to a template by hand |
 | `too many clients already` | Many test packages in parallel | `go test -p 4 ./...` |
+| Fast as a superuser, slow as `hris_app` | The operator or the type is not leakproof | `performance.md` → What the policy costs (D20) |
+| An index exists and no plan uses it | It is invalid after a broken `CONCURRENTLY` | `SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid`, drop, repeat (D17) |
 | `cached plan must not change result type` | A test changed a table on a living connection | Open a new pool after the DDL |
 
-Reset the development database only after you checked its name: `hris_core_dev`. Drop and create it, then run `cmd/migrate`. Never touch
+Reset the development database only after you checked its name: `hris_core_dev`. Drop and create it, then run `cmd/migrate`. Never
+touch
 `hris`, `hris_dev`, or `hris_test` (ADR 0002).
 
 Old test templates stay after a change of the migrations. List them, then drop each one by its full name:

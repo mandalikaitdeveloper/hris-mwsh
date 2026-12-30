@@ -45,6 +45,8 @@ export const listEmployeesFn = createServerFn({ method: "POST" })
 - A link to the page of B shows only with `can(rights, "GET /hr/divisions/{id}")`. Without it, the name is plain text.
 - After a switch of the Company the rights are read again: a person can have other rights there. The query key of the rights
   holds the context (FA06).
+- The no-permission text says who can help, and never names a key: "Anda tidak memiliki akses ke halaman ini. Hubungi HR
+  perusahaan Anda jika membutuhkannya."
 - A form never says "ask for the read right of B". When a choice does not load, the reference is missing in the registry.
 
 ## The choice
@@ -53,7 +55,7 @@ One combobox in `packages/ui` serves every reference. It takes `search(q)` and `
 
 - It loads the first 20 on open and searches 300ms after typing.
 - It keeps the id. The label of a stored choice comes from the record, also when it is inactive now.
-- `resolve` is for an id in the URL. When it finds nothing, show "Pilihan tidak tersedia" and offer to clear it.
+- `resolve` is for an id in the URL. When it finds nothing, show "Pilihan ini tidak tersedia lagi." and offer "Hapus Pilihan".
 - States: loading, no match, and failed with "Coba Lagi".
 - The query key starts with the context, then `"options"`, the reference, and `q`. A change of B invalidates its options.
 

@@ -54,6 +54,27 @@ Sebelumnya | Berikutnya @muted
 | Tambah | – | → the new page | `<write key>` | – |
 | Arsipkan (row menu) | – | `POST /hr/<module>/{id}/archive` | `<action key>` | AC4 |
 
+### Copy of `<screen>`
+
+The user reviews this table before the code (DS-W10). One row per text that the user can see, with the standard of
+`frontend-design/references/ux-writing.md`. Leave out a row that does not exist on the screen. The code takes the texts from here.
+
+| Place | Text | Shows when |
+|---|---|---|
+| Title, subtitle | "<Judul>" · "<satu kalimat>" | always |
+| Main button | "Tambah <Objek>" | with the write right |
+| Columns, field labels | "<…>", "<…>" | always |
+| Help of `<field>` | "<cara mengisi, atau alasan data diminta>" | always |
+| Message of `<field>` | "<Label> wajib diisi." | empty |
+| Empty, first use | "Belum ada <objek>" · "<langkah berikutnya>" | no record |
+| Empty, filter | "<Objek> tidak ditemukan" · "Ubah pencarian atau filter." | no match |
+| Dialog `<action>` | "<Verba> <objek> <nama>?" · "<akibat; dapat dibatalkan atau tidak>" · [Batal] [<Verba>] | before the action |
+| Success | "<Objek> disimpan" | after the answer |
+| Error `<code>` | "<yang terjadi dan cara memperbaikinya>" | only when the shared text is not enough |
+| Lost answer | shared text, or "<periksa daftar dulu>" for a save without a key | no answer |
+
+New terms: <none, or the row for `docs/product-context.md`>.
+
 ## Permission matrix
 
 `hr-web`: role × action. Every cell is `allow` or `deny`; an empty cell is a defect. Roles come from `README.md` →
@@ -88,7 +109,8 @@ Search text that can hold a name, an email, or an identity number never goes int
 |---|---|---|---|
 | create | `name` | 409 → `name`, 422 → fields | planned |
 
-Map every 5xx to the shared generic text; never design a custom 5xx text (FS06).
+Map every 5xx to the shared generic text; never design a custom 5xx text (FS06). For a value with a time, name the source of its zone
+(FD08). For a masked value, name its "Tampilkan" operation (FS16).
 
 ## Live updates (`live-updates`)
 

@@ -19,7 +19,7 @@ export const createDivisionFn = createServerFn({ method: "POST" })
     .handler(({ data, context }) => createDivision(context.api, data.body));
 
 export const updateDivisionFn = createServerFn({ method: "POST" })
-    .middleware([operation("PATCH /hr/divisions/{id}")])
+    .middleware([operation("PUT /hr/divisions/{id}")])
     .validator(divisionInput.update)
     .handler(({ data, context }) => updateDivision(context.api, data.id, data.body));
 

@@ -44,9 +44,13 @@ app imports it and names its own sources: `@import "@hris/ui/styles.css"; @sourc
 - React patterns: `../frontend-dev-flow/references/react.md`.
 - A trigger that renders another component uses `asChild`, for example `<Button asChild><Link to="/">...</Link></Button>`.
 - `Button` has `type="button"` as its default. The submit button says `type="submit"`.
-- Radix gives the focus back to its own trigger. A sheet that a row button opens has no trigger inside: check that the focus
-  returns to the row.
 - A handler passed as `ref` lives at module scope. An inline one runs again on each render and steals the focus.
+- **Focus after a change** (DS-A07): Radix knows only its own trigger, so `useReturnFocus` in `overlay.tsx` remembers the opener (without it
+  the focus fell to the page: tested). After a delete the row is gone: move the focus to the table title (`tabIndex={-1}`). After a navigation, focus the `h1`: the router leaves it on
+  `body` (tested).
+- **Combobox and date** (DS-A09): `role="combobox"` with `aria-expanded` and `aria-activedescendant` comes from `Command`. A date field is
+  a text field `31/01/2027` with a `Calendar` button beside it, never the calendar alone.
+- **Animation**: `motion-safe:` on each class that moves (DS-A06).
 - `AlertDialog` for a decision: a click outside does not close it. `Sheet` for a form (DS-F04).
 
 ## Shell of `hr-web` (DS-HR01 to DS-HR06)
@@ -66,6 +70,13 @@ app imports it and names its own sources: `@import "@hris/ui/styles.css"; @sourc
 - Cards or rows, not a `DataTable`.
 - The strips for "Tidak ada koneksi." and "Versi baru tersedia." sit above the page (`pwa.md`).
 - The navigation is an open decision. The design of the first screen proposes it.
+
+## Sensitive value (FS16)
+
+The API sends "•••• 1234". `SensitiveValue` of `packages/ui` shows it with "Tampilkan" and takes an `onReveal` callback. The callback calls
+a POST server function for its own operation, and the API writes who looked, not the value. The value sits in `useState`
+only: no query, no toast, no tab message. It goes away on "Sembunyikan", on `visibilitychange`, and on unmount. A print and an
+export show the masked form, unless their own operation allows more. No web page can stop a screenshot: do not promise it.
 
 ## Data table
 

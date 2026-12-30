@@ -267,7 +267,7 @@ type EmployeeDTO struct {
 func toDTO(row store.Employee) EmployeeDTO {
 	return EmployeeDTO{
 		ID: row.ID, DivisionID: row.DivisionID, Number: row.Number, FullName: row.FullName,
-		Status: string(row.Status), Version: row.Version, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+		Status: row.Status, Version: row.Version, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
 }
 
@@ -306,7 +306,9 @@ type ListInput struct {
 	Sort   string `query:"sort" maxLength:"32" doc:"full_name or created_at; a leading - sorts descending"`
 	Cursor string `query:"cursor" maxLength:"1024"`
 	Status string `query:"status" enum:"active,suspended"`
-	Q      string `query:"q" minLength:"2" maxLength:"100" doc:"Part of the name"`
+	// The nil UUID means "all divisions".
+	DivisionID uuid.UUID `query:"division_id"`
+	Q          string    `query:"q" minLength:"2" maxLength:"100" doc:"Part of the name"`
 }
 
 type (
@@ -323,6 +325,23 @@ type (
 	listOutput struct {
 		Body pagination.CursorPage[EmployeeDTO]
 	}
+	bulkInput     struct{ Body EmployeeBulkInput }
+	bulkOutput    struct{ Body EmployeeBulkResult }
 	profileOutput struct{ Body ProfileDTO }
 )
+
+type EmployeeBulkInput struct {
+	IDs []uuid.UUID `json:"ids" minItems:"1" maxItems:"100" uniqueItems:"true"`
+}
+
+// EmployeeBulkResult has one item per sent id, in the same order (H09).
+type EmployeeBulkResult struct {
+	Results []EmployeeBulkItem `json:"results" nullable:"false"`
+}
+
+type EmployeeBulkItem struct {
+	ID      uuid.UUID     `json:"id"`
+	Outcome string        `json:"outcome" enum:"done,failed"`
+	Code    apierror.Code `json:"code,omitempty"`
+}
 ```

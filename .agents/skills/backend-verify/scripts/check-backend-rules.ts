@@ -9,20 +9,31 @@
 //   A02  an import of another module's internal package
 //   A03  platform (except testkit) that imports a module or internal/app; a module that imports internal/app or testkit
 //   A04  SQL or a pgx call outside repository*.go in a module; net/http or Huma in service*.go
+//   A02  a table that two modules write (queries.sql and repository*.go)
 //   A06  a package variable that holds state (lock, atomic, pool, client)
 //   C03  a `go` statement: a candidate for the reviewer, never a violation
+//   C08  time.Sleep
+//   D03  a transaction opened outside platform/db
+//   D07  an ENUM, a time without a zone, or a float in a migration
+//   D10  OFFSET    S09  a named query on a Company table without company_id
+//   D16  a view without security_invoker; SECURITY DEFINER is a candidate
+//   D17  a change of an existing table without lock_timeout; CONCURRENTLY inside a transaction or with a lock_timeout
+//   D18  a zone in the code, or a day taken from the server clock
+//   D20  LIKE, ILIKE, @>, or && in a query: a candidate, because the policy keeps them out of an index
 //   D04  fmt.Sprintf in repository*.go: a candidate, because a scan cannot tell SQL from a value
 //   G01  panic, log.Fatal, or os.Exit outside cmd/    G03  fmt.Print* or println    G10  func init()
 //   G16  a source file above 500 lines
+//   H05  an error code as text instead of a constant of apierror/codes.go
 //   H01  an operation outside routes.go, a short form (huma.Get), a missing OperationID or Errors
 //   S01  an /hr operation without x-permission or x-reference
 //   H08  a handler whose Require differs from the documented key; a public operation without "public"
+// Migrations are read up to "+goose Down". The tables of River have their own types, so D07 skips their file.
 // Tests (_test.go), internal/platform/testkit, and generated files are not checked, except where a line above says so.
 // Comments and the text of string literals are blanked before a check reads code.
 //
 // --root <dir> scans <dir>/apps/api: use it for probes in a scratch folder, never create probe files under apps/.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,13 +54,24 @@ type Source = {
 
 export type Hit = { id: string; where: string; message: string; candidate?: boolean };
 
-const walk = (dir: string): string[] =>
+const walk = (dir: string, extension = ".go"): string[] =>
     existsSync(dir)
         ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
               const path = join(dir, e.name);
-              return e.isDirectory() ? walk(path) : e.name.endsWith(".go") ? [path] : [];
+              return e.isDirectory() ? walk(path, extension) : e.isFile() && e.name.endsWith(extension) ? [path] : [];
           })
         : [];
+
+/** `walk` follows no symbolic link, so a link would hide its code from every rule. Each one is a hit. */
+const symlinks = (dir: string): string[] =>
+    !existsSync(dir)
+        ? []
+        : lstatSync(dir).isSymbolicLink()
+          ? [dir]
+          : readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+                const path = join(dir, e.name);
+                return e.isSymbolicLink() ? [path] : e.isDirectory() ? symlinks(path) : [];
+            });
 
 /** Splits Go text into code without comments, once with and once without the text of string literals. */
 export const blank = (source: string): { code: string[]; text: string[] } => {
@@ -239,6 +261,14 @@ const checkFile = (file: Source, hits: Hit[]): void => {
         if (/^func init\(\)/.test(line)) add("G10", n, "init(); use a constructor");
         if (/^var\s/.test(line) && STATE.test(line)) add("A06", n, "state in a package variable; build it in internal/app");
         if (/^\s*go\s+(?:func\b|[\w.]+\()/.test(line)) add("C03", n, "goroutine: who waits for it, and how does it end?", true);
+        if (/\bapierror\.New\([^,]+,\s*"/.test(line)) add("H05", n, "code as text; add a constant to apierror/codes.go, so the contract lists it");
+        if (/\btime\.Sleep\(/.test(line)) add("C08", n, "Sleep ignores ctx; River owns a retry, a timer with ctx.Done() a pause");
+        if (inModule && /\.(?:Begin|BeginTx|BeginFunc|BeginTxFunc)\(/.test(line)) add("D03", n, "transaction outside platform/db; use db.InCompany");
+        if (!file.path.includes("/platform/localtime/")) {
+            if (/\btime\.(?:Local\b|LoadLocation\(|FixedZone\()/.test(line)) add("D18", n, "zone in the code; use localtime.LoadZone with a name from data");
+            if (/\.Truncate\(\s*24\s*\*\s*time\.Hour/.test(line)) add("D18", n, "this cuts at midnight UTC; use localtime.DateIn");
+            if (/"(?:Asia|Etc|Europe|America|Australia)\/\w+"/.test(file.text[index] ?? "")) add("D18", n, "zone name in the code; it comes from data");
+        }
         if (isRepository && /\bfmt\.Sprintf\(/.test(line)) add("D04", n, "Sprintf in a repository: never for SQL text", true);
         if (inModule && !isRepository && PGX_CALL.test(line)) add("A04", n, "query outside repository.go");
     });
@@ -246,6 +276,100 @@ const checkFile = (file: Source, hits: Hit[]): void => {
         const all = file.text.join("\n");
         for (const m of all.matchAll(/`[^`]*`|"(?:[^"\\\n]|\\.)*"/g)) {
             if (SQL_TEXT.test(m[0])) add("A04", all.slice(0, m.index).split("\n").length, "SQL outside queries.sql and repository.go");
+        }
+    }
+};
+
+type Sql = { path: string; text: string };
+
+/** Blanks SQL line comments, so a line keeps its number. */
+const withoutComments = (sql: string): string => sql.replace(/--[^\n]*/g, "");
+
+/** SQL statements with the line of each one. A function body is split too; the checks below only look for keywords. */
+const statementsOf = (sql: string): Array<{ line: number; text: string }> => {
+    let line = 1;
+    return sql.split(";").map((part) => {
+        const start = line + (part.match(/^\s*/)?.[0].split("\n").length ?? 1) - 1;
+        line += part.split("\n").length - 1;
+        return { line: start, text: part.trim() };
+    });
+};
+
+/** Checks one migration and returns the tables with a company_id that it creates. */
+const checkMigration = (file: Sql, hits: Hit[]): string[] => {
+    const upRaw = file.text.split(/^-- \+goose Down/m)[0] ?? "";
+    const up = withoutComments(upRaw);
+    const add = (id: string, line: number, message: string, candidate = false) =>
+        hits.push({ id, where: `${file.path}:${line}`, message, candidate });
+    const created = [...up.matchAll(/\bCREATE (?:UNLOGGED )?TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)/gi)].map((m) => m[1] ?? "");
+    const noTransaction = /^-- \+goose NO TRANSACTION/m.test(upRaw);
+    const timeout = up.match(/\bSET\s+(?:LOCAL\s+)?lock_timeout\s*(?:=|TO)\s*'?(\w+)/i)?.[1];
+
+    if (!created.includes("river_job")) {
+        up.split("\n").forEach((line, index) => {
+            if (/\bAS ENUM\b/i.test(line)) add("D07", index + 1, "ENUM; use TEXT with a named CHECK, which an index can serve under a policy (D20)");
+            if (/\btimestamp\b(?!\s+with\s+time\s+zone)/i.test(line)) add("D07", index + 1, "time without a zone; use TIMESTAMPTZ or DATE");
+            if (/^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT");
+        });
+    }
+    for (const { line, text } of statementsOf(up)) {
+        const target =
+            text.match(/^ALTER TABLE\s+(?:IF EXISTS\s+)?(?:ONLY\s+)?(\w+)/i)?.[1] ??
+            text.match(/^CREATE (?:UNIQUE )?INDEX\b(?!\s+CONCURRENTLY)[\s\S]*?\bON\s+(?:ONLY\s+)?(\w+)/i)?.[1];
+        if (target && !created.includes(target) && !timeout) add("D17", line, `changes ${target} without SET LOCAL lock_timeout`);
+        if (/\bINDEX CONCURRENTLY\b|\bDETACH PARTITION\b[\s\S]*\bCONCURRENTLY\b/i.test(text)) {
+            if (!noTransaction) add("D17", line, 'CONCURRENTLY needs "-- +goose NO TRANSACTION" in a file of its own');
+            if (timeout && timeout !== "0") add("D17", line, "a lock_timeout breaks CONCURRENTLY and leaves an invalid index");
+        }
+        if (/^CREATE (?:OR REPLACE )?VIEW\b/i.test(text) && !/security_invoker\s*=\s*(?:true|on)/i.test(text)) {
+            add("D16", line, "a view passes the policies of its tables; add WITH (security_invoker = true)");
+        }
+        if (/\bSECURITY DEFINER\b/i.test(text)) add("D16", line, "SECURITY DEFINER: who owns it, and what can a caller read?", true);
+    }
+    return [...up.matchAll(/\bCREATE (?:UNLOGGED )?TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)\s*\(([\s\S]*?)\n\)/gi)]
+        .filter((m) => /^\s*company_id\b/m.test(m[2] ?? ""))
+        .map((m) => m[1] ?? "");
+};
+
+const checkQueries = (file: Sql, companyTables: Set<string>, hits: Hit[]): void => {
+    const sql = withoutComments(file.text);
+    const add = (id: string, line: number, message: string, candidate = false) =>
+        hits.push({ id, where: `${file.path}:${line}`, message, candidate });
+    sql.split("\n").forEach((line, index) => {
+        if (/\boffset\s+[@$\d]/i.test(line)) add("D10", index + 1, "OFFSET; page by keyset");
+        if (/\bcurrent_date\b|\bnow\(\)\s*::\s*date\b/i.test(line)) add("D18", index + 1, "the day of the database session; pass a localtime.Date");
+        if (/\bi?like\b|@>|&&/i.test(line)) add("D20", index + 1, "no index serves this operator under a policy: how many rows does it read?", true);
+    });
+    if (!file.path.endsWith(".sql")) return;
+    for (const { line, text } of statementsOf(sql)) {
+        const table = [...text.matchAll(/\b(?:from|join|update|into)\s+(\w+)/gi)].map((m) => m[1] ?? "").find((t) => companyTables.has(t));
+        if (table && !/\bcompany_id\b/.test(text)) add("S09", line, `query on ${table} without company_id`);
+    }
+};
+
+/** Checks the SQL of all modules and the migrations. */
+const checkSql = (root: string, sources: Source[], hits: Hit[]): void => {
+    const api = join(root, "apps", "api");
+    const read = (path: string): Sql => ({ path: relative(root, path).split(sep).join("/"), text: readFileSync(path, "utf8") });
+    const companyTables = new Set(walk(join(api, "migrations"), ".sql").sort().flatMap((path) => checkMigration(read(path), hits)));
+    const files = [
+        ...walk(join(api, "internal", "modules"), "queries.sql").map(read),
+        ...sources
+            .filter((s) => s.path.includes("/internal/modules/") && /^repository(_\w+)?\.go$/.test(basename(s.path)))
+            .map((s) => ({ path: s.path, text: s.text.join("\n") })),
+    ];
+    const writers = new Map<string, string>(); // table → module that writes it first
+    for (const file of files) {
+        checkQueries(file, companyTables, hits);
+        const module = file.path.split("/")[4] ?? "";
+        const sql = withoutComments(file.text);
+        for (const m of sql.matchAll(/\b(?:insert\s+into|update|delete\s+from)\s+(\w+)(?=\s*\(|\s+(?:\w+\s+)?(?:set|where|as|using|select|values)\b)/gi)) {
+            const table = (m[1] ?? "").toLowerCase();
+            const owner = writers.get(table) ?? module;
+            writers.set(table, owner);
+            if (owner !== module) {
+                hits.push({ id: "A02", where: `${file.path}:${sql.slice(0, m.index).split("\n").length}`, message: `writes ${table}, which ${owner} writes too; one module owns a table` });
+            }
         }
     }
 };
@@ -263,7 +387,9 @@ export const checkBackend = (root: string): Hit[] | null => {
         const { code, text } = blank(content);
         sources.push({ path: rel, lines: content.split("\n"), code, text, imports: importsOf(text) });
     }
-    const hits: Hit[] = [];
+    const hits: Hit[] = ["cmd", "internal", "migrations"]
+        .flatMap((dir) => symlinks(join(api, dir)))
+        .map((path) => ({ id: "A01", where: relative(root, path).split(sep).join("/"), message: "symbolic link: the rules do not read it. Put the real file there" }));
     for (const file of sources) {
         checkFile(file, hits);
         if (file.path.includes("/internal/modules/")) {
@@ -271,6 +397,7 @@ export const checkBackend = (root: string): Hit[] | null => {
             checkOperations(file, sources.filter((s) => dirname(s.path) === folder), hits);
         }
     }
+    checkSql(root, sources, hits);
     const modules = join(api, "internal", "modules");
     if (existsSync(modules)) {
         for (const e of readdirSync(modules, { withFileTypes: true })) {

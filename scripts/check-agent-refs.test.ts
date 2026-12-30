@@ -34,6 +34,10 @@ describe("check-agent-refs", () => {
     expect(check({ "docs/a.png": `PNG ${word}` })).toEqual([]);
     expect(check({ "docs/a.md": word })).toHaveLength(1);
   });
+  test("a docs branch name is not a path, the same text elsewhere is", () => {
+    expect(check({ "docs/a.md": "Job: docs · Branch: `docs/new-rules`" })).toEqual([]);
+    expect(check({ "docs/a.md": "See `docs/new-rules`" })).toEqual(["docs/a.md:1 path not found: docs/new-rules"]);
+  });
   test("a line suffix, a section, and a trailing slash still name the path", () => {
     expect(check({ "docs/a.md": "`docs/a.md:12` `docs/a.md` `docs/`" })).toEqual([]);
   });
@@ -75,6 +79,14 @@ describe("check-agent-refs", () => {
     expect(check({ "docs/a.md": "bun scripts/nope.ts --x" })).toEqual([
       "docs/a.md:1 path not found: scripts/nope.ts",
     ]);
+  });
+  test("a path that leaves the repo is a problem, also when it exists", () => {
+    expect(check({ "docs/a.md": "`docs/../../`" })).toEqual(["docs/a.md:1 path leaves the repo: docs/../../"]);
+    expect(check({ "docs/a.md": "`docs/../AGENTS.md`" })).toEqual([]);
+  });
+  test("an order to load a skill is checked for every prefix", () => {
+    expect(check({ "docs/a.md": "Load `design-bord`." })).toEqual(["docs/a.md:1 skill not found: design-bord"]);
+    expect(check({ "docs/a.md": "Load the `orca-cli` skill. A `well-known` word is no skill." })).toEqual([]);
   });
   test("an unknown skill name is a problem", () => {
     expect(check({ "docs/a.md": "Load `frontend-nope`." })).toEqual(["docs/a.md:1 skill not found: frontend-nope"]);
@@ -123,6 +135,10 @@ describe("check-agent-refs", () => {
       "docs/a.md:1 design rule not defined: DS-L99",
       "docs/a.md:1 ADR not found: 0099",
     ]);
+  });
+  test("a review record may quote a broken name, not a forbidden word", () => {
+    expect(check({ "docs/reviews/a.md": "`docs/missing.md`" })).toEqual([]);
+    expect(check({ "docs/reviews/a.md": ["klin", "ik"].join("") })).toHaveLength(1);
   });
   test("docs/superpowers is history and is not checked", () => {
     expect(check({ "docs/superpowers/a.md": "`docs/missing.md`" })).toEqual([]);

@@ -5,7 +5,6 @@ description: >-
   or when the user corrects you.
 license: MIT
 metadata:
-  author: mikaeladityan
   version: "1.3.0"
 ---
 
@@ -18,9 +17,9 @@ opencode, Antigravity, Gemini CLI, Cursor, and the next session of the same agen
 
 The script has two copies with the same commands:
 
-- **Skill copy**: `node <this skill folder>/scripts/lessons.mjs <command>`. Use it for `status`
+- **Skill copy**: `bun <this skill folder>/scripts/lessons.mjs <command>`. Use it for `status`
   and `init`. It knows the newest version.
-- **Repo copy**: `node <lessons folder>/lessons.mjs <command>`. `init` puts it there, so the
+- **Repo copy**: `bun <lessons folder>/lessons.mjs <command>`. `init` puts it there, so the
   trigger block, teammates without the skill, and CI all run one stable path.
 
 `<this skill folder>` is the folder that holds this `SKILL.md`. Claude Code exposes it as
@@ -39,7 +38,7 @@ repo-relative paths and works from any subfolder of the repo.
 Run the skill copy first, every time this skill activates:
 
 ```bash
-node <this skill folder>/scripts/lessons.mjs status
+bun <this skill folder>/scripts/lessons.mjs status
 ```
 
 Act on the last line:
@@ -70,7 +69,7 @@ Act on the last line:
 3. Run the skill copy with the answers:
 
    ```bash
-   node <this skill folder>/scripts/lessons.mjs init --targets AGENTS.md,CLAUDE.md [--dir <folder>] [--areas a,b,c] [--fold ask|auto]
+   bun <this skill folder>/scripts/lessons.mjs init --targets AGENTS.md,CLAUDE.md [--dir <folder>] [--areas a,b,c] [--fold ask|auto]
    ```
 
    When the user declines the block, run `init --no-hook` instead. That records the answer, so
@@ -125,7 +124,7 @@ finding, and the author writes it.
 2. **Create the entry:**
 
    ```bash
-   node <lessons folder>/lessons.mjs new --slug <kebab> --title "<t>" --area <area> --source <source> \
+   bun <lessons folder>/lessons.mjs new --slug <kebab> --title "<t>" --area <area> --source <source> \
      --rule "<one sentence>" --keywords a,b,c
    ```
 
@@ -150,7 +149,7 @@ finding, and the author writes it.
 5. **Gate the commit on the check's exit code**, in the same command:
 
    ```bash
-   node <lessons folder>/lessons.mjs check && git commit ...
+   bun <lessons folder>/lessons.mjs check && git commit ...
    ```
 
    Reading the output instead lets a failing check slip through. Commit the lesson with its fix,
@@ -209,7 +208,7 @@ The folded row stays in the index:
 When a tool or rule change makes a lesson wrong, run:
 
 ```bash
-node <lessons folder>/lessons.mjs retire <L0NN> --reason "<why the rule is wrong now>"
+bun <lessons folder>/lessons.mjs retire <L0NN> --reason "<why the rule is wrong now>"
 ```
 
 It sets the index `Status` to `retired`, adds a `Retired: <date> — <reason>` line under the title,

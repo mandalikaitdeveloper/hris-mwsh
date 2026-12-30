@@ -127,8 +127,9 @@ Contrast, calculated on 2026-12-30: each text and surface pair of the table is a
 
 ## Typography
 
-Poppins is the only font, served from the app itself. `font-mono` means tabular digits in Poppins
-(`font-feature-settings: "tnum" 1, "ss01" 1`).
+Poppins is the font of all text, served from the app itself as WOFF2 with `font-display: swap`. Preload only the weight of body
+text. Poppins has no digits of one width, so `tabular-nums` changes nothing in it. `font-mono` therefore maps to **Inter for the ten
+digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
 
 | Use | Class |
 |---|---|
@@ -140,16 +141,16 @@ Poppins is the only font, served from the app itself. `font-mono` means tabular 
 | Other table cell | `text-[11px]` |
 | Table metadata | `text-[10px] text-muted-foreground` |
 | Form label | `text-[10px] font-extrabold uppercase text-muted-foreground` |
-| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold tabular-nums` |
+| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
 | Status badge | `text-[10px] font-black uppercase tracking-widest` |
 | Table header | `text-[10px] font-black uppercase tracking-wider` |
 | Sidebar item, group label | `text-[13px]`, `text-[10px] font-bold uppercase tracking-[0.2em]` |
 | Number, code, money | `font-mono tabular-nums` |
 
-- **DS-T01** MUST NOT use another font.
-- **DS-T02** Numbers that the user compares in a column MUST be `tabular-nums` and right-aligned.
-- **DS-T03** UI text is Indonesian. Dates, numbers, and money use the shared formatters of `packages/web-core`
-  (`id-ID`, `Asia/Jakarta`).
+- **DS-T01** MUST NOT use another font than Poppins for text and Inter for digits in a column (ADR 0021).
+- **DS-T02** Numbers that the user compares in a column MUST be `font-mono tabular-nums` and right-aligned.
+- **DS-T03** Dates, times, numbers, and money use the shared formatters of `packages/web-core` (FD08). A time of record shows its
+  zone: "08.30 WITA".
 - **DS-T04 [GATED]** MUST NOT set text below 10px, and MUST NOT use an `em` text size.
 
 ## Layout
@@ -291,8 +292,8 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-EMP05** Without a network the app MUST say so in a lasting strip: "Tidak ada koneksi." An action that needs the
   server is not offered as if it worked. Nothing shows "tersimpan" before the server answers. Offline work, such as a
   stored clock-in, is an open decision.
-- **DS-EMP06** A new version shows a strip: "Versi baru tersedia." with "Muat Ulang". The app MUST NOT reload by itself,
-  and never while a form has changes.
+- **DS-EMP06** A new version shows a strip: "Versi baru tersedia." with "Muat Ulang", also in `hr-web` (FA15). The app MUST NOT
+  reload by itself, and never while a form has changes.
 - **DS-EMP07** The install prompt SHOULD come after the first finished task, not on the first visit. It can be dismissed
   and stays available in the account page. iOS has no prompt, so show the steps "Bagikan" and "Tambah ke Layar Utama".
 - **DS-EMP08** Ask for a device permission (location, camera, notification) only at the action that needs it, after one
@@ -380,20 +381,36 @@ A list has no total count and no page number (ADR 0004). The footer of a `paged`
 - **DS-M09** When the record of an open form changed elsewhere, an `Alert` (`info`) shows above the form: "Data ini sudah
   berubah." with the button "Muat Ulang". It names no person, takes no focus, and is announced politely
   (`role="status"`). The draft stays until the user presses the button.
+- **DS-M10** A failure in one section keeps the rest of the page: each section with its own data has its own error state, and each
+  route has the error page inside the shell.
+- **DS-M11** A bulk or import result names both counts, then lists each failed row with its reason and the next step. The rows that
+  succeeded are not sent again.
 
 ### Writing
+
+The standard with examples for each kind of screen: `frontend-design/references/ux-writing.md`.
 
 - **DS-W01** One verb, one meaning: Buat (a document or process), Tambah (a master record or an item), Simpan (a change),
   Terapkan (settings, filters), Ajukan (start an approval), Hapus (a saved object), Keluarkan (a link or an unsaved
   line), Buang (unsaved changes), Batal (stop a dialog), Tutup (dismiss).
 - **DS-W02** Title case for titles, tabs, menu items, buttons, labels, and column headers. Sentence case for messages,
   help, placeholders, empty states, and questions. An ellipsis marks wait text only.
-- **DS-W03** An error says what happened and what to do. No code, no field name of the API. A toast names the object and
-  the result, without "berhasil": "Divisi disimpan".
+- **DS-W03** An error says what happened and what to do. No code and no field name of the API; the start of the request id is allowed
+  as "Kode bantuan". A toast names the object and the result, without "berhasil": "Divisi disimpan".
 - **DS-W04** A confirmation asks the action as a question: "Hapus divisi Keuangan?" Its buttons are the verb and "Batal".
+  The text below names the effect. An action that nobody can reverse ends with "Tindakan ini tidak dapat dibatalkan."
   A business cancellation uses "Batalkan <objek>" and "Kembali". MUST NOT use "Ya", "Tidak", "OK", or "Apakah Anda
-  yakin".
+  yakin". **[GATED]**
 - **DS-W05** An empty state has a headline that names the object, one line, and an action when the user may act.
+- **DS-W06** Formal, plain Indonesian in the spelling of EYD V. Address the person as "Anda". Use an Indonesian business word when
+  one exists; the accepted loan words are a closed list. MUST NOT show a word of the technology: sesi, token, server, payload,
+  null, sinkronisasi, "tidak valid", error 500. **[GATED]** in part.
+- **DS-W07** One concept has one term, on every screen, in both apps, in an export, and in a print. It comes from
+  `docs/product-context.md`.
+- **DS-W08** Say the scope in words: the name of the Company, or "Grup" with the count of its Companies. A color or a place on the
+  page is not enough.
+- **DS-W09** Promise only what the system does. No "akan segera", no duration, and no "tersimpan" that the API did not confirm.
+- **DS-W10** The user reviews the copy table of `ui.md` before the code. A changed sentence changes the table.
 
 ## Themes
 
@@ -415,6 +432,12 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - **DS-A05** Color is never the only sign of a state. There is always a text.
 - **DS-A06** Motion takes 100 to 200ms for a small interaction and at most 500ms for a panel. It respects
   `prefers-reduced-motion`.
+- **DS-A07** The focus has a place after each change: a page → its `h1`; a closed sheet or dialog → the control that opened it; a
+  deleted row → the table title; a failed save → the first wrong field, or the `Alert`.
+- **DS-A08** Text at 200% and a width of 320px lose no content and no action (WCAG 1.4.4, 1.4.10). A sticky header or footer
+  MUST NOT hide the focused field (2.4.11). Only a data table may scroll sideways.
+- **DS-A09** A combobox and a date field work without a pointer: type to filter, arrows, Enter, Escape. A date can always be typed
+  as `31/01/2027`.
 
 ## Print
 
@@ -428,6 +451,7 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - [ ] The floorplan is in `ui.md`, with the app and, for `hr-web`, the context: `company` or `group`.
 - [ ] Only semantic tokens; no native control.
 - [ ] Loading, empty, error, and no-permission states exist.
+- [ ] The copy table of `ui.md` is reviewed and equals the screen (DS-W10).
 - [ ] `hr-web`: checked at 390px and 1280px, with the keyboard.
 - [ ] `employee-web`: checked at 360px and 390px, with touch, without a network, and with large text.
 

@@ -49,7 +49,7 @@ these off. Show the old rows, dimmed, until the new ones arrive.
 4. `changed` shows the banner of DS-M09 above the form. The user can keep typing.
 5. "Muat Ulang" fills the form from the new record and takes its `version`. With a draft, it first asks "Buang perubahan?".
 6. A save with the old `version` stays possible. The API answers 409 `stale_version`, and the form shows the same text.
-7. The record is gone (404): the banner says "Data ini sudah dihapus.", and the save button goes away.
+7. The record is gone (404): the banner says "Data ini tidak ditemukan. Mungkin sudah dihapus.", and the save button goes away.
 8. After an own save, take the new `version` from the answer. Otherwise the own save raises the banner.
 
 A create form has no record to watch. A choice in it can become inactive; the save says so.

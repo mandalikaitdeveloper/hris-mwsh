@@ -4,6 +4,7 @@ import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-parts";
 import { TextField } from "@hris/ui/text-field";
 import { applyFormError } from "@hris/web-core/form-error";
+import { UI_TEXT } from "@hris/web-core/messages";
 import { safeRedirect } from "@hris/web-core/safe-redirect";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -39,7 +40,7 @@ function SignInPage() {
                 className="flex w-full max-w-sm flex-col gap-4 rounded-md border border-border bg-card p-6"
             >
                 <h1 className="text-2xl font-bold">Masuk</h1>
-                {reason === "ended" && <Alert tone="info">Sesi Anda sudah berakhir. Masuk lagi.</Alert>}
+                {reason === "ended" && <Alert tone="info">{UI_TEXT.sessionEnded}</Alert>}
                 <TextField control={form.control} name="email" label="Email" type="email" autoComplete="username" />
                 <TextField
                     control={form.control}

@@ -24,11 +24,12 @@ Stop before any code when one of these fails:
   `GitHub tracking` (`yes`/`no`). Never fill a role from detection, an earlier run, or
   silence. A plan mini needs `Main executor`, `Code reviewer`, `Review cap`, and `Finish` only.
 - This session's `agent:model` is the recorded `Main executor` (or its worker spec names it).
-  If not, stop and ask the user (flow §5 → Executor rule).
+  If not, stop. A plan mini goes to the session of its executor; else ask the user (flow §5 → Executor rule).
 - `Code reviewer` is not the agent and model family of any executor whose code it reviews
   (`.agents/prompt-review.md` rule 1).
 - Every task row has `REQUIRED SKILL` and `Verification`. If not, fix the plan.
-- You are on the plan's branch or worktree, not `main`.
+- You are on the plan's branch or worktree, not `main`:
+  `bun scripts/check-protected-branch.ts --branch "$(git branch --show-current)"` exits 0. Run it before the first commit.
 - `Session environment` is recorded and matches a fresh flow §2.0a check. Another machine or
   harness → stop and ask; the transport may change.
 - `Transport` is recorded. Who checks it:

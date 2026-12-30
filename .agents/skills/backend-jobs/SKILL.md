@@ -33,7 +33,8 @@ Must a person see the progress?                    → a run table and a job (J1
 3. **Register** `AddWorkers` in `internal/app/jobs.go`.
 4. **Insert** from a service method, never from a handler, with `InsertTx`.
 5. **Check again in the worker.** The arguments can be old: read the record, its status, and the rights of the person who started it.
-6. **Verify:** the tests, then run the worker against the development database and watch one job. Start it in the background and stop it
+6. **Verify:** the tests, then run the worker against the development database and watch one job. Start it in the background and
+   stop it
    after the check: it is a program that does not end.
 
 ## Checklist

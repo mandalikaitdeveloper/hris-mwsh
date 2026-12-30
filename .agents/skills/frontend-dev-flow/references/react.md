@@ -63,7 +63,8 @@ Server data and list state never go into a context (FT07).
 
 The server and the browser must render the same output. A difference throws away the HTML of the server.
 
-- No `Date.now()`, `new Date()`, or `Math.random()` in the render. Take the time from the server.
+- No `Date.now()`, `new Date()`, or `Math.random()` in the render. Take the time from the server, and its zone from the data (FD08).
+- No `Intl` with `style: "currency"`: Bun writes "Rp1.500.000" and Chromium puts a space after "Rp" (tested). Use `formatRupiah`.
 - No `typeof window` branch in the render. Use `<ClientOnly fallback>` or `useHydrated()` of `@tanstack/react-router`.
 - `useId()` connects a label with its field.
 - A list that the loader starts uses `startQuery`, so the server and the first browser render see the same data.

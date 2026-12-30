@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const signInForm = z.object({
-    email: z.email("Isi alamat email yang benar.").max(254),
-    password: z.string().min(1, "Isi kata sandi.").max(200),
+    email: z.email("Isi alamat email lengkap, misalnya nama@perusahaan.co.id.").max(254),
+    password: z.string().min(1, "Kata sandi wajib diisi.").max(200),
 });
 export type SignInForm = z.infer<typeof signInForm>;
 

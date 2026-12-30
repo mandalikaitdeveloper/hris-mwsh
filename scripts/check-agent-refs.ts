@@ -1,7 +1,7 @@
 // Checks that the agent docs and skills name only things that exist: paths, package scripts, and
 // skills. It also finds leftovers of another project. Run: bun run check:refs
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 export interface Problem {
   file: string;
@@ -9,15 +9,15 @@ export interface Problem {
   message: string;
 }
 
-const SKILL_COUNT = 40;
+const SKILL_COUNT = 41;
 const ENTRY_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "POLICY.md", "README.md"];
 const ENTRY_DIRS = ["docs", ".agents", "scripts", ".github"];
 const PLANNED = "scripts/planned-paths.json";
 /** History: the setup of the flow. */
 const SKIPPED = ["docs/superpowers/"];
-/** Upstream text of a vendored skill. Its SOURCE.md stays checked. */
-const VENDORED = [".agents/skills/lessons-learned/", "docs/lessons/lessons.mjs"];
-const LOCAL = /\/SOURCE\.md$/;
+/** Upstream text of a vendored skill. Its SOURCE.md and its project adapter stay checked. */
+const VENDORED = [".agents/skills/sap-fiori/", ".agents/skills/lessons-learned/", "docs/lessons/lessons.mjs"];
+const LOCAL = /\/(SOURCE|references\/project-adapter)\.md$/;
 /** Words of another product or stack. Built from parts, so this file does not match its own rule. */
 const FORBIDDEN = new RegExp(
   [
@@ -39,6 +39,9 @@ const PATH = /`((?:apps|packages|docs|scripts|\.agents|\.github|\.claude|\.gemin
 const SCRIPT_FILE = /\bbun (?:test )?((?:\.\/)?(?:scripts|\.agents)\/[^\s`'"),;]+)/g;
 const PACKAGE_SCRIPT = /\bbun run (?:--cwd (\S+) )?([a-z][\w:-]*)/g;
 const SKILL = /`((?:backend|frontend|feature)-[a-z-]+)`/g;
+/** An order to load a skill, with any prefix. Skills of the harness, not of this repo, are in OUTSIDE. */
+const LOAD = /\b(?:[Ll]oad|[Ii]nvoke)(?: the)?(?: project)?(?: skill)? `([a-z]+(?:-[a-z]+)+)`/g;
+const OUTSIDE = ["orca-cli"];
 const EXAMPLE = /[<>*{}…$[\]]|\.\.\./;
 
 function walk(dir: string): string[] {
@@ -84,7 +87,8 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
     const file = relative(root, path);
     if (VENDORED.some((v) => file.startsWith(v)) && !LOCAL.test(file)) continue;
     if (SKIPPED.some((s) => file.startsWith(s)) || file === PLANNED || BINARY.test(file)) continue;
-    const isDoc = file.endsWith(".md");
+    // A review record is history and quotes broken names, so only the forbidden words are checked there.
+    const isDoc = file.endsWith(".md") && !file.startsWith("docs/reviews/");
     const seen = new Set<string>();
     readFileSync(path, "utf8").split("\n").forEach((line, index) => {
       const add = (message: string) => {
@@ -96,8 +100,15 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
       if (!isDoc) return;
       for (const match of [...line.matchAll(PATH), ...line.matchAll(SCRIPT_FILE)]) {
         const raw = match[1] ?? "";
+        // `docs/<topic>` after `Branch:` is a job branch (flow §2.0), not a folder.
+        if (/\bBranch: $/.test(line.slice(0, match.index))) continue;
         const target = clean(raw);
-        if (EXAMPLE.test(raw) || existsSync(join(root, target))) continue;
+        if (EXAMPLE.test(raw)) continue;
+        if (!`${resolve(root, target)}${sep}`.startsWith(`${resolve(root)}${sep}`)) {
+          add(`path leaves the repo: ${target}`);
+          continue;
+        }
+        if (existsSync(join(root, target))) continue;
         if (!isPlanned(target)) add(`path not found: ${target}`);
       }
       for (const [, cwd, name] of line.matchAll(PACKAGE_SCRIPT)) {
@@ -108,7 +119,9 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
       if (rules) for (const [, id = ""] of line.matchAll(RULE)) if (!rules.has(id)) add(`rule not defined: ${id}`);
       if (designRules) for (const [, id = ""] of line.matchAll(DESIGN_RULE)) if (!designRules.has(id)) add(`design rule not defined: ${id}`);
       if (adrs) for (const [, id = ""] of line.matchAll(ADR)) if (!adrs.has(id)) add(`ADR not found: ${id}`);
-      for (const [, name] of line.matchAll(SKILL)) if (name && !skills.includes(name)) add(`skill not found: ${name}`);
+      for (const [, name] of [...line.matchAll(SKILL), ...line.matchAll(LOAD)]) {
+        if (name && !skills.includes(name) && !OUTSIDE.includes(name)) add(`skill not found: ${name}`);
+      }
     });
   }
   for (const path of planned) {

@@ -114,7 +114,7 @@ The API pages by cursor. So there is no total and no page number: "Halaman Perta
 |---|---|
 | The list failed | the error state of the table with "Coba Lagi"; title and filters stay |
 | The page record failed | `RouteError`, `defaultErrorComponent` of the router; the retry is `router.invalidate()` |
-| 403 | "Akses ditolak", without the name of a record |
+| 403 | "Anda tidak memiliki akses ke halaman ini", without the name of a record |
 | Not found, or a Company of somebody else | the not-found page (DS-HR06) |
 | A loader that waits | `pendingComponent` with a skeleton of the page |
 

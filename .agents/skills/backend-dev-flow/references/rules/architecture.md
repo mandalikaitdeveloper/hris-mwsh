@@ -33,7 +33,9 @@ tx.QueryRow(ctx, `SELECT id FROM divisions WHERE id = $1`, id)
 s.divisions.RequireActive(ctx, tx, a.CompanyID, in.DivisionID)
 ```
 
-The compiler blocks `internal/store` and unexported names. It does not see SQL text, so the review checks the table names.
+The compiler blocks `internal/store` and unexported names. It does not see SQL text. `check-backend-rules.ts` finds a table that
+two modules
+write; the review checks the reads.
 Three uses of a foreign table are allowed, because they couple no code: a foreign key, a join that only shows the name of
 a record that this module already holds, and a guard of a retention query (D11).
 
@@ -196,13 +198,30 @@ func forbidden(path, target string) string {
 		if target == "hris/api/internal/app" || target == platform+"testkit" {
 			return "a module does not know the app or the test kit"
 		}
-		if strings.HasSuffix(target, "/internal/store") && name != "repository.go" && name != "service.go" && name != "dto.go" {
+		// A long file splits into service_<topic>.go and so on (A01), and the part keeps the rules of its layer.
+		layer, _, _ := strings.Cut(strings.TrimSuffix(name, ".go"), "_")
+		if strings.HasSuffix(target, "/internal/store") && layer != "repository" && layer != "service" && layer != "dto" {
 			return "only the repository, the service, and the DTO mapping know the rows"
 		}
-		if name == "service.go" && (target == "net/http" || strings.HasPrefix(target, "github.com/danielgtaylor/huma")) {
-			return "a service knows no HTTP"
+		if (layer == "service" || layer == "repository") && (target == "net/http" || strings.HasPrefix(target, "github.com/danielgtaylor/huma")) {
+			return "a service and a repository know no HTTP"
+		}
+		if layer == "handlers" && strings.HasPrefix(target, "github.com/jackc/pgx") {
+			return "a handler knows no database"
 		}
 	}
 	return ""
+}
+
+func TestSplitFilesKeepTheRulesOfTheirLayer(t *testing.T) {
+	const module, store = "../modules/leave/", modules + "leave/internal/store"
+	for path, target := range map[string]string{
+		"service_report.go": "net/http", "repository_list.go": "net/http", "handlers_hr.go": "github.com/jackc/pgx/v5", "jobs.go": store,
+	} {
+		require.NotEmpty(t, forbidden(module+path, target), path)
+	}
+	for path, target := range map[string]string{"repository_list.go": store, "dto_report.go": store, "handlers_hr.go": "net/http"} {
+		require.Empty(t, forbidden(module+path, target), path)
+	}
 }
 ```

@@ -27,6 +27,11 @@ The first job with a remote creates the workflow and turns this page into its de
   of the config loader is present.
 - `permissions` stays read-only. Pin each action to a full commit SHA, because a tag can move.
 - Run `govulncheck` and `bun audit` also once a week, because an advisory appears without a commit.
+- `gosec` runs inside `golangci-lint`. `go mod verify` runs before the build. The linter has the same version as on the machines.
+- Go migrations: from an empty database up, down to zero, and up again. From the first release on, also from the schema of the
+  last release, with the tests of that
+  release against the new schema (D15).
+- Keep `go version -m` of each program with the release: the list of modules inside it.
 - k6 tier 2 never runs on a shared runner (T12).
 
 ## Before you change the workflow

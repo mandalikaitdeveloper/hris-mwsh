@@ -1,7 +1,7 @@
 # Platform: Request Path
 
 The packages `actor`, `apierror`, `httpserver`, and `ratelimit` (planned). They know no business module. The registry of keys,
-`permission`, belongs to `rbac` → `references/backend.md`. The code was compiled and tested on 2026-12-30.
+`permission`, belongs to `rbac` → `references/backend.md`. The code was compiled and tested on 2026-12-31.
 
 ## `actor/actor.go`
 
@@ -106,12 +106,14 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"net/http"
 	"strings"
 	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/httpserver"
 	"hris/api/internal/platform/permission"
 )
 
@@ -122,6 +124,8 @@ const (
 	ReferenceExtension = "x-reference"
 
 	companyHeader = "X-Company-Id"
+	// backgroundHeader marks a read that no person asked for: a poll, a refetch, a stream (S31).
+	backgroundHeader = "X-Background-Read"
 )
 
 // Credentials is what a request claims. The Authenticator proves it.
@@ -130,6 +134,8 @@ type Credentials struct {
 	Audience Audience
 	// CompanyID is the claimed Company of an /hr operation. It is nil for a Group operation and for /me.
 	CompanyID *uuid.UUID
+	// Background is true for a read that must not extend the idle time of the session.
+	Background bool
 }
 
 // Authenticator loads the session, the Account, and its keys. It returns unauthenticated for a bad, ended, or
@@ -148,15 +154,18 @@ type Routes struct {
 func NewRoutes(api huma.API, authenticate Authenticator) Routes {
 	hr := huma.NewGroup(api, "/hr")
 	hr.UseSimpleModifier(documentBearer)
+	hr.UseSimpleModifier(documentBackground)
 	hr.UseSimpleModifier(documentCompany)
 	hr.UseMiddleware(guard(api, authenticate, AudienceHR, claimedCompany))
 
 	group := huma.NewGroup(api, "/hr/group")
 	group.UseSimpleModifier(documentBearer)
+	group.UseSimpleModifier(documentBackground)
 	group.UseMiddleware(guard(api, authenticate, AudienceHR, noCompany))
 
 	me := huma.NewGroup(api, "/me")
 	me.UseSimpleModifier(documentBearer)
+	me.UseSimpleModifier(documentBackground)
 	me.UseSimpleModifier(documentSession)
 	me.UseMiddleware(guard(api, authenticate, AudienceEmployee, noCompany))
 
@@ -176,17 +185,28 @@ func guard(api huma.API, authenticate Authenticator, audience Audience, company 
 			reject(api, ctx, err)
 			return
 		}
-		a, err := authenticate(ctx.Context(), Credentials{Token: token, Audience: audience, CompanyID: companyID})
+		a, err := authenticate(ctx.Context(), Credentials{
+			Token: token, Audience: audience, CompanyID: companyID, Background: isBackground(ctx),
+		})
 		if err != nil {
 			reject(api, ctx, err)
 			return
 		}
+		httpserver.SetCaller(ctx.Context(), a.AccountID, a.CompanyID)
 		if err := authorize(a, ctx.Operation(), audience); err != nil {
 			reject(api, ctx, err)
 			return
 		}
 		next(huma.WithContext(ctx, With(ctx.Context(), a)))
 	}
+}
+
+// isBackground trusts the mark on a GET only. A false mark shortens the own session and nothing else.
+func isBackground(ctx huma.Context) bool {
+	if ctx.Method() != http.MethodGet {
+		return false
+	}
+	return ctx.Header(backgroundHeader) == "true" || strings.HasSuffix(ctx.Operation().Path, "/events")
 }
 
 // companyOf reads the claimed Company of a request.
@@ -234,7 +254,7 @@ func reject(api huma.API, ctx huma.Context, err error) {
 	err = apierror.From(err)
 	body, ok := errors.AsType[*apierror.ErrorBody](err)
 	if !ok {
-		body = apierror.New(500, "internal", "Terjadi kesalahan pada sistem.")
+		body = apierror.New(500, apierror.CodeInternal, "Terjadi kesalahan pada sistem.")
 		slog.ErrorContext(ctx.Context(), "authentication failed", "request_id", apierror.RequestID(ctx.Context()), "error", err)
 	}
 	if writeErr := huma.WriteErr(api, ctx, body.GetStatus(), body.Message, body); writeErr != nil {
@@ -250,6 +270,17 @@ func documentSession(op *huma.Operation) {
 
 func documentBearer(op *huma.Operation) {
 	op.Security = []map[string][]string{{"bearer": {}}}
+}
+
+func documentBackground(op *huma.Operation) {
+	if op.Method != http.MethodGet {
+		return
+	}
+	op.Parameters = append(op.Parameters[:len(op.Parameters):len(op.Parameters)], &huma.Param{
+		Name: backgroundHeader, In: "header",
+		Description: "true for a read that no person asked for. It does not extend the idle time of the session.",
+		Schema:      &huma.Schema{Type: huma.TypeString, Enum: []any{"true"}},
+	})
 }
 
 func documentCompany(op *huma.Operation) {
@@ -275,6 +306,12 @@ Order of the checks and their answers:
 The Company of a `/me/*` call comes from the Employee of the session, in the `Authenticator`. The header is ignored, so a phone cannot
 choose a Company.
 
+**Background reads (S31).** The web server sends `X-Background-Read: true` with a poll, a refetch by a timer or by the return to
+the tab, and the check of an open form. The guard
+passes it as `Credentials.Background`, and the `Authenticator` leaves `last_seen_at` alone. A click, a navigation, and a save
+never carry it. A stream is a
+background read by its path. The API ignores the mark on every other method.
+
 Facts of Huma 2.41 behind this shape:
 
 - A group modifier runs twice (for the document and for the route), so it must not depend on being called once.
@@ -289,6 +326,7 @@ package actor_test
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"uuid"
 
@@ -331,6 +369,37 @@ func TestRouteGroupsAreClosedByDefault(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, status("/hr/group/nothing", "good"))
 	require.Equal(t, http.StatusUnauthorized, status("/me/own", "good"))
 }
+
+func TestOnlyAMarkedGetAndAStreamAreBackgroundReads(t *testing.T) {
+	apierror.Install()
+	var background bool
+	employee := uuid.NewV7()
+	_, api := humatest.New(t, huma.DefaultConfig("test", "1"))
+	routes := actor.NewRoutes(api, func(_ context.Context, c actor.Credentials) (actor.Actor, error) {
+		background = c.Background
+		return actor.Actor{AccountID: uuid.NewV7(), EmployeeID: &employee, Audience: actor.AudienceEmployee}, nil
+	})
+	handler := func(context.Context, *struct{}) (*struct{}, error) { return nil, nil }
+	for id, method := range map[string]string{"/own": http.MethodGet, "/live/events": http.MethodGet, "/clock-in": http.MethodPost} {
+		huma.Register(routes.Me, huma.Operation{OperationID: id, Method: method, Path: id}, handler)
+	}
+	const token, mark = "Authorization: Bearer good", "X-Background-Read: true"
+
+	for _, c := range []struct {
+		call func(string, ...any) *httptest.ResponseRecorder
+		path string
+		args []any
+		want bool
+	}{
+		{api.Get, "/me/own", []any{token}, false},
+		{api.Get, "/me/own", []any{token, mark}, true},
+		{api.Get, "/me/live/events", []any{token}, true},
+		{api.Post, "/me/clock-in", []any{token, mark}, false}, // a person did this, whatever the client says
+	} {
+		require.Equal(t, http.StatusNoContent, c.call(c.path, c.args...).Code)
+		require.Equal(t, c.want, background, c.path)
+	}
+}
 ```
 
 ## `apierror/apierror.go`
@@ -355,7 +424,7 @@ import (
 
 // ErrorBody is the body of every error answer.
 type ErrorBody struct {
-	Code      string   `json:"code" doc:"Stable value for the client"`
+	Code      Code     `json:"code"`
 	Message   string   `json:"message" doc:"Text that is safe to show to the user"`
 	Details   []Detail `json:"details,omitempty" doc:"One entry per wrong field"`
 	RequestID string   `json:"request_id" doc:"Joins the answer with the log"`
@@ -370,49 +439,54 @@ type Detail struct {
 	Message string `json:"message"`
 }
 
-func (e *ErrorBody) Error() string  { return e.Code + ": " + e.Message }
+func (e *ErrorBody) Error() string  { return string(e.Code) + ": " + e.Message }
 func (e *ErrorBody) GetStatus() int { return e.status }
 
 // New makes an error with a stable code. A new code is a contract change (H06).
-func New(status int, code, message string, details ...Detail) *ErrorBody {
+func New(status int, code Code, message string, details ...Detail) *ErrorBody {
 	return &ErrorBody{Code: code, Message: message, Details: details, status: status}
 }
 
 func Unauthenticated() *ErrorBody {
-	return New(http.StatusUnauthorized, "unauthenticated", "Silakan masuk kembali.")
+	return New(http.StatusUnauthorized, CodeUnauthenticated, "Silakan masuk kembali.")
 }
 
 func PermissionDenied() *ErrorBody {
-	return New(http.StatusForbidden, "permission_denied", "Anda tidak memiliki izin untuk tindakan ini.")
+	return New(http.StatusForbidden, CodePermissionDenied, "Anda tidak memiliki izin untuk tindakan ini.")
 }
 
 func NotFound(message string) *ErrorBody {
-	return New(http.StatusNotFound, "not_found", message)
+	return New(http.StatusNotFound, CodeNotFound, message)
 }
 
 func InvalidState(message string) *ErrorBody {
-	return New(http.StatusConflict, "invalid_state", message)
+	return New(http.StatusConflict, CodeInvalidState, message)
 }
 
 func StaleVersion() *ErrorBody {
-	return New(http.StatusConflict, "stale_version", "Data sudah berubah. Muat ulang sebelum menyimpan.")
+	return New(http.StatusConflict, CodeStaleVersion, "Data sudah berubah. Muat ulang sebelum menyimpan.")
 }
 
 // Conflict reports a value that another record already uses.
 func Conflict(path, message string) *ErrorBody {
-	return New(http.StatusConflict, "conflict", message, Detail{Path: path, Code: "taken", Message: message})
+	return New(http.StatusConflict, CodeConflict, message, Detail{Path: path, Code: "taken", Message: message})
 }
 
 func ValidationFailed(details ...Detail) *ErrorBody {
-	return New(http.StatusUnprocessableEntity, "validation_failed", "Periksa kembali isian Anda.", details...)
+	return New(http.StatusUnprocessableEntity, CodeValidationFailed, "Periksa kembali isian Anda.", details...)
 }
 
 func RateLimited() *ErrorBody {
-	return New(http.StatusTooManyRequests, "rate_limited", "Terlalu banyak percobaan. Coba lagi nanti.")
+	return New(http.StatusTooManyRequests, CodeRateLimited, "Terlalu banyak percobaan. Coba lagi nanti.")
+}
+
+// Overloaded says that nothing happened, so the client may try again later.
+func Overloaded() *ErrorBody {
+	return New(http.StatusServiceUnavailable, CodeUnavailable, "Sistem sedang sibuk. Coba lagi sebentar lagi.")
 }
 
 func Timeout() *ErrorBody {
-	return New(http.StatusGatewayTimeout, "timeout", "Permintaan terlalu lama. Hasilnya belum pasti.")
+	return New(http.StatusGatewayTimeout, CodeTimeout, "Permintaan terlalu lama. Hasilnya belum pasti.")
 }
 
 // From maps the technical errors that every module shares. It returns any other error unchanged:
@@ -504,13 +578,13 @@ func fromHuma(status int, errs []error) *ErrorBody {
 	case http.StatusNotFound:
 		return NotFound("Halaman tidak ditemukan.")
 	case http.StatusRequestEntityTooLarge:
-		return New(status, "payload_too_large", "Data yang dikirim terlalu besar.")
+		return New(status, CodePayloadTooLarge, "Data yang dikirim terlalu besar.")
 	}
 	if status >= http.StatusInternalServerError {
-		return New(status, "internal", "Terjadi kesalahan pada sistem.")
+		return New(status, CodeInternal, "Terjadi kesalahan pada sistem.")
 	}
 	// The text of a JSON error can quote the body, so the answer holds a fixed message (S03).
-	return New(status, "bad_request", "Permintaan tidak dapat dibaca.")
+	return New(status, CodeBadRequest, "Permintaan tidak dapat dibaca.")
 }
 
 func toDetail(d *huma.ErrorDetail) Detail {
@@ -539,6 +613,66 @@ func Required(path string) error {
 	return &huma.ErrorDetail{Location: path, Message: requiredSuffix}
 }
 ```
+
+## `apierror/codes.go`
+
+```go
+package apierror
+
+import "github.com/danielgtaylor/huma/v2"
+
+// Code is the stable value that a client switches on. The contract lists every code as an enum, so the text map of the
+// web apps fails its type check when a code is new (H05, FU12).
+type Code string
+
+const (
+	CodeBadRequest            Code = "bad_request"
+	CodeConflict              Code = "conflict"
+	CodeIdempotencyInProgress Code = "idempotency_in_progress"
+	CodeIdempotencyKeyReused  Code = "idempotency_key_reused"
+	CodeInternal              Code = "internal"
+	CodeInvalidCredentials    Code = "invalid_credentials" //nolint:gosec // the name of an error, not a secret
+	CodeInvalidState          Code = "invalid_state"
+	CodeMethodNotAllowed      Code = "method_not_allowed"
+	CodeNotFound              Code = "not_found"
+	CodePayloadTooLarge       Code = "payload_too_large"
+	CodePermissionDenied      Code = "permission_denied"
+	CodeRateLimited           Code = "rate_limited"
+	CodeStaleVersion          Code = "stale_version"
+	CodeTimeout               Code = "timeout"
+	CodeUnauthenticated       Code = "unauthenticated"
+	CodeUnavailable           Code = "unavailable"
+	CodeValidationFailed      Code = "validation_failed"
+)
+
+// codes is the enum of the contract. A code of a module belongs here too: a client knows no modules.
+var codes = []any{
+	CodeBadRequest,
+	CodeConflict,
+	CodeIdempotencyInProgress,
+	CodeIdempotencyKeyReused,
+	CodeInternal,
+	CodeInvalidCredentials,
+	CodeInvalidState,
+	CodeMethodNotAllowed,
+	CodeNotFound,
+	CodePayloadTooLarge,
+	CodePermissionDenied,
+	CodeRateLimited,
+	CodeStaleVersion,
+	CodeTimeout,
+	CodeUnauthenticated,
+	CodeUnavailable,
+	CodeValidationFailed,
+}
+
+// Schema documents the type as an enum.
+func (Code) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Enum: codes, Description: "Stable value for the client"}
+}
+```
+
+`TestContractListsEveryErrorCode` (`app-and-state.md`) compares the constants with the `enum` in the document.
 
 How Huma makes errors, checked in its source:
 
@@ -572,6 +706,8 @@ import (
 
 const (
 	requestTimeout = 30 * time.Second
+	// writeTimeout ends an answer that the client reads too slowly.
+	writeTimeout = requestTimeout + 10*time.Second
 	// maxBodyBytes is the ceiling for every route. Huma limits a JSON body to 1 MiB; a multipart operation sets
 	// its own MaxBodyBytes, because Huma gives it no default (S06).
 	maxBodyBytes = 25 << 20
@@ -621,8 +757,8 @@ func withLog(mux *http.ServeMux, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// ServeMux sets r.Pattern on a copy of the request, so this layer asks the mux itself.
 		_, route := mux.Handler(r)
-		start, sw := time.Now(), &statusWriter{ResponseWriter: w}
-		next.ServeHTTP(sw, r)
+		start, sw, caller := time.Now(), &statusWriter{ResponseWriter: w}, &callerIDs{}
+		next.ServeHTTP(sw, r.WithContext(context.WithValue(r.Context(), callerKey{}, caller)))
 		if strings.HasPrefix(route, "GET /health") {
 			return
 		}
@@ -635,8 +771,22 @@ func withLog(mux *http.ServeMux, next http.Handler) http.Handler {
 			slog.String("request_id", apierror.RequestID(r.Context())),
 			slog.String("route", route),
 			slog.Int("status", sw.status),
-			slog.Int64("latency_ms", time.Since(start).Milliseconds()))
+			slog.Int64("latency_ms", time.Since(start).Milliseconds()),
+			slog.String("account_id", caller.account),
+			slog.String("company_id", caller.company))
 	})
+}
+
+type (
+	callerKey struct{}
+	callerIDs struct{ account, company string }
+)
+
+// SetCaller adds the ids of the caller to the request log. The route group knows them later than the log layer.
+func SetCaller(ctx context.Context, accountID, companyID uuid.UUID) {
+	if caller, ok := ctx.Value(callerKey{}).(*callerIDs); ok {
+		caller.account, caller.company = accountID.String(), companyID.String()
+	}
 }
 
 func withRecover(next http.Handler) http.Handler {
@@ -645,7 +795,7 @@ func withRecover(next http.Handler) http.Handler {
 			if v := recover(); v != nil {
 				// The value of a panic can hold data, so the log keeps the place only.
 				slog.ErrorContext(r.Context(), "panic", "request_id", apierror.RequestID(r.Context()), "stack", string(debug.Stack()))
-				WriteError(w, r, apierror.New(http.StatusInternalServerError, "internal", "Terjadi kesalahan pada sistem."))
+				WriteError(w, r, apierror.New(http.StatusInternalServerError, apierror.CodeInternal, "Terjadi kesalahan pada sistem."))
 			}
 		}()
 		next.ServeHTTP(w, r)
@@ -666,10 +816,13 @@ func withHeaders(next http.Handler) http.Handler {
 func withLimits(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		connection := http.NewResponseController(w)
 		if strings.HasSuffix(r.URL.Path, "/events") { // a stream has its own maximum life (C06)
+			_ = connection.SetWriteDeadline(time.Time{}) // clears the deadline of an earlier request; a test recorder has none
 			next.ServeHTTP(w, r)
 			return
 		}
+		_ = connection.SetWriteDeadline(time.Now().Add(writeTimeout)) // a test recorder has none
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
 		next.ServeHTTP(w, r.WithContext(ctx))
@@ -688,7 +841,7 @@ func withErrorBody(mux *http.ServeMux) http.Handler {
 		handler.ServeHTTP(probe, r)
 		if probe.status == http.StatusMethodNotAllowed {
 			w.Header().Set("Allow", probe.header.Get("Allow"))
-			WriteError(w, r, apierror.New(http.StatusMethodNotAllowed, "method_not_allowed", "Metode tidak didukung."))
+			WriteError(w, r, apierror.New(http.StatusMethodNotAllowed, apierror.CodeMethodNotAllowed, "Metode tidak didukung."))
 			return
 		}
 		WriteError(w, r, apierror.NotFound("Halaman tidak ditemukan."))
@@ -717,6 +870,8 @@ func WriteError(w http.ResponseWriter, r *http.Request, body *apierror.ErrorBody
 
 - `ServeMux` answers 404 and 405 as plain text. `withErrorBody` asks the mux first and writes the common body.
 - `ServeMux` sets `r.Pattern` on a copy of the request, so an outer layer does not see it. `withLog` asks the mux.
+- `SetCaller` fills the ids of the caller into the log line. The route group calls it; the log layer runs outside and cannot see
+  the actor.
 - A handler that waits gets a cancelled `ctx` after 30 seconds. The query fails, and `apierror.From` answers 504. Do not use
   `http.TimeoutHandler`: it buffers the answer and breaks a stream.
 
@@ -736,8 +891,9 @@ import (
 // stopLimit is the time that running requests get. The supervisor must wait longer.
 const stopLimit = 40 * time.Second
 
-// Run serves until ctx ends, then lets the running requests finish.
-func Run(ctx context.Context, addr string, handler http.Handler) error {
+// Run serves until ctx ends. Then the readiness probe turns red, the server still answers for the drain time, so the
+// proxy can send new requests elsewhere, and at last the running requests finish. Without a proxy, drain is 0.
+func Run(ctx context.Context, addr string, handler http.Handler, probe *Probe, drain time.Duration) error {
 	server := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -752,6 +908,12 @@ func Run(ctx context.Context, addr string, handler http.Handler) error {
 		return fmt.Errorf("serve: %w", err)
 	case <-ctx.Done():
 	}
+	probe.stopping.Store(true)
+	select {
+	case err := <-failed:
+		return fmt.Errorf("serve: %w", err)
+	case <-time.After(drain):
+	}
 	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), stopLimit)
 	defer cancel()
 	if err := server.Shutdown(stopCtx); err != nil {
@@ -760,6 +922,11 @@ func Run(ctx context.Context, addr string, handler http.Handler) error {
 	return nil
 }
 ```
+
+Order at a stop signal: `/health/ready` turns 503 → the server still serves for `API_DRAIN` → `Shutdown` waits for the running
+requests (40 s) → the pools close.
+Set `API_DRAIN` to twice the interval of the health check of the proxy. Without a proxy it is 0. The supervisor waits longer than
+`API_DRAIN` + 40 s.
 
 The SSE hub registers its end with `RegisterOnShutdown` (`live-updates`); add a parameter to `Run` with the first stream.
 
@@ -772,6 +939,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"hris/api/internal/platform/apierror"
@@ -780,24 +948,35 @@ import (
 // Check is one dependency of the readiness probe.
 type Check func(ctx context.Context) error
 
+// Probe tells the proxy whether this process takes new requests.
+type Probe struct {
+	stopping atomic.Bool
+}
+
 // AddHealth registers the two probes. They are not part of the contract.
-func AddHealth(mux *http.ServeMux, checks map[string]Check) {
+func AddHealth(mux *http.ServeMux, checks map[string]Check) *Probe {
+	probe := &Probe{}
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET /health/ready", func(w http.ResponseWriter, r *http.Request) {
+		if probe.stopping.Load() {
+			WriteError(w, r, apierror.New(http.StatusServiceUnavailable, apierror.CodeUnavailable, "Layanan sedang berhenti."))
+			return
+		}
 		for name, check := range checks {
 			ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 			err := check(ctx)
 			cancel()
 			if err != nil {
 				slog.WarnContext(r.Context(), "not ready", "dependency", name, "error", err)
-				WriteError(w, r, apierror.New(http.StatusServiceUnavailable, "unavailable", "Layanan belum siap."))
+				WriteError(w, r, apierror.New(http.StatusServiceUnavailable, apierror.CodeUnavailable, "Layanan belum siap."))
 				return
 			}
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	return probe
 }
 ```
 

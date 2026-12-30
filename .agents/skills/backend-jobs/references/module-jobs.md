@@ -70,7 +70,8 @@ func AddWorkers(workers *river.Workers, svc *Service) {
 ```
 
 - A longer limit: `func (w *suspendNoticeWorker) Timeout(*river.Job[SuspendNoticeArgs]) time.Duration`.
-- Another queue or number of attempts: `func (SuspendNoticeArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{Queue: "heavy"} }`.
+- Another queue or number of attempts: `func (SuspendNoticeArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{Queue:
+  "heavy"} }`.
 - "At most one waiting job of this kind for these arguments": `UniqueOpts: river.UniqueOpts{ByArgs: true}`. It saves work. It does not
   replace J03.
 - A job that writes an audit entry uses `actor.System(companyID)`.
@@ -138,7 +139,8 @@ func CompanyIDs(pool *pgxpool.Pool) func(context.Context) ([]uuid.UUID, error) {
 
 ## 4. Insert
 
-`s.queue.InsertTx(ctx, tx, args, nil)` in the service. Another module that needs this job calls a method of this service; it never builds the
+`s.queue.InsertTx(ctx, tx, args, nil)` in the service. Another module that needs this job calls a method of this service; it never
+builds the
 arguments (A02).
 
 ## 5. Tests

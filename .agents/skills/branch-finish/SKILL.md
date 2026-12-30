@@ -190,7 +190,8 @@ cleanup go-ahead. A harness approval prompt for `rm` or `git worktree remove` is
 answer it as the harness asks.
 
 1. Worktrees of this branch and its tracks: run `git worktree list`. Ask for the go-ahead.
-   Then run `git worktree remove <path>`, one worktree per command. Never remove the main
+   Then remove them, one per command, with the harness that made them (flow §2.0a): `orca worktree rm --worktree id:<id> --json`
+   under `orca`, `git worktree remove <path>` under `cli`. Never remove the main
    checkout.
 2. Scratch: delete `/tmp/<topic>/` and `.design-board/<topic>.html` (both outside the package).
 3. Databases: `dropdb` each `hris_core_<topic>*` database of this branch, the UAT database included (it asks). Never

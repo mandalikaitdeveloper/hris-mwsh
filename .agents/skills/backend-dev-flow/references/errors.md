@@ -24,7 +24,7 @@ Huma        no status in the error              → 500 `internal`, cause logged
 | reload, because the record changed | `apierror.StaleVersion()` | 409 `stale_version` |
 | know that the step is not possible now | `apierror.InvalidState(text)` | 409 `invalid_state` |
 | know that the record is gone or not theirs | `apierror.NotFound(text)` | 404 |
-| handle a case that no code above describes | `apierror.New(status, "own_code", text)` and a row in the module `api.md` | own |
+| handle a case that no code above describes | `apierror.New(status, apierror.CodeOwn, text)`, the constant in `codes.go`, and a row in the module `api.md` | own |
 
 - `Path` is the JSON path of the form field, so the web app puts the text under the right input (FF06).
 - A text is Indonesian, short, and says what to do. It names no table, no id, and no value of another person.

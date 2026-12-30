@@ -39,3 +39,7 @@ Many habits from object-oriented frameworks look tidy but hide errors in Go. Use
 | `utils.go` | Grows without an owner | A named function in the file that uses it | A01 |
 | Bool parameter | `list(ctx, true)` | Named type or two functions | G09 |
 | `nolint` without a reason | The problem stays | Fix it, or explain | G05 |
+| `ENUM` for a status | No index condition under the policy, and a value can never go away | `TEXT` with a named `CHECK` | D07, D20 |
+| `CURRENT_DATE`, `time.Local`, `Truncate(24h)` | The day of the server, not of the workplace | `localtime.DateIn` with a zone from data | D18 |
+| `UPDATE employees SET division_id` for a transfer from next month | The change is too early, and the past is lost | A row per period | D19 |
+| A retry loop around a call | Multiplies the load when the system is already slow | One layer repeats | C08 |

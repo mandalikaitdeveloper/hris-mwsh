@@ -39,6 +39,11 @@ Log ids, counts, codes, and the route pattern. Never a token, a password, a name
 with values, or a query string. A driver error can quote a value: log it only at the boundary, never in an answer. A secret has
 its own type that hides itself in `%v`, `slog`, and JSON (`backend-auth` → `Secret`).
 
+The request log carries the Account id and the Company id (`httpserver.SetCaller`), so "who opened this, and when" has an answer
+after a leak
+(`docs/conventions/privacy.md` §7). PostgreSQL logs too: its `DETAIL` line prints a whole failing row, with name and salary. The server
+settings in `docs/conventions/operations.md` switch that off.
+
 ## S04: Secrets come from the environment
 
 `internal/app/config.go` reads them. `.env.example` lists the names without values. A parse error of a URL quotes the URL with its
@@ -138,10 +143,11 @@ An operation that adds to a balance or posts a document never gets an exception.
 
 ## S12: Limits of amounts
 
-`minimum` and `maximum` in the DTO keep every sum far below the end of `int64`. The table has the `CHECK`. When a formula can still
+`minimum` and `maximum` in the DTO keep every sum far below the end of `int64`. An amount in an answer also stays within ±(2^53 − 1),
+because JavaScript rounds a larger JSON number without an error. The table has the `CHECK`. When a formula can still
 grow, check before you multiply and return an error: Go wraps silently. PostgreSQL raises an error for a `BIGINT` overflow.
 
-**Test.** 0, negative, the maximum, and `math.MaxInt64`.
+**Test.** 0, negative, the maximum, and one above the maximum.
 
 ## S13: Posted records never change
 
@@ -182,7 +188,8 @@ No provider calls HRIS today. When one does:
 
 ## S17: Append-only audit log
 
-Grants, not code, protect it: `GRANT SELECT, INSERT ON audit_logs TO hris_app`. A purge after the retention period runs as a function of
+Grants, not code, protect it: `GRANT SELECT, INSERT ON audit_logs TO hris_app`. A purge after the retention period runs as a
+function of
 the owner role; design it when the owner sets the period.
 
 ## S18 and S19: Exports and uploads
@@ -192,7 +199,8 @@ in. Both have their own checks in the review list.
 
 ## S20: One audience per route group
 
-**Why.** One person has two sessions: as HR staff in `hr-web`, as employee in `employee-web`. The phone session is long and lies on a lost
+**Why.** One person has two sessions: as HR staff in `hr-web`, as employee in `employee-web`. The phone session is long and lies
+on a lost
 phone. It must not open the data of all employees.
 
 - The session row stores its audience: `hr` or `employee`. The Authenticator reads the session **with** the wanted audience, and the
@@ -211,9 +219,10 @@ host, refuse private, loopback, and link-local addresses, connect to the checked
 
 | Limit | Value | Where |
 |---|---|---|
+| Wait for a connection | 3 s, then 503 | `platform/db` |
 | Statement | 10 s, list 5 s | `platform/db` |
 | Idle in a transaction | 15 s | `platform/db` |
-| Request | 30 s | `platform/httpserver` |
+| Request | 30 s; the answer must be read within 40 s | `platform/httpserver` |
 | Page | 100 rows | `pagination` and the DTO tag |
 | Lists, texts, and search texts | per field | DTO tags |
 | Pool | `DB_MAX_CONNS`, default 10 per process | config |
@@ -242,13 +251,49 @@ header value; do not build headers from user text anyway.
 
 ## S27: One key, one task
 
-The options endpoint calls `act.RequireReference(permission.RefDivision)` and answers `id`, `label`, and `hint` of active rows. The save
+The options endpoint calls `act.RequireReference(permission.RefDivision)` and answers `id`, `label`, and `hint` of active rows.
+The save
 loads the chosen id again in the transaction. Pattern and tests: `rbac`.
 
 ## S28: Audit rows without personal values
 
 An audit row outlives the record. A name in it survives the deletion that we promise. Store `Changed: []string{"full_name"}`, a status
 before and after, a reason code, and counts. Never a name, a number, an amount of salary, a location, or free text of a user.
+
+## S29: Specific personal data
+
+**Why.** A salary column in the employee list sends the pay of 10 000 people to every person with the read key, and into every
+export of
+that list.
+
+- Its own operation, for example `GET /hr/employees/{id}/bank-account`, with its own key. The list and the detail do not mention
+  the value, at
+  most `has_bank_account`.
+- A masked form (`•••• 1234`) is a field that the server makes. The client never masks a full value.
+- An exact search ("does this NIK exist?") is an operation with a body, never a query parameter.
+- Whether the column is encrypted is ADR 0016, and whether each read is recorded is ADR 0017. Both wait for the owner. Until then,
+  do not store
+  such a value.
+
+## S30: Security events
+
+A sign-in that fails, a lock, a 401 for a known session, a 403, and a 429 leave a line with the outcome and ids. The request log
+covers 401, 403,
+and 429. The sign-in adds its own line: audience, outcome code, Account id when it exists, and the client bucket. Never the typed
+name: people
+type their password into that field.
+
+## S31: Background reads
+
+**Why.** An open form asks every 60 seconds whether its record changed. Without a mark, each question counts as activity, and the
+session on an empty
+desk never ends.
+
+The idle time and the end of the session still apply to the marked read: it gets 401 like every other one. A client that sets the
+mark wrongly shortens only its own
+session. Code: `../platform-request.md` and `backend-auth`.
+
+**Test.** A marked `GET` and a stream leave `last_seen_at`; a normal read moves it; a marked `POST` counts as activity.
 
 ## Other checks for the review
 

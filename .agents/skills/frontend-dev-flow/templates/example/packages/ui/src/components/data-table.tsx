@@ -118,7 +118,7 @@ function Grid<T extends RowData>({ label, columns, rows, getRowId, sort, onSort,
     );
 }
 
-const align = (meta?: { align?: "right" }) => (meta?.align === "right" ? "text-right tabular-nums" : "text-left");
+const align = (meta?: { align?: "right" }) => (meta?.align === "right" ? "text-right font-mono tabular-nums" : "text-left");
 
 const TableSkeleton = () => (
     <div role="status" aria-label="Memuat data" className="flex flex-col gap-2">

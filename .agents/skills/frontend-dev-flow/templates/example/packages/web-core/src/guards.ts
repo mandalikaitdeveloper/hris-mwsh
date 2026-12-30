@@ -13,12 +13,19 @@ export function createGuards<Allowed extends Operation>(session: () => SessionPo
     const operation = (name: Allowed) =>
         createMiddleware({ type: "function" })
             .middleware([requestScope])
-            .validator((data: { context: ActiveContext }) => ({
+            .validator((data: { context: ActiveContext; background?: boolean }) => ({
                 ...data, // the validator of the server function reads the rest
                 context: activeContext.parse(data?.context),
             }))
             .server(async ({ next, data, context: { requestId } }) =>
-                next({ context: await authorize(session(), { requestId, context: data.context, operation: name }) }),
+                next({
+                    context: await authorize(session(), {
+                        requestId,
+                        context: data.context,
+                        operation: name,
+                        background: data.background === true,
+                    }),
+                }),
             );
 
     /** For `/me/*`: the API takes the person and the Company from the session (S05). */

@@ -20,9 +20,9 @@ Allowed exceptions, with the reason in the header comment:
 - a total that SQL changes atomically (D08), backed by entries that prove it;
 - a summary that a job fills.
 
-**History by date.** Many facts of an employee are valid from a day on: division, position, salary. Ask in the design: does the
-screen or a rule need the past value? Then the fact is a table with `valid_from`, and a constraint forbids overlaps
-(`EXCLUDE USING gist` with a `daterange`; it needs the extension `btree_gist`). Do not overwrite a value that a past calculation used.
+**History by date.** Division, position, and salary are valid from a day on. Ask in the design: does the screen or a rule need the
+past or a
+future value? Then the fact is a table with periods (D19, `time-and-history.md`).
 
 ## 2. Columns and constraints
 
@@ -30,7 +30,7 @@ screen or a rule need the past value? Then the fact is a table with `valid_from`
 |---|---|
 | Id | `UUID` from `uuid.NewV7()` |
 | Time | `TIMESTAMPTZ`; a calendar date is `DATE` |
-| Status | `ENUM`; the down part drops the type |
+| Status | `TEXT` with `CHECK (status IN (…))` (D07, D20) |
 | Normalized text (email) | store it normalized, `CHECK (email = lower(email))` |
 | Text of a user | `CHECK (char_length(x) BETWEEN a AND b)` |
 | Counter | `INTEGER` with `CHECK (x >= 0)` |
@@ -45,15 +45,15 @@ screen or a rule need the past value? Then the fact is a table with `valid_from`
 ## 3. Time
 
 - Compare with the database clock (`now()`), not with the clock of one API process.
-- Slow down a frequent write with one condition: `… SET last_seen_at = now() WHERE id = @id AND last_seen_at < now() - interval '1 minute'`.
+- Slow down a frequent write with one condition: `… SET last_seen_at = now() WHERE id = @id AND last_seen_at < now() - interval '1
+  minute'`.
 - Migrations hold no business data. A seed command uses `ON CONFLICT DO NOTHING`.
 
 ## 4. Hot path and storage
 
 - A read on every request, such as the session, is one query over primary keys and unique indexes. Test its statement count.
 - Do not index a column that changes often. An update without index changes is cheaper (HOT).
-- A table that grows with time (attendance, audit, logs) names its future partition key in the header comment. PostgreSQL needs that
-  key in the primary key and in each unique index, so decide it now. Do not partition before a measurement.
+- A table that grows with time: `large-tables.md` (D21).
 
 ## 5. Grants and policies
 
@@ -62,10 +62,11 @@ screen or a rule need the past value? Then the fact is a table with `valid_from`
 - `SELECT … FOR UPDATE` and `FOR SHARE` need an `UPDATE` grant on one column at least.
 - A sequence needs `GRANT USAGE`. UUID keys need none.
 - A view runs with the rights of its owner and passes the policies. Create it `WITH (security_invoker = true)`, or do not use one.
-- A `SECURITY DEFINER` function also runs as the owner. It needs a review and `SET search_path = pg_catalog, public`.
+- A `SECURITY DEFINER` function also runs as the owner. It needs a review and `SET search_path = pg_catalog, public`. With
+  `FORCE`, the policies bind a normal owner too, so such a function does not read across Companies.
 - The list of grants per table goes into the module `data.md`. A test proves the ones that protect history (S17, S13).
 
 ## 6. Split of migrations
 
-One logical change per file, ordered by foreign keys. Create an enum in the file of its first table. The down part drops in reverse
+One logical change per file, ordered by foreign keys. The down part drops in reverse
 order.

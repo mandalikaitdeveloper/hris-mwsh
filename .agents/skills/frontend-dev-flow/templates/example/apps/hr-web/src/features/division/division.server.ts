@@ -14,7 +14,9 @@ const toRow = ({ id, name, status, version, employee_count }: Division) => ({
 });
 export type DivisionRow = ReturnType<typeof toRow>;
 
-export async function listDivisions(api: Api, query: DivisionSearch) {
+/** The URL holds `sort` and `dir`; the API takes one value, `-name` for descending (D05). */
+export async function listDivisions(api: Api, { sort, dir, ...rest }: DivisionSearch) {
+    const query = { ...rest, sort: dir === "desc" ? (`-${sort}` as const) : sort };
     const page = unwrap(await api.GET("/hr/divisions", { params: { query } }));
     return { items: page.items.map(toRow), next_cursor: page.next_cursor };
 }
@@ -28,7 +30,7 @@ export async function createDivision(api: Api, body: DivisionForm) {
 }
 
 export async function updateDivision(api: Api, id: string, body: Schemas["UpdateDivisionRequest"]) {
-    return toRow(unwrap(await api.PATCH("/hr/divisions/{id}", { params: { path: { id } }, body })));
+    return toRow(unwrap(await api.PUT("/hr/divisions/{id}", { params: { path: { id } }, body })));
 }
 
 export async function deactivateDivision(

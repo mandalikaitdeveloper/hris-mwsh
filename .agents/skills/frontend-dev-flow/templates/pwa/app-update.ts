@@ -1,3 +1,5 @@
+import { NEW_BUILD_EVENT } from "@hris/web-core/server-fn-fetch";
+
 /** Registers the service worker. `onReady` runs when a new version waits; its argument starts that version. */
 export function watchAppUpdate(onReady: (activate: () => void) => void): () => void {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return () => {};
@@ -27,6 +29,7 @@ export function watchAppUpdate(onReady: (activate: () => void) => void): () => v
             if (!document.hidden) void registration.update().catch(() => {});
         };
         document.addEventListener("visibilitychange", check, { signal });
+        window.addEventListener(NEW_BUILD_EVENT, check, { signal }); // a server function answered from a newer release
     };
     // Without a service worker the app still works; only the offline page is missing.
     start().catch(() => {});

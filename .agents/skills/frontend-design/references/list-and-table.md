@@ -6,7 +6,7 @@ Rules: DS-G01 to DS-G06, DS-B02, DS-B06. `frontend-ui` owns how the `DataTable` 
 
 - Order: search, filters, reset. Show the filters that are used often or that reduce the list strongly.
 - Preset a value that makes sense, above all for a date range.
-- A filter applies at once. Many filters may sit in a dialog behind "Filter (2)", with "Terapkan" and "Reset Semua".
+- A filter applies at once. Many filters may sit in a dialog behind "Filter (2)", with "Terapkan" and "Hapus Filter".
 - Clear the row selection when the search, a filter, or the sort changes.
 - Search waits 300ms after typing, matches "contains", and ignores case. The API owns the match (FU06).
 - A search that can hold a name or an identity number stays out of the URL (FS11). The page says nothing about it; after a
@@ -74,7 +74,7 @@ The user chooses the mode per screen (`AGENTS.md` → Open decisions). Record it
 
 | Case | Show |
 |---|---|
-| No record yet | "Belum ada <objek>", when it appears, and the create action when allowed |
+| No record yet | "Belum ada <objek>", one line, and the create action when allowed |
 | No match | "<Objek> tidak ditemukan" and "Ubah pencarian atau filter." |
 | Load failed | "<Objek> tidak dapat dimuat" and "Coba Lagi" |
 | Filter needed | "Pilih <filter> untuk menampilkan <objek>" |

@@ -1,3 +1,4 @@
+import { UI_TEXT } from "@hris/web-core/messages";
 import type { ReactNode } from "react";
 import { Alert } from "./alert";
 import { Button } from "./button";
@@ -20,7 +21,8 @@ type DiscardProps = { open: boolean; onCancel: () => void; onDiscard: () => void
 /** Asks before unsaved work is lost (DS-O05). */
 export function DiscardDialog({ open, onCancel, onDiscard }: DiscardProps) {
     return (
-        <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()} title="Buang perubahan?">
+        <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()} title={UI_TEXT.discard}>
+            <p className="text-sm">{UI_TEXT.discardEffect}</p>
             <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={onCancel}>
                     Batal

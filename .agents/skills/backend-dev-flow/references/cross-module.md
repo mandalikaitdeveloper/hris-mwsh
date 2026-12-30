@@ -1,6 +1,7 @@
 # Cross-Module Work: Calls, Shared Transactions, Reactions
 
-Rules: A02 (only through the service), A03 (direction, no cycle), D03 (transactions), J02 (jobs). `employee` and `division` are examples.
+Rules: A02 (only through the service), A03 (direction, no cycle), D03 (transactions), J02 (jobs). `employee` and `division` are
+examples.
 
 ## Call another module
 
@@ -52,6 +53,11 @@ nobody maps is a 500, and a test finds it.
 | Must be true at the same moment | direct call in the same transaction |
 | Must happen, but may happen later (mail, a summary, a sync) | a job through `InsertTx` (J02) |
 | May be lost (a hint for an open screen) | `live.Notify` in the transaction (`live-updates`) |
+
+The job row is the domain event of this system: it commits with the change, it has one receiver, and River repeats it. Several
+receivers get
+one job each. A broker or an event bus adds nothing for one process and one database. Add one when a second system must read the
+events.
 
 An upstream module never calls a downstream one only to start its side effect: that turns the direction around. It inserts a job of
 its own, or `internal/app` passes a function that the upstream module declared.

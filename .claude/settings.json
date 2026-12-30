@@ -115,7 +115,11 @@
       "Bash(git show *--out*)",
       "Bash(git diff *--out*)",
       "Bash(git * --ext-diff*)",
-      "Bash(bunx *)"
+      "Bash(bunx *)",
+      "Bash(git add -A*)",
+      "Bash(git add --all*)",
+      "Bash(git add .)",
+      "Bash(git add . *)"
     ],
     "deny": [
       "Bash(git push -f*)",

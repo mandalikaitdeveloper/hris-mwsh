@@ -6,11 +6,12 @@ description: 'Add or change an operation in an EXISTING backend module: route, f
 # Add or Change an Operation
 
 An operation is a contract with `hr-web`, `employee-web`, and later native apps. A change of a DTO is a change of a public API. Rules:
-H01–H08 (`../backend-dev-flow/references/rules/api.md`), S01, S20. Code of every layer: `../backend-module/templates/`.
+H01–H09 (`../backend-dev-flow/references/rules/api.md`), S01, S20. Code of every layer: `../backend-module/templates/`.
 
 | Reference | Read when |
 |---|---|
 | `references/domain-action-example.md` | You add a step with a status change (`POST /{id}/<verb>`) |
+| `references/bulk-action.md` | One action on many chosen rows ("setujui 50 sekaligus") |
 
 ## Steps
 
@@ -57,7 +58,8 @@ The compiler then shows the next step.
 ### 5. Filter and sort of a list
 
 A filter adds a field with `enum` or limits to `ListInput`, constant text and one argument in `repository.go`, and an index when it is
-frequent. A sort adds a `pagination.Column`, a case in `position`, and an index `(company_id, column, id)`. The paging test gets the new
+frequent (D20: not every operator and type can use one). A sort adds a `pagination.Column`, a case in `position`, and an index
+`(company_id, column, id)`. The paging test gets the new
 sort key. Patterns: `../backend-database/references/queries.md`.
 
 ### 6. Tests and gates

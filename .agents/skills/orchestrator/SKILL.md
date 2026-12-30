@@ -42,7 +42,7 @@ UNATTENDED — mode 1 (mode 2 stops before each launch)
   O5  fan-out: one worktree per track from the fork SHA; launch tracks in parallel
   O6  per track: security checkpoint → continuation → CODE review loop
   O7  integration: merge tracks into <branch>; docs tasks; whole-branch CODE review loop;
-      O7.5 UAT when a screen changed (no question, FQ06): 7a, 7b subagent, report;
+      O7.5 UAT when a screen changed (no question, FQ06): 7a, 7b subagent (live Orca browser: always Haiku, effort `high`), report;
       then the one full gate: backend-verify + frontend-verify
   O8  finish as the roster says: the local merge path, or push + draft PR + CI check with a remote
 

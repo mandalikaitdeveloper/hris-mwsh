@@ -54,7 +54,7 @@ unknown root cause. Write the plan mini, make the change, adjust its test, and r
 | A | Contract types, `<feature>.server.ts`, server function, server route, error mapping | `frontend-api-client` |
 | B | Route: URL state, loader, query options, invalidation | `frontend-route` |
 | C | Form schema, React Hook Form, server errors, mutation | `frontend-forms` |
-| D | Floorplan, placement, UI text | `frontend-design` |
+| D | Floorplan, placement, UI text (copy table first) | `frontend-design` |
 | D | Components, table, sheets, dialogs, tokens | `frontend-ui` |
 | E | Session cookie, sign-in, sign-out, layout guard | `frontend-auth` |
 | E | Permission checks, choices from another module | `rbac` |
@@ -101,5 +101,7 @@ example the test files end with `.vitest.ts`, so the script tests of the repo sk
 | `references/architecture.md` | First frontend task of a session, a new app or package file, or when someone proposes another data layer |
 | `references/react.md` | You write a component, an effect, or a context |
 | `references/anti-patterns.md` | Before you bring a habit from another React setup |
+| `references/performance.md` | A new route, list, package, font, or image; a slow page |
+| `references/reliability.md` | Failures, retries, a lost answer, a release while tabs are open, error boundaries |
 | `references/pwa.md` | Any work on the manifest, service worker, offline page, or update of `employee-web` |
 | `templates/example/`, `templates/pwa/` | You write a layer for the first time in an app |

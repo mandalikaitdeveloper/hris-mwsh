@@ -221,7 +221,10 @@ runs the contract track or the only track; each other track gets its own questio
 - Silence, a blanket "ok", an earlier plan, or the transport fills nothing: the field stays `PENDING`.
 - No task runs while an executor of the plan is `PENDING` (`feature-execute` §1). A session that is not
   the executor of its track stops and asks.
-- An executor other than this session makes the transport `orca` or `cli` (§2.0a, `orchestrator`).
+- An executor other than this session makes the transport `orca` or `cli` on a full plan (§2.0a, `orchestrator`).
+- A plan mini always runs inline, in the session of its executor. When the user chose another agent, this session commits the
+  approved plan mini, stops, and gives the user the start text: `.agents/prompt-execution.md` with the plan path. The other
+  agent then opens its own session on the same branch, and this session writes nothing more there.
 
 **Dialog rule.** Every stop and every question of this flow uses the selectable question tool
 (`AGENTS.md` → Communication rules, item 8). "In one message" means one dialog. A dialog holds at most 4

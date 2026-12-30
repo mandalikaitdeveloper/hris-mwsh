@@ -53,7 +53,7 @@ reasons: `references/backend.md`.
 - The web server holds the whole file in memory during this call. Keep the limit small, set the same limit at the proxy, and use a
   server route that streams the body when a module needs large files.
 - Send `FormData` with `openapi-fetch` through `bodySerializer: () => form`. It then leaves the content type to `fetch`.
-- A drop zone and a button "Pilih File" open a hidden input (DS-N03). Keyboard and screen reader use the button.
+- A drop zone and a button "Pilih Berkas" open a hidden input (DS-N03). Keyboard and screen reader use the button.
 - States: empty, chosen, refused, uploading (button disabled), done, failed. A failed upload keeps the file; a retry sends the same
   `Idempotency-Key` (FS10).
 - Open a download in the click. Accept only an `https:` URL (`http:` in local development) (FS03).

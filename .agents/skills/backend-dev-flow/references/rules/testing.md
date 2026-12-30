@@ -34,7 +34,8 @@ fails here and not on a server. A mock of the database tests the mock.
 
 ## T05: Never cheat the gate
 
-No `t.Skip`, no removed assertion, no wider limit, no `nolint` for a real problem. When the test is wrong, fix it and say why in the commit.
+No `t.Skip`, no removed assertion, no wider limit, no `nolint` for a real problem. When the test is wrong, fix it and say why in
+the commit.
 A missing PostgreSQL or Redis is a failure of the environment, and the kit reports it as a failed test.
 
 ## T06: Readable and independent
@@ -52,10 +53,12 @@ A missing PostgreSQL or Redis is a failure of the environment, and the kit repor
 zero.
 
 Start at least 10 goroutines, wait for all, count the results, then read the invariant from the database: one success, each other call
-has the exact error, one audit entry, one job. Collect errors in a slice and assert after `wg.Wait()`: `require` in a goroutine does not
+has the exact error, one audit entry, one job. Collect errors in a slice and assert after `wg.Wait()`: `require` in a goroutine
+does not
 stop the test. Code: `backend-testing` → `references/integrity.md`.
 
-When the overlap must be certain, hold the row lock in the test, start the calls, wait until `pg_stat_activity` shows them waiting, then
+When the overlap must be certain, hold the row lock in the test, start the calls, wait until `pg_stat_activity` shows them
+waiting, then
 release (same reference).
 
 ## T08: Idempotency
@@ -72,8 +75,10 @@ context, with `BEGIN` and `COMMIT`. Compare 1 and 20 rows. Do not assert an abso
 
 Company B reads, changes, deletes, and lists. Each answer is "not found" or empty, and the record of Company A is unchanged.
 
-Two guards protect each row, and one hides the failure of the other: with the policy on, a query without its filter still passes. So the
-test runs twice. With `kit.App` it proves the whole. With `kit.Owner`, which passes the policies, it proves the filter alone. A third test
+Two guards protect each row, and one hides the failure of the other: with the policy on, a query without its filter still passes.
+So the
+test runs twice. With `kit.App` it proves the whole. With `kit.Owner`, which passes the policies, it proves the filter alone. A
+third test
 sends a query without a filter as `hris_app` and proves the policy alone. The code is in `backend-module/templates/06-tests.md`.
 
 ## T11: Abuse cases
@@ -97,8 +102,17 @@ A new abuse case from a review goes into the table first, then into a test.
 
 ## T13: Random input and golden cases
 
-- `func FuzzCursor(f *testing.F)` runs its seed cases in each normal test run. Run `go test -fuzz=FuzzCursor -fuzztime=30s ./internal/platform/pagination`
+- `func FuzzCursor(f *testing.F)` runs its seed cases in each normal test run. Run `go test -fuzz=FuzzCursor -fuzztime=30s
+  ./internal/platform/pagination`
   after a change of the parser. Commit the input that `testdata/fuzz` keeps after a failure.
 - A calculation that a person can dispute gets golden cases: values made by hand from the rule, approved by the owner, with the
   source and the date. Never copy the output of the code into the expected value.
 - A pure calculation reads no clock and no database. Pass the date and the rows to it.
+
+## T14: Edges of a day
+
+**Why.** A test at noon in one zone passes with every wrong zone. The error appears at 22:30, or in Jayapura.
+
+Pass the instant and the zone to the function. Cases: 23:59 and 00:01 local time in `Asia/Jakarta` and in `Asia/Jayapura`, a shift
+from 22:00 to
+06:00, the last day of a month, the day `valid_from`, the day before `valid_to`, and the day `valid_to` itself.

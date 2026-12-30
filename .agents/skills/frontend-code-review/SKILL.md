@@ -62,12 +62,16 @@ does not wait for the user. A self-review never closes it. If you review your ow
 | FU01, FU02 | A native control; a palette class or a color literal |
 | FU04 | A data view without loading, empty, error, or no-permission state |
 | FU06 | `.sort()` or `.filter()` on a page of API rows |
+| FA15, FA16 | A server function call around `createServerFnFetch`; a budget raised without a reason |
+| FD08 | A fixed zone or the zone of the browser; a time of record without WIB, WITA, or WIT; a calendar date moved through a zone |
+| FF09, FS16 | A field about another person without `autoComplete="off"`; a full identity number, salary, or account in an answer that shows it masked |
+| FU11, FU12 | A sentence in a component; `error.message` on the screen; a code without its own text where the user needs another next step |
 | FQ03 | A mock of Start, Router, or Query internals |
 | FQ04, FQ07 | No test for no session, no right, or the number of API calls |
 
 ## Also check
 
-- UX: the floorplan of `ui.md`, one primary action, "Batal" left of it, the texts of DS-W01 to DS-W05.
+- UX: the floorplan of `ui.md`, one primary action, "Batal" left of it, and the copy checklist below.
 - `hr-web`: the active Company is visible (DS-HR01). `employee-web`: touch size, safe areas, and no network (DS-EMP03 to
   DS-EMP05).
 - Reuse: a pattern used twice moves to `packages/ui` or `packages/web-core`. Code that rebuilds an export of a package is a
@@ -75,6 +79,21 @@ does not wait for the user. A self-review never closes it. If you review your ow
 - A change in a package fits both apps.
 - Names use the terms of `docs/product-context.md`. No dead code, no `TODO`, no comment that repeats the code.
 - Server and browser render the same text (FD08).
+
+## Copy checklist (DS-W01 to DS-W10)
+
+Read each text on the running screen or in the diff, next to the copy table of `ui.md`. 🔴 when one line fails:
+
+- [ ] The screen says the same as the reviewed copy table.
+- [ ] Each button is a verb, and its verb repeats the question of the dialog. No "Ya", "Tidak", "OK".
+- [ ] A confirmation names the object, the effect, and whether it can be reversed. A Group action names its Companies.
+- [ ] Each error says how to fix it. No word of the technology, no English, no code besides "Kode bantuan".
+- [ ] First use, no match, and no permission have three different texts.
+- [ ] A lost answer never reads as a failure, and nothing reads as saved before the answer.
+- [ ] One concept has one term, equal to `docs/product-context.md`, also in the export and the print.
+- [ ] A time shows its zone; an amount is "Rp1.500.000"; a long name and a long amount still fit.
+
+`verify-greps.ts` finds only fixed phrases. A right word with a wrong meaning needs a reader.
 
 ## Report format
 

@@ -15,7 +15,7 @@ export default defineConfig({
                     // The cache skips the plugin on the next run, and then no server function has an id.
                     fsModuleCache: false,
                     environment: "node",
-                    include: ["src/**/*.vitest.ts"],
+                    include: ["src/**/*.vitest.ts", "../../packages/*/src/**/*.vitest.ts"],
                     setupFiles: ["test/env.ts"],
                 },
             },

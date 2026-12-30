@@ -36,7 +36,11 @@
 | `isPending` as the only guard against a second submit | also the `Idempotency-Key` | FS10 |
 | `crypto.randomUUID()` in the click handler | once when the form or dialog mounts | FS10 |
 | "Gagal" after a lost answer | an uncertain outcome with "Kirim Ulang" | DS-M07 |
-| `new Date().toLocaleString()` in markup | the formatters of `packages/web-core` | FD08 |
+| `new Date().toLocaleString()` in markup, or a fixed `Asia/Jakarta` | the formatters of `packages/web-core` with the zone of the data | FD08 |
+| `new Date("2027-08-17")` for a calendar date, then a zone | `formatDate("2027-08-17")`: a date is never shifted | FD08 |
+| `{error.message}` on the screen | `errorText(cause)` | FU12 |
+| A sentence in JSX | `<FEATURE>_TEXT` in `labels.ts` | FU11 |
+| A full identity number hidden with CSS or cut in the browser | the API masks it | FS16 |
 | `Math.random()` for an id | `useId()` | FD08 |
 | `React.FC`, `forwardRef`, `defaultProps`, class components | a function with a `Props` type; `ref` is a normal prop | FT04 |
 | `key={index}` for data rows | the id of the record | FT08 |

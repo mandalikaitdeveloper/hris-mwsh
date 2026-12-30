@@ -490,10 +490,12 @@ func TestPostOverHTTPNeedsAKeyAndRefusesTamperedInput(t *testing.T) {
 
 ## Races (T07)
 
-**Pattern A, many calls.** At least 10 goroutines with `wg.Go`. Collect results by index. After `wg.Wait()`, count the successes, assert the exact
+**Pattern A, many calls.** At least 10 goroutines with `wg.Go`. Collect results by index. After `wg.Wait()`, count the successes,
+assert the exact
 error of each other call, then read the invariant as the owner: balance, entries, audit, jobs.
 
-**Pattern B, a held lock.** Parallel calls can finish one after the other by luck, and the test passes without a guard. Hold the row lock in
+**Pattern B, a held lock.** Parallel calls can finish one after the other by luck, and the test passes without a guard. Hold the
+row lock in
 the test, start the calls, wait until PostgreSQL shows them waiting, then release. Use it for each guard whose failure would cost money
 or trust.
 
@@ -504,13 +506,15 @@ or trust.
 
 ## Statement count (T09)
 
-`TestListRunsTheSameStatementsForOneAndTwentyRows` in `../../backend-module/templates/06-tests.md`. Assert that the first count is above zero: a counter
+`TestListRunsTheSameStatementsForOneAndTwentyRows` in `../../backend-module/templates/06-tests.md`. Assert that the first count is
+above zero: a counter
 that never counts would make 0 equal to 0. For a record with child rows, compare 1 and 20 children.
 
 ## Isolation (T10)
 
 Two Companies, each with a record. Company B reads, changes, deletes, runs each action, and lists. Run it with `kit.App` and with
-`kit.Owner` (`../../backend-dev-flow/references/rules/testing.md` → T10). For a `/me/*` operation, do the same with two employees of **one** Company.
+`kit.Owner` (`../../backend-dev-flow/references/rules/testing.md` → T10). For a `/me/*` operation, do the same with two employees
+of **one** Company.
 
 ## Abuse cases (T11)
 

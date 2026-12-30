@@ -28,12 +28,15 @@ row, err := store.New(tx).GetEmployee(ctx, store.GetEmployeeParams{CompanyID: co
 | Column of an aggregate that is never `NULL` | `coalesce(sum(amount), 0)::bigint AS total` |
 | Column from the right side of a `LEFT JOIN` | nullable in the result → pointer |
 
-The types come from `sqlc.yaml`: `uuid.UUID`, `time.Time`, a pointer when nullable, and a named type per `ENUM`.
+The types come from `sqlc.yaml`: `uuid.UUID`, `time.Time`, a pointer when nullable.
 
-## Enum
+## Status
 
-`CREATE TYPE employee_status AS ENUM ('active', 'suspended')` gives `store.EmployeeStatusActive`. A new value: `ALTER TYPE … ADD VALUE` in its
-own migration, because the same transaction cannot use it. Removing a value needs a new type.
+`CHECK (status IN ('active', 'suspended'))` gives a `string`. A new value replaces the constraint in one migration: `DROP
+CONSTRAINT`, then
+`ADD CONSTRAINT … NOT VALID`, then `VALIDATE` in the next one. Do not use an `ENUM` (D20). `sqlc` does not check a status literal;
+the test of
+the success case finds a typing error.
 
 ## Changing query: `repository.go`
 
@@ -50,16 +53,20 @@ rows, err := tx.Query(ctx, pagination.Finish(sql, args, sort, seek, in.Limit), a
 return pgx.CollectRows(rows, pgx.RowToStructByName[store.Employee])
 ```
 
-- Always `CollectRows` or `CollectOneRow`: they close the rows and check the last error. A forgotten `rows.Err()` turns a broken read into
+- Always `CollectRows` or `CollectOneRow`: they close the rows and check the last error. A forgotten `rows.Err()` turns a broken
+  read into
   a short list.
-- `pgx` sends a named argument that the text does not use without an error, and a missing one as `NULL`. The list test covers each filter.
-- One filter with a fixed shape can stay in `queries.sql`: `(sqlc.narg(status)::employee_status IS NULL OR status = sqlc.narg(status))`.
+- `pgx` sends a named argument that the text does not use without an error, and a missing one as `NULL`. The list test covers each
+  filter.
+- One filter with a fixed shape can stay in `queries.sql`: `(sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))`.
 
 ## Search
 
-`full_name ILIKE @q` with `"%" + pagination.EscapeLike(q) + "%"`. The policy keeps PostgreSQL from using an index for `LIKE` and `ILIKE`
-(`performance.md` → Policy cost), so the search reads the rows of one Company. For a code or a number, prefer equality, or a prefix as a
-range, which can use the normal index: `number >= 'EMP12' AND number < 'EMP13'`.
+`full_name ILIKE @q` with `"%" + pagination.EscapeLike(q) + "%"` finds a part of a word and reads the rows of one Company. That is
+right up to
+some 100 000 rows. For a code or a number, prefer equality or a prefix: `number ^@ @q` uses the index `(company_id, number)` when the
+column has the text order `C` or `C.UTF-8` (`docs/conventions/operations.md`), not with `id-x-icu`. Decision path:
+`performance.md` → Search.
 
 ## Batch read (D09)
 
@@ -80,7 +87,8 @@ ON CONFLICT (company_id, number) DO NOTHING;
 ```
 
 One round trip for a chunk of 500 rows. All arrays have the same length; check that before the call, because a short one gives `NULL`.
-`sqlc` 1.32 refuses the form `FROM unnest(a, b, c)` with several arrays. `tx.CopyFrom` does not work: PostgreSQL refuses `COPY FROM` on a
+`sqlc` 1.32 refuses the form `FROM unnest(a, b, c)` with several arrays. `tx.CopyFrom` does not work: PostgreSQL refuses `COPY
+FROM` on a
 table with row level security.
 
 ## Upsert

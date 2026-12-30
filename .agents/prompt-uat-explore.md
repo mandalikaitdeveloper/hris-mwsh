@@ -2,8 +2,9 @@
 
 Use this template for the 7b layer of the UAT phase (`docs/testing/browser-ui.md` → UAT phase,
 `docs/architecture/0012-uat-phase.md`). Launch a **new** subagent. Its browser comes from the harness (flow §2.0a):
-the Orca browser under `orca` with a desktop (Live QA), else the Playwright MCP tools. The builder of the change
-never runs it.
+the live Orca browser under `orca` with a desktop, else the Playwright MCP tools. The builder of the change
+never runs it. In the live Orca browser, the subagent is always Claude Haiku with effort `high`
+(`docs/testing/browser-ui.md` → Live Orca browser).
 
 Give the subagent only the four inputs below. Never give it the diff, the plan, the review records, or the
 builder's notes: it must judge the product, not the code.
@@ -14,11 +15,11 @@ companies. HR staff use the HR app. Employees use the employee app, on a phone, 
 Write in Indonesian. Do not read git, diffs, or the plan. Do not edit any file in the repository.
 Use only the browser named in step 0 and the inputs below.
 
-0. Browser: [Playwright MCP tools | Orca browser page <browserPageId>, already open; the user watches it. Load the
+0. Browser: [Playwright MCP tools | live Orca browser, one page per persona: <persona → browserPageId>, already open. Load the
    `orca-cli` skill, then `orca skills get orca-cli --reference references/browser.md`. Pass
    `--page <browserPageId>` on every command. Never run `tab switch`, `--focus`, or `orca open`. Type a password
    only from its file, through stdin:
-   `grep '^<KEY>=' <file> | cut -d= -f2- | orca fill --page <id> --element <ref> --value-stdin --json`.
+   `grep '^<KEY>=' <file> | cut -d= -f2- | orca browser fill --page <id> --element <ref> --value-stdin --json`.
    Never put a password in a command argument. After a server restart, load each page with a full navigation first]
 
 1. App: [HR app | employee app], URL [http://<topic>.localhost:<port>]
@@ -41,7 +42,7 @@ Do this:
   cannot reach with the keyboard, English text in the UI, data of another person or another Company.
 - Take a screenshot for each finding and for each ACn row. Playwright MCP: pass an absolute file name under
   [<repo>/.uat/<topic>/explore/]; a relative name lands in the repository root. Orca: run
-  `orca screenshot --page <id>`, then copy the printed file to that folder.
+  `orca browser screenshot --page <id>`, then copy the printed file to that folder.
   A screenshot must not show a password, a token, or a reset link.
 - Never change data that belongs to another account. Never open a URL outside the app URL.
 

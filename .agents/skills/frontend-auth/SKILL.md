@@ -30,11 +30,12 @@ Working code: `../frontend-dev-flow/templates/example/apps/hr-web/src/` → `ser
 `src/start.ts` sets the chain. `requestMiddleware`, in this order:
 
 1. `requestScope`: the request id for the logs of both servers.
-2. `securityHeaders`: CSP with a new nonce, `nosniff`, `no-referrer`, and `Cache-Control: no-store`.
+2. `securityHeaders`: CSP with a new nonce, `nosniff`, `no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+   `X-App-Build` (FA15), and `Cache-Control: no-store`. HSTS belongs to the proxy (ADR 0004).
 3. `createCsrfMiddleware` of TanStack Start for server functions and for every method except GET and HEAD. Start adds this check
    by itself only while no `start.ts` exists. It compares `Sec-Fetch-Site`, then `Origin`, then `Referer`.
 
-`functionMiddleware`: `errorBoundary`. `serializationAdapters`: `appErrorAdapter`.
+`functionMiddleware`: `errorBoundary`. `serverFns.fetch`: `createServerFnFetch(appBuild)`. `serializationAdapters`: `appErrorAdapter`.
 
 - `getRouter()` passes the nonce as `ssr: { nonce }`. Zod runs with `z.config({ jitless: true })`, because the CSP has no
   `unsafe-eval`.
@@ -75,7 +76,8 @@ export const requireSession = createServerOnlyFn(() =>
 - **Sign-out** is public too: a dead session must also sign out. It clears the cookie in a `finally`, tells the other tabs, and
   opens `/login` with a full page load, so nothing of the person stays in memory (FS14).
 - **Session end:** the first 401 of any query or mutation clears the cache and opens
-  `/login?reason=ended&redirect=<page>`. `createQueryClient` does this in one place.
+  `/login?reason=ended&redirect=<page>`. `createQueryClient` does this in one place. A draft is lost there, so the
+  app warns 2 minutes before the end (ADR 0019, `reliability.md` of `frontend-dev-flow`). A background read must not keep an idle session alive.
 - **Another account in a second tab:** the tab channel loads the open tabs again (FD10).
 - `currentSessionFn` returns the name, the rights, and the Companies for the navigation. Never the token, the email of another
   person, or the expiry.

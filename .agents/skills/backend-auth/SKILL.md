@@ -8,8 +8,10 @@ description: 'Backend sessions and scope: opaque tokens, audience hr or employee
 Rules: S01, S05, S09, S15, S20, S25, T02. Decision: ADR 0010. Code: `references/implementation.md`. Route groups and the actor:
 `../backend-dev-flow/references/platform-request.md`. Permission keys: `rbac`.
 
-**State on 2026-12-30:** planned. **Open decisions** (`AGENTS.md` → Open decisions): session lifetime and idle time per audience, MFA, and how
-an Account gets its keys per Company and for the Group mode. Ask before you build a part that depends on one. Do not invent a role table.
+**State on 2026-12-30:** planned. **Open decisions** (`AGENTS.md` → Open decisions): session lifetime and idle time per audience,
+MFA, and how
+an Account gets its keys per Company and for the Group mode. Ask before you build a part that depends on one. Do not invent a role
+table.
 
 ## How a request is authorized
 
@@ -63,6 +65,7 @@ The API loads everything on each request. So a revoke, a suspension, or a change
 - [ ] With exactly the needed key → success. An actor with all keys proves nothing.
 - [ ] A Company that the Account may not use → 404. Without the header → 422.
 - [ ] `/me/*` with an `X-Company-Id` of another Company → still the own row.
+- [ ] A normal read moves `idle_ends_at`; a read with `X-Background-Read: true` does not; nothing moves `expires_at` (S31, ADR 0019).
 - [ ] After a revoke, a suspension, or a password change → 401 at the next request.
 - [ ] Unknown Account and wrong password: the same status, code, and text.
 

@@ -1,5 +1,6 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
+import { UI_TEXT } from "@hris/web-core/messages";
 import { useEffect, useState } from "react";
 import { watchAppUpdate } from "#/lib/app-update";
 
@@ -10,7 +11,7 @@ export function UpdateStrip() {
     if (!update) return null;
     return (
         <Alert tone="info">
-            Versi baru tersedia.
+            {UI_TEXT.newVersion}
             <Button variant="outline" onClick={update.activate}>
                 Muat Ulang
             </Button>

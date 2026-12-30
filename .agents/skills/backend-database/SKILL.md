@@ -6,14 +6,16 @@ description: 'Backend database work: goose migrations, tables, indexes, constrai
 # Database: Migrations, Queries, Transactions
 
 PostgreSQL 18 with `pgx` 5, `sqlc`, and `goose` (ADR 0001). Migrations live in `apps/api/migrations/` (planned) and are embedded in the
-`migrate` command. Rules: D01–D17 (`../backend-dev-flow/references/rules/data.md`).
+`migrate` command. Rules: D01–D21 (`../backend-dev-flow/references/rules/data.md`).
 
 | Reference | Read when |
 |---|---|
 | `references/schema-design.md` | A new table or a big schema change: normal forms, column rules, grants |
 | `references/queries.md` | You write a query: `sqlc` names, lists, batch reads, bulk writes, locks |
+| `references/time-and-history.md` | A calendar date, a business day, a time zone, or a fact that is valid from a date (D18, D19) |
+| `references/large-tables.md` | A table that grows every day: attendance events, audit (D21) |
 | `references/soft-delete.md` | A table uses soft delete, or you change the retention job |
-| `references/performance.md` | A slow query, an index, `EXPLAIN` |
+| `references/performance.md` | An index for a list, a filter, or a search under the policy (D20); a slow query; pool sizes |
 | `references/troubleshooting.md` | An error of `sqlc`, `goose`, a grant, or a policy |
 
 ## Local setup
@@ -44,7 +46,7 @@ Every new table:
 3. `company_id UUID NOT NULL`, `UNIQUE (company_id, id)` when another table will name it, and composite foreign keys to other Company
    tables (S09).
 4. `created_at` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`; `version INTEGER NOT NULL DEFAULT 1` when a person can edit it.
-5. Amounts `BIGINT`, status `ENUM`, texts with a length `CHECK` (D07, D13).
+5. Amounts `BIGINT`, status `TEXT` with a named `CHECK (status IN (…))`, texts with a length `CHECK` (D07, D13).
 6. A name for each constraint and index: `<table>_<columns>_{fk,uq,ck,idx}`.
 7. Indexes for each foreign key, filter, and sort column, starting with `company_id` (D02).
 8. The policy block of D16, then the grants for `hris_app`: `UPDATE` only on the columns that the service changes.
@@ -54,11 +56,12 @@ Never edit a merged migration.
 
 ### Change a table that has data
 
-- First statement: `SET LOCAL lock_timeout = '5s';` (D17).
-- A `NOT NULL` column: with a constant default in one step. Without one: nullable → fill in the worker → `NOT NULL … NOT VALID` →
+- First statement: `SET LOCAL lock_timeout = '5s';` (D17). Lock levels and `NOT VALID`: `data.md` → D17.
+- A `NOT NULL` column: with a constant default in one step. Without one: nullable → a job fills it in chunks (D15) → `NOT NULL …
+  NOT VALID` →
   `VALIDATE`.
 - Rename or drop: over two releases (D15). Before the first release, change it directly.
-- Index on a large table: `CREATE INDEX CONCURRENTLY` in its own file with `-- +goose NO TRANSACTION`.
+- Index on a large table: `CREATE INDEX CONCURRENTLY` alone in its file, with `-- +goose NO TRANSACTION` and no `lock_timeout`.
 - Soft-delete table: change its archive table in the same file (D11).
 
 ## Transactions (D03, D16)
@@ -79,6 +82,6 @@ Never edit a merged migration.
 - [ ] Up, down, and up again ran (D01).
 - [ ] Delete strategy in the header; soft delete has its indexes, archive, job, and tests (D11).
 - [ ] Policy, grants, and names are there; the schema test passes (D13, D16).
-- [ ] Every foreign key and list column has an index (D02).
+- [ ] Every foreign key and list column has an index (D02), and each filter of a large table can use one (D20).
 - [ ] No SQL from input, no query in a loop (D04, D09).
 - [ ] `go tool sqlc diff` prints nothing, and `internal/store/` is committed (D06).

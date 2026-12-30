@@ -8,7 +8,8 @@ Result: passed | failed | skipped — <reason> · Sign-off: <UAT ok | revisi …
 
 - Database: `hris_core_dev_uat_<topic>` (name checked) · Redis index <n>
 - API <port>, worker, <app> <port>
-- Browser: Playwright Chromium <version>, headless · Viewports: <list>, touch: <yes | no>
+- Browser: <live Orca browser <version> | Playwright Chromium <version>, because <reason>> · Viewports: <list>, touch: <yes | no>
+- Runner: <haiku, effort high (live Orca browser) | agent:model (Playwright)>
 - Real device: <model and browser | none>
 - Fixture accounts: <persona → email, Companies, keys; never a password>
 
@@ -16,9 +17,9 @@ Result: passed | failed | skipped — <reason> · Sign-off: <UAT ok | revisi …
 
 An `untraced` row is not a pass.
 
-| AC | App | Test | Result | Screenshot | Video |
+| AC | App | Case | Result | Screenshot | Video (Playwright only) |
 |---|---|---|---|---|---|
-| AC1 | hr-web | <test title> | passed | [png](YYYY-MM-DD-<topic>/<file>.png) | <path or URL> |
+| AC1 | hr-web | <case or test title> | passed | [png](YYYY-MM-DD-<topic>/<file>.png) | <path or URL> |
 
 ## PWA checks (employee-web only)
 

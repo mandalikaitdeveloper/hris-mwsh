@@ -1,6 +1,6 @@
 # Actions, messages, and states
 
-Rules: DS-B01 to DS-B06, DS-M01 to DS-M09, DS-C08.
+Rules: DS-B01 to DS-B06, DS-M01 to DS-M11, DS-C08.
 
 ## Placement
 
