@@ -129,6 +129,10 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | task | T14 | claude:sonnet | 422750c → 30ba1c9 | the Verification of T14 and the end checks | 0 | report-T14.md; the code was read by the coordinator. It found an older 500 on two own-account operations with `X-Company-Id`; fixed in the next row |
 | task | T15, first holder | claude:sonnet | 6bce182 → ba6472f | AC41 and the end checks | 0 | report-t15b.md; the code was read by the coordinator. Never run on `hris_core_dev` |
 | merge | T15, first holder | claude:opus-5.6 | → 780cf60 | lint, sqlc diff, rules, auth with -race, app, archtest, cmd | 0 | one lock function for the system role instead of two |
+| fix | own account with a Company | claude:sonnet | 8721344 → 09de985 | HTTP test first, then the end checks | 0 | a table test over the whole own-account group |
+| gate | security | claude:opus-5.6 | 024794e..3263022 | `backend-security-review`, `govulncheck`, the real API | 0 | `docs/reviews/2026-12-31-api-foundation-sign-in-be-security.md`: S1, S2 fixed, S3 rejected |
+| fix | S2 | claude:sonnet | ee73bb5 → 3263022 | HTTP test first, then the end checks | 0 | the code was read by the coordinator |
+| task | T16 | claude:opus-5.6 | 09de985 → ee73bb5 | `check:refs`, `check:skills`, `check:workflow`, `check:lessons`, script tests | 0 | the QA report and the security record follow in the next commit |
 
 ## Record
 
