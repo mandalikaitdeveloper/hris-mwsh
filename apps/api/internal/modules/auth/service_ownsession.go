@@ -144,3 +144,10 @@ func hasAnyRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (bool, erro
 	companies, err := accountCompanyIDs(ctx, tx, accountID)
 	return len(companies) > 0, err
 }
+
+// ofTheAccount drops the Company of the caller. A change of the own Account runs in a transaction without a
+// Company, and the policy of the audit log refuses an entry that names one there. Each such change starts with it.
+func ofTheAccount(caller actor.Actor) actor.Actor {
+	caller.CompanyID = uuid.Nil()
+	return caller
+}

@@ -64,6 +64,7 @@ func (s *Service) TrustedDevices(ctx context.Context, caller actor.Actor) (Trust
 
 // RemoveTrustedDevice ends the trust of one own device. Errors: errNoDevice, also for the device of another Account.
 func (s *Service) RemoveTrustedDevice(ctx context.Context, caller actor.Actor, id uuid.UUID) error {
+	caller = ofTheAccount(caller)
 	return db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		// The Account row comes before its devices (N2).
 		if _, err := lockAccount(ctx, tx, caller.AccountID); err != nil {

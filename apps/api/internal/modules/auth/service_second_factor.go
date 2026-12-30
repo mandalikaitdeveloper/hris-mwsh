@@ -203,6 +203,7 @@ func (s *Service) ConfirmFactor(ctx context.Context, in ChallengeCodeInput, clie
 // ReplaceRecoveryCodes ends the old codes and returns ten new ones. It needs a code of the authenticator, because a
 // session alone must not be enough (BR24). Errors: errWrongCode, rate_limited, unavailable.
 func (s *Service) ReplaceRecoveryCodes(ctx context.Context, caller actor.Actor, code string, client netip.Addr) (RecoveryCodesDTO, error) {
+	caller = ofTheAccount(caller)
 	key := s.codeKey(caller.AccountID, client)
 	if err := s.limiter.Reserve(ctx, key, codeAttempts, signInWindow); err != nil {
 		return RecoveryCodesDTO{}, err

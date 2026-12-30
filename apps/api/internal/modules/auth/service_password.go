@@ -165,10 +165,3 @@ func lockOwnAccount(ctx context.Context, tx pgx.Tx, caller actor.Actor) (signInA
 	}
 	return account, err
 }
-
-// ofTheAccount drops the Company of the caller. A change of the own Account runs in a transaction without a
-// Company, and the policy of the audit log refuses an entry that names one there.
-func ofTheAccount(caller actor.Actor) actor.Actor {
-	caller.CompanyID = uuid.Nil()
-	return caller
-}

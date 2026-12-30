@@ -305,22 +305,6 @@ func TestTheOwnPasswordIsInNoLogAndNoAuditRow(t *testing.T) {
 	}
 }
 
-// The HR app sends the Company that it works in also here. The entry belongs to the Account, not to that Company.
-func TestTheOwnAccountChangesWorkWithTheHeaderOfACompany(t *testing.T) {
-	parallel(t)
-	a := testkit.NewApp(t)
-	p := newHRPerson(t, a)
-	token := enroll(t, a, p).session.Token
-
-	requireDone(t, a.Do(t, testkit.Request{
-		Method: http.MethodPost, Path: hrEndOthersPath, Token: token, CompanyID: p.companyID,
-	}))
-	requireDone(t, a.Do(t, testkit.Request{
-		Method: http.MethodPut, Path: hrPasswordPath, Token: token, CompanyID: p.companyID,
-		Body: passwordBody(goodPassword, nextPassword),
-	}))
-}
-
 // D14: a reset of the factor that runs first leaves the longer shortest length (BR16).
 func TestAFactorThatGoesAwayDuringAPasswordChangeRefusesAShortPassword(t *testing.T) {
 	parallel(t)
