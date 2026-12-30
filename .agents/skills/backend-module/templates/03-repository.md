@@ -193,6 +193,10 @@ func list(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, in ListInput, sor
 		sql += ` AND status = @status`
 		args["status"] = in.Status
 	}
+	if in.DivisionID != uuid.Nil() {
+		sql += ` AND division_id = @division_id`
+		args["division_id"] = in.DivisionID
+	}
 	if in.Q != "" {
 		sql += ` AND full_name ILIKE @q`
 		args["q"] = "%" + pagination.EscapeLike(in.Q) + "%"

@@ -14,8 +14,10 @@ Position, reviewer, modes, severity, and report rules: `references/gate-protocol
    - `backend-security-review` for a change of an operation, SQL, an upload, or a job;
    - tests for each changed service method and operation (T01, T02);
    - tests for races, idempotency, statement count, and isolation where they apply (T07–T10).
-3. Check the diff against the table below, then against the rest of the catalog. Also check reuse and names (`AGENTS.md` → Coding guidelines):
-   code that repeats a package of `internal/platform/` or another module, and names that differ from `docs/product-context.md`. Search with
+3. Check the diff against the table below, then against the rest of the catalog. Also check reuse and names (`AGENTS.md` → Coding
+   guidelines):
+   code that repeats a package of `internal/platform/` or another module, and names that differ from `docs/product-context.md`.
+   Search with
    Grep, or `codegraph query <name>` (`docs/conventions/discovery.md` §1).
 4. Run the cheap tool checks. A read-only reviewer reads the output of the author instead.
    ```bash
@@ -55,7 +57,14 @@ Position, reviewer, modes, severity, and report rules: `references/gate-protocol
 | D09, T09 | No query per row, also behind a helper | Present, or no count test for a list |
 | D10, D05 | Keyset, limit 100, sort whitelist | `OFFSET`, no limit, sort from input |
 | D11 | Soft delete has partial indexes, archive, job | A part is missing |
-| D15 | The running release works after the migration (from the first release on) | Rename or drop in one step |
+| D15, D17 | The running release works after the migration (from the first release on); lock limit; `CONCURRENTLY` alone | Rename or drop in one step; old rows filled inside the migration |
+| D18, T14 | A day comes from `localtime` and a zone from data; edges of the day tested | `CURRENT_DATE`, a zone in the code, "same date" for a night shift |
+| D19 | A fact that changes on a date has periods and `WITHOUT OVERLAPS` | A planned change overwrites the present; a correction changes a posted result |
+| D20 | Large lists filter and sort with operators that work under the policy; the plan was read as `hris_app` | ENUM, array, or range filter on a large table |
+| D21 | A growing table names rows per year, retention, and the partition key | Missing for attendance, audit, or log tables |
+| H09 | A bulk action gives a result per row, in one transaction with one statement per step | A loop of single calls; one refused row hides the others |
+| S29 | Specific personal data in its own operation with its own key | In a list, a shared DTO, or an export of another key |
+| C08, C09 | One layer repeats; the inner time limit ends first | A loop around a call; a client limit below the limit of the server for a write |
 | J03, J05 | The worker is safe to repeat; permanent errors cancel | A second run changes something |
 | C06, J11 | A stream and a stored run end | No limit, no session check, no schedule |
 | S03 | No secret or personal value in a log, an error text, or a path | Present |

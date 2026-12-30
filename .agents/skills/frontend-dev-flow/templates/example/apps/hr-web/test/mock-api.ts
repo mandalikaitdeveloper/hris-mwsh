@@ -4,6 +4,8 @@ export const COMPANY = "11111111-1111-4111-8111-111111111111";
 export const OTHER_COMPANY = "22222222-2222-4222-8222-222222222222";
 const ALL = ["division:read", "division:write"];
 
+const ENDS = { expires_at: "2099-01-01T00:00:00Z", idle_ends_at: "2099-01-01T00:00:00Z" };
+
 export type Seen = { operation: string; headers: Headers; body: unknown };
 type Reply = { status: number; code: string; details?: ErrorBody["details"] };
 
@@ -37,7 +39,7 @@ export function mockApi({ permissions = ALL }: { permissions?: string[] } = {}) 
         switch (operation) {
             case "POST /auth/sign-in":
                 if (body.password !== "rahasia") return error({ status: 401, code: "invalid_credentials" });
-                return Response.json({ token: "token-1", expires_at: "2099-01-01T00:00:00Z" });
+                return Response.json({ token: "token-1", ...ENDS });
             case "POST /auth/sign-out":
                 return new Response(null, { status: 204 });
             case "GET /hr/session":
@@ -46,6 +48,7 @@ export function mockApi({ permissions = ALL }: { permissions?: string[] } = {}) 
                 }
                 return Response.json({
                     account: { id: "acc-1", name: "Akun Contoh" },
+                    ...ENDS,
                     permissions,
                     references: [],
                     companies: [{ id: COMPANY, name: "Perusahaan Contoh" }],
@@ -75,7 +78,7 @@ export function mockApi({ permissions = ALL }: { permissions?: string[] } = {}) 
         const key = request.headers.get("idempotency-key");
         if (key && answered.has(key)) return Response.json(answered.get(key));
         if (body.version !== row.version) return error({ status: 409, code: "stale_version" });
-        Object.assign(row, operation.startsWith("PATCH") ? { name: body.name } : { status: "inactive" });
+        Object.assign(row, operation.startsWith("PUT") ? { name: body.name } : { status: "inactive" });
         row.version += 1;
         if (key) answered.set(key, { ...row });
         return Response.json(row);

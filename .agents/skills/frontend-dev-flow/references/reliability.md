@@ -43,7 +43,8 @@ form, and a missing function reads like a lost network.
 
 The app warns 2 minutes before the session ends, with "Tetap Masuk" and "Keluar" (ADR 0019, text in `ux-writing.md`). "Tetap Masuk"
 is one normal read. Without an answer, the first 401 opens the sign-in page, and the draft is lost: no draft goes into a browser
-store (FS14). A background read must not extend the idle time. The first sign-in job builds this; the example does not show it.
+store (FS14). A background read must not extend the idle time (S31, `live-updates`). The
+first sign-in job builds the warning; the example does not show it.
 
 ## Errors from the browser (ADR 0020)
 

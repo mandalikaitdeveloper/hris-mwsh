@@ -8,7 +8,8 @@ description: 'Scaffold a NEW backend feature module in apps/api/internal/modules
 One module = one business concept with its own lifecycle and data (usually one main table). Does this data live on its own? Yes → new
 module. No, it describes another entity → change the existing module with `backend-endpoint`.
 
-First read `../backend-dev-flow/SKILL.md` (preflight, rule summary) and `../backend-dev-flow/references/rules.md`. No `apps/api` yet? Then
+First read `../backend-dev-flow/SKILL.md` (preflight, rule summary) and `../backend-dev-flow/references/rules.md`. No `apps/api`
+yet? Then
 the bootstrap comes first (`../backend-dev-flow/references/bootstrap.md`).
 
 The templates hold two complete **examples**. Take the nearer one, rename, and cut what the feature does not need. The owner names the
@@ -67,6 +68,8 @@ In `internal/app/app.go`: build it after the modules that it calls, then `<featu
 - [ ] Each `/hr/*` operation declares its key, and its handler calls `Require` with the same constant first (S01, H08).
 - [ ] A `/me/*` operation has no employee id and no Company in its input (S05), and its own DTO (H04).
 - [ ] Each mutation writes the audit entry in its transaction, without personal values (S02, S28).
+- [ ] Status is `TEXT` with a `CHECK`; each filter of a large list can use an index under the policy (D07, D20).
+- [ ] A day comes from `localtime` with a zone from data; a fact that changes on a date has periods (D18, D19).
 - [ ] Each edit sends `version`; each status change is one conditional `UPDATE` (D12).
 - [ ] Each field of an input has limits. No status, owner, amount total, or Company in an input (H02, S10).
 - [ ] Each constraint that a user can hit has a business error (E03).

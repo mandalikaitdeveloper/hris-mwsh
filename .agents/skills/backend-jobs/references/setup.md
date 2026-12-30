@@ -9,7 +9,8 @@ go run github.com/riverqueue/river/cmd/river@v0.51.3 migrate-get --all --exclude
 go run github.com/riverqueue/river/cmd/river@v0.51.3 migrate-get --all --exclude-version 1 --down
 ```
 
-Put both outputs into one migration. Version 1 only holds River's own migration table, so it is left out. The bodies hold functions, so each
+Put both outputs into one migration. Version 1 only holds River's own migration table, so it is left out. The bodies hold
+functions, so each
 part needs `StatementBegin`. The grants come at the end of the first part:
 
 ```sql
@@ -27,7 +28,8 @@ GRANT USAGE ON SEQUENCE river_job_id_seq, river_notification_id_seq TO hris_app;
 -- +goose StatementEnd
 ```
 
-The API needs `INSERT` and `SELECT`, the worker all four. Both use the role `hris_app`. When a new River version has a new schema version,
+The API needs `INSERT` and `SELECT`, the worker all four. Both use the role `hris_app`. When a new River version has a new schema
+version,
 its changelog says so: print only that version with `--version <n>` into a new migration.
 
 These tables have no `company_id`, so no policy protects them. That is one more reason for arguments without personal data (J04).
@@ -94,9 +96,11 @@ func NewWorker(pool *pgxpool.Pool, workers *river.Workers, schedules []*river.Pe
 
 - The client of the API has no `Queues` and no `Workers`. It can insert, and it cannot work (J01).
 - `MaxAttempts` 10 with River's pauses covers some hours. Set another value per job with `InsertOpts` on its argument type.
-- River reindexes its own indexes at night. That needs the table owner, so it is off. Look at the size of `river_job_*` indexes once in a
+- River reindexes its own indexes at night. That needs the table owner, so it is off. Look at the size of `river_job_*` indexes
+  once in a
   while (`docs/conventions/operations.md`).
-- `RescueStuckJobsAfter` is 1 hour by default. After that, River runs a job again whose worker died. A long job keeps its `Timeout` below it.
+- `RescueStuckJobsAfter` is 1 hour by default. After that, River runs a job again whose worker died. A long job keeps its
+  `Timeout` below it.
 
 ## `cmd/worker/main.go`
 
@@ -153,7 +157,8 @@ func run(ctx context.Context) error {
 }
 ```
 
-A stop signal ends `ctx`. River then takes no new job and gives the running ones 30 seconds (`SoftStopTimeout`), then cancels their `ctx`.
+A stop signal ends `ctx`. River then takes no new job and gives the running ones 30 seconds (`SoftStopTimeout`), then cancels
+their `ctx`.
 The supervisor waits longer than that.
 
 ## Local run

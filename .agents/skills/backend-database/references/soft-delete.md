@@ -18,10 +18,12 @@ The days are defaults of the example. For a table with personal data, the owner 
 
 ## Parts
 
-1. **Schema.** `../../backend-module/templates/01-migration-queries.md` → `division`: partial indexes, a partial unique index, the archive
+1. **Schema.** `../../backend-module/templates/01-migration-queries.md` → `division`: partial indexes, a partial unique index, the
+   archive
    table with the same columns in the same order, the policy on both tables, and the grants.
 2. **Reads.** Every normal query has `deleted_at IS NULL`. A list of deleted records is an operation of its own.
-3. **Restore** (when the design wants it): `UPDATE … SET deleted_at = NULL … WHERE deleted_at IS NOT NULL`. Another record can use the code
+3. **Restore** (when the design wants it): `UPDATE … SET deleted_at = NULL … WHERE deleted_at IS NOT NULL`. Another record can use
+   the code
    now: map the unique violation. Audit with `<module>.restore`.
 4. **Retention.** Two queries of the module, run by a job.
 
@@ -84,10 +86,10 @@ The schedule is in `../../backend-jobs/references/schedules.md`.
 ## Tests
 
 - A deleted record is not in `Get` and `List`; a second delete is 404; its code is free again.
-- `TestRetentionArchivesThenPurgesAndKeepsUsedDivisions` in `../../backend-module/templates/06-tests.md`: set `deleted_at` and `archived_at` back in time
+- `TestRetentionArchivesThenPurgesAndKeepsUsedDivisions` in `../../backend-module/templates/06-tests.md`: set `deleted_at` and
+  `archived_at` back in time
   as the owner, run the job, and count both tables.
 
 ## When it is not enough
 
-A table with very many rows by time needs partitions: dropping an old one is instant. Name the key early
-(`schema-design.md` §4).
+A table with very many rows by time needs partitions: `large-tables.md`.

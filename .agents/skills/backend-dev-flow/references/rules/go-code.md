@@ -83,7 +83,8 @@ what it decides. More than five inputs: use a struct.
 
 ## G12: States
 
-A status is a PostgreSQL `ENUM`. `sqlc` makes a Go type and constants for it. Put the allowed moves into one function or into
+A status is `TEXT` with a named `CHECK` (D07). Where Go code branches on it, declare `type Status string` with its constants in the
+module and convert the row value once. Put the allowed moves into one function or into
 the `WHERE` of the `UPDATE` (D12), never into the handler. `exhaustive` reports a `switch` that forgets a value.
 
 ## G14: Comments
@@ -169,3 +170,28 @@ err := db.InCompany(ctx, s.pool, a.CompanyID, func(ctx context.Context, tx pgx.T
   result, and a repeat sends the same `Idempotency-Key` or `version`.
 - `context.WithoutCancel(ctx)` is for a cleanup that must run after the end of the request. Give it a timeout.
 - A context value carries request data only: the actor and the request id. Never a dependency or an option.
+
+## C08: Retries
+
+**Why.** The browser, the web server, the API, and the job each try three times: one slow query becomes 81.
+
+| Failure | Who repeats |
+|---|---|
+| Deadlock or serialization failure (`40P01`, `40001`) | `db.run`, the whole transaction, 3 attempts. PostgreSQL rolled it back, so the function runs again from the start |
+| A job that failed for now | River (J05) |
+| A read that got 503 or no answer | the web server, once |
+| A write that got no answer | the person, with the same `Idempotency-Key` or `version` |
+| 4xx, 504 of a write | nobody |
+
+The function of `db.InCompany` can run twice, so it holds no counter, no append to an outer slice, and no call outside. A deadlock
+in the log
+is a wrong lock order (D14): fix the order, do not raise the attempts.
+
+## C09: Time limits in order
+
+The inner limit ends first. Then the outer layer can still answer with a clear error, and no work goes on for a caller that left.
+
+A request that finds no free connection within 3 seconds gets 503 `unavailable`: nothing happened, and a repeat is safe. Without
+this limit
+all requests of a busy morning wait for 30 seconds, and then all of them fail. The server also closes an answer that a client reads
+too slowly. Values: S22. Pool sizes: `../../../backend-database/references/performance.md` → Pool.

@@ -45,5 +45,6 @@ rows in `river_job` help nobody.
 rivertest.RequireInserted(t.Context(), t, riverpgxv5.New(f.App), employee.SuspendNoticeArgs{}, nil)
 ```
 
-`RequireInserted` fails when no job or more than one job of the kind exists. After a refused change, assert that `river_job` is empty. The
+`RequireInserted` fails when no job or more than one job of the kind exists. After a refused change, assert that `river_job` is
+empty. The
 race test of the example shows one job after ten parallel calls (`../../backend-module/templates/06-tests.md`).

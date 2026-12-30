@@ -1,6 +1,6 @@
 # Platform: Data Path
 
-The packages `db`, `audit`, `pagination`, and `idempotency` (planned). The code was compiled and tested on 2026-12-30 with a role
+The packages `db`, `audit`, `pagination`, and `idempotency` (planned). The code was compiled and tested on 2026-12-31 with a role
 that owns nothing, so the policies were active.
 
 ## `db/db.go`
@@ -13,18 +13,25 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"math/rand/v2"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"hris/api/internal/platform/apierror"
 )
 
 const (
 	statementTimeout = 10 * time.Second
 	idleInTxTimeout  = 15 * time.Second
 	listTimeout      = 5 * time.Second
+	// acquireTimeout sheds load: a request that finds no free connection answers 503 instead of joining a queue (C09).
+	acquireTimeout = 3 * time.Second
+	attempts       = 3
 )
 
 // Open makes the pool of a runtime process and refuses a role that can pass the policies.
@@ -82,8 +89,48 @@ func ListRead(ctx context.Context, pool *pgxpool.Pool, companyID uuid.UUID, fn f
 	return run(ctx, pool, options, companyID, listTimeout, fn)
 }
 
+// run repeats the whole transaction after a deadlock or a serialization failure: PostgreSQL rolled it back completely.
+// So fn holds no effect outside tx (D03) and sets its results again on each call.
 func run(ctx context.Context, pool *pgxpool.Pool, options pgx.TxOptions, companyID uuid.UUID, limit time.Duration, fn func(ctx context.Context, tx pgx.Tx) error) error {
-	return pgx.BeginTxFunc(ctx, pool, options, func(tx pgx.Tx) error {
+	for attempt := 1; ; attempt++ {
+		err := once(ctx, pool, options, companyID, limit, fn)
+		if attempt == attempts || !isRetryable(err) {
+			return err
+		}
+		slog.WarnContext(ctx, "transaction repeated", "request_id", apierror.RequestID(ctx), "attempt", attempt)
+		select {
+		case <-time.After(rand.N(time.Duration(attempt) * 50 * time.Millisecond)): //nolint:gosec // jitter needs no secret randomness
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func isRetryable(err error) bool {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && (pgErr.Code == "40P01" || pgErr.Code == "40001")
+}
+
+func acquire(ctx context.Context, pool *pgxpool.Pool) (*pgxpool.Conn, error) {
+	waitCtx, cancel := context.WithTimeout(ctx, acquireTimeout)
+	defer cancel()
+	conn, err := pool.Acquire(waitCtx)
+	if err == nil {
+		return conn, nil
+	}
+	if waitCtx.Err() != nil && ctx.Err() == nil {
+		return nil, apierror.Overloaded()
+	}
+	return nil, fmt.Errorf("acquire connection: %w", err)
+}
+
+func once(ctx context.Context, pool *pgxpool.Pool, options pgx.TxOptions, companyID uuid.UUID, limit time.Duration, fn func(ctx context.Context, tx pgx.Tx) error) error {
+	conn, err := acquire(ctx, pool)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	return pgx.BeginTxFunc(ctx, conn, options, func(tx pgx.Tx) error {
 		if companyID != uuid.Nil() {
 			// The third argument true limits the value to this transaction, so a pooled connection never keeps it.
 			if _, err := tx.Exec(ctx, `SELECT set_config('app.company_id', $1, true)`, companyID.String()); err != nil {
@@ -187,6 +234,77 @@ func TestListReadIsReadOnlyAndASlowStatementIsATimeout(t *testing.T) {
 }
 ```
 
+- `run` repeats the whole function after a deadlock (C08). So `fn` sets its results new on each call and calls nothing outside.
+- A pool without a free connection answers 503 after 3 seconds (C09). `db/retry_test.go` proves both:
+
+```go
+package db_test
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/require"
+
+	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/db"
+	"hris/api/internal/platform/testkit"
+)
+
+func TestDeadlockRepeatsTheWholeTransactionOnce(t *testing.T) {
+	kit := testkit.NewDB(t)
+	account, keys := uuid.NewV7(), []uuid.UUID{uuid.NewV7(), uuid.NewV7()}
+	for _, key := range keys {
+		_, err := kit.Owner.Exec(t.Context(), `INSERT INTO idempotency_keys (account_id, key, request_hash) VALUES ($1, $2, '')`, account, key)
+		require.NoError(t, err)
+	}
+	var calls, held sync.WaitGroup
+	held.Add(2)
+	errs, runs := make([]error, 2), make([]int, 2)
+	for i := range 2 {
+		calls.Go(func() {
+			errs[i] = db.InTx(t.Context(), kit.App, func(ctx context.Context, tx pgx.Tx) error {
+				runs[i]++
+				for step, key := range []uuid.UUID{keys[i], keys[1-i]} { // the opposite order (against D14)
+					_, err := tx.Exec(ctx, `UPDATE idempotency_keys SET response = '{}' WHERE account_id = $1 AND key = $2`, account, key)
+					if err != nil {
+						return err
+					}
+					if step == 0 && runs[i] == 1 {
+						held.Done()
+						held.Wait() // both hold their first row now
+					}
+				}
+				return nil
+			})
+		})
+	}
+	calls.Wait()
+
+	require.Equal(t, []error{nil, nil}, errs)
+	require.Equal(t, 3, runs[0]+runs[1])
+}
+
+func TestFullPoolAnswersUnavailableInsteadOfWaiting(t *testing.T) {
+	kit := testkit.NewDB(t)
+	config := kit.App.Config()
+	config.MaxConns = 1
+	pool, err := pgxpool.NewWithConfig(t.Context(), config)
+	require.NoError(t, err)
+	defer pool.Close()
+	busy, err := pool.Acquire(t.Context())
+	require.NoError(t, err)
+	defer busy.Release()
+
+	err = db.InTx(t.Context(), pool, func(context.Context, pgx.Tx) error { return nil })
+	require.Equal(t, apierror.Overloaded(), err)
+}
+```
+
 ## `audit/audit.go`
 
 ```go
@@ -216,6 +334,11 @@ type Entry struct {
 
 // Record writes the entry in the transaction of the change. Without the entry the change must fail.
 func Record(ctx context.Context, tx pgx.Tx, e Entry) error {
+	return RecordMany(ctx, tx, e, []uuid.UUID{e.EntityID})
+}
+
+// RecordMany writes one entry per record of a bulk action with one statement. It ignores e.EntityID.
+func RecordMany(ctx context.Context, tx pgx.Tx, e Entry, entityIDs []uuid.UUID) error {
 	details := e.Details
 	if details == nil {
 		details = map[string]any{}
@@ -228,11 +351,15 @@ func Record(ctx context.Context, tx pgx.Tx, e Entry) error {
 	if changed == nil {
 		changed = []string{}
 	}
+	ids := make([]uuid.UUID, len(entityIDs))
+	for i := range ids {
+		ids[i] = uuid.NewV7()
+	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO audit_logs (id, company_id, account_id, session_id, action, entity_id, changed, details, request_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		uuid.NewV7(), nullable(e.Actor.CompanyID), nullable(e.Actor.AccountID), nullable(e.Actor.SessionID),
-		e.Action, e.EntityID, changed, payload, apierror.RequestID(ctx))
+		SELECT unnest($1::uuid[]), $2, $3, $4, $5, unnest($6::uuid[]), $7, $8, $9`,
+		ids, nullable(e.Actor.CompanyID), nullable(e.Actor.AccountID), nullable(e.Actor.SessionID),
+		e.Action, entityIDs, changed, payload, apierror.RequestID(ctx))
 	if err != nil {
 		return fmt.Errorf("write audit entry: %w", err)
 	}
@@ -501,8 +628,8 @@ import (
 )
 
 var (
-	ErrKeyReused  = apierror.New(http.StatusUnprocessableEntity, "idempotency_key_reused", "Permintaan ini sudah dipakai untuk data lain.")
-	ErrInProgress = apierror.New(http.StatusConflict, "idempotency_in_progress", "Permintaan yang sama masih diproses.")
+	ErrKeyReused  = apierror.New(http.StatusUnprocessableEntity, apierror.CodeIdempotencyKeyReused, "Permintaan ini sudah dipakai untuk data lain.")
+	ErrInProgress = apierror.New(http.StatusConflict, apierror.CodeIdempotencyInProgress, "Permintaan yang sama masih diproses.")
 )
 
 // Run executes effect once per (account, key). A repeat with the same operation and body gets the stored answer.

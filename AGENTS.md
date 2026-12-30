@@ -224,7 +224,7 @@ Binding catalog: `.agents/skills/backend-dev-flow/references/rules.md` (IDs G, C
 - One feature = one folder in `internal/modules/`; other modules use only its exported service (A01–A03).
 - handler → service → repository; thin handlers; SQL only in `queries.sql` and `repository.go` (A04, A05).
 - No `panic`, no ignored `error`, no `fmt.Println`, no lossy integer conversion outside tests (G01–G06).
-- `context.Context` is the first parameter of every call that waits. A goroutine has an owner and an end (C01–C07).
+- `context.Context` is the first parameter of every call that waits. A goroutine has an owner and an end (C01–C09).
 - A session has one audience; an `hr` token is 401 on `/me/*` and the reverse (S20, ADR 0010).
 - Every `/hr/*` operation declares and checks one permission key (S01). A `/me/*` operation takes the person from
   the session and reaches only the own rows (S05). One key finishes one task (S27, `rbac`).
@@ -379,7 +379,10 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | How an Account gets its rights per Company and for the Group mode | The sign-in and permission modules |
 | Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
 | Native technology, and the test that the PWA succeeded | The native Android app |
-| How a `/me` sign-in finds the Company of the Employee before row level security allows a read | The sign-in module |
+| How a sign-in finds the Company of an Employee (ADR 0015) | The sign-in module |
+| The source of the time zone: Company or work location (ADR 0014) | Attendance, schedules, each rule about a day |
+| Column encryption, and the record of who read a value (ADR 0016, 0017) | The first identity number, bank account, or salary |
+| The telemetry tool (ADR 0018) | The first deploy |
 | Object storage provider | `file-upload`, photos, documents |
 | Release branch model and deployment target | The first deploy and `docs/testing/ci.md` |
 | Loading mode of each new list screen: `paged` (default), `infinite`, or `infinite-virtual` | That screen; record the answer in `ui.md` |

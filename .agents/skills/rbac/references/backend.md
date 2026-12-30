@@ -131,7 +131,7 @@ type optionsOutput struct {
 		OperationID: "list-division-options",
 		Method:      http.MethodGet,
 		Path:        "/divisions/options",
-		Extensions:  map[string]any{"x-reference": "division"},
+		Extensions:  map[string]any{"x-reference": permission.RefDivision},
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests},
 	}, h.options)
 
@@ -150,7 +150,9 @@ func (h *handlers) options(ctx context.Context, in *optionsInput) (*optionsOutpu
 }
 ```
 
-- `q` gives active rows of the Company, sorted by label, at most 20, no cursor. More matches mean: type more.
+- `q` gives active rows of the Company, sorted by label, at most 20, no cursor. More matches mean: type more. The query runs in
+  `db.ListRead` and follows the search path of `backend-database` → `references/performance.md`.
+- An option of a person shows name and number. It never holds specific personal data (S29).
 - `ids` gives the labels of an id in the URL, for example of a filter. The same scope holds. An unknown or inactive id is
   left out. The label of a stored choice comes from the record itself, through its join.
 - `q` can hold a name of a person. The web app sends it in a POST server function, and the API log holds no query values

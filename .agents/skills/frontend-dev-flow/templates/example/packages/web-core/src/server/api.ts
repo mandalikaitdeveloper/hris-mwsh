@@ -13,13 +13,16 @@ type Options = {
     token?: string;
     clientIp?: string;
     context?: ActiveContext;
+    /** A read that no person asked for. It must not move the idle end of the session (S31). */
+    background?: boolean;
 };
 
 /** One client per request: it holds the token of one person and one active context (FA07). */
-export function createApi({ baseUrl, webServerSecret, requestId, token, clientIp, context }: Options) {
+export function createApi({ baseUrl, webServerSecret, requestId, token, clientIp, context, background }: Options) {
     const headers: Record<string, string> = { "X-Request-Id": requestId, "X-Web-Server-Secret": webServerSecret };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (clientIp) headers["X-Client-Ip"] = clientIp;
+    if (background) headers["X-Background-Read"] = "true";
     if (context?.kind === "company") headers["X-Company-Id"] = context.companyId;
     return createClient<paths>({
         baseUrl,

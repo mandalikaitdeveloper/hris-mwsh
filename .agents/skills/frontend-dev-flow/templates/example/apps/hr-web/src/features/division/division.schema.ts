@@ -26,7 +26,7 @@ export const deactivateForm = z.object({
 const version = z.int().positive();
 export const divisionInput = {
     list: z.object({ context: activeContext, search: divisionSearch }),
-    detail: z.object({ context: activeContext, id: z.uuid() }),
+    detail: z.object({ context: activeContext, id: z.uuid(), background: z.boolean().optional() }),
     create: z.object({ context: activeContext, body: divisionForm }),
     update: z.object({ context: activeContext, id: z.uuid(), body: divisionForm.extend({ version }) }),
     deactivate: z.object({

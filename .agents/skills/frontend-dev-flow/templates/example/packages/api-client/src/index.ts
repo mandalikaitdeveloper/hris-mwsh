@@ -36,7 +36,9 @@ export type Division = {
     employee_count: number;
 };
 type DivisionPage = { items: Division[]; next_cursor: string | null };
-type Session = {
+/** `idle_ends_at` moves with each read of a person, `expires_at` never (ADR 0019). */
+type SessionEnds = { expires_at: string; idle_ends_at: string };
+type Session = SessionEnds & {
     account: { id: string; name: string };
     permissions: string[];
     references: string[];
@@ -57,7 +59,7 @@ export interface paths {
     "/auth/sign-in": {
         post: {
             requestBody: Json<{ email: string; password: string; audience: "hr" | "employee" }>;
-            responses: { 200: Json<{ token: string; expires_at: string }> } & Failure;
+            responses: { 200: Json<SessionEnds & { token: string }> } & Failure;
         };
     };
     "/auth/sign-out": { post: { responses: { 204: { content: never } } & Failure } };
@@ -67,8 +69,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "active" | "inactive";
-                    sort?: "name" | "created_at";
-                    dir?: "asc" | "desc";
+                    sort?: "name" | "-name" | "created_at" | "-created_at";
                     cursor?: string;
                 };
             };
@@ -81,7 +82,7 @@ export interface paths {
     };
     "/hr/divisions/{id}": {
         get: { parameters: ById; responses: { 200: Json<Division> } & Failure };
-        patch: {
+        put: {
             parameters: ById;
             requestBody: Json<components["schemas"]["UpdateDivisionRequest"]>;
             responses: { 200: Json<Division> } & Failure;
@@ -101,7 +102,7 @@ export const operations = {
     "GET /hr/divisions": { permission: "division:read" },
     "POST /hr/divisions": { permission: "division:write" },
     "GET /hr/divisions/{id}": { permission: "division:read" },
-    "PATCH /hr/divisions/{id}": { permission: "division:write" },
+    "PUT /hr/divisions/{id}": { permission: "division:write" },
     "POST /hr/divisions/{id}/deactivate": { permission: "division:write" },
 } as const;
 export type Operation = keyof typeof operations;

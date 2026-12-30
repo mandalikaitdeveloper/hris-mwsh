@@ -36,3 +36,7 @@ Coverage: docs, skills, and their scripts only. No application code.
   prefix on an indexed terms table 0.12 ms; a common word prefix 28 ms.
 - Orca browser 1.4.327: isolated profile, phone viewport with touch, fill, click, offline on and off, screenshot, console,
   and network worked on a local page.
+- Owner decisions of 2026-12-31: ADR 0019, 0020, and 0021 accepted; "HR perusahaan Anda" is the contact in every help text.
+- Checks on the final state: 236 script tests, `check:refs`, `check:skills`, `check:workflow`, `check:lessons`; example app type check, 47
+  tests, and build. Go templates: compiled, linted, and tested on PostgreSQL by the T4 subagent.
+- Review by another model family: not done. The owner decides before the merge.

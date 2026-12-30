@@ -217,6 +217,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/modules/division"
+	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
@@ -287,7 +288,7 @@ func TestWrongInputNamesTheFieldAndHidesTheValue(t *testing.T) {
 	cases := map[string]struct {
 		request testkit.Request
 		status  int
-		code    string
+		code    apierror.Code
 		field   string
 	}{
 		"empty code":      {testkit.Request{Method: "POST", Path: path, Body: map[string]any{"code": "", "name": "rahasia"}}, 422, "validation_failed", "code"},

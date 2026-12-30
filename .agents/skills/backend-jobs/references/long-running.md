@@ -1,6 +1,7 @@
 # Long-Running Jobs: Imports, Large Exports
 
-The state that a person sees lives in a table (J10). This page owns the table, the worker rules, and the clean-up. The routes, limits, and CSV
+The state that a person sees lives in a table (J10). This page owns the table, the worker rules, and the clean-up. The routes,
+limits, and CSV
 rules of an import are in `import-pipeline`; an export is in `export-csv`. The SQL below is a pattern; it was not run as a module yet.
 
 ## Run table
@@ -9,12 +10,12 @@ One table per kind of run and module, or one shared `imports` table with `module
 
 ```sql
 -- Delete strategy: never for the row (history of the run). The clean-up removes the file.
-CREATE TYPE import_status AS ENUM ('previewed', 'pending', 'running', 'done', 'failed');
 CREATE TABLE imports (
     id             UUID PRIMARY KEY,
     company_id     UUID NOT NULL CONSTRAINT imports_company_fk REFERENCES companies (id),
     module         TEXT NOT NULL,
-    status         import_status NOT NULL DEFAULT 'previewed',
+    status         TEXT NOT NULL DEFAULT 'previewed'
+        CONSTRAINT imports_status_ck CHECK (status IN ('previewed', 'pending', 'running', 'done', 'failed')),
     total_rows     INTEGER NOT NULL CONSTRAINT imports_total_ck CHECK (total_rows >= 0),
     processed_rows INTEGER NOT NULL DEFAULT 0,
     added_rows     INTEGER NOT NULL DEFAULT 0,
@@ -35,17 +36,20 @@ CREATE UNIQUE INDEX imports_one_running_uq ON imports (company_id, module) WHERE
 
 - The unique index replaces a lock. A second start violates it → 409 `invalid_state`.
 - The file goes into a table of its own (`bytea`, same policy), because object storage is an open decision (`import-pipeline`).
-- **A Group import** covers several Companies. Its run row has no single Company, and each Company needs its own counts. Use a parent run
+- **A Group import** covers several Companies. Its run row has no single Company, and each Company needs its own counts. Use a
+  parent run
   without `company_id` and one child row per Company; the design of the first Group import confirms it (ADR 0008).
 
 ## Start
 
-In one transaction: `UPDATE … SET status = 'pending' WHERE company_id = @company_id AND id = @id AND status = 'previewed'`, the audit entry, and `InsertTx` with the
+In one transaction: `UPDATE … SET status = 'pending' WHERE company_id = @company_id AND id = @id AND status = 'previewed'`, the
+audit entry, and `InsertTx` with the
 import id and the Company id on the queue `heavy`.
 
 ## Worker rules
 
-1. Take the run: `UPDATE … SET status = 'running', updated_at = now() WHERE … AND status IN ('pending', 'running')`. No row → the run was ended:
+1. Take the run: `UPDATE … SET status = 'running', updated_at = now() WHERE … AND status IN ('pending', 'running')`. No row → the
+   run was ended:
    `river.JobCancel`.
 2. Check again that the person who started it may still do so.
 3. Read and check the file. Go through it in order, and start after `processed_rows` (J03).

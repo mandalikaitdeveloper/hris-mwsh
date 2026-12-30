@@ -1,6 +1,6 @@
 # Template 01: Migration and `queries.sql`
 
-Compiled with `goose` 3.30 and `sqlc` 1.32 and run on PostgreSQL 18.4 on 2026-12-30. Rules: D01, D02, D07, D11, D13, D16, S09.
+Compiled with `goose` 3.30 and `sqlc` 1.32 and run on PostgreSQL 18.4 on 2026-12-31. Rules: D01, D02, D07, D20, D11, D13, D16, S09.
 
 ## Example `division`: a master with soft delete
 
@@ -122,8 +122,6 @@ WHERE p.company_id = @company_id AND p.id IN (
 
 ```sql
 -- +goose Up
-CREATE TYPE employee_status AS ENUM ('active', 'suspended');
-
 -- Example of Company data. Delete strategy: never; the status ends the use of a row (D11).
 CREATE TABLE employees (
     id                UUID PRIMARY KEY,
@@ -131,7 +129,8 @@ CREATE TABLE employees (
     division_id       UUID NOT NULL,
     number            TEXT NOT NULL CONSTRAINT employees_number_ck CHECK (char_length(number) BETWEEN 1 AND 32),
     full_name         TEXT NOT NULL CONSTRAINT employees_full_name_ck CHECK (char_length(full_name) BETWEEN 1 AND 200),
-    status            employee_status NOT NULL DEFAULT 'active',
+    -- Text, not an ENUM: the policy keeps an ENUM out of every index condition (D20).
+    status            TEXT NOT NULL DEFAULT 'active' CONSTRAINT employees_status_ck CHECK (status IN ('active', 'suspended')),
     suspend_notice_at TIMESTAMPTZ,
     version           INTEGER NOT NULL DEFAULT 1,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -143,7 +142,9 @@ CREATE TABLE employees (
 );
 CREATE INDEX employees_company_name_idx ON employees (company_id, full_name, id);
 CREATE INDEX employees_company_created_idx ON employees (company_id, created_at, id);
-CREATE INDEX employees_division_idx ON employees (company_id, division_id);
+-- The filters of the list, then its default sort. The first one also serves the foreign key (D02).
+CREATE INDEX employees_division_idx ON employees (company_id, division_id, full_name, id);
+CREATE INDEX employees_status_idx ON employees (company_id, status, full_name, id);
 
 ALTER TABLE employees ENABLE ROW LEVEL SECURITY;
 ALTER TABLE employees FORCE ROW LEVEL SECURITY;
@@ -154,7 +155,6 @@ GRANT UPDATE (division_id, number, full_name, status, suspend_notice_at, version
 
 -- +goose Down
 DROP TABLE employees;
-DROP TYPE employee_status;
 ```
 
 `internal/modules/employee/queries.sql`:
@@ -184,6 +184,17 @@ RETURNING *;
 -- name: MarkSuspendNotice :execrows
 UPDATE employees SET suspend_notice_at = now()
 WHERE company_id = @company_id AND id = @id AND suspend_notice_at IS NULL;
+
+-- name: LockEmployeeStatuses :many
+SELECT id, status FROM employees
+WHERE company_id = @company_id AND id = ANY(@ids::uuid[])
+ORDER BY id
+FOR UPDATE;
+
+-- name: SuspendEmployees :exec
+UPDATE employees
+SET status = 'suspended', version = version + 1, updated_at = now()
+WHERE company_id = @company_id AND id = ANY(@ids::uuid[]) AND status = 'active';
 ```
 
 ## Notes for `sqlc`
@@ -192,5 +203,6 @@ WHERE company_id = @company_id AND id = @id AND suspend_notice_at IS NULL;
   (G17).
 - `:one` returns `pgx.ErrNoRows` without a row. `:execrows` returns the count. `:many` needs a `LIMIT` or a bounded key list.
 - Write the cast where the type is not clear: `@days::int`, `@ids::uuid[]`.
-- `SELECT *` and `RETURNING *` are fine here: `sqlc` writes the column names into the generated query. Do not use `*` in `repository.go`.
+- `SELECT *` and `RETURNING *` are fine here: `sqlc` writes the column names into the generated query. Do not use `*` in
+  `repository.go`.
 - Add the block of the module to `sqlc.yaml`, then run `go tool sqlc generate`.

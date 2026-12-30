@@ -29,7 +29,7 @@ export function DivisionList({ context, rights, search, onSearch }: Props) {
     const [panel, setPanel] = useState<Panel>();
     const divisions = useQuery({ ...divisionQueries.list(context, search), placeholderData: keepPreviousData });
     const mayCreate = can(rights, "POST /hr/divisions");
-    const mayEdit = can(rights, "PATCH /hr/divisions/{id}");
+    const mayEdit = can(rights, "PUT /hr/divisions/{id}");
 
     const columns = useMemo(
         () =>

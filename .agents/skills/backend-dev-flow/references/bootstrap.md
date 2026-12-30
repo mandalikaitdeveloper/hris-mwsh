@@ -1,7 +1,7 @@
 # Bootstrap: The First `apps/api` Job
 
 Nothing of `apps/api` exists yet. The first job builds the platform in the order below. All code of this page and of the files that it
-names was compiled, linted, and tested on 2026-12-30 with Go 1.27.5 and PostgreSQL 18.4, in a scratch module `hris/api`. Copy it, then
+names was compiled, linted, and tested on 2026-12-31 with Go 1.27.5 and PostgreSQL 18.4, in a scratch module `hris/api`. Copy it, then
 check the versions again (`AGENTS.md` → Stack). `division`, `employee`, and `balance` are examples: do not ship them, unless the owner
 chose that module.
 
@@ -12,7 +12,7 @@ chose that module.
 | 1 | `go.mod`, tools, `.golangci.yml`, `sqlc.yaml`, `package.json` | this page | `go build ./...` |
 | 2 | Role `hris_app`, databases, first migrations | this page, `backend-database` | `goose` up, down, up |
 | 3 | `platform/{permission,apierror,actor,httpserver,ratelimit}` | `platform-request.md`, `rbac` | package tests |
-| 4 | `platform/{db,audit,pagination,idempotency}` | `platform-data.md` | package tests |
+| 4 | `platform/{db,audit,pagination,idempotency,localtime}` | `platform-data.md`, `backend-database` → `references/time-and-history.md` | package tests |
 | 5 | `platform/jobs`, `cmd/worker` | `backend-jobs` → `references/setup.md` | start and stop the worker |
 | 6 | `internal/app`, `cmd/{api,openapi,migrate}` | `app-and-state.md`, this page | `/health/ready` is 204; unknown path is 404 with `ErrorBody` |
 | 7 | `platform/testkit`, `internal/archtest`, contract and schema tests | `backend-testing` → `references/http-helpers.md`, `rules/architecture.md` | `go test -race ./...` |
@@ -41,7 +41,8 @@ Versions that worked together: `huma` 2.41.0, `pgx` 5.14.1, `river` 0.51.3, `go-
 
 ## Layout
 
-ADR 0006 owns it. Two additions to the platform list: `httpserver` (global middleware, start, stop, probes) and, with their first use,
+ADR 0006 owns it. Additions to the platform list: `httpserver` (global middleware, start, stop, probes), `localtime` (D18), and,
+with their first use,
 `live`, `csvfile`, and `filestore` (`live-updates`, `import-pipeline`, `file-upload`).
 
 ## `.golangci.yml`
@@ -165,6 +166,11 @@ overrides:
       - db_type: timestamptz
         nullable: true
         go_type: { import: time, type: Time, pointer: true }
+      - db_type: date
+        go_type: { import: hris/api/internal/platform/localtime, type: Date }
+      - db_type: date
+        nullable: true
+        go_type: { import: hris/api/internal/platform/localtime, type: Date, pointer: true }
 sql:
   # One block per module, alphabetical.
   - schema: migrations
@@ -220,7 +226,8 @@ Turbo calls these scripts. Go has its own build cache, so Turbo does not cache t
 }
 ```
 
-- `packages/api-client` lists `@hris/api` as a workspace dependency. Then `--filter=...@hris/api` reaches the packages and both web apps.
+- `packages/api-client` lists `@hris/api` as a workspace dependency. Then `--filter=...@hris/api` reaches the packages and both
+  web apps.
 - `bin/` is ignored by Git. `openapi.json` and `internal/store/` are committed.
 - `go run` does not reload. Restart it after a change, or let the owner choose a watcher.
 
@@ -239,7 +246,7 @@ CREATE DATABASE hris_core_dev;
 | `TEST_DATABASE_URL` | owner with `CREATEDB` | `testkit`: creates `hris_core_test_*` |
 | `TEST_APP_DATABASE_URL` | `hris_app` | `testkit`: the code under test |
 | `REDIS_URL`, `REDIS_TEST_URL` | – | index 6 and index 7 |
-| `API_ADDR`, `DB_MAX_CONNS`, `LOG_FORMAT` | – | optional: `127.0.0.1:3200`, `10`, `json` for a server |
+| `API_ADDR`, `DB_MAX_CONNS`, `LOG_FORMAT`, `API_DRAIN` | – | optional: `127.0.0.1:3200`, `10`, `json` for a server, `5s` behind a proxy |
 
 Put the names into `.env.example` in the same commit. The setup commands go into `AGENTS.md` → Local setup.
 
@@ -366,7 +373,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return httpserver.Run(ctx, config.Addr, a.Handler)
+	return httpserver.Run(ctx, config.Addr, a.Handler, a.Probe, config.Drain)
 }
 ```
 
@@ -387,6 +394,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
 
 	"hris/api/migrations"
 )
@@ -408,7 +416,11 @@ func run(ctx context.Context, url string) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.Files)
+	locker, err := lock.NewPostgresSessionLocker() // two deploys at once: the second one waits
+	if err != nil {
+		return err
+	}
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.Files, goose.WithSessionLocker(locker))
 	if err != nil {
 		return err
 	}

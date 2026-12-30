@@ -1,6 +1,7 @@
 # Template 04: `service.go`
 
-Business rules, transactions, calls to other modules, audit (A04, D03, S02). No HTTP and no SQL. The actor is a parameter, so a test and
+Business rules, transactions, calls to other modules, audit (A04, D03, S02). No HTTP and no SQL. The actor is a parameter, so a
+test and
 a job pass their own.
 
 ## `division`
@@ -290,7 +291,8 @@ func (s *Service) SendSuspendNotice(ctx context.Context, companyID, employeeID u
 Notes:
 
 - Returning an error rolls back. Return `out` only together with its error, as above: a caller must not use it when `err` is not nil.
-- `Suspend` needs no `Idempotency-Key`: the condition `status = 'active'` refuses a repeat (S11 → state guard). It still needs the approved
+- `Suspend` needs no `Idempotency-Key`: the condition `status = 'active'` refuses a repeat (S11 → state guard). It still needs the
+  approved
   row in the module README.
 - `SendSuspendNotice` calls the outside system between two transactions, never inside one (D03).
 - `Profile` takes the id from the actor and has no parameter that a client fills (S05).

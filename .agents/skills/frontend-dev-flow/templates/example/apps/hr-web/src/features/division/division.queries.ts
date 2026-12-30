@@ -16,4 +16,11 @@ export const divisionQueries = {
             queryKey: [...divisionQueries.all(context), "detail", id],
             queryFn: ({ signal }) => getDivisionFn({ data: { context, id }, signal }),
         }),
+    /** The same record for an open form. Nobody asked for this read, so it must not extend the session (S31). */
+    watch: (context: ActiveContext, id: string) =>
+        queryOptions({
+            queryKey: [...divisionQueries.all(context), "watch", id],
+            queryFn: ({ signal }) => getDivisionFn({ data: { context, id, background: true }, signal }),
+            refetchInterval: 60_000,
+        }),
 };

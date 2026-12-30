@@ -154,7 +154,8 @@ func withDatabase(t *testing.T, raw, name string) string {
 }
 ```
 
-- The first test after a change of the migrations builds a template. Every test then clones it, which is much faster than the migrations.
+- The first test after a change of the migrations builds a template. Every test then clones it, which is much faster than the
+  migrations.
 - Test packages run as parallel processes. The advisory lock lets one of them build the template, and the rename makes it visible only
   when it is complete.
 - A missing PostgreSQL or variable fails the test. It never skips (T05).
@@ -194,7 +195,8 @@ func (statementCounter) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.
 func (statementCounter) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 ```
 
-The tracer sees each statement of the pool, with `BEGIN`, `set_config`, and `COMMIT`. The counter lives in the context, so parallel tests do
+The tracer sees each statement of the pool, with `BEGIN`, `set_config`, and `COMMIT`. The counter lives in the context, so
+parallel tests do
 not mix. A call that drops the `ctx` is not counted: that is a bug of its own (C07).
 
 ## `fixtures.go`
@@ -403,7 +405,7 @@ func JSON[T any](t *testing.T, res Response) T {
 }
 
 // RequireError checks the status and the code of an error answer, and that it carries a request id.
-func RequireError(t *testing.T, res Response, status int, code string) apierror.ErrorBody {
+func RequireError(t *testing.T, res Response, status int, code apierror.Code) apierror.ErrorBody {
 	t.Helper()
 	require.Equal(t, status, res.Status, "body: %s", res.Body)
 	body := JSON[apierror.ErrorBody](t, res)
@@ -437,7 +439,8 @@ func (n *Notices) Sent() []uuid.UUID {
 }
 ```
 
-`authenticate` is a stand-in until the sign-in module exists. Then `HR` and `Employee` insert a real session, and the real `Authenticator`
+`authenticate` is a stand-in until the sign-in module exists. Then `HR` and `Employee` insert a real session, and the real
+`Authenticator`
 runs. A stand-in proves the route groups, not the session query.
 
 ## Pattern for one operation

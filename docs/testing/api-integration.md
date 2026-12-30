@@ -37,6 +37,9 @@ go -C apps/api test ./internal/modules/<feature>/...
 | Server-computed fields (S10) | A body with a status, an amount, an owner, or a Company is refused; the stored value comes from the server |
 | Statement count (T09, D09) | Same count for 1 and 20 rows |
 | Limit reached | 429 `rate_limited` |
+| Bulk action (H09) | One result per id in the sent order; a refused row does not stop the others; 101 ids give 422 |
+| Day edges (T14, D18) | An instant around local midnight in two zones lands on the right day |
+| Specific personal data (S29) | The value is in no list, no other DTO, and no error; its own key opens it |
 | Group operation (ADR 0008) | A Company key does not open it. A failure in one Company leaves the others as the design says |
 | Abuse case (T11) | One test per row of the module's table |
 | Job side effect | The job row exists after a commit, and does not exist after a rollback (J02) |

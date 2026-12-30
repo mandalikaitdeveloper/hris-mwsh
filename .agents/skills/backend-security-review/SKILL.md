@@ -5,15 +5,18 @@ description: 'Backend security gate after the tests and before the code review: 
 
 # Backend Security Review (Gate)
 
-**Fixed gate:** run it, record the findings, give each a disposition, and fix the accepted ones test-first. It does not wait for the user.
+**Fixed gate:** run it, record the findings, give each a disposition, and fix the accepted ones test-first. It does not wait for
+the user.
 Position, severity, and records: `../backend-code-review/references/gate-protocol.md`.
 
-Rules: S01–S28 (`../backend-dev-flow/references/rules/security.md`), D04, D05, D08–D14, D16, E04, H02–H06, J02–J04, T07–T11.
+Rules: S01–S31 (`../backend-dev-flow/references/rules/security.md`), D04, D05, D08–D14, D16, D18, D19, E04, H02–H06, H09, J02–J04,
+T07–T11.
 `../backend-dev-flow/references/rules/owasp.md` maps the OWASP items to them.
 
 ## Scope
 
-Review the changed files and **every** operation of every touched module. A missing check on an unchanged sibling is still a finding. List
+Review the changed files and **every** operation of every touched module. A missing check on an unchanged sibling is still a
+finding. List
 the operations first:
 
 ```bash
@@ -28,7 +31,8 @@ grep -n 'huma.Register\|OperationID\|x-permission\|x-reference' apps/api/interna
 - [ ] Each `/hr/*` operation declares a key, and its handler calls `Require` with the same constant first.
 - [ ] The key fits the task: read, write, or its own key for a sensitive step. Sub-routes included.
 - [ ] A Group operation has a Group key, checks each named Company, and shows no operational data.
-- [ ] Each `/me/*` operation takes the person from `act.Self()`. Its input has no employee id and no Company. A colleague's record is 404.
+- [ ] Each `/me/*` operation takes the person from `act.Self()`. Its input has no employee id and no Company. A colleague's record
+      is 404.
 - [ ] An `employee` session is 401 on `/hr/*`, and an `hr` session is 401 on `/me/*`. A test per operation.
 - [ ] Each public operation has a comment with the reason, a rate limit, and no hint about existing Accounts.
 - [ ] Tests: 401, 401 of the other audience, 403 with an actor that lacks only this key.
@@ -42,15 +46,18 @@ grep -n 'huma.Register\|OperationID\|x-permission\|x-reference' apps/api/interna
 ### 3. Input (H02, H03, S06)
 
 - [ ] Each field has a length, range, pattern, or enum. Each list has `maxItems`.
-- [ ] Nothing opens the strict body: no `additionalProperties:"true"`, no `SkipValidateBody`, no `json.RawMessage` or `map[string]any` input.
+- [ ] Nothing opens the strict body: no `additionalProperties:"true"`, no `SkipValidateBody`, no `json.RawMessage` or
+      `map[string]any` input.
 - [ ] A multipart operation has `MaxBodyBytes` and checks the kind by the bytes (`file-upload`).
 
 ### 4. Data in answers and logs (H04, E04, S03, S28)
 
 - [ ] Answers are DTOs. `/me` has its own. No hash, token, storage key, or field that the caller should not see.
-- [ ] Specific personal data (health, salary, bank account, biometrics) has its own key and is not in a list by default
-      (`docs/conventions/privacy.md`).
+- [ ] Specific personal data (health, salary, bank account, identity number, biometrics) has its own operation and key, and is in
+      no list, export, or options
+      answer of another key (S29). ADR 0016 and 0017 are decided before the first such column.
 - [ ] No error text of the database, the driver, or a provider reaches the client.
+- [ ] A failed sign-in and a refused access leave a log line with ids and an outcome code, without the typed name (S30).
 - [ ] Logs, audit entries, and job arguments hold ids, codes, and field names only.
 
 ### 5. Configuration and dependencies (S04, S07, S08, S24)
@@ -67,10 +74,12 @@ grep -n 'huma.Register\|OperationID\|x-permission\|x-reference' apps/api/interna
 
 ### 7. Company isolation (S09, D13, D16, T10)
 
-- [ ] Each table with Company data: `company_id NOT NULL`, composite foreign keys, unique rules that start with `company_id`, a forced policy, and
+- [ ] Each table with Company data: `company_id NOT NULL`, composite foreign keys, unique rules that start with `company_id`, a
+      forced policy, and
       narrow grants.
 - [ ] Each query filters by `company_id`. The Company comes from the actor, or from the job arguments in a worker.
 - [ ] No error, count, or hint tells about another Company, also not in an import or a duplicate check.
+- [ ] No grant on a partition, no view without `security_invoker`, and each `SECURITY DEFINER` function has a review (D16, D21).
 - [ ] The isolation test covers read, change, delete, actions, and list, with both pools.
 
 ### 8. Fraud and integrity (S10–S19, D08, D12–D14)
@@ -84,9 +93,14 @@ Apply each check that fits.
 - [ ] The whole effect is inside `idempotency.Run`, in the same transaction.
 - [ ] Amounts have limits in the DTO and a `CHECK`. No float. No overflow.
 - [ ] A status change is one conditional `UPDATE` or a locked check. A balance changes in one statement. Edits send `version`.
+- [ ] The business day comes from the server time and the zone of the place. A phone cannot choose the day by its clock or its
+      zone (D18).
+- [ ] A correction of the past needs its own key and a reason, and never changes a posted result (D19, S13).
+- [ ] A bulk action has the key of the single action and checks each row again (H09).
 - [ ] After slow work before a lock (a hash, an outbound call), the code checks the state again under the lock.
 - [ ] Posted rows have no `UPDATE` or `DELETE` grant. A correction is a reversal. A closed period refuses entries.
-- [ ] A sensitive step has its own key and a reason. Nobody approves the own request, changes the own record in `/hr/*` against the design,
+- [ ] A sensitive step has its own key and a reason. Nobody approves the own request, changes the own record in `/hr/*` against
+      the design,
       or grants a right that it does not hold.
 - [ ] The race, repeat, and reversal tests exist, and each one failed once when its guard was removed.
 - [ ] Exports: own key, cap, audit entry, escaped cells (S18). Uploads: size, kind, pixels, random key, private storage (S19).
@@ -94,13 +108,17 @@ Apply each check that fits.
 
 ### 9. Sessions and cost (S22, S25, S26)
 
-- [ ] Passwords use Argon2id behind a limit of parallel hashes. Tokens are stored as hashes. A credential change ends the other sessions.
-- [ ] No query escapes the time limits. A list uses `db.ListRead`. A search has a minimum length.
+- [ ] Passwords use Argon2id behind a limit of parallel hashes. Tokens are stored as hashes. A credential change ends the other
+      sessions.
+- [ ] No query escapes the time limits, and nothing loops around a failed call (C08, C09). A list uses `db.ListRead`. A search has
+      a minimum length.
+- [ ] A poll, a timed refetch, and a stream do not extend the session (S31).
 - [ ] A stream has its limits (C06). User values are `slog` attributes, never part of the message.
 
 ## Coverage report (always)
 
-Check every row of `../backend-dev-flow/references/rules/owasp.md`, also when the change looks unrelated. Fill its report block by exception.
+Check every row of `../backend-dev-flow/references/rules/owasp.md`, also when the change looks unrelated. Fill its report block by
+exception.
 
 ## Abuse-case walk
 
@@ -108,7 +126,8 @@ For each changing operation, answer each question with the evidence.
 
 1. The client sends another status, amount, owner, or Company. Is it refused? (S09, S10)
 2. The same request arrives twice, or 10 times at once. Is there one effect? (S11, D12, T07, T08)
-3. An actor without the key, or with a session of the other app, calls it. 403 or 401? Can somebody approve the own request? (S01, S14, S20)
+3. An actor without the key, or with a session of the other app, calls it. 403 or 401? Can somebody approve the own request? (S01,
+   S14, S20)
 4. The id belongs to another Company, or in `/me/*` to a colleague. 404? (S05, S09, T10)
 5. The amount is 0, negative, or huge. 422? (S12, D13)
 6. The target is posted, or its period is closed. Refused? (S13)
@@ -133,5 +152,6 @@ Operations reviewed: N (list)
 | POST /… | ok (S10) | 🔴 no key (S11) | ok | ok | n/a | n/a | n/a |
 ```
 
-With no findings, say so in one line and list what was checked. Write the record in `docs/reviews/` (`feature-execute`). Then continue with
+With no findings, say so in one line and list what was checked. Write the record in `docs/reviews/` (`feature-execute`). Then
+continue with
 the fixes and the code review gate. Under the `orchestrator`, a worker ends with `Outcome: checkpoint`.

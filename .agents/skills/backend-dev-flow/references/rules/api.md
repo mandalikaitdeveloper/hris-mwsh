@@ -66,7 +66,11 @@ query or header field is optional unless it says `required:"true"`; an empty val
 - `/hr/*` and `/me/*` use different DTOs. A new HR field never appears in the employee app by accident.
 - Huma names a schema after the Go type without its package. Two types named `DTO` stop the program at the start. Put the
   entity into the name: `DivisionDTO`, `EmployeeInput`.
-- JSON fields are `snake_case`. Times are RFC 3339 in UTC. A list is `CursorPage[T]`: `{ "items": [], "next_cursor": null }`.
+- JSON fields are `snake_case`. An instant is RFC 3339 in UTC (`2027-01-31T15:30:00Z`); a day is `2027-01-31`
+  (`localtime.Date`). A client never makes a day from an instant by itself: the answer holds the business day (D18). Money and
+  balances are
+  integers in the smallest unit, inside the range that JavaScript keeps exact (S12). A list is `CursorPage[T]`: `{ "items": [],
+  "next_cursor": null }`.
 - `nullable:"false"` on a slice keeps `null` out of the generated type. The code then returns an empty slice (G07).
 
 ## H05: Status codes and error codes
@@ -94,12 +98,17 @@ client switches on `code` and never on `message`.
 | The key was used with another body (S11) | 422 | `idempotency_key_reused` |
 | Limit of attempts, with `Retry-After` when it is known | 429 | `rate_limited` |
 | Unexpected failure | 500 | `internal` |
-| A readiness check failed | 503 | `unavailable` |
+| No free connection within 3 seconds (C09), or a readiness check failed | 503 | `unavailable` |
 | Request or statement ran too long | 504 | `timeout` |
 
 `details` is a list of `{ path, code, message }`. `path` is the JSON path of a body field (`name`, `items[2].amount`), or starts with
-`path.`, `query.`, or `header.`. `code` is `required`, `unknown_field`, `invalid`, or `taken`. It never holds the submitted value. A module
-that needs its own code calls `apierror.New` and adds the code to its `api.md`.
+`path.`, `query.`, or `header.`. `code` is `required`, `unknown_field`, `invalid`, or `taken`. It never holds the submitted value.
+A module
+that needs its own code adds the constant to `platform/apierror/codes.go`, and to the table of its `api.md`. The new value enters
+the `enum` of the
+contract. The check of the web apps then fails until the code has its Indonesian text (FU12). So the code and its text arrive in
+one change. A native app shows
+a neutral text for a code that it does not know. `invalid_credentials` (401) belongs to the sign-in only.
 
 ## H06: Breaking changes
 
@@ -113,6 +122,9 @@ meaning of a value, add a value to an `enum` that a client must handle.
 - **After the first native release**, an old app stays on phones for months. A change of `/me/*` is then additive only. A
   breaking need becomes a new operation, and the old one stays until the owner ends it. A new `enum` value goes only into a new
   field or a new operation, unless every released client has a default for unknown values.
+- An operation that shall end gets `Deprecated: true` and a line in the module `api.md` with its replacement. Remove it when the
+  request
+  log shows no call for the period that the owner sets.
 
 ## H07: Commit the contract
 
@@ -129,6 +141,23 @@ intended change.
 
 The route group reads the same value and checks it before the body is read. `Require` in the handler checks it again. The
 client build makes the operation map from it (FS12).
+
+## H09: Bulk actions
+
+**Why.** HR approves 60 requests at once, and 2 of them were withdrawn in the meantime. One 409 for all blocks 58 good rows; 60
+single calls
+show 60 messages and break the rate limit.
+
+- `POST /<collection>/bulk-<verb>` with `ids` (1 to 100, unique), the same key and the same rules as the single action.
+- The answer is 200 with `results: [{ id, outcome: "done" | "failed", code }]`. `code` has the values of the table above. A
+  foreign id is
+  `not_found`.
+- One transaction: lock the rows in id order, decide per row, write all changes with one statement each, audit each row
+  (`audit.RecordMany`).
+- Decide with the owner when the action is "all or nothing" instead. Then the first refused row is a normal 409.
+- More than 100 rows, or slow work per row, is a run with a job (`backend-jobs`).
+
+Code: `../../../backend-endpoint/references/bulk-action.md`.
 
 ## URLs
 

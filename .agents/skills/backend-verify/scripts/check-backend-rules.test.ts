@@ -117,6 +117,80 @@ describe("Go code", () => {
     });
 });
 
+describe("migrations and queries", () => {
+    const migration = (sql: string, header = "") => ({ "migrations/1_x.sql": `${header}-- +goose Up\n${sql}\n-- +goose Down\nALTER TABLE old DROP COLUMN x;\n` });
+    const leaves = "CREATE TABLE leaves (\n    id UUID PRIMARY KEY,\n    company_id UUID NOT NULL\n);\n";
+    const on = (sql: string, header = "", candidates = false) => ids(migration(sql, header), candidates).map((h) => h.replace("apps/api/migrations/1_x.sql", "m"));
+
+    test("D07 finds an ENUM, a time without a zone, and a float, but not in the tables of River", () => {
+        expect(on("CREATE TYPE s AS ENUM ('a');\nCREATE TABLE t (\n    a TIMESTAMP NOT NULL,\n    b REAL,\n    c TIMESTAMPTZ, -- a timestamp\n    d timestamp with time zone\n);")).toEqual(["D07 m:2", "D07 m:4", "D07 m:5"]);
+        expect(on("CREATE TYPE river_job_state AS ENUM ('a');\nCREATE TABLE river_job (\n    id bigint\n);")).toEqual([]);
+    });
+
+    test("D17 finds a change of an existing table without a lock limit", () => {
+        expect(on("ALTER TABLE leaves ADD COLUMN note TEXT;")).toEqual(["D17 m:2"]);
+        expect(on("CREATE INDEX a_idx ON leaves (company_id);")).toEqual(["D17 m:2"]);
+        expect(on("SET LOCAL lock_timeout = '5s';\nALTER TABLE leaves ADD COLUMN note TEXT;")).toEqual([]);
+        expect(on(`${leaves}CREATE INDEX a_idx ON leaves (company_id);\nALTER TABLE leaves ENABLE ROW LEVEL SECURITY;`)).toEqual([]);
+    });
+
+    test("D17 finds a concurrent index in a transaction, or with a lock limit", () => {
+        const index = "CREATE INDEX CONCURRENTLY a_idx ON leaves (company_id);";
+        expect(on(index, "-- +goose NO TRANSACTION\n")).toEqual([]);
+        expect(on(index)).toEqual(["D17 m:2"]);
+        expect(on(`SET lock_timeout = '5s';\n${index}`, "-- +goose NO TRANSACTION\n")).toEqual(["D17 m:4"]);
+    });
+
+    test("D16 finds a view that passes the policies, and shows a definer function to the reviewer", () => {
+        expect(on("CREATE VIEW v AS SELECT 1;")).toEqual(["D16 m:2"]);
+        expect(on("CREATE VIEW v WITH (security_invoker = true) AS SELECT 1;")).toEqual([]);
+        expect(on("CREATE FUNCTION f() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1';", "", true)).toEqual(["D16 m:2"]);
+    });
+
+    const queries = (sql: string, candidates = false) =>
+        ids({ ...migration(leaves), "internal/modules/leave/queries.sql": sql }, candidates).map((h) => h.replace("modules/leave/queries.sql", "q"));
+
+    test("S09 finds a query on a Company table without the Company", () => {
+        expect(queries("-- name: Get :one\nSELECT * FROM leaves WHERE id = @id;\n")).toEqual(["S09 q:2"]);
+        expect(queries("-- name: Get :one\nSELECT * FROM leaves WHERE company_id = @company_id AND id = @id;\n-- company_id\nSELECT * FROM kinds;\n")).toEqual([]);
+    });
+
+    test("D10 and D18 are violations, D20 is a candidate", () => {
+        expect(queries("SELECT 1 FROM kinds WHERE day = CURRENT_DATE LIMIT 5 OFFSET @n;")).toEqual(["D10 q:1", "D18 q:1"]);
+        expect(queries("SELECT 1 FROM kinds WHERE name ILIKE @q;")).toEqual([]);
+        expect(queries("SELECT 1 FROM kinds WHERE name ILIKE @q;", true)).toEqual(["D20 q:1"]);
+    });
+
+    test("A02 finds a table that two modules write", () => {
+        const write = { "internal/modules/leave/queries.sql": "UPDATE leaves SET a = 1 WHERE company_id = @c;" };
+        expect(ids(write)).toEqual([]);
+        expect(ids({ ...write, "internal/modules/payroll/repository.go": "package payroll\n\nconst q = `DELETE FROM leaves WHERE company_id = @c`\n" })).toEqual(["A02 modules/payroll/repository.go:3"]);
+        expect(ids({ ...write, "internal/modules/payroll/queries.sql": "SELECT id FROM leaves WHERE company_id = @c FOR UPDATE;" })).toEqual([]);
+    });
+});
+
+describe("time and transactions", () => {
+    const service = (line: string) => ids({ "internal/modules/leave/service.go": `package leave\n\nfunc f() {\n\t${line}\n}\n` });
+
+    test("D18 finds a zone in the code and a day in UTC, but not in localtime", () => {
+        for (const line of ['z := "Asia/Jakarta"', "z := time.Local", "z, _ := time.LoadLocation(name)", "d := t.Truncate(24 * time.Hour)"]) {
+            expect(service(line)).toEqual(["D18 modules/leave/service.go:4"]);
+        }
+        expect(ids({ "internal/platform/localtime/localtime.go": "package localtime\n\nvar z = time.LoadLocation(name)\n" })).toEqual([]);
+        expect(service("t := now.In(zone).Truncate(time.Minute)")).toEqual([]);
+    });
+
+    test("H05 finds an error code as text", () => {
+        expect(service('return apierror.New(http.StatusConflict, "period_closed", "Periode sudah ditutup.")')).toEqual(["H05 modules/leave/service.go:4"]);
+        expect(service('return apierror.New(409, apierror.CodePeriodClosed, "Periode sudah ditutup.")')).toEqual([]);
+    });
+
+    test("C08 finds a sleep, D03 a transaction of a module", () => {
+        expect(service("time.Sleep(time.Second)")).toEqual(["C08 modules/leave/service.go:4"]);
+        expect(service("tx, err := s.pool.Begin(ctx)")).toEqual(["D03 modules/leave/service.go:4"]);
+    });
+});
+
 describe("operations", () => {
     const operation = (group: string, extensions: string, path = "/leaves") =>
         `\thuma.Register(${group}, huma.Operation{\n\t\tOperationID: "list-leaves", Method: http.MethodGet, Path: "${path}",\n${extensions}\t\tErrors: []int{401, 403},\n\t}, h.list)\n`;

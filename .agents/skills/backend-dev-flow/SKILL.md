@@ -7,10 +7,11 @@ description: 'Entry point for ALL Go backend work in apps/api (net/http, Huma, p
 
 **Team mode position:** `BE`. The contract files belong to `ARC` (`docs/team.md`).
 
-`apps/api` (planned) is a **modular monolith organized by feature** (ADR 0006). Each feature lives in `internal/modules/<feature>/` with
+`apps/api` (planned) is a **modular monolith organized by feature** (ADR 0006). Each feature lives in
+`internal/modules/<feature>/` with
 its own HTTP layer, rules, and SQL. It serves three kinds of clients: `hr-web` through `/hr/*`, `employee-web` through `/me/*`, and
 later native apps, also through `/me/*` (ADR 0005). **Until the first module exists, copy from the templates.** They were compiled and
-tested on 2026-12-30. After that, copy from the nearest module and fix the template when the code is better.
+tested on 2026-12-31. After that, copy from the nearest module and fix the template when the code is better.
 
 ## 1. Choose the path
 
@@ -78,6 +79,9 @@ The full catalog is `references/rules.md`. The rules that most changes touch:
 - **Transactions.** The change, its audit entry, and its job share one transaction. [D03, S02, J02]
 - **Races.** A status or a balance changes in one conditional statement, backed by a constraint. An edit sends its `version`.
   [D08, D12–D14]
+- **Time.** A business day comes from the instant and a zone from data. A fact that changes on a date has periods. [D18, D19]
+- **Policy and indexes.** Status is `TEXT` with a `CHECK`. An ENUM, array, range, or `ILIKE` filter uses no index under the
+  policy. [D07, D20]
 - **Server decides.** The input holds choices, amounts, and text. A posting takes an `Idempotency-Key`. [S10, S11]
 - **Errors.** Business errors in `errors.go`, mapped once by `toAPIError`. The rest is a logged 500. [E01, E02]
 - **Contract.** `/me/*` is client-neutral. After the first native release it changes only by addition. [H06]

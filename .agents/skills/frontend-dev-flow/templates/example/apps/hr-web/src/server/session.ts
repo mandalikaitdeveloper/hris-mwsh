@@ -14,7 +14,7 @@ export const clearSession = () => deleteCookie(NAME, OPTIONS);
 export const readToken = () => getCookie(NAME) || undefined;
 
 /** The API client of this request. Behind a proxy, read `docs/conventions/operations.md` before `xForwardedFor`. */
-export const apiFor = (requestId: string, context?: ActiveContext) =>
+export const apiFor = (requestId: string, context?: ActiveContext, background = false) =>
     createApi({
         baseUrl: env.API_URL,
         webServerSecret: env.WEB_SERVER_SECRET,
@@ -22,8 +22,9 @@ export const apiFor = (requestId: string, context?: ActiveContext) =>
         token: readToken(),
         clientIp: getRequestIP(),
         context,
+        background,
     });
 
 /** Who calls, with the rights for this active context. The API reads the session on each request (ADR 0010). */
-export const readActor = async (requestId: string, context?: ActiveContext) =>
-    unwrap(await apiFor(requestId, context).GET("/hr/session"));
+export const readActor = async (requestId: string, context?: ActiveContext, background = false) =>
+    unwrap(await apiFor(requestId, context, background).GET("/hr/session"));

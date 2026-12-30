@@ -64,6 +64,28 @@ test("a list returns the named fields, with one API call that carries the Compan
     expect(headers.get("authorization")).toBe("Bearer token-1");
 });
 
+test("only a read that nobody asked for carries the background mark, on every API call (S31)", async () => {
+    const api = useMockApi();
+    const marks = () => api.seen.map(({ headers }) => headers.get("x-background-read"));
+    await inRequest(() => getDivisionFn({ data: { context, id } }));
+    expect(marks()).toEqual([null, null]);
+    api.seen.length = 0;
+    await inRequest(() => getDivisionFn({ data: { context, id, background: true } }));
+    expect(marks()).toEqual(["true", "true"]);
+});
+
+test("a descending sort reaches the API as one value (D05)", async () => {
+    const api = useMockApi();
+    const url = vi.fn();
+    const handle = api.handle;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+        url(new Request(input, init).url);
+        return handle(input, init);
+    });
+    await inRequest(() => listDivisionsFn({ data: { context, search: { ...search, dir: "desc" } } }));
+    expect(new URL(url.mock.lastCall![0]).searchParams.get("sort")).toBe("-name");
+});
+
 test("a Company of somebody else is 404 from the API", async () => {
     useMockApi();
     const { error } = await inRequest(() => listDivisionsFn({ data: { context: company(OTHER_COMPANY), search } }));

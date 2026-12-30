@@ -1,6 +1,7 @@
 # External Systems: the Only Place for Fakes
 
-Mail, storage, push messages, and other APIs are not part of our system. Tests replace them with fakes. PostgreSQL and Redis are part of
+Mail, storage, push messages, and other APIs are not part of our system. Tests replace them with fakes. PostgreSQL and Redis are
+part of
 it and are real (T04, A07).
 
 ## The consumer declares the interface
@@ -31,7 +32,8 @@ type Notifier interface {
 | Errors | 4xx of the provider is permanent, 429 and 5xx are temporary (J05). Log the status, never the body (S03) |
 | Place | called from a job, never inside a transaction (D03) |
 
-Test the client itself against `httptest.NewServer`: the request that it makes, a slow answer, a huge answer, an error status. One manual
+Test the client itself against `httptest.NewServer`: the request that it makes, a slow answer, a huge answer, an error status. One
+manual
 call against the test account of the provider proves the rest; record it in the plan.
 
 A fake that is more friendly than the provider hides bugs. When the provider surprises you, teach the fake the same behavior.

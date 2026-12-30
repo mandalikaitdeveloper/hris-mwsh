@@ -48,6 +48,7 @@ type Deps struct {
 type App struct {
 	Handler http.Handler
 	API     huma.API
+	Probe   *httpserver.Probe
 
 	divisions *division.Service
 	employees *employee.Service
@@ -65,7 +66,7 @@ func New(deps Deps) (*App, error) {
 	balances := balance.New(deps.Pool)
 
 	mux := http.NewServeMux()
-	httpserver.AddHealth(mux, map[string]httpserver.Check{
+	probe := httpserver.AddHealth(mux, map[string]httpserver.Check{
 		"postgres": func(ctx context.Context) error { return deps.Pool.Ping(ctx) },
 		"redis":    func(ctx context.Context) error { return deps.Redis.Ping(ctx).Err() },
 	})
@@ -75,7 +76,7 @@ func New(deps Deps) (*App, error) {
 	division.Register(routes, divisions)
 	employee.Register(routes, employees)
 
-	return &App{Handler: httpserver.Wrap(mux), API: api, divisions: divisions, employees: employees}, nil
+	return &App{Handler: httpserver.Wrap(mux), API: api, Probe: probe, divisions: divisions, employees: employees}, nil
 }
 
 func humaConfig() huma.Config {
@@ -114,6 +115,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 )
 
 // Config holds the environment of the API and the worker. A secret never has a default (S04).
@@ -122,6 +124,7 @@ type Config struct {
 	DatabaseURL string
 	RedisURL    string
 	MaxConns    int32
+	Drain       time.Duration
 	LogJSON     bool
 }
 
@@ -152,6 +155,13 @@ func LoadConfig() (Config, error) {
 		}
 		config.MaxConns = int32(n)
 	}
+	if raw := os.Getenv("API_DRAIN"); raw != "" {
+		drain, err := time.ParseDuration(raw)
+		if err != nil || drain < 0 {
+			missing = append(missing, errors.New("API_DRAIN is not a duration such as 5s"))
+		}
+		config.Drain = drain
+	}
 	return config, errors.Join(missing...)
 }
 ```
@@ -161,7 +171,8 @@ func LoadConfig() (Config, error) {
 `httpserver.Wrap` builds the chain (`platform-request.md`), from outside to inside: request id → log → recover → headers → limits →
 error body for 404 and 405 → `ServeMux` → Huma → route group → handler.
 
-A middleware for one operation goes into `Middlewares` of that operation. A middleware for a group goes to `UseMiddleware` of the group.
+A middleware for one operation goes into `Middlewares` of that operation. A middleware for a group goes to `UseMiddleware` of the
+group.
 
 ## Contract test: `contract_test.go`
 
@@ -169,6 +180,11 @@ A middleware for one operation goes into `Middlewares` of that operation. A midd
 package app_test
 
 import (
+	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -219,6 +235,45 @@ func TestEveryOperationDeclaresItsAccess(t *testing.T) {
 		}
 	}
 }
+
+// The web apps have one text per code. A code that the document misses reaches the user without a text (H05).
+func TestContractListsEveryErrorCode(t *testing.T) {
+	a, err := app.New(app.Deps{})
+	require.NoError(t, err)
+	raw, err := json.Marshal(a.API.OpenAPI())
+	require.NoError(t, err)
+	var document struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]struct{ Enum []string }
+			}
+		}
+	}
+	require.NoError(t, json.Unmarshal(raw, &document))
+
+	require.ElementsMatch(t, declaredCodes(t), document.Components.Schemas["ErrorBody"].Properties["code"].Enum)
+}
+
+// declaredCodes reads the constants, so a constant that is missing in the list of the enum fails the test.
+func declaredCodes(t *testing.T) []string {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), "../platform/apierror/codes.go", nil, 0)
+	require.NoError(t, err)
+	var found []string
+	ast.Inspect(file, func(node ast.Node) bool {
+		spec, ok := node.(*ast.ValueSpec)
+		if !ok || !strings.HasPrefix(spec.Names[0].Name, "Code") {
+			return true
+		}
+		literal, ok := spec.Values[0].(*ast.BasicLit)
+		require.True(t, ok, spec.Names[0].Name)
+		value, err := strconv.Unquote(literal.Value)
+		require.NoError(t, err)
+		found = append(found, value)
+		return true
+	})
+	return found
+}
 ```
 
 ## Schema test: `schema_test.go`
@@ -251,7 +306,7 @@ func TestEveryCompanyTableHasAForcedPolicy(t *testing.T) {
 	require.Empty(t, names(t, kit, `
 		SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
 		WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
-		  AND a.attname = 'company_id' AND NOT a.attisdropped
+		  AND a.attname = 'company_id' AND NOT a.attisdropped AND NOT c.relispartition
 		  AND NOT (c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid))`))
 }
 
@@ -263,5 +318,39 @@ func TestEveryForeignKeyHasAnIndex(t *testing.T) {
 			SELECT 1 FROM pg_index i
 			WHERE i.indrelid = con.conrelid AND i.indpred IS NULL
 			  AND (i.indkey::int2[])[0:cardinality(con.conkey) - 1] @> con.conkey)`))
+}
+
+// A unique rule without the Company tells one Company about another, and a policy does not cover it (ADR 0009).
+func TestEveryUniqueRuleOfCompanyDataStartsWithTheCompany(t *testing.T) {
+	kit := testkit.NewDB(t)
+	require.Empty(t, names(t, kit, `
+		SELECT i.indexrelid::regclass::text FROM pg_index i
+		JOIN pg_class c ON c.oid = i.indrelid
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'company_id' AND NOT a.attisdropped
+		WHERE c.relnamespace = 'public'::regnamespace AND NOT c.relispartition
+		  AND i.indisunique AND i.indkey[0] <> a.attnum
+		  AND NOT (i.indisprimary AND i.indnkeyatts = 1)`)) // a random id tells nothing
+}
+
+// The policy sits on the parent. A partition that hris_app reads directly has none (D21).
+func TestNoPartitionIsOpenToTheApplication(t *testing.T) {
+	kit := testkit.NewDB(t)
+	require.Empty(t, names(t, kit, `
+		SELECT relname FROM pg_class
+		WHERE relispartition AND relkind = 'r'
+		  AND has_table_privilege('hris_app', oid, 'SELECT, INSERT, UPDATE, DELETE')`))
+}
+
+// An ENUM, a numeric, or an array never becomes an index condition under a policy (D20).
+func TestIndexesOfCompanyDataUseTypesThatWorkUnderAPolicy(t *testing.T) {
+	kit := testkit.NewDB(t)
+	require.Empty(t, names(t, kit, `
+		SELECT DISTINCT i.indexrelid::regclass || '.' || a.attname FROM pg_index i
+		JOIN pg_class c ON c.oid = i.indrelid AND c.relrowsecurity
+		JOIN pg_class x ON x.oid = i.indexrelid JOIN pg_am m ON m.oid = x.relam AND m.amname = 'btree'
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY (i.indkey)
+		JOIN pg_type t ON t.oid = a.atttypid
+		WHERE c.relnamespace = 'public'::regnamespace
+		  AND (t.typtype = 'e' OR t.typcategory = 'A' OR t.typname IN ('numeric', 'jsonb'))`))
 }
 ```

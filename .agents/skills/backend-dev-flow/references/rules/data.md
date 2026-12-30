@@ -14,9 +14,8 @@ why they exist. `division`, `employee`, and `balance` are examples, not designed
 
 - PostgreSQL does not index a foreign key by itself. The schema test finds a missing index.
 - Company data: each index of a normal query starts with `company_id`, then the equality columns, then the sort column, then `id`.
-- **A trigram index does not help `hris_app`.** `ILIKE` is not `LEAKPROOF`, so PostgreSQL runs it only after the policy (D16). Measured on
-  2026-12-30: a GIN index served the superuser and was never used for the runtime role. A search therefore reads the rows of one Company
-  through the sort index. 60 000 rows took about 140 ms. Bound it with `minLength`, `maxLength`, and `db.ListRead`.
+- **The operator decides whether an index helps** (D20). A partial index and the search path:
+  `../../../backend-database/references/performance.md`.
 - A large table with data: `CREATE INDEX CONCURRENTLY` in its own file with `-- +goose NO TRANSACTION`.
 
 ## D03: Transactions
@@ -68,19 +67,20 @@ changing `ORDER BY` or optional filters. Those stay in `repository.go`, and a te
 |---|---|---|---|
 | Money | `BIGINT`, whole rupiah | `int64` | A float rounds |
 | Balance in parts (for example half days) | `BIGINT` in the smallest unit, or `NUMERIC(p,s)` | `int64`, or an exact decimal type that the job chooses (G15) | Exact |
-| Time | `TIMESTAMPTZ` | `time.Time` | One meaning in every zone |
-| Calendar date | `DATE` | a date type without a time; decide it in the first job that needs one | A date moved through a time zone changes |
+| Instant (clock-in, posting) | `TIMESTAMPTZ` | `time.Time` | One meaning in every zone |
+| Calendar date (birth, hire, period) | `DATE` | `localtime.Date` | A date moved through a time zone changes |
+| Time of a plan ("shift starts at 22:00") | `TIME`, or minutes as `INTEGER`, next to the zone of its place | hour and minute | It becomes an instant only with a day and a zone |
 | Id | `UUID` | `uuid.UUID` from the standard library, made with `uuid.NewV7()` | Sorted by time |
-| Status, kind | `ENUM` | the type that `sqlc` makes | No other value can exist (G12) |
+| Status, kind | `TEXT` with a named `CHECK (x IN (…))` | `string`; a named type where code branches | An ENUM column gets no index condition and no statistics under a policy (D20). A `CHECK` also changes and loses a value in one transaction |
 | Client address | `inet` | `netip.Addr` | Valid by type |
 | Data without a fixed shape | `JSONB` | a struct with `json` tags | Never for a field that you filter by |
 
 Each table has `created_at` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`, except an append-only table. Each `UPDATE` sets
-`updated_at = now()`. `now()` is the start of the transaction. Use `clock_timestamp()` for a time after a lock wait that a rule compares
+`updated_at = now()`. `now()` is the start of the transaction. Use `clock_timestamp()` for a time after a lock wait that a rule
+compares
 with other rows.
 
-**Business time.** A working day belongs to the time zone of the Company, not to the server. Compute the day in the service from
-the stored time and the zone, in one place. The server clock decides; a client time is a claim (ADR 0005).
+The server clock decides; a client time is a claim (ADR 0005). The business day: D18.
 
 ## D08: Atomic counters
 
@@ -120,7 +120,7 @@ A bulk write uses `INSERT … SELECT unnest(@ids::uuid[]), unnest(@names::text[]
 - The read runs in `db.ListRead`: one snapshot, read-only, 5 seconds at most (ADR 0004).
 - Each sort column is `NOT NULL` and has a `(company_id, column, id)` index.
 
-A list has no total. A search with few matches reads all rows of the Company (D02). Check the plan as `hris_app` with realistic data
+A list has no total. A search with few matches reads all rows of the Company (D20). Check the plan as `hris_app` with realistic data
 before a table grows large (`backend-database` → `references/performance.md`).
 
 ## D11: Delete strategy
@@ -212,6 +212,16 @@ During a deploy, the old API still runs on the new schema. A dropped or renamed 
 way back. Order: add the new column → write both → fill the old rows in batches → read the new one → remove the old one in a later
 release. The rule starts with the first release.
 
+- **An `UPDATE` of Company rows inside a migration changes nothing on a server.** `FORCE` binds the owner role too, and no Company
+  is set, so it finds 0 rows and
+  reports success. On a developer machine it works, because the owner there is a superuser.
+- So filling old rows is a job (J02 to J12), with one `db.InCompany` per Company: 1 000 rows per transaction, in id order, and the
+  progress
+  in the data itself (`WHERE new_column IS NULL`). So it can stop and go on.
+- `NOT NULL` or `VALIDATE` comes in a later migration, after a query shows that no old row is left.
+- A new `CHECK` value of a status is such a change too: an old release must survive a row that has it.
+- Who runs it, and in which order: `docs/conventions/operations.md` → Migrations with a running release.
+
 ## D16: Row level security
 
 ADR 0009 holds the decision. Copy this block into the migration of each table with a `company_id`:
@@ -237,8 +247,69 @@ GRANT SELECT, INSERT ON employees TO hris_app;
 `ALTER TABLE` waits for a running query, and every later query waits behind the `ALTER`. With a limit the migration fails after 5
 seconds, and you try again.
 
-- First statement: `SET LOCAL lock_timeout = '5s';`. A file without a transaction uses `SET lock_timeout`.
-- A `CHECK` or a foreign key on a large table: `NOT VALID` in one migration, `VALIDATE CONSTRAINT` in the next.
+- First statement: `SET LOCAL lock_timeout = '5s';`.
+- A `CHECK` or a foreign key on a large table: `NOT VALID` in one migration, `VALIDATE CONSTRAINT` in the next. The validation
+  blocks no
+  read and no write.
 - `NOT NULL` on a large table: PostgreSQL 18 takes `ADD CONSTRAINT x_nn NOT NULL col NOT VALID`, then `VALIDATE`.
-- Fill old rows in the worker, 1 000 per transaction, never in the migration.
-- A failed `CREATE INDEX CONCURRENTLY` leaves an invalid index. Check `pg_index.indisvalid`, drop it, and repeat.
+- A `UNIQUE` rule on a large table: `CREATE UNIQUE INDEX CONCURRENTLY`, then `ADD CONSTRAINT … UNIQUE USING INDEX`.
+- A column with a constant default is instant. A volatile default or a stored generated column rewrites the table under an
+  exclusive lock.
+- **`CREATE INDEX CONCURRENTLY` gets no `lock_timeout`.** It waits for old transactions and blocks nobody meanwhile. Tried on
+  2026-12-31: with a limit of 1 second it failed and left an invalid index. Put it alone into a file with `-- +goose NO TRANSACTION`.
+- After a failure, check `pg_index.indisvalid`, drop the index, and repeat.
+
+## D18: The business day
+
+**Why.** Indonesia has three zones: WIB, WITA, and WIT. 22:30 in Jakarta is 00:30 of the next day in Jayapura. A day taken from
+the server
+puts a clock-in on the wrong day, and the attendance and the pay of that day are wrong.
+
+- Store the instant (`TIMESTAMPTZ`). Store the zone as an IANA name (`Asia/Jayapura`) with the thing that has a place. Which thing that
+  is, the owner decides (ADR 0014, proposed).
+- `localtime.DateIn(instant, zone)` gives the day. Store the result next to the instant (`business_date DATE`), with the zone that
+  was used.
+  A later change of the zone then does not move old records.
+- A shift belongs to the day on which it starts. Match a clock-in to the planned start and end as instants, never by "same date".
+- A range of days in a query: `localtime.Date.Bounds` gives two instants, and the query uses `>= @from AND < @to`. A function on
+  the column
+  (`occurred_at::date`, `AT TIME ZONE`) uses the session zone or no index.
+- "Every night" means a night per zone: `../../../backend-jobs/references/schedules.md`.
+
+Code and examples: `../../../backend-database/references/time-and-history.md`.
+
+## D19: Facts that change on a date
+
+**Why.** HR enters a transfer today that is valid from next month. With one column `division_id`, the change is too early, and the
+report of
+the last month shows the new division for ever.
+
+One row per period, half open: `valid_from <= day AND (valid_to IS NULL OR valid_to > day)`. The constraint forbids an overlap,
+also for two
+parallel requests. Two different actions exist, each with its own operation: a **new period** from a date, and a **correction** of
+a wrong
+row. Pattern: `../../../backend-database/references/time-and-history.md`.
+
+## D20: Operators under a policy
+
+**Why.** PostgreSQL runs a function before the policy only when it is marked `LEAKPROOF`. Otherwise it reads all rows of the
+Company and
+filters them afterwards. It also ignores the statistics of the column, so the plan of a join can be far off. Nothing warns you: as a
+superuser the same query is fast.
+
+| Works in an index condition | Does not |
+|---|---|
+| `=`, `<`, `<=`, `>`, `>=`, `= ANY` on `text`, `uuid`, `bigint`, `integer`, `boolean`, `date`, `timestamptz`, `inet`, `bytea` | any operator on an ENUM, `numeric`, an array, `jsonb`, or a range |
+| `^@` (starts with) on `text` | `LIKE`, `ILIKE`, trigram, full text search, `&&`, `@>` |
+| the row comparison of the keyset cursor | a `date` column compared with a `timestamptz` value, a function such as `lower(x)` |
+
+- A filter on an array or a label list → a child table, one row per value.
+- An exact unique rule on normalized text → store the normalized text (`CHECK (email = lower(email))`).
+- `numeric` is fine as a value that nobody filters by.
+- Check an operator: `SELECT oprcode, proleakproof FROM pg_operator JOIN pg_proc p ON p.oid = oprcode WHERE oprname = '='`.
+- The rule matters from some thousand rows per Company on. A master list with 200 rows may use anything.
+
+## D21: Tables that grow with time
+
+Attendance events and audit rows only grow. Index choice, partitions, vacuum settings, and retention:
+`../../../backend-database/references/large-tables.md`.

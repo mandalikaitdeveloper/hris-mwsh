@@ -43,9 +43,8 @@ export function DivisionForm({ context, division, onClose }: Props) {
 
     // An open form watches its record. The draft stays until the user presses "Muat Ulang" (FD11, DS-M09).
     const watched = useQuery({
-        ...divisionQueries.detail(context, base?.id ?? ""),
+        ...divisionQueries.watch(context, base?.id ?? ""),
         enabled: base !== undefined,
-        refetchInterval: 60_000,
     });
     const newer = base && watched.data && watched.data.version > base.version ? watched.data : undefined;
 

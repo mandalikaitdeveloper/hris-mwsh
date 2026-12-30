@@ -205,6 +205,13 @@ func Register(r actor.Routes, svc *Service) {
 		Errors:     []int{401, 403, 404, 409},
 	}, h.suspend)
 
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "bulk-suspend-employees", Method: http.MethodPost, Path: "/employees/bulk-suspend", Tags: tags,
+		Summary:    "Suspend several employees, with one result per employee",
+		Extensions: map[string]any{"x-permission": permission.EmployeeSuspend},
+		Errors:     []int{400, 401, 403, 404},
+	}, h.bulkSuspend)
+
 	// The group documents "session" as the access of a /me operation.
 	huma.Register(r.Me, huma.Operation{
 		OperationID: "get-my-profile", Method: http.MethodGet, Path: "/profile", Tags: tags,
@@ -232,7 +239,8 @@ func (h *handlers) suspend(ctx context.Context, in *idInput) (*output, error) {
 
 Notes:
 
-- `r.HR` adds `/hr`, the bearer scheme, and the header `X-Company-Id` to the document. `r.Me` adds `/me` and `"x-permission": "session"`.
+- `r.HR` adds `/hr`, the bearer scheme, and the header `X-Company-Id` to the document. `r.Me` adds `/me` and `"x-permission":
+  "session"`.
 - A handler that returns `nil, nil` answers with `DefaultStatus` and no body.
 - Never read the header of the Company or the session in a handler. `act.CompanyID` is the checked value.
 - A field of the input that the design does not need for this area stays out. Two areas share the service, not the input type.

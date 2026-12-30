@@ -25,7 +25,7 @@ Read the detail file for the reason, the example, and the correct pattern.
 | G09 | MUST NOT use a boolean parameter to switch behavior; use a named type, a function value, or two functions | lint (`revive` flag-parameter) |
 | G10 | MUST NOT use a dot import. A blank import needs a comment. No `init()` in our code | lint (`revive`) + rules (`init`) |
 | G11 | SHOULD keep a function at 50 lines or less (lint fails above 60) and at 5 parameters or less, `ctx` and `tx` not counted (lint fails above 7 in total) | lint + review |
-| G12 | MUST make illegal states hard to express: a named string type and a PostgreSQL `ENUM` for a status, a pointer only for real absence, an unexported field for a value that only the package may set | review |
+| G12 | MUST make illegal states hard to express: a status is `TEXT` with a named `CHECK` (D07), and a named string type in Go where code branches on it, a pointer only for real absence, an unexported field for a value that only the package may set | review |
 | G13 | MUST format with `golangci-lint fmt` (`gofmt` and `gci`) | verify |
 | G14 | MUST write comments in English that explain **why**. Each exported service method has a doc comment that names its errors | review |
 | G15 | MUST justify a new module in the PR. The standard library comes first: `uuid`, `slices`, `maps`, `net/http`, `log/slog`. No `replace` to a fork, no untagged version without a reason | review + verify (`govulncheck`) |
@@ -44,12 +44,15 @@ Read the detail file for the reason, the example, and the correct pattern.
 | C06 | MUST bound a stream (SSE): a maximum life, a session check while it is open, a limit per session, and an end at shutdown (`live-updates`) | test + review |
 | C07 | MUST pass the `ctx` of the caller to every call that waits, as the first parameter, and never store it in a struct. The client can leave at any line: a needed effect goes into the transaction, never after the commit. A 504 means "unknown result", not "failed" | lint (`revive`, `noctx`) + review |
 
+| C08 | MUST retry at one layer only, at most 3 times, with a random pause, and only what is safe to repeat. `platform/db` repeats a deadlock, River a job, the web server a read. No `time.Sleep`, no loop around a call | rules (`time.Sleep`) + test (deadlock) + review |
+| C09 | MUST keep the time limits in order: connection wait 3 s < list 5 s < statement 10 s < request 30 s < web server. A full pool answers 503 `unavailable` | test + review |
+
 ## A: Architecture (detail: `rules/architecture.md`)
 
 | ID | Rule | Enforced by |
 |---|---|---|
 | A01 | MUST follow the module layout of ADR 0006. No `utils.go`, `helpers.go`, `common.go`, or `misc.go` | rules + review |
-| A02 | MUST NOT use the tables, the repository, or the store of another module; call its exported service | compiler (`internal/store`, unexported names) + rules + review (SQL on a foreign table) |
+| A02 | MUST NOT use the tables, the repository, or the store of another module; call its exported service | compiler (`internal/store`, unexported names) + rules (a table with two writers) + review (a read of a foreign table) |
 | A03 | MUST keep the direction: `platform` imports no module, a module never imports `internal/app`, and modules have no cycle | compiler (cycles) + test (`archtest`) + rules |
 | A04 | MUST keep the layers: handler → service → repository. SQL only in `queries.sql` and `repository.go`. No `net/http` and no Huma in a service | test (`archtest`) + rules + review (handler logic) |
 | A05 | MUST write a repository as unexported functions that take `ctx, tx pgx.Tx`, run one operation, and return rows or a business error | review |
@@ -70,23 +73,27 @@ Read the detail file for the reason, the example, and the correct pattern.
 
 | ID | Rule | Enforced by |
 |---|---|---|
-| D01 | MUST write a reversible `goose` migration with one logical change. MUST NOT edit a merged migration | review (the up, down, up round trip in `backend-database`) |
+| D01 | MUST write a reversible `goose` migration with one logical change. MUST NOT edit a merged migration. Only `cmd/migrate` runs migrations on a server, as its own deploy step | review (the up, down, up round trip in `backend-database`) |
 | D02 | MUST index every foreign key and every column in `WHERE`, `JOIN`, or `ORDER BY` of a frequent query | test (schema test, foreign keys) + review |
 | D03 | MUST wrap writes that belong together, with the audit entry and the job, in one transaction of `platform/db`. No external call while a transaction is open | review |
 | D04 | MUST pass every value as an argument. Text that is added to a query is a constant of the repository | rules (candidates) + review |
 | D05 | MUST take a dynamic sort column from the whitelist of the repository (`pagination.Column`), never from input | test + review |
 | D06 | MUST commit the `sqlc` output that matches `queries.sql` and the migrations | verify (`sqlc diff`) |
-| D07 | MUST use the types of the table in `data.md`: money and balances `BIGINT` and `int64`, time `TIMESTAMPTZ` in UTC, a calendar date `DATE`, ids UUID v7 | review |
+| D07 | MUST use the types of the table in `data.md`: money and balances `BIGINT` and `int64`, time `TIMESTAMPTZ`, a calendar date `DATE` and `localtime.Date`, a status `TEXT` with a named `CHECK`, ids UUID v7 | rules + review |
 | D08 | MUST change a counter or a balance in one SQL statement with its limit in the `WHERE`, never read, compute, and write | test (T07) + review |
 | D09 | MUST NOT run a query inside a loop over rows (N+1); use `= ANY(@ids)` or `unnest` | test (T09) + review |
 | D10 | MUST page a list by keyset, 20 rows by default and 100 at most, inside `db.ListRead` (ADR 0004) | test + review |
 | D11 | MUST choose a delete strategy per table: never, hard, or soft. Soft delete needs partial indexes, an archive table, and a retention job | review + test |
 | D12 | MUST write a state change as one conditional `UPDATE` (Company, id, expected status), or as a locked check in one transaction (D14). No row → 409 `invalid_state`. Each edit sends the `version` that it read; an old one → 409 `stale_version` | test (T07) + review |
-| D13 | MUST back every invariant with a named constraint as well as the service check: `CHECK`, `UNIQUE`, or a partial `UNIQUE` for "one open X per Y" | test (T07) + review |
+| D13 | MUST back every invariant with a named constraint as well as the service check: `CHECK`, `UNIQUE`, or a partial `UNIQUE` for "one open X per Y". A unique rule of Company data starts with `company_id` | test (T07, schema test) + review |
 | D14 | MUST do check and act in one transaction, with the checked rows locked (`FOR UPDATE`) in a fixed order, or in one statement | test (T07) + review |
-| D15 | MUST write a migration that works with the running release and the next one: add, fill, switch, and remove in a later release. Starts with the first release | review |
+| D15 | MUST write a migration that works with the running release and the next one: add, fill, switch, and remove in a later release. Fill old rows with a job, in chunks. Starts with the first release | review |
 | D16 | MUST protect each table with a `company_id` by row level security, enabled and forced, and reach it only through `db.InCompany` or `db.ListRead` (ADR 0009). The filter of S09 stays | test (schema test, policy test) |
-| D17 | MUST start a migration of an existing table with `SET LOCAL lock_timeout = '5s'` | review |
+| D17 | MUST start a migration of an existing table with `SET LOCAL lock_timeout = '5s'`. A `CONCURRENTLY` statement stands alone, without a transaction and without that limit | rules |
+| D18 | MUST compute a business day from the instant and a zone that comes from data, only through `platform/localtime`. No zone name in the code, no `CURRENT_DATE`, no day from `now()` | rules + test (T14) |
+| D19 | MUST store a fact that changes on a date (assignment, status, salary) as rows with `valid_from` and `valid_to`, with `WITHOUT OVERLAPS` in the unique constraint. MUST NOT overwrite a period that a posted result used | test + review |
+| D20 | MUST filter and sort a large Company table with operators that work under a policy: `=`, `<`, `>`, `^@` on text, numbers, times, and UUIDs. An ENUM, an array, a range, `numeric`, `LIKE`, and `ILIKE` never become an index condition | test (schema test) + rules (candidates) + review |
+| D21 | MUST name for an append-only table that grows with time: rows per year, retention, indexes, and the future partition key. Partition only at the trigger of `large-tables.md` | review + test (partition grants) |
 
 ## H: HTTP and API contract (detail: `rules/api.md`)
 
@@ -96,10 +103,12 @@ Read the detail file for the reason, the example, and the correct pattern.
 | H02 | MUST limit every input field with tags: length, range, pattern, `maxItems`. Unknown fields stay refused; never set `additionalProperties:"true"` or `SkipValidateBody` | test + review |
 | H03 | MUST take path, query, and header values through the typed input struct. Never read the raw request in a handler | review |
 | H04 | MUST return a DTO of `dto.go`, never a row of `internal/store`. DTO names are unique in the whole API | compiler (row types) + test (start of the app: duplicate names) |
-| H05 | MUST use the status codes and `ErrorBody` codes of `api.md` | test |
+| H05 | MUST use the status codes and `ErrorBody` codes of `api.md`. Each code is a constant of `apierror/codes.go`, also a code of a module, and the contract lists all of them as an `enum` | test (contract test) + rules |
 | H06 | MUST NOT break the contract without telling the user and updating both web apps in the same change. After the first native release, a change of `/me/*` is additive only | verify (`web`) + review |
 | H07 | MUST commit the regenerated `openapi.json` with the change that caused it | verify (`openapi`) |
 | H08 | MUST document the access of each operation as `x-permission`: the key, `"session"` for `/me/*`, or `"public"`. An options endpoint has `x-reference`. The value equals the check in the handler | rules + test (contract test) |
+
+| H09 | MUST answer a bulk action with one result per sent id, in the sent order, with status 200 and at most 100 ids. A refused row does not stop the others; a technical error rolls back all | test + review |
 
 ## S: Security (detail: `rules/security.md`)
 
@@ -116,7 +125,7 @@ Read the detail file for the reason, the example, and the correct pattern.
 | S09 | MUST scope every Company table and query to the checked Company: `company_id NOT NULL`, composite foreign keys `(company_id, <ref>_id)`, and `WHERE company_id = @company_id`. The Company comes from the actor, never from the body or path. Another Company → 404 | test (T10) + review |
 | S10 | MUST compute on the server: status, money, balances, totals, owner, `company_id`, `created_by`, and times. A request holds choices, amounts, and user text only | test + review |
 | S11 | MUST require an `Idempotency-Key` header on every POST that moves money or a balance, posts a document, or sends something outside. The key, the effect, and the answer share one transaction. Same key and body → the first answer; other body → 422 `idempotency_key_reused`; still running → 409 `idempotency_in_progress`. An exception needs an approved row (security.md → S11 exceptions) | test (T08) + review |
-| S12 | MUST enforce the limits of amounts: a range in the DTO, a `CHECK` in the table, no silent overflow, no float | test + review |
+| S12 | MUST enforce the limits of amounts: a range in the DTO within ±9 007 199 254 740 991, a `CHECK` in the table, no silent overflow, no float | test + review |
 | S13 | MUST NOT update or delete a posted record. A correction is a new entry that names the original. The server sets `posted_at`; a closed period accepts no entry | test (grants) + review |
 | S14 | MUST guard a sensitive action with its own key and a reason. An actor cannot approve the own request, change the own rights, or grant a right that it does not hold | test + review |
 | S15 | MUST rate limit sign-in, password reset, export, options endpoints, and every operation that sends a message, per Account and per client address (IPv6 by /64). An answer never tells whether an Account exists | test + review |
@@ -133,6 +142,10 @@ Read the detail file for the reason, the example, and the correct pattern.
 | S26 | MUST pass user values to `slog` as attributes, never in the message. No CR or LF in a header value, and no redirect to a user value | lint (`sloglint`) + review |
 | S27 | MUST let one key finish one task. A choice from another module comes from an options endpoint with `id`, `label`, and `hint`; the save checks the id again (`rbac`) | test + review |
 | S28 | MUST NOT store a personal value in an audit row or a job payload: only ids, field names, status names, and the outcome | test + review |
+
+| S29 | MUST return specific personal data (salary, bank account, identity number, health) only from an operation of its own with its own key, never in a list, an options answer, or an error. Storage and the log of reads follow ADR 0016 and 0017 | test + review |
+| S30 | MUST log each sign-in attempt and each refused access with the outcome, the Account id when it is known, and the request id. No typed name, no token | review |
+| S31 | MUST NOT extend the idle time of a session for a read that no person asked for: `X-Background-Read: true` on a `GET`, and each stream. The sign-in and the session answers hold `expires_at` and `idle_ends_at` (ADR 0019) | test |
 
 `rules/owasp.md` maps the OWASP lists to these rules. Every security review reports each item.
 
@@ -170,3 +183,4 @@ Read the detail file for the reason, the example, and the correct pattern.
 | T11 | MUST turn each row of the Abuse cases table of the module README into a test | review |
 | T12 | MUST keep k6 in two tiers and run it only after the user says yes (`docs/testing/k6.md`) | review |
 | T13 | MUST fuzz a cursor, a parser, and a decoder (`func Fuzz…`). A calculation that a person can dispute has golden cases that the owner approved (`docs/conventions/testing-policy.md`) | review |
+| T14 | MUST test a rule about a day at its edges: one minute before and after local midnight in two zones, a shift over midnight, the last day of a month, and the first and last day of a period | review |
