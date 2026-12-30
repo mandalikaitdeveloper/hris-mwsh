@@ -1,6 +1,6 @@
 # 0019 Session end while a form has changes
 
-Status: Proposed 2026-12-31. The owner decides.
+Status: Accepted 2026-12-31 (owner). Not built yet.
 
 ## Context
 
@@ -16,7 +16,7 @@ must not destroy work without a warning (WCAG 2.2.1, <https://www.w3.org/WAI/WCA
 
 ## Decision
 
-Proposed: **B**. The API returns the end of the session with the session answer. The app warns at least 20 seconds before it, with
+**B**. The API returns the end of the session with the session answer. The app warns 2 minutes before it (WCAG asks for at least 20 seconds), with
 "Tetap Masuk", which is one normal read. No draft goes into a browser store.
 
 A background read (the 60 second check of an open form, a poll) must not extend the idle time. Otherwise an open form keeps a

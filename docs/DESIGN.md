@@ -127,9 +127,9 @@ Contrast, calculated on 2026-12-30: each text and surface pair of the table is a
 
 ## Typography
 
-Poppins is the only font, served from the app itself as WOFF2 with `font-display: swap`. Preload only the weight of body text.
-**Poppins has no digits of one width** (measured, ADR 0021): `tabular-nums` changes nothing in it. The owner decides about a font
-for digits. Until then `font-mono` and `tabular-nums` mark the places that need it.
+Poppins is the font of all text, served from the app itself as WOFF2 with `font-display: swap`. Preload only the weight of body
+text. Poppins has no digits of one width, so `tabular-nums` changes nothing in it. `font-mono` therefore maps to **Inter for the ten
+digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
 
 | Use | Class |
 |---|---|
@@ -141,14 +141,14 @@ for digits. Until then `font-mono` and `tabular-nums` mark the places that need 
 | Other table cell | `text-[11px]` |
 | Table metadata | `text-[10px] text-muted-foreground` |
 | Form label | `text-[10px] font-extrabold uppercase text-muted-foreground` |
-| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold tabular-nums` |
+| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
 | Status badge | `text-[10px] font-black uppercase tracking-widest` |
 | Table header | `text-[10px] font-black uppercase tracking-wider` |
 | Sidebar item, group label | `text-[13px]`, `text-[10px] font-bold uppercase tracking-[0.2em]` |
 | Number, code, money | `font-mono tabular-nums` |
 
-- **DS-T01** MUST NOT use another font.
-- **DS-T02** Numbers that the user compares in a column MUST be `tabular-nums` and right-aligned.
+- **DS-T01** MUST NOT use another font than Poppins for text and Inter for digits in a column (ADR 0021).
+- **DS-T02** Numbers that the user compares in a column MUST be `font-mono tabular-nums` and right-aligned.
 - **DS-T03** Dates, times, numbers, and money use the shared formatters of `packages/web-core` (FD08). A time of record shows its
   zone: "08.30 WITA".
 - **DS-T04 [GATED]** MUST NOT set text below 10px, and MUST NOT use an `em` text size.

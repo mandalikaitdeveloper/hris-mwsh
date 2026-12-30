@@ -45,8 +45,8 @@ export const listEmployeesFn = createServerFn({ method: "POST" })
 - A link to the page of B shows only with `can(rights, "GET /hr/divisions/{id}")`. Without it, the name is plain text.
 - After a switch of the Company the rights are read again: a person can have other rights there. The query key of the rights
   holds the context (FA06).
-- The no-permission text says who can help, and never names a key: "Anda tidak memiliki akses ke halaman ini. Hubungi admin jika Anda
-  membutuhkannya."
+- The no-permission text says who can help, and never names a key: "Anda tidak memiliki akses ke halaman ini. Hubungi HR
+  perusahaan Anda jika membutuhkannya."
 - A form never says "ask for the read right of B". When a choice does not load, the reference is missing in the registry.
 
 ## The choice

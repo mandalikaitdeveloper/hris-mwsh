@@ -76,8 +76,8 @@ export const requireSession = createServerOnlyFn(() =>
 - **Sign-out** is public too: a dead session must also sign out. It clears the cookie in a `finally`, tells the other tabs, and
   opens `/login` with a full page load, so nothing of the person stays in memory (FS14).
 - **Session end:** the first 401 of any query or mutation clears the cache and opens
-  `/login?reason=ended&redirect=<page>`. `createQueryClient` does this in one place. A draft is lost there: ADR 0019 (proposed) adds a warning before
-  the end. A background read must not keep an idle session alive.
+  `/login?reason=ended&redirect=<page>`. `createQueryClient` does this in one place. A draft is lost there, so the
+  app warns 2 minutes before the end (ADR 0019, `reliability.md` of `frontend-dev-flow`). A background read must not keep an idle session alive.
 - **Another account in a second tab:** the tab channel loads the open tabs again (FD10).
 - `currentSessionFn` returns the name, the rights, and the Companies for the navigation. Never the token, the email of another
   person, or the expiry.

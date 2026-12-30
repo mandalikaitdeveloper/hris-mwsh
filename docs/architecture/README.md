@@ -20,3 +20,11 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0011](0011-one-key-one-task.md) | One permission key covers one task |
 | [0012](0012-uat-phase.md) | UAT phase and its evidence |
 | [0013](0013-merge-without-remote.md) | Merging without a remote |
+| [0014](0014-business-time.md) | Proposed: business time and the source of the time zone |
+| [0015](0015-company-of-an-employee-session.md) | Proposed: how a sign-in finds the Company of an Employee |
+| [0016](0016-sensitive-columns.md) | Proposed: storage of specific personal data |
+| [0017](0017-log-of-reads.md) | Proposed: record of who read specific personal data |
+| [0018](0018-observability.md) | Proposed: metrics, traces, and their tool |
+| [0019](0019-session-end-with-an-open-form.md) | Session end while a form has changes |
+| [0020](0020-client-errors-and-web-vitals.md) | Errors and speed as the browser sees them |
+| [0021](0021-digits-font.md) | A second font for digits |

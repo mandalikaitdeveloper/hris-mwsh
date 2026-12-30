@@ -58,7 +58,7 @@ const columns = useMemo(
 
 - Do not annotate the array: `helper.columns` keeps the type of each value.
 - The `id` of a sortable column is the sort value of the API. Set `enableSorting: false` on every other column.
-- The identifier is first and bold. Numbers are right-aligned with `tabular-nums` (digits of one width: ADR 0021). The actions are last (DS-G02 to DS-G04).
+- The identifier is first and bold. Numbers are right-aligned with `font-mono tabular-nums` (DS-T02, ADR 0021). The actions are last (DS-G02 to DS-G04).
 - An enum shows through `<feature>.labels.ts` (FU07). An empty value is "—".
 - A list with more than about ten columns moves them to `components/<feature>-columns.tsx`.
 

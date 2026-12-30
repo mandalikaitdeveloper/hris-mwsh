@@ -46,7 +46,7 @@ Do not use SSE for a list, a badge, or a form. Do not add WebSocket: no screen s
 - An event, a tab message, and a poll carry no business data. Each one only starts a normal read, and that read checks the
   session, the Company, and the key.
 - A refetch never replaces a draft. Only "Muat Ulang" does.
-- A background read (row 4, a poll) must not extend the idle time of the session (ADR 0019, proposed).
+- A background read (row 4, a poll) must not extend the idle time of the session (ADR 0019).
 - A poll stops at a final status, in a hidden tab, and after 401, 403, or 404.
 
 ## Tests

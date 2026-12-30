@@ -1,6 +1,6 @@
 # 0020 Errors and speed as the browser sees them
 
-Status: Proposed 2026-12-31. The owner decides.
+Status: Accepted 2026-12-31 (owner). Not built yet.
 
 ## Context
 
@@ -15,7 +15,7 @@ hears of it from employees, or never. An error text and a page address can hold 
 
 ## Decision
 
-Proposed: **B**. The report holds only the fields of FS15: route pattern, error class, file and line of our own build, release,
+**B**. The report holds only the fields of FS15: route pattern, error class, file and line of our own build, release,
 request id, and for speed the metric and its value. It never holds a message, an address, a field value, or a person.
 
 ## Consequences

@@ -41,10 +41,11 @@ form, and a missing function reads like a lost network.
 
 ## Session end with an open form
 
-Today the first 401 opens the sign-in page, and the draft is lost. ADR 0019 proposes a warning before the end. Until the owner decides,
-name the loss in `ui.md` of each long form. A background read must not extend the idle time (ADR 0019).
+The app warns 2 minutes before the session ends, with "Tetap Masuk" and "Keluar" (ADR 0019, text in `ux-writing.md`). "Tetap Masuk"
+is one normal read. Without an answer, the first 401 opens the sign-in page, and the draft is lost: no draft goes into a browser
+store (FS14). A background read must not extend the idle time. The first sign-in job builds this; the example does not show it.
 
-## Errors from the browser (after ADR 0020)
+## Errors from the browser (ADR 0020)
 
 A public POST server function `reportClientErrorFn` writes one log line. The schema is the filter (FS15):
 

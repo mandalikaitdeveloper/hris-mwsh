@@ -15,7 +15,7 @@ export const ERROR_TEXT = {
     method_not_allowed: "Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.",
     not_found: "Data ini tidak ditemukan. Mungkin sudah dihapus, atau Anda tidak memiliki akses.",
     payload_too_large: "Berkas atau isian terlalu besar. Perkecil, lalu coba lagi.",
-    permission_denied: "Anda tidak memiliki akses untuk tindakan ini. Hubungi admin jika Anda membutuhkannya.",
+    permission_denied: "Anda tidak memiliki akses untuk tindakan ini. Hubungi HR perusahaan Anda jika membutuhkannya.",
     rate_limited: "Terlalu banyak percobaan. Tunggu beberapa saat, lalu coba lagi.",
     stale_version: "Data ini sudah diubah sejak Anda membukanya. Muat ulang untuk melihat data terbaru.",
     timeout: "Proses ini terlalu lama. Coba lagi.",
@@ -48,7 +48,7 @@ export type FeatureErrors = Partial<Record<ErrorCode | "no_connection" | `${stri
 
 export const isKnownCode = (code: string): code is KnownCode => Object.hasOwn(ERROR_TEXT, code);
 
-/** The user reads it to the admin, who finds the log line by the start of the request id. */
+/** The user reads it to HR, who passes it on. Support finds the log line by the start of the request id. */
 export const helpCode = (requestId: string) => (requestId ? ` Kode bantuan: ${requestId.slice(0, 8).toUpperCase()}.` : "");
 
 type Detail = { path: string; code: string; message: string };

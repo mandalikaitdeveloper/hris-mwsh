@@ -7,7 +7,7 @@ gate. A page that waits there means a queue.
 
 | What | Target | Where it is measured |
 |---|---|---|
-| LCP, INP, CLS | at most 2.5 s, 200 ms, 0.1 at the 75th percentile, phone and desktop apart (<https://web.dev/articles/vitals>) | real users, after ADR 0020 |
+| LCP, INP, CLS | at most 2.5 s, 200 ms, 0.1 at the 75th percentile, phone and desktop apart (<https://web.dev/articles/vitals>) | real users, by the report of ADR 0020 |
 | JavaScript at the start of a route | 300 KB in `hr-web`, 240 KB in `employee-web`, gzip | `verify-bundle.ts`, in the gate |
 | LCP and layout shift of a new screen of `employee-web` | the same limits, once, with 150 ms delay, 1.6 Mbps, and a 4 times slower CPU | a production build in the browser run |
 

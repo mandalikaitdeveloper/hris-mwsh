@@ -29,9 +29,10 @@ does, and what to do after a problem. Terms come from `docs/product-context.md`.
 | password, username, login, logout | kata sandi, email, Masuk, Keluar |
 | search, loading, next, back | Cari, Memuat, Berikutnya, Kembali |
 | user, employee, company, role | the term of `docs/product-context.md` |
+| admin, administrator, tim IT | "HR perusahaan Anda": the person whom each user contacts, in both apps (owner, 2026-12-31) |
 | null, N/A, kosong | "—" in a table; "Belum diisi" on an object page |
 
-**Accepted loan words** (closed list): email, filter, status, CSV, PDF, aplikasi, admin, and each term of `docs/product-context.md`. Add
+**Accepted loan words** (closed list): email, filter, status, CSV, PDF, aplikasi, HR, and each term of `docs/product-context.md`. Add
 one only with the yes of the user.
 
 ## Spelling and case
@@ -87,7 +88,7 @@ A button is verb + object, for example "Tambah Karyawan". The object may drop wh
 | Success | "Data berhasil disimpan!" | "Divisi disimpan" |
 | Empty, first use | "No data" | "Belum ada divisi" · "Tambahkan divisi pertama untuk mulai mengelompokkan karyawan." [Tambah Divisi] |
 | Empty, filter | "Data tidak ditemukan" | "Divisi tidak ditemukan" · "Ubah pencarian atau filter." [Hapus Filter] |
-| No permission | "403 Forbidden" | "Anda tidak memiliki akses ke halaman ini" · "Hubungi admin jika Anda membutuhkannya." |
+| No permission | "403 Forbidden" | "Anda tidak memiliki akses ke halaman ini" · "Hubungi HR perusahaan Anda jika membutuhkannya." |
 | Loading | "Loading..." | a skeleton; for a screen reader "Memuat daftar divisi" |
 | Changed elsewhere | "Conflict 409" | "Data ini sudah berubah. Muat ulang untuk melihat data terbaru." [Muat Ulang] |
 | Answer lost, with a key (S11) | "Gagal menyimpan" | "Status penyimpanan belum pasti. Pilih Kirim Ulang untuk memastikan. Data tidak akan tersimpan dua kali." [Periksa Data] [Kirim Ulang] |

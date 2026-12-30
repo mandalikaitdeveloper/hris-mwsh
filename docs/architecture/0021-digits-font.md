@@ -1,6 +1,6 @@
 # 0021 A second font for digits
 
-Status: Proposed 2026-12-31. The owner decides.
+Status: Accepted 2026-12-31 (owner). Not built yet.
 
 ## Context
 
@@ -16,13 +16,13 @@ line up, and a reader misses a digit.
 
 ## Decision
 
-Proposed: **B**. `styles.css` declares the second font with `unicode-range: U+30-39`, and `font-mono` uses it. The file comes from the
+**B**. `styles.css` declares the second font with `unicode-range: U+30-39`, and `font-mono` uses it. The file comes from the
 app itself. A subset with ten digits keeps it small; the full Latin file has 23 KB.
 
 ## Consequences
 
 - DS-T01 then says: Poppins for text, and the digits font for numbers in a column.
-- Until the decision, numbers are right-aligned, and the digits do not line up.
+- A number in a column carries `font-mono tabular-nums` (DS-T02). A number inside a sentence stays Poppins.
 
 ## Revisit when
 
