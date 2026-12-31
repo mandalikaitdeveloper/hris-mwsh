@@ -95,3 +95,19 @@ func TestAnAnswerOfTheStorageBecomesAFixedError(t *testing.T) {
 	require.ErrorIs(t, storage.Put(t.Context(), "denied", "image/png", []byte("1")), ErrUnavailable)
 	require.ErrorIs(t, storage.Delete(t.Context(), "denied"), ErrUnavailable)
 }
+
+func TestAPutIsConditionalAndARefusalMeansCompleted(t *testing.T) {
+	condition := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		condition <- r.Header.Get("If-None-Match")
+		w.WriteHeader(http.StatusPreconditionFailed)
+		_, _ = w.Write([]byte(`<Error><Code>PreconditionFailed</Code></Error>`))
+	}))
+	t.Cleanup(server.Close)
+
+	err := testS3(t, server.URL).Put(t.Context(), "a/1", "image/jpeg", []byte("1"))
+
+	require.ErrorIs(t, err, ErrUploadCompleted)
+	require.NotErrorIs(t, err, ErrUnavailable)
+	require.Equal(t, "*", <-condition)
+}

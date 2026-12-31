@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -109,8 +110,31 @@ func TestProbeTheStorage(t *testing.T) {
 	require.Equal(t, body, data)
 	_, err = storage.Get(t.Context(), prefix+"server", 9)
 	require.ErrorIs(t, err, ErrTooLarge)
-	for _, key := range []string{"right", "larger", "smaller", "chunked", "type", "expired", "server", "missing"} {
-		if key != "right" && key != "server" && key != "missing" {
+	// A final key is written once (If-None-Match). The second write is refused and changes nothing.
+	require.ErrorIs(t, storage.Put(t.Context(), prefix+"server", "image/jpeg", []byte("abcdefghij")), ErrUploadCompleted)
+	data, err = storage.Get(t.Context(), prefix+"server", 10)
+	require.NoError(t, err)
+	require.Equal(t, body, data)
+	t.Log("second Put of one key: refused, object unchanged")
+	results := make(chan error, 10)
+	var group sync.WaitGroup
+	for range 10 {
+		group.Go(func() { results <- storage.Put(t.Context(), prefix+"race", "image/jpeg", body) })
+	}
+	group.Wait()
+	close(results)
+	stored := 0
+	for err := range results {
+		if err == nil {
+			stored++
+			continue
+		}
+		require.ErrorIs(t, err, ErrUploadCompleted)
+	}
+	require.Equal(t, 1, stored)
+	t.Logf("10 writes of one new key at once: %d stored", stored)
+	for _, key := range []string{"right", "larger", "smaller", "chunked", "type", "expired", "server", "race", "missing"} {
+		if key != "right" && key != "server" && key != "race" && key != "missing" {
 			if _, err := storage.Get(t.Context(), prefix+key, 100); err == nil {
 				t.Logf("object %q was stored", key)
 			}

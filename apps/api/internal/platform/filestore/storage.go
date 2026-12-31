@@ -47,6 +47,9 @@ type Storage interface {
 	SignPut(ctx context.Context, key, contentType string, size int64) (SignedRequest, error)
 	// Get reads an object of at most limit bytes. Errors: ErrNotFound, ErrTooLarge.
 	Get(ctx context.Context, key string, limit int64) ([]byte, error)
+	// Put stores a new object and never overwrites one, so of two completions one writes the final key (D12).
+	// Error: ErrUploadCompleted. The S3 variant needs a provider that honors `If-None-Match: *`. A provider that
+	// ignores the header leaves a small window between two completions; the probe before the first deploy covers it.
 	Put(ctx context.Context, key, contentType string, data []byte) error
 	// Delete removes an object. A missing object is a success.
 	Delete(ctx context.Context, key string) error

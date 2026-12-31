@@ -66,10 +66,13 @@ func (f *Fake) Get(_ context.Context, key string, limit int64) ([]byte, error) {
 	return bytes.Clone(data), nil
 }
 
-// Put stores an object.
+// Put stores a new object, as the S3 variant does.
 func (f *Fake) Put(_ context.Context, key, _ string, data []byte) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if _, exists := f.objects[key]; exists {
+		return ErrUploadCompleted
+	}
 	f.objects[key] = bytes.Clone(data)
 	return nil
 }

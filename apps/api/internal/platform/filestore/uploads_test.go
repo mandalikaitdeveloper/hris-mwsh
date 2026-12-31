@@ -175,3 +175,19 @@ func TestACompletionOfARemovedRowIsNotFound(t *testing.T) {
 
 	require.ErrorIs(t, f.complete(t, upload), filestore.ErrUploadNotFound)
 }
+
+// The SDK signs no content length for a size of 0 or less, so such a transfer would have no limit (S19, S06).
+func TestPrepareRefusesASizeOfZeroOrLess(t *testing.T) {
+	fake := filestore.NewFake()
+	files := filestore.New(filestore.Deps{Storage: fake})
+
+	for _, size := range []int64{0, -1} {
+		upload, signed, err := files.Prepare(t.Context(), filestore.NewUpload{
+			CompanyID: uuid.New(), AccountID: uuid.New(), Purpose: filestore.PurposeCompanyLogo, ContentType: "image/png", Size: size,
+		})
+
+		require.Error(t, err, size)
+		require.Zero(t, upload, size)
+		require.Zero(t, signed, "no address is signed")
+	}
+}

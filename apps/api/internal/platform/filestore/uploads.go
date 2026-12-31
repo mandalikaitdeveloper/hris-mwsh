@@ -3,6 +3,7 @@ package filestore
 import (
 	"context"
 	"errors"
+	"fmt"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -17,7 +18,7 @@ const PurposeCompanyLogo = "company_logo"
 var (
 	// ErrUploadNotFound means an unknown or expired upload, or one of another Account or Company (404).
 	ErrUploadNotFound = errors.New("filestore: upload not found")
-	// ErrUploadCompleted means that the upload has its completion already (409).
+	// ErrUploadCompleted means that the upload has its completion already, or that its final object exists (409).
 	ErrUploadCompleted = errors.New("filestore: upload completed already")
 )
 
@@ -64,6 +65,10 @@ type NewUpload struct {
 
 // Prepare makes the keys and signs the PUT. It writes nothing, so a storage that is off leaves no row.
 func (f *Files) Prepare(ctx context.Context, in NewUpload) (Upload, SignedRequest, error) {
+	// The SDK signs no content length for such a size, so the transfer would have no limit (S19, S06).
+	if in.Size <= 0 {
+		return Upload{}, SignedRequest{}, fmt.Errorf("filestore: upload size %d is not above 0", in.Size)
+	}
 	upload := Upload{
 		ID: uuid.NewV7(), CompanyID: in.CompanyID, AccountID: in.AccountID, Purpose: in.Purpose,
 		TemporaryKey: in.CompanyID.String() + "/uploads/" + uuid.New().String(),
@@ -96,7 +101,8 @@ func (f *Files) Find(ctx context.Context, tx pgx.Tx, ref UploadRef) (Upload, err
 
 // Complete marks the upload, once. Call it in the transaction that shows the final object, so that a completed row
 // always means a used final key: the clean-up relies on it. Of two completions at once, the second waits and gets
-// ErrUploadCompleted. It must not delete the final object, which the first one uses.
+// ErrUploadCompleted. Put refuses a second final object the same way. After ErrUploadCompleted from Put or Complete,
+// the caller must not delete the final object, which the first completion uses.
 // Errors: ErrUploadNotFound, ErrUploadCompleted.
 func (f *Files) Complete(ctx context.Context, tx pgx.Tx, upload Upload) error {
 	return completeUpload(ctx, tx, upload)

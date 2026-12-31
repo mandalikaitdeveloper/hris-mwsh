@@ -123,17 +123,28 @@ func (s *S3) Get(ctx context.Context, key string, limit int64) ([]byte, error) {
 	return data, nil
 }
 
-// Put stores an object under its checked content type.
+// Put stores a new object under its checked content type. The storage refuses the key of an existing object.
 func (s *S3) Put(ctx context.Context, key, contentType string, data []byte) error {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: &key, ContentType: &contentType, Body: bytes.NewReader(data),
+		IfNoneMatch: aws.String("*"),
 	})
 	if err != nil {
+		answer, ok := errors.AsType[httpError](err)
+		if ok && answer.HTTPStatusCode() == http.StatusPreconditionFailed {
+			return ErrUploadCompleted
+		}
 		return fail("put object", err)
 	}
 	return nil
+}
+
+// httpError is what the SDK returns for an answer with an error status.
+type httpError interface {
+	error
+	HTTPStatusCode() int
 }
 
 // Delete removes an object. S3 answers a missing key with a success.
