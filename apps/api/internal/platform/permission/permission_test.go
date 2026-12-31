@@ -112,6 +112,28 @@ func TestTheCatalogShowsEachKeyOfTheScopeOnce(t *testing.T) {
 	require.Equal(t, []string{"Perusahaan", "Struktur Organisasi", "Pengguna", "Role Grup"}, labels, "the order of the sidebar")
 }
 
+// S27: the session answer lists the open choices, so the web app shows a form only with its choices.
+func TestTheOpenReferencesOfASetOfKeysAreSortedAndNeverNull(t *testing.T) {
+	cases := []struct {
+		name string
+		held []permission.Key
+		open []permission.Reference
+	}{
+		{"no key", nil, []permission.Reference{}},
+		{"a key that lists none", []permission.Key{permission.AccountAccess}, []permission.Reference{}},
+		{"an unknown key", []permission.Key{"account:unknown"}, []permission.Reference{}},
+		{"a key of the task", []permission.Key{permission.AccountSetupRead}, []permission.Reference{permission.RefCompany, permission.RefCompanyRole}},
+		{"the read key of the owner", []permission.Key{permission.GroupRoleRead}, []permission.Reference{permission.RefGroupRole}},
+		{"every Company key", permission.All(permission.Company), []permission.Reference{permission.RefCompanyRole}},
+		{"every Group key", permission.All(permission.Group), []permission.Reference{permission.RefCompany, permission.RefCompanyRole, permission.RefGroupRole}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.open, permission.OpenReferences(tc.held))
+		})
+	}
+}
+
 func TestAKeyOpensOnlyTheChoicesOfItsTask(t *testing.T) {
 	require.False(t, permission.Opens(permission.All(permission.Company), "nothing"))
 	require.False(t, permission.Opens([]permission.Key{""}, "nothing"))

@@ -33,6 +33,9 @@ type hrSession struct {
 	Companies   []companyChoice `json:"companies"`
 	GroupKeys   []string        `json:"group_keys"`
 	CompanyKeys []string        `json:"company_keys"`
+	References  []string        `json:"references"`
+	GroupRefs   []string        `json:"group_references"`
+	GroupName   *string         `json:"group_name"`
 	// A pointer tells a missing field from false.
 	EmployeeAppOpen *bool `json:"employee_app_open"`
 }
@@ -110,6 +113,57 @@ func TestTheSystemRoleSeesEveryActiveCompany(t *testing.T) {
 	require.Equal(t, []companyChoice{{alfa, "PT Contoh Alfa"}}, found.Companies)
 	require.Len(t, found.GroupKeys, len(permission.All(permission.Group)))
 	require.Len(t, found.CompanyKeys, len(permission.All(permission.Company)))
+	require.Equal(t, []string{"company_role"}, found.References)
+	require.Equal(t, []string{"company", "company_role", "group_role"}, found.GroupRefs)
+}
+
+// S27: the web app shows a choice of another module only when the session lists its reference.
+func TestTheHRSessionListsTheReferencesThatTheKeysOpen(t *testing.T) {
+	cases := []struct {
+		name                  string
+		companyKey, groupKey  permission.Key
+		references, groupRefs []string
+	}{
+		{name: "a Group key gives its own references only", companyKey: permission.AccountAccess, groupKey: permission.AccountSetupRead,
+			references: []string{}, groupRefs: []string{"company", "company_role"}},
+		{name: "a Company key opens no Group reference", companyKey: permission.AccountRead,
+			references: []string{"company_role"}, groupRefs: []string{}},
+		{name: "keys without a reference", companyKey: permission.AccountAccess, groupKey: permission.AccountSetupAccess,
+			references: []string{}, groupRefs: []string{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			parallel(t)
+			a := testkit.NewApp(t)
+			companyID := a.NewCompany(t)
+			session := a.HR(t, companyID, tc.companyKey)
+			if tc.groupKey != "" {
+				a.GiveGroupRole(t, session.AccountID, tc.groupKey)
+			}
+
+			without := getHRSession(t, a, session.Token, uuid.Nil())
+			require.Equal(t, []string{}, without.References, "no claimed Company")
+			require.Equal(t, tc.groupRefs, without.GroupRefs)
+
+			inCompany := getHRSession(t, a, session.Token, companyID)
+			require.Equal(t, tc.references, inCompany.References)
+			require.Equal(t, tc.groupRefs, inCompany.GroupRefs)
+		})
+	}
+}
+
+func TestTheHRSessionNamesTheGroupAfterTheFirstSave(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	session := a.HR(t, a.NewCompany(t))
+
+	res := a.Do(t, testkit.Request{Method: http.MethodGet, Path: hrSessionPath, Token: session.Token})
+	require.Contains(t, string(res.Body), `"group_name":null`, "the field is there before the first save")
+
+	run(t, a.DB, `INSERT INTO group_profile (name) VALUES ('Grup Contoh')`)
+	found := getHRSession(t, a, session.Token, uuid.Nil())
+	require.NotNil(t, found.GroupName)
+	require.Equal(t, "Grup Contoh", *found.GroupName)
 }
 
 // The name of the Employee wins over the display name.
