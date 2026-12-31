@@ -7,8 +7,18 @@ import { rememberContextFn } from "#/features/session/start.functions";
 import { NotFoundPage, RouteError } from "./route-states";
 import { useSession } from "./session-context";
 
-/** A write, not a read (FT05). A lost one only costs the convenience of the next sign-in. */
-const remember = (context: ActiveContext) => void rememberContextFn({ data: { context } }).catch(() => {});
+// Browser only: an effect starts each write. It holds no data of a person (FA07).
+let lastWrite: AbortController | undefined;
+
+/**
+ * A write, not a read (FT05). A lost one only costs the convenience of the next sign-in. A later visit cancels the
+ * earlier write: its cookie must not arrive last and win (BR34).
+ */
+function remember(context: ActiveContext) {
+    lastWrite?.abort();
+    lastWrite = new AbortController();
+    void rememberContextFn({ data: { context }, signal: lastWrite.signal }).catch(() => {});
+}
 
 /** The next sign-in opens this context (BR34). */
 function useRemember(context: ActiveContext, allowed: boolean) {

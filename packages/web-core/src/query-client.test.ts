@@ -35,3 +35,8 @@ test("a lost network repeats a read at most twice (FD13)", async () => {
     expect(fn).toHaveBeenCalledTimes(3);
     expect(ended).not.toHaveBeenCalled();
 });
+
+test("a fault of the code is no lost network, so the read does not repeat (FD13)", async () => {
+    const { fn } = await run(new TypeError("x is not a function"));
+    expect(fn).toHaveBeenCalledTimes(1);
+});

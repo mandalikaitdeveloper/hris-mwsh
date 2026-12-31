@@ -1,5 +1,5 @@
 import { company } from "@hris/web-core/active-context";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { renderAt, session } from "../../../test/frame";
@@ -170,7 +170,10 @@ test("an own Company shows its page and writes the cookie of the last one (AC47)
         </CompanyGate>
     ));
     screen.getByText("isi perusahaan");
-    expect(rememberContextFn).toHaveBeenCalledWith({ data: { context: { kind: "company", companyId: COMPANY } } });
+    expect(rememberContextFn).toHaveBeenCalledWith({
+        data: { context: { kind: "company", companyId: COMPANY } },
+        signal: expect.any(AbortSignal),
+    });
 });
 
 test("the Group mode is refused without a Group role", async () => {
@@ -197,4 +200,20 @@ test("on a page without a context, a choice of the switcher opens that context (
     await userEvent.click(await screen.findByRole("button", { name: "Perusahaan: PT Contoh Dua" }));
     await userEvent.click(screen.getByRole("option", { name: "PT Contoh Satu" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}`));
+});
+
+test("a later visit cancels the earlier write of the last context, so it cannot win (BR34)", async () => {
+    const { rememberContextFn } = await import("#/features/session/start.functions");
+    vi.mocked(rememberContextFn).mockClear();
+    const visit = (companyId: string) => (
+        <SessionContext value={session()}>
+            <CompanyGate companyId={companyId}>
+                <p>isi</p>
+            </CompanyGate>
+        </SessionContext>
+    );
+    const view = render(visit(COMPANY));
+    view.rerender(visit(OTHER_COMPANY));
+    const signals = vi.mocked(rememberContextFn).mock.calls.map(([call]) => (call as { signal?: AbortSignal }).signal);
+    expect(signals.map((signal) => signal?.aborted)).toEqual([true, false]);
 });
