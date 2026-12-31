@@ -24,7 +24,7 @@ One writer: the session that talks to the user. Workers and track subagents neve
 |---|---|---|---|
 | Platform | API foundation, sign-in for both apps, access links, second factor | [auth](../modules/auth/README.md) | implemented |
 | Platform | Sign-in screens of both apps, with the web foundation | [auth](../modules/auth/README.md) | implemented |
-| Platform | Setup of the Group and its Companies | [company](../modules/company/README.md) | ready |
-| Platform | Divisions, Jabatan, rights, and HR people | [organization](../modules/organization/README.md) | ready |
+| Platform | Setup of the Group and its Companies | [company](../modules/company/README.md) | designed |
+| Platform | Divisions, Jabatan, rights, and HR people | [organization](../modules/organization/README.md) | designed |
 
 The owner names each module. An agent never adds a row on its own.
