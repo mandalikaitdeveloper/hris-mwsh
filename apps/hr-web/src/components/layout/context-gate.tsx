@@ -2,31 +2,26 @@
 import { type ActiveContext, company, group } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
 import { ERROR_TEXT } from "@hris/web-core/messages";
+import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 import { rememberContextFn } from "#/features/session/start.functions";
 import { NotFoundPage, RouteError } from "./route-states";
 import { useSession } from "./session-context";
 
-// Browser only: an effect starts each write. It holds no data of a person (FA07).
-let lastWrite: AbortController | undefined;
-
 /**
- * A write, not a read (FT05). A lost one only costs the convenience of the next sign-in. A later visit cancels the
- * earlier write: its cookie must not arrive last and win (BR34).
+ * The next sign-in opens this context (BR34). A write, not a read (FT05): a lost one only costs that convenience. The
+ * writes of one scope run one after another, so the answer of an earlier visit cannot arrive last and win.
  */
-function remember(context: ActiveContext) {
-    lastWrite?.abort();
-    lastWrite = new AbortController();
-    void rememberContextFn({ data: { context }, signal: lastWrite.signal }).catch(() => {});
-}
-
-/** The next sign-in opens this context (BR34). */
 function useRemember(context: ActiveContext, allowed: boolean) {
+    const { mutate } = useMutation({
+        mutationFn: (next: ActiveContext) => rememberContextFn({ data: { context: next } }),
+        scope: { id: "last-context" },
+    });
     const key = context.kind === "company" ? context.companyId : "group";
     useEffect(() => {
         if (!allowed) return;
-        remember(key === "group" ? group : company(key));
-    }, [key, allowed]);
+        mutate(key === "group" ? group : company(key));
+    }, [key, allowed, mutate]);
 }
 
 /** A Company of somebody else and an unknown one look the same (DS-HR06). */
