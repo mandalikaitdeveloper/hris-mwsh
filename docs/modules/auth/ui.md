@@ -244,7 +244,7 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Title of the employee sign-in | "Masuk" | always |
 | Field labels | "Email atau Nama Pengguna", "Kata Sandi", "Kode Verifikasi" | always |
 | Button beside a password | "Tampilkan" with `aria-label` "Tampilkan kata sandi"; after a press "Sembunyikan" with "Sembunyikan kata sandi" | always |
-| Error `rate_limited` | "Terlalu banyak percobaan. Tunggu 15 menit, lalu coba lagi." | 429 of a sign-in, code, setup, access link, or new codes |
+| Error `rate_limited` | "Terlalu banyak percobaan. Tunggu paling lama 15 menit, lalu coba lagi." | 429 of a sign-in, code, setup, access link, or new codes |
 | Error `unavailable`, `no_connection`, 5xx | the shared texts of `ERROR_TEXT` | 503, no answer, defect |
 | Main button | "Masuk"; while it waits "Memproses..." | always |
 | Message of the name | "Isi email atau nama pengguna Anda." | empty |
