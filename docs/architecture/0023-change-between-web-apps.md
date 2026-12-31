@@ -31,7 +31,8 @@ attacker, without a sign. Later the victim would clock in for the attacker. The 
 - A state that is missing or different → `/login?reason=switch`, and the API never sees the key.
 - The address of the other app is an environment variable. No address comes from the request.
 - A foreign page can start the way. The victim then changes with the own session to the own Account, which does no harm.
-- The browser can already hold a session of the target app. The server ends it at the API before it stores the new one, so no session stays behind.
+- The browser can already hold a session of the target app. The server ends it at the API before it stores the new one. When that call fails, the change goes on: the new cookie
+  replaces the old token, which exists nowhere else, so nobody can use the old session. It ends by its idle time.
 
 ## Consequences
 
