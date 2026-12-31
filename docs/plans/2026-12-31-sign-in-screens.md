@@ -158,6 +158,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T9 | claude:sonnet | 0a1dbdc → 7cf6f75 | the Verification of T9 and the end checks | 0 | report-T9.md; 100 tests; read by the coordinator |
 | merge | T7, T9, T10 | claude:opus-5.6 | → `feature/sign-in-screens-core` | no conflict; the read found two names of one tab channel | – | given to a worker, test first |
 | task | T14 | claude:sonnet | bd71a7c → 3d994f5 | the Verification of T14 and the end checks | 0 | report-T14.md; 86 tests, 22 broken guards; compared line by line with T10 by the coordinator |
+| task | T8 | claude:sonnet | 820bf1d → 1c5e2c5 | the Verification of T8 and the end checks | 0 | report-T8.md; 144 tests; read by the coordinator. One test of T6 ran out of time twice at a load of 94 and passed at 23 |
 
 ## Record
 

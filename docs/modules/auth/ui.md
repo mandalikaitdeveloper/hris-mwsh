@@ -125,7 +125,8 @@ Lanjut @primary
 | Codes | `recovery_codes` of the confirm answer, kept in the page only | copy, or a text file made in the browser | – | AC6, AC46 |
 | Box and Lanjut | – | → `/`. Without the tick a message shows at the box (DS-O04) | – | AC46 |
 
-The browser asks before it closes or reloads this page while the box is not ticked. A person who lost the codes anyway makes new ones at `/recovery-codes`.
+The browser asks before it closes or reloads this page while the box is not ticked. "Masuk dari Awal" also shows on the setup page: the text of a refused
+code names it. A person who lost the codes anyway makes new ones at `/recovery-codes`.
 
 ### New recovery codes `/recovery-codes`
 
