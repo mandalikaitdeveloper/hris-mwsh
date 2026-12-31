@@ -282,7 +282,6 @@ Binding catalog: `.agents/skills/frontend-dev-flow/references/rules.md` (IDs FA,
 | `docs/reviews/` | Review records and security evidence |
 | `docs/lessons/` | Lessons from agent mistakes: one rule each, with an index and a checker |
 | `docs/uat/` | UAT records and the case template (ADR 0012) |
-| `docs/superpowers/` | Read-only history of the setup of this flow |
 
 ## Testing policy
 
