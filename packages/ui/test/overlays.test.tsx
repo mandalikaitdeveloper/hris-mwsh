@@ -222,3 +222,16 @@ describe("Toaster", () => {
         await screen.findByRole("region", { name: /^Notifikasi / });
     });
 });
+
+// Last: it stays open, and the cleanup of an open dialog moves the focus later.
+describe("Sheet as a panel of a record (DS-F04, DS-F08)", () => {
+    it("opens from the right with the line below its title as its description", () => {
+        render(
+            <Sheet open onOpenChange={() => {}} side="right" title="HR · Manager" description="PT Contoh Satu / HR">
+                <Button>Hapus Jabatan</Button>
+            </Sheet>,
+        );
+        const dialog = screen.getByRole("dialog", { name: "HR · Manager", description: "PT Contoh Satu / HR" });
+        expect(dialog.getAttribute("data-side")).toBe("right");
+    });
+});
