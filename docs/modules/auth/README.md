@@ -5,8 +5,8 @@ Code: `apps/api/internal/modules/auth/`
 Apps: both
 Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md), [2026-12-31-sign-in-screens](../../plans/2026-12-31-sign-in-screens.md)
 
-Planned change: Jabatan and Group roles replace the roles of this module. Its operations for people, the new BR10, and the new owner of the
-role tables are in [organization](../organization/README.md) and [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md).
+Since 2027-01-01 a Jabatan and a Group role hold the rights. The module `organization` owns them and the rules for people
+([README](../organization/README.md), [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md)). The operations for people are here in the code.
 
 ## Purpose
 
@@ -120,13 +120,13 @@ Out of scope:
 | BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | implemented |
 | BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | implemented |
 | BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | implemented |
-| BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | implemented |
-| BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
+| BR10 | Only an Account with at least one right gets an HR session, by a Jabatan or a Group role (BR12 of `organization`). Only an Account with an active Employee gets an employee session | service | implemented |
+| BR11 | An Account has at most one Jabatan in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
 | BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | implemented |
 | BR27 | The system role changes no other rule: its holder needs the second factor, works in one Company at a time, and each change is in the audit log | service | implemented |
 | BR29 | The first holder of the system role comes from a command on the server. It works only while no Account ever held the role | service | implemented |
 | BR28 | Only a holder of the system role touches the access of another holder. At least one active Account holds it | service | implemented |
-| BR30 | Only a holder of the system role gives it to somebody or takes it away, never for the own Account | service | later: the module for roles |
+| BR30 | Only a holder of the system role gives it to somebody or takes it away, never for the own Account | service | later: no operation gives or takes it; the database refuses it too |
 | BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | implemented |
 | BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | implemented |
 | BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | implemented |

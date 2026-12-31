@@ -1,6 +1,6 @@
 # Company — Flows
 
-Status of every flow: planned.
+Status of every flow: implemented.
 
 ## Status
 

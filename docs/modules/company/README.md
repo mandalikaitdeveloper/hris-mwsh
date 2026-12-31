@@ -1,8 +1,9 @@
 # Company
 
-Status: planned ([plan](../../plans/2026-12-31-group-setup.md))
+Status: implemented
+Plans: [2026-12-31-group-setup](../../plans/2026-12-31-group-setup.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0024](../../architecture/0024-file-storage.md)
-Code: `apps/api/internal/modules/company/`
+Code: `apps/api/internal/modules/company/`, `apps/api/internal/platform/filestore/`, `apps/hr-web/src/features/company/`
 Apps: hr-web · Modes in hr-web: group (one place prepares every Company)
 
 ## Purpose
@@ -73,11 +74,11 @@ Group mode of the HR app.
 
 | Actor | App | Mode | Can | Permission key | References (S27) | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|---|
-| Group admin | hr-web | group: one place prepares every Company | List and read each Company, the name of the Group | `company_setup:read` | – | every Company | planned |
-| Group admin | hr-web | group | Add and change a Company, its logo, the name of the Group | `company_setup:write` | – | every Company | planned |
-| Group admin | hr-web | group | Deactivate and activate a Company | `company_setup:change_status` | – | every Company | planned |
-| Company admin | hr-web | company | Read the profile | `company:read` | – | the active Company | planned |
-| Company admin | hr-web | company | Change the profile and the logo, not the code | `company:write` | – | the active Company | planned |
+| Group admin | hr-web | group: one place prepares every Company | List and read each Company, the name of the Group | `company_setup:read` | – | every Company | implemented |
+| Group admin | hr-web | group | Add and change a Company, its logo, the name of the Group | `company_setup:write` | – | every Company | implemented |
+| Group admin | hr-web | group | Deactivate and activate a Company | `company_setup:change_status` | – | every Company | implemented |
+| Company admin | hr-web | company | Read the profile | `company:read` | – | the active Company | implemented |
+| Company admin | hr-web | company | Change the profile and the logo, not the code | `company:write` | – | the active Company | implemented |
 
 A write key and the status key need the read key of their mode.
 
@@ -95,16 +96,16 @@ Out of scope: the tax number and the legal name (the owner did not choose them),
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | The Group has one name of 1 to 200 characters. Without one, the app shows "Grup" | service | planned |
-| BR2 | A Company has a code, a name, and optionally an address, a phone, and an email. The code is unique in the Group, without a difference of capitals | service, DB constraint | planned |
-| BR3 | Only a Group right adds a Company, or changes its code or its status | service | planned |
-| BR4 | A Company right changes the name, the address, the contact, and the logo of the own Company only | service | planned |
-| BR5 | An inactive Company is closed to everybody in both apps. Its data stays. The Group mode still lists it and can activate it. Both changes need a reason | service | planned |
-| BR6 | A Company is never deleted | service | planned |
-| BR7 | A new Company opens for the system role only, until somebody holds a Jabatan in it. A Group right sets it up from the Group mode at once | service | planned |
-| BR8 | A logo is a JPEG or PNG of at most 2 MB. The server checks and rewrites it before anybody sees it. Without a logo, the app shows the initials | service | planned |
-| BR10 | The installation holds at most 100 Companies, inactive ones included | service | planned |
-| BR9 | A failed logo upload never blocks a Company or changes its current logo | service, hr-web | planned |
+| BR1 | The Group has one name of 1 to 200 characters. Without one, the app shows "Grup" | service | implemented |
+| BR2 | A Company has a code, a name, and optionally an address, a phone, and an email. The code is unique in the Group, without a difference of capitals | service, DB constraint | implemented |
+| BR3 | Only a Group right adds a Company, or changes its code or its status | service | implemented |
+| BR4 | A Company right changes the name, the address, the contact, and the logo of the own Company only | service | implemented |
+| BR5 | An inactive Company is closed to everybody in both apps. Its data stays. The Group mode still lists it and can activate it. Both changes need a reason | service | implemented |
+| BR6 | A Company is never deleted | service | implemented |
+| BR7 | A new Company opens for the system role only, until somebody holds a Jabatan in it. A Group right sets it up from the Group mode at once | service | implemented |
+| BR8 | A logo is a JPEG or PNG of at most 2 MB. The server checks and rewrites it before anybody sees it. Without a logo, the app shows the initials | service | implemented |
+| BR10 | The installation holds at most 100 Companies, inactive ones included | service | implemented |
+| BR9 | A failed logo upload never blocks a Company or changes its current logo | service, hr-web | implemented |
 
 ## Acceptance criteria
 
@@ -127,10 +128,10 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 
 | ID | Case | Attack | Expected result | Rule | Status |
 |---|---|---|---|---|---|
-| AB1 | Other Company | Sari completes an upload that somebody started for PT B | 404 | S09 | planned |
-| AB2 | Reused address | A signed upload address is used again after the completion | The shown logo does not change | BR8 | planned |
-| AB3 | False size | The browser sends more bytes than it announced | The storage or the API refuses it | S22 | planned |
-| AB4 | Race | Two people change one Company at the same version | One is saved, the other is 409 `stale_version` | D12 | planned |
+| AB1 | Other Company | Sari completes an upload that somebody started for PT B | 404 | S09 | implemented |
+| AB2 | Reused address | A signed upload address is used again after the completion | The shown logo does not change | BR8 | implemented |
+| AB3 | False size | The browser sends more bytes than it announced | The storage or the API refuses it | S22 | implemented |
+| AB4 | Race | Two people change one Company at the same version | One is saved, the other is 409 `stale_version` | D12 | implemented |
 
 ## SOP decisions
 

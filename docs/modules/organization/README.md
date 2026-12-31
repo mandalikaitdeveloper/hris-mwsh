@@ -1,8 +1,9 @@
 # Organization
 
-Status: planned ([plan](../../plans/2026-12-31-group-setup.md))
+Status: implemented
+Plans: [2026-12-31-group-setup](../../plans/2026-12-31-group-setup.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md)
-Code: planned, the module `organization` in `apps/api/internal/modules/`; the rights of an Account stay in `auth`
+Code: `apps/api/internal/modules/organization/`; the people in `apps/api/internal/modules/auth/`; `apps/hr-web/src/features/organization/` and `account/`
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the structure of every Company)
 
 ## Purpose
@@ -33,11 +34,11 @@ The research and its sources are in `../company/README.md` → Codebase findings
 
 | Actor | App | Mode | Can | Permission key | References (S27) | Status |
 |---|---|---|---|---|---|---|
-| Group admin | hr-web | group: one place prepares the structure of each Company | Read; change with the Positions and the copy; delete; give Company rights | `organization_setup:read`, `:write`, `:delete`, `:grant` | company | planned |
-| Group admin | hr-web | group: rights of the setup work | Read, change, delete Group roles; give Group rights | `group_role:read`, `:write`, `:delete`, `:grant` | – | planned |
-| Group admin | hr-web | group: access in several Companies | Read and change people of every Company | `account_setup:read`, `:write` | company, company role, group role | planned |
-| Company admin | hr-web | company | Read, change, delete the own structure; give rights | `organization:read`, `:write`, `:delete`, `:grant` | – | planned |
-| Company admin | hr-web | company | Read and change the people of the own Company | `account:read`, `:write` | company role | planned |
+| Group admin | hr-web | group: one place prepares the structure of each Company | Read; change with the Positions and the copy; delete; give Company rights | `organization_setup:read`, `:write`, `:delete`, `:grant` | company | implemented |
+| Group admin | hr-web | group: rights of the setup work | Read, change, delete Group roles; give Group rights | `group_role:read`, `:write`, `:delete`, `:grant` | – | implemented |
+| Group admin | hr-web | group: access in several Companies | Read and change people of every Company | `account_setup:read`, `:write` | company, company role, group role | implemented |
+| Company admin | hr-web | company | Read, change, delete the own structure; give rights | `organization:read`, `:write`, `:delete`, `:grant` | – | implemented |
+| Company admin | hr-web | company | Read and change the people of the own Company | `account:read`, `:write` | company role | implemented |
 
 The row scope is the active Company in the Company mode, and every active Company in the Group mode. In the editor, `read` is "Lihat", `write` is "Kelola", and each other
 key is an own tick. The existing `account:access`, `account_setup:access`, and `account_setup:reset_factor` become ticks of "Pengguna".
@@ -52,25 +53,25 @@ key is an own tick. The existing `account:access`, `account_setup:access`, and `
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | A Division belongs to one Company. It has no parent, or one parent of the same Company. The tree has no cycle and at most 10 levels | service, DB constraint | planned |
-| BR2 | A Division name is unique among the Divisions with the same parent, without a difference of capitals | DB constraint | planned |
-| BR3 | A Position belongs to the Group. The Positions are one ranked list, changed only in the Group mode | service | planned |
-| BR4 | A Jabatan is one Division with one Position, once per pair. Its name is "Division · Position" | DB constraint | planned |
-| BR5 | The rights belong to the Jabatan. Each module has a level: "Tidak ada", "Lihat", or "Kelola". "Kelola" includes "Lihat" | service | planned |
-| BR6 | A sensitive action is a separate right. A permanent delete is always one, never a part of "Kelola" | permission registry | planned |
-| BR7 | The right for feature A is enough to finish A. A choice from feature B shows only an id, a name, and one hint, and B stays closed | service | planned |
-| BR8 | Nobody changes the own rights: not the own Jabatan, not the own Group role, and not the rights inside them | service | planned |
-| BR9 | A Company admin gives and removes only rights that the admin holds in that Company | service | planned |
-| BR19 | A Group admin gives and removes only Group rights that the admin holds (S14) | service | planned |
-| BR18 | A Group admin with the own right "Atur hak akses Company" gives and removes each Company right in each Company. Every such change needs a reason and is in the audit log. The delete of a Jabatan that nobody holds needs none: it takes a right from no person. BR8 still holds | service | planned |
-| BR10 | A person has at most one Jabatan in each Company, and at most one Group role beside them | DB constraint | planned |
-| BR11 | A Group role has a free name and holds setup rights only. It works for every Company, also a later one. It never opens daily work | service | planned |
-| BR12 | The HR app opens only when a Jabatan or the Group role holds at least one right | service | planned |
-| BR13 | A change of rights works on the next request of each holder | service | planned |
-| BR14 | A copy takes Divisions and Jabatan of one Company to another. An existing one is skipped, never changed. The rights go along only after the admin saw and confirmed them | service | planned |
-| BR15 | A Division with a sub-Division or a Jabatan, a Jabatan with a person, and a Position with a Jabatan cannot be deleted | DB constraint, service | planned |
-| BR16 | An admin adds an HR person with a name, an optional email, and a Jabatan. The person gets one access link. The Group mode can give a Jabatan in several Companies at once | service | planned |
-| BR17 | A Company admin sees only the people with a Jabatan in the own Company, and never learns of their access elsewhere | service | planned |
+| BR1 | A Division belongs to one Company. It has no parent, or one parent of the same Company. The tree has no cycle and at most 10 levels | service, DB constraint | implemented |
+| BR2 | A Division name is unique among the Divisions with the same parent, without a difference of capitals | DB constraint | implemented |
+| BR3 | A Position belongs to the Group. The Positions are one ranked list, changed only in the Group mode | service | implemented |
+| BR4 | A Jabatan is one Division with one Position, once per pair. Its name is "Division · Position" | DB constraint | implemented |
+| BR5 | The rights belong to the Jabatan. Each module has a level: "Tidak ada", "Lihat", or "Kelola". "Kelola" includes "Lihat" | service | implemented |
+| BR6 | A sensitive action is a separate right. A permanent delete is always one, never a part of "Kelola" | permission registry | implemented |
+| BR7 | The right for feature A is enough to finish A. A choice from feature B shows only an id, a name, and one hint, and B stays closed | service | implemented |
+| BR8 | Nobody changes the own rights: not the own Jabatan, not the own Group role, and not the rights inside them | service | implemented |
+| BR9 | A Company admin gives and removes only rights that the admin holds in that Company | service | implemented |
+| BR19 | A Group admin gives and removes only Group rights that the admin holds (S14) | service | implemented |
+| BR18 | A Group admin with the own right "Atur hak akses Company" gives and removes each Company right in each Company. Every such change needs a reason and is in the audit log. The delete of a Jabatan that nobody holds needs none: it takes a right from no person. BR8 still holds | service | implemented |
+| BR10 | A person has at most one Jabatan in each Company, and at most one Group role beside them | DB constraint | implemented |
+| BR11 | A Group role has a free name and holds setup rights only. It works for every Company, also a later one. It never opens daily work | service | implemented |
+| BR12 | The HR app opens only when a Jabatan or the Group role holds at least one right | service | implemented |
+| BR13 | A change of rights works on the next request of each holder | service | implemented |
+| BR14 | A copy takes Divisions and Jabatan of one Company to another. An existing one is skipped, never changed. The rights go along only after the admin saw and confirmed them | service | implemented |
+| BR15 | A Division with a sub-Division or a Jabatan, a Jabatan with a person, and a Position with a Jabatan cannot be deleted | DB constraint, service | implemented |
+| BR16 | An admin adds an HR person with a name, an optional email, and a Jabatan. The person gets one access link. The Group mode can give a Jabatan in several Companies at once | service | implemented |
+| BR17 | A Company admin sees only the people with a Jabatan in the own Company, and never learns of their access elsewhere | service | implemented |
 
 ## Acceptance criteria
 
@@ -102,14 +103,14 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 
 | ID | Case | Attack | Expected result | Rule | Status |
 |---|---|---|---|---|---|
-| AB1 | Other Company | Sari sends the id of a Division, Jabatan, or person of PT B | 404 | S09 | planned |
-| AB2 | Race | Two moves that together form a cycle run at once | One is refused | D14 | planned |
-| AB3 | Self service | Sari gives her own Jabatan a right through a copy | 403 | BR8 | planned |
-| AB4 | Detour | Sari deletes a right that she does not hold by removing its Jabatan | 403 | BR9 | planned |
-| AB6 | Take over an Account | HR of PT A issues a link for an Employee of PT B who holds a Jabatan in PT A, and so opens the employee app of PT B | 403, and no link exists | S09, S14 | planned |
-| AB7 | Link as a way to rights | A Group actor with the link right alone issues a link for "HR · Manager" of PT A and opens it | 403, and no link exists | S14 | planned |
-| AB8 | Link kept for later | A Group actor with the link right alone keeps a link of a person without a right, and opens it after the person got one | 404, and the password stays | S14 | planned |
-| AB5 | System role | A request changes the system role or gives it to somebody | refused, also by the database | BR26 of `auth` | planned |
+| AB1 | Other Company | Sari sends the id of a Division, Jabatan, or person of PT B | 404 | S09 | implemented |
+| AB2 | Race | Two moves that together form a cycle run at once | One is refused | D14 | implemented |
+| AB3 | Self service | Sari gives her own Jabatan a right through a copy | 403 | BR8 | implemented |
+| AB4 | Detour | Sari deletes a right that she does not hold by removing its Jabatan | 403 | BR9 | implemented |
+| AB6 | Take over an Account | HR of PT A issues a link for an Employee of PT B who holds a Jabatan in PT A, and so opens the employee app of PT B | 403, and no link exists | S09, S14 | implemented |
+| AB7 | Link as a way to rights | A Group actor with the link right alone issues a link for "HR · Manager" of PT A and opens it | 403, and no link exists | S14 | implemented |
+| AB8 | Link kept for later | A Group actor with the link right alone keeps a link of a person without a right, and opens it after the person got one | 404, and the password stays | S14 | implemented |
+| AB5 | System role | A request changes the system role or gives it to somebody | refused, also by the database | BR26 of `auth` | implemented |
 
 ## SOP decisions
 

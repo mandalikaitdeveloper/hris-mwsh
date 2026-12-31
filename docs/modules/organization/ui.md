@@ -1,6 +1,6 @@
 # Organization — UI
 
-Status of every item: planned. Design rules: `docs/DESIGN.md`. Feature code: the feature `organization` of `apps/hr-web`, and the
+Status of every item: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `organization` of `apps/hr-web`, and the
 feature `account` for the screens "Pengguna".
 
 One set of components serves both modes. The Group mode adds the choice of a Company.

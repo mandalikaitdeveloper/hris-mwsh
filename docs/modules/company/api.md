@@ -1,6 +1,6 @@
 # Company — API
 
-Status of every operation: planned. After the contract lock, `apps/api/openapi.json` is the source of truth.
+Status of every operation: implemented. After the contract lock, `apps/api/openapi.json` is the source of truth.
 
 | Method | Path | Mode | Purpose | Permission | Success | Errors |
 |---|---|---|---|---|---|---|

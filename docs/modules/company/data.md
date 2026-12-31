@@ -1,6 +1,6 @@
 # Company — Data
 
-Status of every item: planned, except the present `companies`. Source of truth after the migration: `apps/api/migrations/`.
+Status of every item: implemented. Source of truth after the migration: `apps/api/migrations/`.
 
 ## Model
 

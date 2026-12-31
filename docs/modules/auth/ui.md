@@ -284,7 +284,7 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | File of the codes | `kode-cadangan.txt`: the name of the app, the ten codes, "Pakai kode ini untuk masuk jika HP Anda hilang. Setiap kode hanya berlaku satu kali." | "Unduh" |
 | Box of the codes | "Saya sudah menyimpan kode ini" · message "Simpan kodenya, lalu centang kotak ini." | after the setup |
 | Greeting | "Selamat datang, <nama>" | start pages |
-| Empty start page | "Belum ada menu untuk perusahaan ini" · "Menu akan tampil di sini setelah tersedia untuk akun Anda." Group mode: "Belum ada menu untuk Grup" | HR, until the first module |
+| Empty start page | "Belum ada menu untuk perusahaan ini" · "Menu akan tampil di sini setelah tersedia untuk akun Anda." Group mode: "Belum ada menu untuk Grup" | HR, for a person without a menu entry; else the start page lists the entries, and `/group` shows the setup steps (`../company/ui.md`) |
 | Buttons | "Buka Aplikasi Karyawan", "Buka Aplikasi HR", "Keluar" | BR35 |
 | Error page, not-found page | the texts of `UI_TEXT` with "Coba Lagi" and "Ke Beranda" | a page fails, or does not exist |
 | Company switcher | label "Perusahaan"; search "Cari perusahaan"; no match "Perusahaan tidak ditemukan"; the entry of the Group mode "Grup"; an unknown Company in the address "Pilih Perusahaan" | more than one entry |

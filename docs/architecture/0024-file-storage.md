@@ -1,6 +1,6 @@
 # 0024 File storage
 
-Status: Accepted 2026-12-31 (owner, start bundle). Not built yet. The provider and the direct transfer are the owner's decision. The rest is the technical proposal below.
+Status: Accepted 2026-12-31 (owner, start bundle). Built. The provider and the direct transfer are the owner's decision. The rest is the technical proposal below.
 
 ## Context
 

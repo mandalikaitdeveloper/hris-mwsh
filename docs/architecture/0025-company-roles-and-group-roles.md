@@ -1,6 +1,6 @@
 # 0025 Jabatan of a Company, and Group roles
 
-Status: Accepted 2026-12-31 (owner, start bundle). Not built yet. It replaces the role tables of ADR 0022 and adds an exception to ADR 0008.
+Status: Accepted 2026-12-31 (owner, start bundle). Built. It replaces the role tables of ADR 0022 and adds an exception to ADR 0008.
 
 ## Context
 

@@ -22,5 +22,5 @@ The owner names each module (`docs/prd/README.md`).
 | Module | Apps | Status |
 |---|---|---|
 | [auth](auth/README.md) | both | implemented |
-| [company](company/README.md) | hr-web | discovery |
-| [organization](organization/README.md) | hr-web | discovery |
+| [company](company/README.md) | hr-web | implemented |
+| [organization](organization/README.md) | hr-web | implemented |

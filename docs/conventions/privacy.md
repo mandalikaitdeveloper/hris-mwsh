@@ -67,11 +67,11 @@ Whether a photo is biometric data depends on its use, for example face matching 
 ## 4. Register
 
 Each module README names its rows; this table collects them. A table with personal data without a row here fails the
-design review. It is empty, because no module exists.
+design review.
 
 | Data | Module | Purpose | Legal basis [L] | Key | Kept | Receivers |
 |---|---|---|---|---|---|---|
-| – | – | – | – | – | – | – |
+| Name and email of an HR user | organization | sign-in and recognition | open **[L]** | `account:read`, `account_setup:read` | open, the owner decides before the release | – |
 
 **Retention:** the owner decided no period yet. Do not copy one from an example or a law article into code. A period that
 the owner decides is a setting with a job that carries it out (`backend-jobs`).

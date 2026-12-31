@@ -109,6 +109,7 @@ or phone.
 | `auth.device_trusted`, `auth.device_removed` | one entry per device |
 | `auth.password_changed`, `auth.link_redeemed` | with the count of ended sessions |
 | `auth.link_issued`, `auth.link_voided`, `auth.sessions_ended`, `auth.second_factor_reset`, `auth.account_closed` | by HR or the system; actor and target |
+| `auth.account_added`, `auth.account_changed` | HR adds a person, or changes the name or the email; the entry names the fields only |
 | `auth.system_role_given` | by `cmd/bootstrap`; the actor is the system |
 | `company.seeded`, `employee.seeded`, `auth.seed_role_made`, `auth.seed_role_keys`, `auth.seed_account`, `auth.seed_access_reset` | by `cmd/seed` on a local database only |
 

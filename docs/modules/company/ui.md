@@ -1,6 +1,6 @@
 # Company — UI
 
-Status of every item: planned. Design rules: `docs/DESIGN.md`. Feature code: the feature `company` of `apps/hr-web`.
+Status of every item: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `company` of `apps/hr-web`.
 
 ## Screen flow
 

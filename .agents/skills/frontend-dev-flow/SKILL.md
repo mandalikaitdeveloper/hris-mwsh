@@ -19,7 +19,8 @@ Browser ──(HTML, server functions, same origin, cookie)──► TanStack St
 | `apps/hr-web` | HR management, desktop first in use | `/hr/*` | `operation("GET /hr/divisions")` | in the URL: `/c/$companyId/...` or `/group/...` |
 | `apps/employee-web` | employees, PWA, phone first | `/me/*` | `sessionOnly` | none: the session fixes the Company |
 
-**State on 2026-12-31:** both apps have their frame and the feature `session`; `employee-web` also has `access`. They win over the example. The folder `templates/example` is a complete small app in the
+**State on 2027-01-01:** both apps have their frame and the feature `session`; `employee-web` also has `access`, and `hr-web` has `company`, `organization`, and `account`. A form
+follows `apps/hr-web/src/features/company/components/company-add-sheet.tsx`: the submit button of the example is older than DS-O04. They win over the example. The folder `templates/example` is a complete small app in the
 agreed layout: guards, session, errors, one list, one form, one status change, and tests. It passed the build, the type
 check, its tests, and a Chromium run. Copy from the nearest feature of the app. When none shows the layer yet, copy from
 the example. When a skill text and the example differ, the example is right: fix the text.
