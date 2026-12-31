@@ -1,7 +1,7 @@
 # Security review: track be-files (T9) of the Group setup
 
 Date: 2026-12-31 · Reviewer: the building session (`claude:sonnet`) · Code: `1920602` against `7e0058b`
-Gate: `backend-security-review`. No finding is fixed yet. Each disposition is open.
+Gate: `backend-security-review`. All four findings are accepted and fixed: `1e8a4e1` (F1, F2) and `4228fde` (F3, F4).
 
 Operations reviewed: 0. T9 adds no operation, and `company` registers none. T10 reviews the logo operations.
 
@@ -18,6 +18,8 @@ None.
 The guard depends on that order.
 Fix: `Prepare` returns an error for `Size <= 0`. Add a test.
 
+Disposition: accepted, fixed in `1e8a4e1`. `TestPrepareRefusesASizeOfZeroOrLess`.
+
 ### F2 — Two completions at once can overwrite the shown object (D12, S19)
 
 Both calls pass `Find` and both `Put` under the same final key. The browser can change the temporary object between the two
@@ -26,6 +28,13 @@ The actor already holds the write right, and the bytes are still checked and rew
 Fix: a `Put` of a final key is conditional (`If-None-Match: *`), and the loser gets `ErrUploadCompleted`. Probe MinIO and the
 provider first. T10 must not delete the final object in that branch.
 
+Disposition: accepted, fixed in `1e8a4e1`. `Put` sends `If-None-Match: *` and never overwrites; status 412 becomes
+`ErrUploadCompleted`, and the fake does the same. MinIO refuses the second write (probe below). Tests:
+`TestAPutIsConditionalAndARefusalMeansCompleted`, `TestTheFakeNeverOverwritesAStoredObject`, the probe.
+A provider that ignores the header leaves a small window; the probe before the first deploy covers it.
+Rest for T10: a crash between `Put` and `Complete`, or a lost answer of `Put`, leaves a final object. A retry of that
+completion then gets `ErrUploadCompleted`, so the person starts a new upload.
+
 ### F3 — One failing object stops the clean-up of every later Company (S22, J05)
 
 `apps/api/internal/platform/filestore/cleanup.go`. `Cleanup` returns at the first error, in the order of the Company ids.
@@ -33,11 +42,18 @@ An object that always fails keeps the rows of all later Companies. A batch of 10
 of 2 minutes before it deletes one row (J12).
 Fix: continue with the next Company and return the joined errors. Delete the rows in steps of 10.
 
+Disposition: accepted, fixed in `4228fde`. The run also stops when its context ends. Tests:
+`TestCleanupGoesOnWithTheNextCompanyAndJoinsTheErrors`, `TestCleanupDeletesTheRowsInStepsOfTen`,
+`TestCleanupStopsWhenItsContextEnds`. Rest: an object that always fails still keeps the later rows of its own Company.
+
 ### F4 — The delete job trusts the keys of its arguments (J04, S09)
 
 `apps/api/internal/platform/filestore/jobs.go`. The worker deletes each key, also one outside the Company of the arguments.
 Only server code writes the arguments today.
 Fix: a key without the prefix `<company_id>/` cancels the job (`river.JobCancel`). Add a test.
+
+Disposition: accepted, fixed in `4228fde`. The job checks every key before the first delete.
+`TestTheDeleteJobRefusesAKeyOutsideItsCompany`.
 
 ## Coverage (owasp.md)
 
@@ -89,6 +105,8 @@ Fix: a key without the prefix `<company_id>/` cancels the job (`river.JobCancel`
 | Preflight from a foreign origin | 204 without it, so a browser blocks |
 | Signed `GET` | 200, `attachment` |
 | `GET` without a signature | 403 |
+| Second `PUT` of one key from the API, `If-None-Match: *` | 412, the object is unchanged |
+| 10 such `PUT` calls of one new key at once | 1 stored, 9 refused |
 
 MinIO enforces the signed size. The same probe against IDCloudHost stays open and blocks the first deploy.
 
