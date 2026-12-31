@@ -1,9 +1,9 @@
 # Auth
 
-Status: implemented (API). The screens of BR25 are planned (the sign-in screens)
+Status: implemented (API). The screens of BR25 are planned (docs/plans/2026-12-31-sign-in-screens.md)
 Code: `apps/api/internal/modules/auth/`
 Apps: both
-Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md)
+Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md), [2026-12-31-sign-in-screens](../../plans/2026-12-31-sign-in-screens.md)
 
 ## Purpose
 
@@ -116,7 +116,7 @@ Out of scope:
 | BR9 | From a live employee session, the HR app opens with the 6-digit code when the password was typed at most 8 hours ago; else with the password and the code. On a trusted device, the password alone also opens it | service | implemented |
 | BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | implemented |
 | BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | implemented |
-| BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | planned (the sign-in screens) |
+| BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | planned (docs/plans/2026-12-31-sign-in-screens.md) |
 | BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | implemented |
 | BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
 | BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | implemented |
@@ -133,17 +133,17 @@ Out of scope:
 | BR18 | After 10 failed attempts for one name and client in 15 minutes, the next ones wait. The same holds after 100 failed attempts of one client address over all names, and after 10 wrong codes for one Account and client. The Account is never locked for its owner on other clients | service | implemented |
 | BR19 | When an Employee becomes inactive, the Account closes: every session of both apps ends at once, and no new one starts | service | implemented |
 | BR20 | A password change ends all other sessions of the Account | service | implemented |
-| BR31 | Each app has its own sign-in page with one name field and a password. A person who is signed in and opens it goes to the start page | both web apps | planned (the sign-in screens) |
-| BR32 | Every access link opens one page in the employee app. After the new password, the page offers the sign-in of both apps. It signs nobody in | employee-web | planned (the sign-in screens) |
-| BR33 | The recovery codes show once, with a copy and a download. The person goes on only after ticking that the codes are saved | hr-web | planned (the sign-in screens) |
-| BR34 | After an HR sign-in, the app opens the Company that this browser used last. Without one, or when the Account may no longer use it, the first one by name opens. An Account with a Group role only opens the Group mode. An Account without any role sees a page without access | hr-web | planned (the sign-in screens) |
-| BR35 | A button opens the other app (BR8, BR9). It shows only when the other app is open to this Account | both web apps, service | planned (the sign-in screens) |
-| BR36 | A sign-out ends the session of one app in all its tabs. The other app and the trust of the device stay | both web apps | planned (the sign-in screens) |
-| BR37 | The HR app warns 2 minutes before a session ends. "Tetap Masuk" moves the idle end. The fixed end of 12 hours cannot move, and the warning says so | hr-web | planned (the sign-in screens) |
-| BR38 | The employee app can be installed on a phone. The invitation comes after the first sign-in. Without a network it says so, and it stores no personal data on the phone | employee-web | planned (the sign-in screens) |
-| BR39 | A recovery code holds at least 64 random bits | service | planned (the sign-in screens) |
-| BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | planned (the sign-in screens) |
-| BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | planned (the sign-in screens) |
+| BR31 | Each app has its own sign-in page with one name field and a password. A person who is signed in and opens it goes to the start page | both web apps | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR32 | Every access link opens one page in the employee app. After the new password, the page offers the sign-in of both apps. It signs nobody in | employee-web | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR33 | The recovery codes show once, with a copy and a download. The person goes on only after ticking that the codes are saved | hr-web | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR34 | After an HR sign-in, the app opens the Company that this browser used last. Without one, or when the Account may no longer use it, the first one by name opens. An Account with a Group role only opens the Group mode. An Account without any role sees a page without access | hr-web | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR35 | A button opens the other app (BR8, BR9). It shows only when the other app is open to this Account | both web apps, service | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR36 | A sign-out ends the session of one app in all its tabs. The other app and the trust of the device stay | both web apps | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR37 | The HR app warns 2 minutes before a session ends. "Tetap Masuk" moves the idle end. The fixed end of 12 hours cannot move, and the warning says so | hr-web | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR38 | The employee app can be installed on a phone. The invitation comes after the first sign-in. Without a network it says so, and it stores no personal data on the phone | employee-web | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR39 | A recovery code holds at least 64 random bits | service | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | planned (docs/plans/2026-12-31-sign-in-screens.md) |
+| BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | planned (docs/plans/2026-12-31-sign-in-screens.md) |
 
 ## Acceptance criteria
 

@@ -113,7 +113,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: `1`, Full execution (user, 2026-12-31, with the design, the plan, the extra page, the packages, and the invented data)
 - Session environment: `Env: local-dev · Harness: orca 1.4.327 · Session: claude:opus-5.6`
 - Transport: `orca`
 - Orchestrator: this session, `claude:opus-5.6` (user: the same as the first job)
@@ -131,7 +131,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 - QA report: docs/qa/2026-12-31-sign-in-screens.md, written by this session in T15
 - Contract SHA: `PENDING` (after T2)
 - Fork SHA: `PENDING` (after T5)
-- Base commit: `PENDING`
+- Base commit: `5ead0a5`
 - Environment per track: main checkout `hris_core_dev`, Redis 6, API 3200, web 3201 and 3202. `web` and `fe-emp` run Vitest and a build only, web port 3212. UAT:
   `hris_core_dev_uat_sign_in`, a free Redis index, API 3220, web 3221 and 3222. Tests of the API: Redis 7, one run at a time
 

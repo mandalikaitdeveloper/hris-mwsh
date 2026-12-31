@@ -1,6 +1,6 @@
 # Auth — Flows
 
-Status of every flow: implemented in the API. The web server steps are planned (the sign-in screens).
+Status of every flow: implemented in the API. The web server steps are planned (docs/plans/2026-12-31-sign-in-screens.md).
 
 ## Sign-in to the HR app
 

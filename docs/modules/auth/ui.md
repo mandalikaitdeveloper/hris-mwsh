@@ -1,6 +1,6 @@
 # Auth — UI
 
-Status of every item: planned (the sign-in screens). Design rules: `docs/DESIGN.md`. Feature code: `apps/<app>/src/features/session/`, in both apps,
+Status of every item: planned (docs/plans/2026-12-31-sign-in-screens.md). Design rules: `docs/DESIGN.md`. Feature code: `apps/<app>/src/features/session/`, in both apps,
 and `apps/employee-web/src/features/access/`. The change between the apps: `docs/architecture/0023-change-between-web-apps.md`.
 
 ## Screen flow
