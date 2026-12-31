@@ -28,7 +28,8 @@ const (
 	maxKeysInRow     = 4 // the same for neighbours of one keyboard row
 	minCommonLetters = 8
 	minNameAnywhere  = 4 // a shorter name word counts only as a whole run of letters
-	minNameWord      = 3 // a still shorter one never counts
+	minNameWord      = 3 // a still shorter one never counts, except the next case
+	minNonLatinName  = 2 // a word with a letter outside the Latin script counts anywhere from this length
 )
 
 var keyboardRows = []string{"qwertyuiop", "asdfghjkl", "zxcvbnm"}
@@ -182,26 +183,69 @@ func walksKeyboard(lower string) bool {
 	return false
 }
 
-// holdsName looks for the words of the names, without a difference of capitals or accents.
+// holdsName looks for the words of the names, without a difference of capitals, accents, or apostrophes.
 func holdsName(password string, names []string) bool {
-	plain := strings.ToLower(strings.Map(func(r rune) rune {
-		if unicode.Is(unicode.Mn, r) {
-			return -1
-		}
-		return r
-	}, norm.NFD.String(password)))
-	runs := strings.FieldsFunc(plain, func(r rune) bool { return !unicode.IsLetter(r) })
+	plain := plainText(password)
+	joined := strings.Map(dropApostrophe, plain)
+	notLetter := func(r rune) bool { return !unicode.IsLetter(r) }
+	// An apostrophe joins the parts of a name, but it also still ends a run of letters.
+	runs := append(strings.FieldsFunc(plain, notLetter), strings.FieldsFunc(joined, notLetter)...)
 	for _, name := range names {
-		for _, word := range nameWords(name) {
+		for _, word := range passwordWords(name) {
+			length := utf8.RuneCountInString(word)
+			anywhere := minNameAnywhere
+			if strings.ContainsFunc(word, func(r rune) bool { return !unicode.Is(unicode.Latin, r) }) {
+				anywhere = minNonLatinName
+			}
 			switch {
-			case len(word) >= minNameAnywhere && strings.Contains(plain, word):
+			case length >= anywhere && strings.Contains(joined, word):
 				return true
-			case len(word) == minNameWord && slices.Contains(runs, word):
+			case length == minNameWord && slices.Contains(runs, word):
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// plainText gives a name and a password the form in which they are compared: small letters without accents and
+// other marks. The last step composes again, so a length counts characters.
+func plainText(text string) string {
+	bare := strings.Map(func(r rune) rune {
+		if unicode.IsMark(r) {
+			return -1
+		}
+		return r
+	}, norm.NFD.String(text))
+	return norm.NFC.String(strings.ToLower(bare))
+}
+
+// dropApostrophe removes the apostrophe and the signs that people type for it. Two of them are letters to Unicode.
+func dropApostrophe(r rune) rune {
+	switch r {
+	case '\'', '‘', '’', 'ʻ', 'ʼ':
+		return -1
+	}
+	return r
+}
+
+// passwordWords splits a name as nameWords does, but keeps the letters of every script (BR16).
+func passwordWords(name string) []string {
+	var words []string
+	for _, part := range strings.FieldsFunc(plainText(name), func(r rune) bool {
+		return unicode.IsSpace(r) || r == '-' || r == '.'
+	}) {
+		word := strings.Map(func(r rune) rune {
+			if !unicode.IsLetter(r) {
+				return -1
+			}
+			return dropApostrophe(r)
+		}, part)
+		if word != "" {
+			words = append(words, word)
+		}
+	}
+	return words
 }
 
 // isCommon looks up the password, and also its letters alone, so "Password!2026" is as common as "password".
