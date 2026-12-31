@@ -3,13 +3,16 @@ import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { PasswordField } from "@hris/ui/password-field";
+import { PasswordMeter } from "@hris/ui/password-meter";
 import { AppError, isUncertain } from "@hris/web-core/app-error";
 import { applyFormError } from "@hris/web-core/form-error";
+import { passwordStrength, type PasswordRules } from "@hris/web-core/password-strength";
+import { PASSWORD_METER_TEXT, PASSWORD_RULE_TEXT } from "@hris/web-core/password-strength.labels";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
 import { Building2, Lock, Save, Smartphone } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useId, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { BrandPage } from "#/components/layout/brand-page";
 import { redeemFn } from "../access.functions";
 import { ACCESS_TEXT } from "../access.labels";
@@ -68,6 +71,8 @@ export function AccessPage({ links }: { links: Links }) {
     const token = useLinkToken();
     const [lost, setLost] = useState(false);
     const form = useForm({ resolver: zodResolver(accessForm), defaultValues: { password: "" } });
+    const strength = passwordStrength(useWatch({ control: form.control, name: "password" }));
+    const rulesId = useId();
     const send = useMutation({
         mutationFn: ({ password }: AccessValues) => redeemFn({ data: { token: token ?? "", password } }),
         onError: (cause) => {
@@ -105,16 +110,28 @@ export function AccessPage({ links }: { links: Links }) {
                 className="flex flex-col gap-5"
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
-                <PasswordField
-                    control={form.control}
-                    name="password"
-                    label="Kata Sandi Baru"
-                    icon={Lock}
-                    size="touch"
-                    autoComplete="new-password"
-                    help={ACCESS_TEXT.help}
-                    enterKeyHint="done"
-                />
+                <div className="flex flex-col gap-2">
+                    <PasswordField
+                        control={form.control}
+                        name="password"
+                        label="Kata Sandi Baru"
+                        icon={Lock}
+                        size="touch"
+                        autoComplete="new-password"
+                        help={PASSWORD_METER_TEXT.hint}
+                        describedBy={rulesId}
+                        enterKeyHint="done"
+                    />
+                    <PasswordMeter
+                        id={rulesId}
+                        level={strength.level}
+                        label={PASSWORD_METER_TEXT.levels[strength.level]}
+                        rules={Object.entries(PASSWORD_RULE_TEXT).map(([rule, text]) => ({
+                            text,
+                            met: strength.rules[rule as keyof PasswordRules],
+                        }))}
+                    />
+                </div>
                 <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
                     {form.formState.errors.root?.server?.message}
                 </FormAlert>
