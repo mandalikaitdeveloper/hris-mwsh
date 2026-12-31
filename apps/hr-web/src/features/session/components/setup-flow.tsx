@@ -78,7 +78,7 @@ export function SetupFlow({ appName, needsPassword, onDone, onRestart, onStartOv
                 </>
             ) : (
                 <>
-                    <p className="text-sm">{FACTOR_TEXT.why}</p>
+                    <p className="text-body">{FACTOR_TEXT.why}</p>
                     {factor ? (
                         <SetupForm
                             factor={factor}

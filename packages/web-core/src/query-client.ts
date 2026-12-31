@@ -15,7 +15,7 @@ export function createQueryClient(onSessionEnd: () => void) {
             queries: {
                 staleTime: 30_000,
                 // Our server answered: the same question gets the same answer. Repeat only a lost network (FD13).
-                retry: (count, cause) => (!(cause instanceof AppError) || cause.code === "no_connection") && count < 2,
+                retry: (count, cause) => cause instanceof AppError && cause.code === "no_connection" && count < 2,
             },
         },
     });

@@ -18,7 +18,7 @@ export function StartPage({ mode }: { mode: "company" | "group" }) {
                     {UI_TEXT.greeting(session.name)}
                 </h1>
                 {context && (
-                    <span className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+                    <span className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
                         <ContextIcon aria-hidden className="size-4 shrink-0" />
                         {context}
                     </span>
@@ -28,16 +28,16 @@ export function StartPage({ mode }: { mode: "company" | "group" }) {
                 <span className="rounded-md bg-primary/10 p-2.5 text-primary">
                     <LayoutGrid aria-hidden className="size-5" />
                 </span>
-                <p className="text-sm font-bold">
+                <p className="text-body font-bold">
                     {mode === "group" ? START_TEXT.emptyGroup : START_TEXT.emptyCompany}
                 </p>
-                <p className="text-sm text-muted-foreground">{START_TEXT.emptyHint}</p>
+                <p className="text-body text-muted-foreground">{START_TEXT.emptyHint}</p>
             </div>
             {session.employee_app_url && (
                 <a
                     href={session.employee_app_url}
                     className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-md border border-border bg-card p-4 text-sm font-semibold hover:bg-muted",
+                        "flex min-h-11 items-center gap-3 rounded-md border border-border bg-card p-4 text-body font-semibold hover:bg-muted",
                         focusRing,
                     )}
                 >

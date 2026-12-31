@@ -74,7 +74,12 @@ test("the QR is one SVG path with a text alternative, beside the key in groups o
     expect(qr.querySelector("path")?.getAttribute("d")).toMatch(/^M4 4h1v1h-1z/); // quiet zone of 4
     const labelled = document.getElementById(qr.getAttribute("aria-labelledby") ?? "");
     expect(labelled?.textContent).toBe("Pindai kode QR ini dengan aplikasi itu.");
-    screen.getByText("JBSW Y3DP EHPK 3PXP");
+    // A line breaks between the groups only, never inside one.
+    const key = document.querySelector("code") as HTMLElement; // reason: the only code element
+    expect(key.textContent).toBe("JBSW Y3DP EHPK 3PXP");
+    expect([...key.children].map((group) => group.textContent)).toEqual(["JBSW", "Y3DP", "EHPK", "3PXP"]);
+    expect([...key.children].every((group) => group.className.includes("whitespace-nowrap"))).toBe(true);
+    expect(key.className).not.toContain("break-all");
     screen.getByText("Tidak dapat memindai? Ketik kunci ini di aplikasi autentikator.");
     screen.getByText(
         "Aplikasi HR menyimpan data pribadi karyawan. Karena itu setiap akun memakai kode tambahan dari HP.",

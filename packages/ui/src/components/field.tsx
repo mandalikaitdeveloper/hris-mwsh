@@ -25,12 +25,12 @@ export function FieldMessages({ id, help, error }: { id: string; help?: ReactNod
     return (
         <>
             {help && (
-                <p id={`${id}-help`} className="text-xs text-muted-foreground">
+                <p id={`${id}-help`} className="text-help text-muted-foreground">
                     {help}
                 </p>
             )}
             {error && (
-                <p id={`${id}-error`} className="text-xs text-destructive">
+                <p id={`${id}-error`} className="text-help text-destructive">
                     {error}
                 </p>
             )}
@@ -43,8 +43,11 @@ type Props = { label: string; aria: FieldAria; help?: ReactNode; error?: string;
 /** Label above the control, then help and message. The required mark is for the eye; the control says it too (DS-O01). */
 export function Field({ label, aria, help, error, children }: Props) {
     return (
-        <div className="flex flex-col gap-1.5">
-            <label htmlFor={aria.id} className="text-[10px] font-extrabold text-muted-foreground uppercase">
+        <div className="flex min-w-0 flex-col gap-1.5 wrap-anywhere">
+            <label
+                htmlFor={aria.id}
+                className="text-label font-bold text-muted-foreground [text-transform:var(--label-case)]"
+            >
                 {label}
                 {aria["aria-required"] && <span aria-hidden> *</span>}
             </label>

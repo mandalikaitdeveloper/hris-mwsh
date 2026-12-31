@@ -29,7 +29,9 @@ export function Sheet({ open, onOpenChange, title, titleSrOnly = false, classNam
                         className,
                     )}
                 >
-                    <Dialog.Title className={titleSrOnly ? "sr-only" : "p-4 text-base font-bold"}>{title}</Dialog.Title>
+                    <Dialog.Title className={titleSrOnly ? "sr-only" : "p-4 text-title font-bold"}>
+                        {title}
+                    </Dialog.Title>
                     {children}
                     {/* A screen reader on a phone has no Escape key. Last in order, so the focus starts on the content. */}
                     <Dialog.Close

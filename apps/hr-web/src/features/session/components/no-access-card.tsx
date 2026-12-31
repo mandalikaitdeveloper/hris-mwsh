@@ -13,7 +13,7 @@ export function NoAccessCard({ onSignOut, signingOut }: Props) {
             <IconTitle icon={ShieldX}>
                 <h1 className="text-2xl font-bold tracking-tight">{START_TEXT.noAccessTitle}</h1>
             </IconTitle>
-            <p className="text-sm text-muted-foreground">{START_TEXT.noAccessHint}</p>
+            <p className="text-body text-muted-foreground">{START_TEXT.noAccessHint}</p>
             <Button variant="outline" onClick={onSignOut} disabled={signingOut}>
                 <LogOut aria-hidden />
                 {SHELL_TEXT.signOut}

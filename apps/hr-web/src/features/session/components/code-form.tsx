@@ -130,7 +130,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                     Masuk dari Awal
                 </Button>
             </div>
-            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <p className="flex items-start gap-2 text-help text-muted-foreground">
                 <CircleHelp aria-hidden className="size-4 shrink-0" />
                 {SIGN_IN_TEXT.lostPhone}
             </p>

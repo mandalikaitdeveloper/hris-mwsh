@@ -1,5 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Without this list `text-body` reads as a color, and `cn` drops one of the two (DESIGN.md → Typography).
+const twMerge = extendTailwindMerge({ extend: { theme: { text: ["title", "body", "field", "label", "help"] } } });
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
