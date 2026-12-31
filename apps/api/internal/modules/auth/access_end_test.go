@@ -144,7 +144,7 @@ func TestAClosedAccountByCloseAccountLosesBothApps(t *testing.T) {
 	trustDevice(t, a, p, factor)
 	phone := appSession(t, a, p)
 	startHR(t, a, p)
-	requireIssued(t, groupHR(t, a).issue(t, a, p.accountID))
+	requireIssued(t, groupHR(t, a, permission.OrganizationSetupGrant).issue(t, a, p.accountID))
 
 	require.NoError(t, closeByService(t.Context(), a, p.accountID))
 

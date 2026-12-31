@@ -17,9 +17,10 @@ import (
 const (
 	actionAccountAdded = "auth.account_added"
 
-	// S15: new people per Account of the caller. A taken email is an answer about somebody, so nobody may ask often.
-	addAttempts = 30
-	addWindow   = time.Minute
+	// S15: new people and changed emails together, per Account of the caller. A taken email is an answer about
+	// somebody, so nobody may ask often.
+	emailAttempts = 30
+	emailWindow   = time.Minute
 )
 
 // newPerson is a new Account with its first roles, for both modes. In the Company mode roles holds the own Company only.
@@ -35,8 +36,7 @@ type newPerson struct {
 // transaction (BR16). The token is in this answer only. Errors: rate_limited, unavailable, errEmailTaken,
 // errNoUsername, permission_denied, and the errors of a give of the module organization.
 func (s *Service) AddAccount(ctx context.Context, caller actor.Actor, in newPerson) (NewAccountDTO, error) {
-	key := s.limiter.NewKey("add-account", caller.AccountID.String())
-	if err := s.limiter.Allow(ctx, key, addAttempts, addWindow); err != nil {
+	if err := s.countEmail(ctx, caller); err != nil {
 		return NewAccountDTO{}, err
 	}
 	id := uuid.NewV7()
@@ -81,6 +81,12 @@ func (s *Service) AddAccount(ctx context.Context, caller actor.Actor, in newPers
 		return NewAccountDTO{}, err
 	}
 	return out, nil
+}
+
+// countEmail counts one add or one changed email of the caller. It runs before the transaction, so a refused call holds
+// no lock. Errors: rate_limited, unavailable.
+func (s *Service) countEmail(ctx context.Context, caller actor.Actor) error {
+	return s.limiter.Allow(ctx, s.limiter.NewKey("person-email", caller.AccountID.String()), emailAttempts, emailWindow)
 }
 
 // createAccount takes the first free username of the name (BR21). The unique constraint decides: when another writer

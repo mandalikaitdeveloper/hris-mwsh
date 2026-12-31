@@ -29,8 +29,8 @@ func peopleRows() map[string]row {
 		"POST /hr/group/accounts":                                    onlyKeyRow(http.MethodPost, "/hr/group/accounts", group, permission.AccountSetupWrite),
 		"GET /hr/group/accounts/{id}":                                onlyKeyRow(http.MethodGet, "/hr/group/accounts/{id}", group, permission.AccountSetupRead),
 		"PATCH /hr/group/accounts/{id}":                              onlyKeyRow(http.MethodPatch, "/hr/group/accounts/{id}", group, permission.AccountSetupWrite),
-		"PUT /hr/group/accounts/{id}/companies/{company_id}/role":    onlyKeyRow(http.MethodPut, "/hr/group/accounts/{id}/companies/{id}/role", group, permission.AccountSetupWrite),
-		"DELETE /hr/group/accounts/{id}/companies/{company_id}/role": onlyKeyRow(http.MethodDelete, "/hr/group/accounts/{id}/companies/{id}/role?version=1", group, permission.AccountSetupWrite),
+		"PUT /hr/group/accounts/{id}/companies/{company_id}/role":    onlyKeyRow(http.MethodPut, "/hr/group/accounts/{id}/companies/{company_id}/role", group, permission.AccountSetupWrite),
+		"DELETE /hr/group/accounts/{id}/companies/{company_id}/role": onlyKeyRow(http.MethodDelete, "/hr/group/accounts/{id}/companies/{company_id}/role?version=1", group, permission.AccountSetupWrite),
 		"PUT /hr/group/accounts/{id}/group-role":                     onlyKeyRow(http.MethodPut, "/hr/group/accounts/{id}/group-role", group, permission.AccountSetupWrite),
 		"DELETE /hr/group/accounts/{id}/group-role":                  onlyKeyRow(http.MethodDelete, "/hr/group/accounts/{id}/group-role?version=1", group, permission.AccountSetupWrite),
 	}
@@ -38,12 +38,13 @@ func peopleRows() map[string]row {
 
 // onlyKeyRow covers the access of an operation: 401 without a session, 401 with the other audience, 403 with every key of
 // the scope except the right one, and with that key alone an answer past the access. The other tests of each operation
-// prove its success. The path names no existing record, and the request has no body.
+// prove its success. The path names an existing Company and no other existing record, and the request has no body.
 func onlyKeyRow(method, path string, scope permission.Scope, key permission.Key) row {
 	return func(t *testing.T) {
 		a := testkit.NewApp(t)
 		companyID := a.NewCompany(t)
-		request := testkit.Request{Method: method, Path: strings.ReplaceAll(path, "{id}", uuid.NewV7().String())}
+		ids := strings.NewReplacer("{id}", uuid.NewV7().String(), "{company_id}", companyID.String())
+		request := testkit.Request{Method: method, Path: ids.Replace(path)}
 		signIn := func(keys ...permission.Key) string {
 			if scope == permission.Group {
 				return a.Group(t, keys...).Token

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
 
@@ -70,7 +71,7 @@ func TestAPasswordChangeEndsTheOtherSessionsOfBothApps(t *testing.T) {
 				used, usedSession = phone, mySessionPath
 			}
 			sessionsAndDevice(t, a, p.accountID)
-			requireIssued(t, groupHR(t, a).issue(t, a, p.accountID))
+			requireIssued(t, groupHR(t, a, permission.OrganizationSetupGrant).issue(t, a, p.accountID))
 
 			requireDone(t, changePassword(t, a, path, used, passwordBody(goodPassword, nextPassword)))
 

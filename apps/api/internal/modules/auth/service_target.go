@@ -23,6 +23,9 @@ type targetRights struct {
 	// Employee of another Company would open the employee app of that Company.
 	otherCompany           bool
 	groupKeys, companyKeys []permission.Key
+	// inSomeCompany is a right in any Company, also an inactive one: it works again after the activation. It is read
+	// for a Group caller only.
+	inSomeCompany bool
 }
 
 // accessTarget is the locked Account of a check, and its Employee when it has one.
@@ -44,6 +47,8 @@ type targetPlan struct {
 	shown uuid.UUID
 	// first runs before the lock of the Account, for a lock that comes earlier in the order (N2). It can be nil.
 	first func(ctx context.Context, tx pgx.Tx) error
+	// opensAccount marks an access link. Its holder sets the password, so the link gives the rights of the target.
+	opensAccount bool
 }
 
 // mayTouch is the rule of "Rights of a target" (docs/modules/auth/flow.md, AB4, AB11). A caller without a Company
@@ -56,6 +61,13 @@ func mayTouch(caller actor.Actor, callerGroup organization.GroupRights, target t
 		return holdsAll(caller, target.groupKeys)
 	}
 	return !target.otherCompany && !target.groupRole && holdsAll(caller, target.companyKeys)
+}
+
+// mayOpen is the second check of a link in the Group mode: a link for a person with a right in some Company gives that
+// right (AB7 and BR18 of organization). callerGroup is read after the lock, so a right that was just taken counts (L001).
+func mayOpen(caller actor.Actor, callerGroup organization.GroupRights, target targetRights) bool {
+	return caller.CompanyID != uuid.Nil() || !target.inSomeCompany ||
+		slices.Contains(callerGroup.Keys, permission.OrganizationSetupGrant)
 }
 
 func holdsAll(caller actor.Actor, keys []permission.Key) bool {
@@ -77,7 +89,7 @@ func (s *Service) changePlanned(ctx context.Context, plan targetPlan, fn targetA
 		if err != nil {
 			return err
 		}
-		if !mayTouch(plan.caller, own, target.rights) {
+		if !mayTouch(plan.caller, own, target.rights) || plan.opensAccount && !mayOpen(plan.caller, own, target.rights) {
 			return apierror.PermissionDenied()
 		}
 		return fn(ctx, tx, target)
@@ -139,7 +151,9 @@ func (s *Service) readTarget(ctx context.Context, tx pgx.Tx, companyID, id uuid.
 		return accessTarget{}, err
 	}
 	if companyID == uuid.Nil() {
-		return target, nil
+		withRight, err := s.rights.CompaniesWithRight(ctx, tx, id)
+		target.rights.inSomeCompany = len(withRight) > 0
+		return target, err
 	}
 	for _, one := range target.reach() {
 		if one == companyID {

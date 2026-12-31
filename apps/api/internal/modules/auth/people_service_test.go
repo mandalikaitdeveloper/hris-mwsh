@@ -75,8 +75,8 @@ func TestThePeopleOfTwoCompaniesStayApart(t *testing.T) {
 
 			_, err = svc.Account(t.Context(), sari, cici)
 			require.ErrorIs(t, err, auth.ErrAccountNotFound)
-			email := "baru@contoh.test"
-			_, err = svc.ChangeAccount(t.Context(), sari, cici, auth.AccountChange{Email: &email, Version: 1})
+			name := "Lain"
+			_, err = svc.ChangeAccount(t.Context(), sari, cici, auth.AccountChange{Name: &name, Version: 1})
 			require.ErrorIs(t, err, auth.ErrAccountNotFound)
 			_, err = svc.GiveAccountRole(t.Context(), sari, organization.CompanyRoleGrant{CompanyID: ptA, AccountID: cici, RoleID: manager}, 1)
 			require.ErrorIs(t, err, auth.ErrAccountNotFound)

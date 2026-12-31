@@ -273,6 +273,60 @@ func TestTheThirtyFirstAddOfAnAccountWaits(t *testing.T) {
 	decoded[addedPerson](t, other.add(t, a, fields{"name": "Budi", "role_id": role}), http.StatusCreated)
 }
 
+// S15, BR17: a changed email gets the same answer about a taken address as an add, so both share one count.
+func TestAChangedEmailCountsWithTheAdds(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	companyID := a.NewCompany(t)
+	role := a.NewCompanyRole(t, companyID)
+	for name, test := range map[string]struct {
+		who     caller
+		unknown fields
+	}{
+		"Company mode": {peopleHR(t, a, companyID), fields{"name": "Budi", "role_id": uuid.NewV7()}},
+		"Group mode": {peopleGroup(t, a), fields{
+			"name": "Budi", "roles": []fields{{"company_id": companyID, "role_id": uuid.NewV7()}},
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			budi := namedHolder(t, a, "Budi", companyID, role)
+			address := usernameOf(t, a, budi) + "@contoh.test"
+			for range 15 {
+				testkit.RequireError(t, test.who.add(t, a, test.unknown), http.StatusNotFound, apierror.CodeNotFound)
+				// A refused change counts too.
+				res := test.who.change(t, a, budi, fields{"email": address, "version": 9})
+				testkit.RequireError(t, res, http.StatusConflict, apierror.CodeStaleVersion)
+			}
+
+			change := fields{"email": address, "version": 1}
+			testkit.RequireError(t, test.who.change(t, a, budi, change), http.StatusTooManyRequests, apierror.CodeRateLimited)
+			testkit.RequireError(t, test.who.add(t, a, test.unknown), http.StatusTooManyRequests, apierror.CodeRateLimited)
+			require.Equal(t, 1, versionOf(t, a, budi))
+
+			// A name asks nothing about another person, and another Account has its own count.
+			decoded[personProfile](t, test.who.change(t, a, budi, fields{"name": "Budi Santoso", "version": 1}), http.StatusOK)
+			change["version"] = 2
+			decoded[personProfile](t, peopleHR(t, a, companyID).change(t, a, budi, change), http.StatusOK)
+		})
+	}
+}
+
+func TestAChangedEmailWithoutALimiterAnswers503(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t, testkit.WithRedisDown())
+	companyID := a.NewCompany(t)
+	role := a.NewCompanyRole(t, companyID)
+	for name, who := range map[string]caller{"Company mode": peopleHR(t, a, companyID), "Group mode": peopleGroup(t, a)} {
+		t.Run(name, func(t *testing.T) {
+			budi := namedHolder(t, a, "Budi", companyID, role)
+			res := who.change(t, a, budi, fields{"email": "baru@contoh.test", "version": 1})
+			testkit.RequireError(t, res, http.StatusServiceUnavailable, apierror.CodeUnavailable)
+			require.Equal(t, 1, versionOf(t, a, budi))
+			decoded[personProfile](t, who.change(t, a, budi, fields{"name": "Budi Santoso", "version": 1}), http.StatusOK)
+		})
+	}
+}
+
 func TestAnAddWithoutALimiterAnswers503(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t, testkit.WithRedisDown())
