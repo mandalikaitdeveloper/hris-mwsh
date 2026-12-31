@@ -1,7 +1,9 @@
 // The first step of the change (ADR 0023): the whole server of the app answers. Only `fetch` is a fake (FQ03).
 import { afterEach, expect, test, vi } from "vitest";
 import { useMockApi } from "../../../test/request";
+import { loadServerFirst } from "../../../test/server";
 
+loadServerFirst();
 afterEach(() => vi.unstubAllGlobals());
 
 async function open() {
