@@ -1,4 +1,4 @@
-import { ArrowRight, Download, KeyRound } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CheckboxField } from "@hris/ui/checkbox-field";
@@ -7,7 +7,6 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { FACTOR_TEXT } from "../second-factor.labels";
 import { CopyButton } from "./copy-button";
-import { PageTitle } from "./page-title";
 
 const form = z.object({ saved: z.boolean().refine(Boolean, FACTOR_TEXT.savedMissing) });
 
@@ -24,7 +23,10 @@ function download(appName: string, codes: string[]) {
 
 type Props = { appName: string; codes: string[]; onDone: () => void };
 
-/** The codes show once (BR39). They live in the state of the page that renders this, and nowhere else. */
+/**
+ * The codes show once (BR39). They live in the state of the page that renders this, and nowhere else. That page gives
+ * the title: in the brand frame after the setup, and in the shell after new codes.
+ */
 export function RecoveryCodes({ appName, codes, onDone }: Props) {
     const { control, handleSubmit } = useForm({ resolver: zodResolver(form), defaultValues: { saved: false } });
     const saved = useWatch({ control, name: "saved" });
@@ -36,9 +38,6 @@ export function RecoveryCodes({ appName, codes, onDone }: Props) {
     }, [saved]);
     return (
         <>
-            <PageTitle key="codes" icon={KeyRound}>
-                {FACTOR_TEXT.codesTitle}
-            </PageTitle>
             <p className="text-body">
                 {FACTOR_TEXT.codesUse} {FACTOR_TEXT.codesOnce}
             </p>
@@ -54,7 +53,7 @@ export function RecoveryCodes({ appName, codes, onDone }: Props) {
                     Unduh
                 </Button>
             </div>
-            <form noValidate method="post" className="flex flex-col gap-4" onSubmit={handleSubmit(onDone)}>
+            <form noValidate method="post" className="flex flex-col gap-5" onSubmit={handleSubmit(onDone)}>
                 <CheckboxField control={control} name="saved" label={FACTOR_TEXT.saved} />
                 <Button type="submit">
                     Lanjut

@@ -71,7 +71,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
             <form
                 noValidate
                 method="post"
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-5"
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
                 {needsPassword && (
@@ -80,6 +80,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                         name="password"
                         label="Kata Sandi"
                         icon={Lock}
+                        size="touch"
                         autoComplete="current-password"
                         help={SIGN_IN_TEXT.passwordHelp}
                     />
@@ -90,6 +91,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                         name="code"
                         label="Kode Verifikasi"
                         icon={ShieldCheck}
+                        size="touch"
                         mode={way}
                         help={way === "totp" ? SIGN_IN_TEXT.codeHelp : SIGN_IN_TEXT.recoveryHelp}
                     />
@@ -105,7 +107,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                 <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
                     {form.formState.errors.root?.server?.message}
                 </FormAlert>
-                <Button type="submit" disabled={!hydrated || busy}>
+                <Button type="submit" size="lg" className="mt-1" disabled={!hydrated || busy}>
                     {busy ? "Memproses..." : "Lanjut"}
                     <ArrowRight aria-hidden />
                 </Button>

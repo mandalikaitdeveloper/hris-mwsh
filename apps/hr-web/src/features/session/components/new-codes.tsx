@@ -31,7 +31,15 @@ export function NewCodes({ appName, onDone, onCancel }: Props) {
         },
         onError: (cause) => applyFormError(form, cause, NEW_CODES_ERRORS),
     });
-    if (codes) return <RecoveryCodes appName={appName} codes={codes} onDone={onDone} />;
+    if (codes)
+        return (
+            <>
+                <PageTitle key="codes" icon={KeyRound}>
+                    {FACTOR_TEXT.codesTitle}
+                </PageTitle>
+                <RecoveryCodes appName={appName} codes={codes} onDone={onDone} />
+            </>
+        );
     const busy = send.isPending || send.isSuccess;
     return (
         <>

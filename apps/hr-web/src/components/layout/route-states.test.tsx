@@ -38,3 +38,9 @@ test("a defect shows no raw message", () => {
     render(<RouteError error={new Error("secret stack detail")} />);
     expect(screen.getByRole("alert").textContent).not.toContain("secret");
 });
+
+test("outside the shell the page stands in the brand frame", () => {
+    render(<RouteError error={failure(500, "internal")} />);
+    expect(screen.getByRole("main").querySelector("h1")).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+});

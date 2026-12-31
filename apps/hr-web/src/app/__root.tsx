@@ -2,6 +2,7 @@ import bodyFont from "@hris/ui/body-font";
 import { Toaster } from "@hris/ui/toaster";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { AppName } from "#/components/layout/frame";
 import { UpdateStrip } from "#/components/layout/update-strip";
 import type { PageSession } from "#/components/layout/page-session";
 import { appBuild } from "#/lib/app-build";
@@ -29,6 +30,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; page
 });
 
 function RootDocument() {
+    const { name } = Route.useLoaderData();
     return (
         <html lang="id">
             <head>
@@ -36,7 +38,9 @@ function RootDocument() {
             </head>
             <body className="bg-background text-foreground">
                 <UpdateStrip />
-                <Outlet />
+                <AppName value={name}>
+                    <Outlet />
+                </AppName>
                 <Toaster />
                 <Scripts />
             </body>

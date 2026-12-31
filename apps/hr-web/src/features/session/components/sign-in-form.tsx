@@ -1,4 +1,4 @@
-import { CircleHelp, Lock, LogIn, User } from "lucide-react";
+import { ArrowRight, Lock, User } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
@@ -39,6 +39,11 @@ export function SignInForm({ reason, onNext }: Props) {
             applyFormError(form, cause);
             // Only a refusal empties the password. After 429 or a lost answer the person sends it again.
             if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
+            // Either value can be the wrong one, so both fields carry the mark. The text is below them.
+            if (cause instanceof AppError && cause.code === "invalid_credentials") {
+                form.setError("name", { message: "" });
+                form.setError("password", { message: "" });
+            }
         },
     });
     const busy = send.isPending || send.isSuccess;
@@ -49,7 +54,12 @@ export function SignInForm({ reason, onNext }: Props) {
             <form
                 noValidate
                 method="post"
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-5"
+                // The mark of a refusal goes away when a value changes.
+                onChange={() => {
+                    if (form.formState.errors.root?.server?.type === "invalid_credentials")
+                        form.clearErrors(["name", "password"]);
+                }}
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
                 <TextField
@@ -57,6 +67,8 @@ export function SignInForm({ reason, onNext }: Props) {
                     name="name"
                     label="Email atau Nama Pengguna"
                     icon={User}
+                    size="touch"
+                    placeholder={SIGN_IN_TEXT.namePlaceholder}
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -66,24 +78,24 @@ export function SignInForm({ reason, onNext }: Props) {
                     name="password"
                     label="Kata Sandi"
                     icon={Lock}
+                    size="touch"
                     autoComplete="current-password"
                 />
                 <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
                     {form.formState.errors.root?.server?.message}
                 </FormAlert>
-                <Button type="submit" disabled={!hydrated || busy}>
-                    <LogIn aria-hidden />
+                <Button type="submit" size="lg" className="mt-1" disabled={!hydrated || busy}>
                     {busy ? "Memproses..." : "Masuk"}
+                    <ArrowRight aria-hidden />
                 </Button>
             </form>
             <Button
                 variant="link"
-                className="self-center text-muted-foreground"
+                className="self-center"
                 aria-expanded={help}
                 aria-controls={helpId}
                 onClick={() => setHelp(!help)}
             >
-                <CircleHelp aria-hidden />
                 {SIGN_IN_TEXT.forgotPasswordAsk}
             </Button>
             <p id={helpId} hidden={!help} className="text-body text-muted-foreground">
