@@ -1,6 +1,6 @@
 # Company
 
-Status: planned (no plan yet)
+Status: planned ([plan](../../plans/2026-12-31-group-setup.md))
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0024](../../architecture/0024-file-storage.md)
 Code: `apps/api/internal/modules/company/`
 Apps: hr-web · Modes in hr-web: group (one place prepares every Company)

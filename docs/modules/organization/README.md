@@ -1,6 +1,6 @@
 # Organization
 
-Status: planned (no plan yet)
+Status: planned ([plan](../../plans/2026-12-31-group-setup.md))
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md)
 Code: planned, the module `organization` in `apps/api/internal/modules/`; the rights of an Account stay in `auth`
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the structure of every Company)

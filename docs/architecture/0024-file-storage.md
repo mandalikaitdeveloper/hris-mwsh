@@ -1,6 +1,6 @@
 # 0024 File storage
 
-Status: Proposed 2026-12-31. The provider and the direct transfer are the owner's decision. The rest is the technical proposal below.
+Status: Accepted 2026-12-31 (owner, start bundle). Not built yet. The provider and the direct transfer are the owner's decision. The rest is the technical proposal below.
 
 ## Context
 

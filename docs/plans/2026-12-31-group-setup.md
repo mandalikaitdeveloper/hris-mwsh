@@ -92,15 +92,15 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | contract, then the people | `claude:opus` | `feature/group-company-setup` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
 | be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session) | the other modules, `platform/`, `app/`, migrations |
 | be-org | `claude:opus` | `feature/group-company-setup-org` | the folder of the module `organization` | the same |
-| be-files | `PENDING` | `feature/group-company-setup-files` | the paths of T9 | the modules, `app/`, the rest of `platform/`, migrations |
-| ui | `PENDING` | `feature/group-company-setup-ui` | `packages/ui/`, without `package.json` | the apps, the other packages |
+| be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9 | the modules, `app/`, the rest of `platform/`, migrations |
+| ui | `claude:sonnet` | `feature/group-company-setup-ui` | `packages/ui/`, without `package.json` | the apps, the other packages |
 | fe-a | `claude:opus` | `feature/group-company-setup-fe-a` | `apps/hr-web/` without the feature `organization` and its routes | `packages/`, `apps/employee-web/`, `apps/api/` |
 | fe-b | `claude:opus` | `feature/group-company-setup-fe-b` | the feature `organization` of `apps/hr-web` and its routes | every other path |
 | docs | this session | `feature/group-company-setup`, after the tracks merge | the paths of T20, `apps/api/openapi.json` and the route tree at each merge, each `package.json` and `bun.lock`, the ledger, the review records | source code |
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: `1`, Full execution (user, 2026-12-31, with the design, the plan, ADR 0024 and 0025, the assumptions, and the copy)
 - Session environment: `Env: local-dev · Harness: orca 1.4.328 · Session: claude:opus-5.6`
 - Transport: `orca`; reviews by `cli`, read-only, as in the earlier jobs of this repo
 - Orchestrator: this session, `claude:opus-5.6`
@@ -108,7 +108,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Doc reviewer: `codex:gpt-6-luna`, effort medium (user)
 - Main executor (contract): `claude:opus` (user)
 - Parallel executors: `be-company`, `be-org`, the people tasks = `claude:opus` (user, "both API tracks"); `fe-a`, `fe-b` = `claude:opus` (user, the hr-web track);
-  `be-files`, `ui` = `PENDING`
+  `be-files`, `ui` = `claude:sonnet` (user)
 - Code reviewer: `codex:gpt-6-luna`, effort medium (user)
 - Review cap: 5
 - Finish: local merge after the `ya` of the user; no remote
