@@ -5,8 +5,9 @@ import { SearchChoice } from "@hris/ui/search-choice";
 import { Sheet } from "@hris/ui/sheet";
 import { Tooltip } from "@hris/ui/tooltip";
 import { useRouterState } from "@tanstack/react-router";
-import { Building2, Layers, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Layers, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { CompanyLogo } from "#/features/company/components/company-logo";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
 import type { CurrentSession } from "#/features/session/current-session.functions";
 import { AccountMenu } from "./account-menu";
@@ -47,7 +48,12 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
                 value={shown?.value ?? ""}
                 placeholder={unknown ? SHELL_TEXT.pickCompany : undefined}
                 onChange={(value) => void switchTo(value)}
-                options={session.companies.map(({ id, name }) => ({ value: id, label: name, icon: Building2 }))}
+                options={session.companies.map(({ id, name }) => ({
+                    value: id,
+                    label: name,
+                    // The session answer has no logo yet (T7), so the initials show.
+                    picture: <CompanyLogo name={name} url={null} className="size-6 text-[0.6875rem]" />,
+                }))}
                 pinned={session.group_keys.length > 0 ? { value: GROUP, label: groupName, icon: Layers } : undefined}
                 // Collapsed, only the arrows show; the button keeps its name for a screen reader.
                 className={cn("w-full text-foreground", collapsed && "justify-center px-0 [&>span]:sr-only")}

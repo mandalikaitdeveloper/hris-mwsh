@@ -21,6 +21,13 @@ type Options = {
     next?: Schemas["HRSignInStep"]["next"];
 };
 
+export const UPLOAD: Schemas["CompanyLogoUploadDTO"] = {
+    id: "44444444-4444-4444-8444-444444444444",
+    url: "https://files.test/bucket/upload?signature=1",
+    headers: { "Content-Type": "image/png" },
+    expires_at: "2027-01-01T00:05:00Z",
+};
+
 /** A Company as the API answers it. The tests of the screens use it too. */
 export const RECORD: Schemas["CompanyDTO"] = {
     id: COMPANY,
@@ -114,6 +121,15 @@ export function mockApi(options: Options = {}) {
                 return reply<Schemas["CompanyDTO"]>({ ...RECORD, version: 4 });
             case "POST /hr/group/companies/{company_id}/deactivate":
                 return reply<Schemas["CompanyDTO"]>({ ...RECORD, status: "inactive", version: 4 });
+            case "POST /hr/group/companies/{company_id}/logo/uploads":
+            case "POST /hr/company/logo/uploads":
+                return reply(UPLOAD, 201);
+            case "POST /hr/group/companies/{company_id}/logo/uploads/{upload_id}/complete":
+            case "POST /hr/company/logo/uploads/{upload_id}/complete":
+                return reply<Schemas["CompanyDTO"]>({ ...RECORD, logo_url: "https://files.test/bucket/logo" });
+            case "DELETE /hr/group/companies/{company_id}/logo":
+            case "DELETE /hr/company/logo":
+                return new Response(null, { status: 204 });
         }
         return error({ status: 404, code: "not_found" });
     };
@@ -121,7 +137,10 @@ export function mockApi(options: Options = {}) {
     const handle = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const request = new Request(input, init);
         const { pathname, search } = new URL(request.url);
-        const operation = `${request.method} ${pathname.replace(/(companies\/)[0-9a-f-]{36}/, "$1{company_id}")}`;
+        const path = pathname
+            .replace(/(companies\/)[0-9a-f-]{36}/, "$1{company_id}")
+            .replace(/(uploads\/)[0-9a-f-]{36}/, "$1{upload_id}");
+        const operation = `${request.method} ${path}`;
         const text = await request.text();
         const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
         seen.push({ operation, search, headers: request.headers, body });

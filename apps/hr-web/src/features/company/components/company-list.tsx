@@ -17,7 +17,7 @@ import type { CompanySearch } from "../company.schema";
 import type { CompanyRow } from "../company.server";
 import { CompanyAddSheet } from "./company-add-sheet";
 import { CompanyFilters } from "./company-filters";
-import { CompanyInitials } from "./company-initials";
+import { CompanyLogo } from "./company-logo";
 
 type Props = {
     search: CompanySearch;
@@ -38,7 +38,7 @@ const columns = column.columns([
                     focusRing,
                 )}
             >
-                <CompanyInitials name={getValue()} />
+                <CompanyLogo name={getValue()} url={original.logo_url} />
                 <span className="wrap-anywhere">{getValue()}</span>
             </Link>
         ),

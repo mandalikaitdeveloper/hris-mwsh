@@ -46,6 +46,15 @@ export const activationReason = z.enum(["operations_resumed", "wrong_deactivatio
     Schemas["CompanyActivationInput"]["reason"]
 >;
 
+/** The API checks the bytes. This is the kind that the browser reads from the name of the file. */
+export const logoKind = z.enum(["image/jpeg", "image/png"]) satisfies z.ZodType<
+    Schemas["CompanyLogoUploadInput"]["content_type"]
+>;
+/** No maximum: the API answers 413, and its limit is the only one (FA12). */
+const logoFile = z.object({ content_type: logoKind, size: z.int().positive() }) satisfies z.ZodType<
+    Schemas["CompanyLogoUploadInput"]
+>;
+
 /** The field of the status dialog. An empty choice is a text, so the inputs below check the list of the action. */
 export const reasonForm = z.object({ reason: z.string().min(1, "Pilih alasan.") });
 export type ReasonForm = z.infer<typeof reasonForm>;
@@ -67,4 +76,10 @@ export const companyInput = {
     changeOwn: z.object({ context: inCompany, body: profileForm.extend({ version }) }),
     deactivate: z.object({ context, id, body: z.object({ reason: deactivationReason, version }) }),
     activate: z.object({ context, id, body: z.object({ reason: activationReason, version }) }),
+    startLogo: z.object({ context, id, body: logoFile }),
+    completeLogo: z.object({ context, id, upload_id: id }),
+    removeLogo: z.object({ context, id }),
+    startOwnLogo: z.object({ context: inCompany, body: logoFile }),
+    completeOwnLogo: z.object({ context: inCompany, upload_id: id }),
+    removeOwnLogo: z.object({ context: inCompany }),
 };

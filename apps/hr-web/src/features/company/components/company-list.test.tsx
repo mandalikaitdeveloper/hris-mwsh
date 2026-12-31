@@ -12,7 +12,7 @@ import { CompanyList } from "./company-list";
 // In the browser a server function is a network call, so this is the network boundary (FQ03).
 vi.mock("../company.functions");
 const server = vi.mocked(functions);
-const row = { id: COMPANY, code: "PTA", name: "PT Contoh Satu", status: "active" } as const;
+const row = { id: COMPANY, code: "PTA", name: "PT Contoh Satu", logo_url: null, status: "active" } as const;
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -43,6 +43,15 @@ test("a row shows initials, name as a link, code, and status (DS-G02)", async ()
     screen.getByRole("heading", { level: 1, name: "Perusahaan" });
     screen.getByText("Semua Perusahaan dalam Grup.");
     screen.getByText("Grup"); // DS-HR05
+});
+
+test("a row shows its logo instead of the initials, and the link keeps the name (BR8)", async () => {
+    const logo_url = "https://files.test/bucket/logo?signature=1";
+    server.listCompaniesFn.mockResolvedValue({ items: [{ ...row, logo_url }], next_cursor: null });
+    await open();
+    const link = await screen.findByRole("link", { name: "PT Contoh Satu" });
+    expect(link.querySelector("img")?.getAttribute("src")).toBe(logo_url);
+    expect(screen.queryByText("PC")).toBeNull();
 });
 
 test("the pager and the status write the address, and a filter drops the cursor (FD04, FU06)", async () => {

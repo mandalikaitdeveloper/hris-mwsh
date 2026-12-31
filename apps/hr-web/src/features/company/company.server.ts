@@ -4,21 +4,32 @@ import type { z } from "zod";
 import type { CompanyContext, CompanyForm, companyInput, CompanySearch } from "./company.schema";
 
 type Schemas = components["schemas"];
-type Body<K extends "change" | "changeOwn" | "deactivate" | "activate"> = z.infer<(typeof companyInput)[K]>["body"];
+type Body<K extends "change" | "changeOwn" | "deactivate" | "activate" | "startLogo"> = z.infer<
+    (typeof companyInput)[K]
+>["body"];
 
 const PAGE_SIZE = 20;
 
-const toRow = ({ id, code, name, status }: Schemas["CompanySummaryDTO"]) => ({ id, code, name, status });
-const toRecord = ({ id, code, name, address, phone, email, status, version }: Schemas["CompanyDTO"]) => ({
+const toRow = ({ id, code, name, logo_url, status }: Schemas["CompanySummaryDTO"]) => ({
+    id,
+    code,
+    name,
+    logo_url,
+    status,
+});
+const toRecord = ({ id, code, name, address, phone, email, logo_url, status, version }: Schemas["CompanyDTO"]) => ({
     id,
     code,
     name,
     address,
     phone,
     email,
+    logo_url,
     status,
     version,
 });
+/** The one PUT of the browser to the storage. */
+const toTransfer = ({ id, url, headers }: Schemas["CompanyLogoUploadDTO"]) => ({ id, url, headers });
 export type CompanyRow = ReturnType<typeof toRow>;
 export type CompanyRecord = ReturnType<typeof toRecord>;
 
@@ -52,3 +63,29 @@ export const getOwnCompany = async (api: Api, context: CompanyContext) =>
 
 export const changeOwnCompany = async (api: Api, context: CompanyContext, body: Body<"changeOwn">) =>
     toRecord(unwrap(await api.PATCH("/hr/company", { ...inside(context), body })));
+
+export const startLogo = async (api: Api, id: string, body: Body<"startLogo">) =>
+    toTransfer(unwrap(await api.POST("/hr/group/companies/{company_id}/logo/uploads", { ...at(id), body })));
+
+export const completeLogo = async (api: Api, company_id: string, upload_id: string) => {
+    const params = { path: { company_id, upload_id } };
+    return toRecord(
+        unwrap(await api.POST("/hr/group/companies/{company_id}/logo/uploads/{upload_id}/complete", { params })),
+    );
+};
+
+export async function removeLogo(api: Api, id: string) {
+    unwrap(await api.DELETE("/hr/group/companies/{company_id}/logo", at(id)));
+}
+
+export const startOwnLogo = async (api: Api, context: CompanyContext, body: Body<"startLogo">) =>
+    toTransfer(unwrap(await api.POST("/hr/company/logo/uploads", { ...inside(context), body })));
+
+export const completeOwnLogo = async (api: Api, context: CompanyContext, upload_id: string) => {
+    const params = { ...inside(context).params, path: { upload_id } };
+    return toRecord(unwrap(await api.POST("/hr/company/logo/uploads/{upload_id}/complete", { params })));
+};
+
+export async function removeOwnLogo(api: Api, context: CompanyContext) {
+    unwrap(await api.DELETE("/hr/company/logo", inside(context)));
+}

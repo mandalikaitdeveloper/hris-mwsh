@@ -1,16 +1,22 @@
 import { type ActiveContext, group } from "@hris/web-core/active-context";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
+import { COMPANY, OTHER_COMPANY, UPLOAD } from "../../../test/mock-api";
 import { inRequest, useMockApi } from "../../../test/request";
 import {
     activateCompanyFn,
     addCompanyFn,
     changeCompanyFn,
     changeOwnCompanyFn,
+    completeLogoFn,
+    completeOwnLogoFn,
     deactivateCompanyFn,
     getCompanyFn,
     getOwnCompanyFn,
     listCompaniesFn,
+    removeLogoFn,
+    removeOwnLogoFn,
+    startLogoFn,
+    startOwnLogoFn,
 } from "./company.functions";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -21,6 +27,8 @@ const own = inCompany(COMPANY);
 type Own = typeof own;
 const profile = { name: "PT Contoh Satu", address: "", phone: "", email: "" };
 const form = { ...profile, code: "PTA" };
+const file = { content_type: "image/png" as const, size: 3 };
+const upload_id = UPLOAD.id;
 
 const list = (context: ActiveContext = group) => listCompaniesFn({ data: { context, search: {} } });
 const add = (context: ActiveContext = group) => addCompanyFn({ data: { context, body: form } });
@@ -64,6 +72,42 @@ const EVERY_FUNCTION = [
         "PATCH /hr/company",
         (context: ActiveContext = own) =>
             changeOwnCompanyFn({ data: { context: context as Own, body: { ...profile, version: 3 } } }), // reason: the same
+        group,
+    ],
+    [
+        "start of a logo",
+        "POST /hr/group/companies/{company_id}/logo/uploads",
+        (context = group) => startLogoFn({ data: { context, id, body: file } }),
+        own,
+    ],
+    [
+        "completion of a logo",
+        "POST /hr/group/companies/{company_id}/logo/uploads/{upload_id}/complete",
+        (context = group) => completeLogoFn({ data: { context, id, upload_id } }),
+        own,
+    ],
+    [
+        "removal of a logo",
+        "DELETE /hr/group/companies/{company_id}/logo",
+        (context = group) => removeLogoFn({ data: { context, id } }),
+        own,
+    ],
+    [
+        "start of the own logo",
+        "POST /hr/company/logo/uploads",
+        (context: ActiveContext = own) => startOwnLogoFn({ data: { context: context as Own, body: file } }), // reason: the same
+        group,
+    ],
+    [
+        "completion of the own logo",
+        "POST /hr/company/logo/uploads/{upload_id}/complete",
+        (context: ActiveContext = own) => completeOwnLogoFn({ data: { context: context as Own, upload_id } }), // reason: the same
+        group,
+    ],
+    [
+        "removal of the own logo",
+        "DELETE /hr/company/logo",
+        (context: ActiveContext = own) => removeOwnLogoFn({ data: { context: context as Own } }), // reason: the same
         group,
     ],
 ] satisfies [string, string, (context?: ActiveContext) => Promise<unknown>, ActiveContext][];
@@ -110,7 +154,7 @@ test("the list sends its URL state and returns the named fields (FD02, FU06)", a
     const search = { q: "pt", status: "active", cursor: "c1" } as const;
     const { value } = await inRequest(() => listCompaniesFn({ data: { context: group, search } }));
     expect(value).toEqual({
-        items: [{ id, code: "PTA", name: "PT Contoh Satu", status: "active" }],
+        items: [{ id, code: "PTA", name: "PT Contoh Satu", logo_url: null, status: "active" }],
         next_cursor: "next",
     });
     expect(Object.fromEntries(new URLSearchParams(api.calls()[0]?.search))).toEqual({
@@ -129,11 +173,31 @@ test("a record returns the named fields only (FD02)", async () => {
         "code",
         "email",
         "id",
+        "logo_url",
         "name",
         "phone",
         "status",
         "version",
     ]);
+});
+
+test("the start gives the browser the transfer only, and sends the kind and the size only (FD02, ADR 0024)", async () => {
+    const api = useMockApi(ALL);
+    const body = { ...file, name: "Logo PT Contoh.png" };
+    const { value } = await inRequest(() => startLogoFn({ data: { context: group, id, body } }));
+    expect(value).toEqual({ id: UPLOAD.id, url: UPLOAD.url, headers: UPLOAD.headers });
+    expect(api.calls()[0]?.body).toEqual(file);
+});
+
+test.each([
+    ["another kind", { content_type: "image/svg+xml", size: 3 }],
+    ["no size", { content_type: "image/png", size: 0 }],
+])("a start with %s never reaches the API (FF05)", async (_name, body) => {
+    const api = useMockApi(ALL);
+    // reason: a call by hand, with a body that the type refuses
+    const byHand = startLogoFn as (input: { data: object }) => Promise<unknown>;
+    expect((await inRequest(() => byHand({ data: { context: group, id, body } }))).error).toBeDefined();
+    expect(api.calls()).toHaveLength(0);
 });
 
 test("the own profile never sends a code or a status, also when a caller adds them (BR3, AC3, FS09)", async () => {

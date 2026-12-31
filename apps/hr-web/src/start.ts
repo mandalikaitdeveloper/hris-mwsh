@@ -4,6 +4,7 @@ import { BUILD_HEADER, createServerFnFetch } from "@hris/web-core/server-fn-fetc
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { appBuild } from "#/lib/app-build";
+import { env } from "#/server/env";
 
 /** With an own `start.ts` the built-in CSRF check is off, so this list must hold it (FS07). */
 const sameOrigin = createCsrfMiddleware({
@@ -14,6 +15,8 @@ const securityHeaders = createMiddleware().server(({ next }) => {
     const nonce = crypto.randomUUID();
     // `import.meta.env.DEV`: the dev server of Vite injects scripts without a nonce.
     const script = import.meta.env.DEV ? "'self' 'unsafe-inline' 'unsafe-eval'" : `'self' 'nonce-${nonce}'`;
+    // The browser sends a logo straight to the storage and reads it there (ADR 0024). Nothing else opens.
+    const storage = env.FILE_STORAGE_ORIGIN;
     setResponseHeaders(
         new Headers({
             "Cache-Control": "no-store",
@@ -21,7 +24,8 @@ const securityHeaders = createMiddleware().server(({ next }) => {
                 "default-src 'self'",
                 `script-src ${script}`,
                 "style-src 'self' 'unsafe-inline'", // reason: Radix and Sonner insert style tags
-                "img-src 'self' data:",
+                storage ? `img-src 'self' data: ${storage}` : "img-src 'self' data:",
+                ...(storage ? [`connect-src 'self' ${storage}`] : []),
                 "object-src 'none'",
                 "base-uri 'none'",
                 "form-action 'self'",

@@ -28,7 +28,9 @@ function CompanyView({ context, read }: { context: ActiveContext; read: CompanyR
     const { rights } = useRights(context);
     const mayWrite =
         rights !== undefined && can(rights, inGroup ? "PATCH /hr/group/companies/{company_id}" : "PATCH /hr/company");
-    const [base, setBase] = useState(read);
+    const [opened, setBase] = useState(read);
+    // A logo keeps the version, so the newest one shows beside an open draft too.
+    const base = { ...opened, logo_url: read.logo_url };
     const [changingStatus, setChangingStatus] = useState(false);
     // An inactive Company refuses each change except its activation (BR5).
     const editing = mayWrite && base.status === "active";

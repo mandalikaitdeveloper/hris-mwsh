@@ -20,6 +20,7 @@ import type { CompanyRecord } from "../company.server";
 import { CompanyFacts } from "./company-facts";
 import { CompanyFields, FIELD_LABELS } from "./company-fields";
 import { CompanyFrame } from "./company-frame";
+import { CompanyLogoCard } from "./company-logo-card";
 import { useRefreshCompanies } from "./use-refresh-companies";
 
 type Props = {
@@ -85,6 +86,9 @@ export function CompanyEditor({ context, base, newer, onBase, onStatus }: Props)
                     }))
             }
         >
+            <div className="mb-5">
+                <CompanyLogoCard context={context} company={base} />
+            </div>
             <form
                 noValidate
                 method="post" // a submit before the hydration must not put the values into the URL
