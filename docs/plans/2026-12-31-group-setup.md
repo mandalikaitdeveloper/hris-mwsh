@@ -158,6 +158,9 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | build | T5 | claude:opus | b0ed81f → 2fe0f15 | T5 Verification | 0 | 65 tests |
 | build | T6 | claude:opus | 2fe0f15 → a14957a | T6 Verification, lint, `sqlc diff`, rules | 0 | 75 tests, 24 of 25 removed guards made a test fail; the coordinator reran the module, `internal/app`, and `archtest` after the merge |
 | security | T4 to T6 | claude:opus | a14957a → e6ff676 | backend-security-review | 0 | S1 accepted, fixed in T22; S2 decided: no reason for the delete of a Jabatan without a holder (BR18) |
+| launch | T21 | claude:opus | 7fbcbde → | dispatch `ctx_ffca21ab865b` | running | `/tmp/group-setup/spec-session.md` |
+| launch | T22 | claude:opus | bcac37b → | dispatch `ctx_c46ee85108f0` | running | `/tmp/group-setup/spec-org2.md` |
+| launch | T14, T15, T16 | claude:opus | 28e8a69 → | dispatch `ctx_8994ef8b9b2c` | running | `/tmp/group-setup/spec-fe-b.md` |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
