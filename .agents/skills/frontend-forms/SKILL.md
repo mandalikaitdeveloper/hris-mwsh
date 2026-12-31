@@ -54,7 +54,9 @@ const save = useMutation({
 - `method="post"`: a submit before the hydration must not write the values into the URL.
 - A field component uses `useController`. It owns label, required mark, `aria-invalid`, and message (DS-O01).
 - Read another field with `useWatch({ control, name })`, not with `form.watch()`.
-- Do not disable the save button because the form is invalid (DS-O04).
+- The submit button follows DS-O04: disabled while a field is open, an edit has no change, the request runs, or the save succeeded. Use the shared
+  parts of `packages/ui` and `packages/web-core`, never an own condition. The form uses `mode: "onTouched"`, so the reason shows before a submit.
+  Pages of the brand frame only use the busy state.
 
 ## 3. Server errors (FF06)
 

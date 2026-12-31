@@ -358,8 +358,12 @@ A list has no total count and no page number (ADR 0004). The footer of a `paged`
   switch applies at once; a checkbox saves with the form.
 - **DS-O03** Hide a control the user can never use. Show a fixed value as text. Disable a control only when the way to
   enable it is clear.
-- **DS-O04** The whole form validates on save. A message sits at its field and says how to fix it. MUST NOT disable the
-  save button because the form is invalid.
+- **DS-O04** The submit button MUST be disabled in four cases (owner, 2026-12-31): a required field is empty or a field has an error, an edit
+  form has no change, the request runs, and the save succeeded and nothing changed since. The page always says why. A field shows its message when the
+  person leaves it, and the message says how to fix it. One line above the button names the open fields: "Lengkapi: Nama, Kode." An error from the
+  server never locks the form: the change of that field opens the button again. The server still checks everything.
+  Exception: the pages of the brand frame, such as the sign-in, disable the button only while the request runs and after the success. A
+  browser can fill a password without telling the page. DS-M07 owns a lost answer.
 - **DS-O05** A changed sheet or page form asks "Buang perubahan?" before it closes, with "Buang" and "Batal". No question
   when nothing changed.
 - **DS-O06** A delete or an action that ends access goes through `AlertDialog` and names the object. MUST NOT promise an
