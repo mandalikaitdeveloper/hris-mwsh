@@ -120,10 +120,11 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
 - Contract SHA: `02cebea` (keys, error codes, no operation yet)
-- Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; the Contract SHA for the others, `PENDING`
+- Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; `7e0058b` (the merge of the contract) for `be-company`, `be-org`, and `be-files`
 - Base commit: `f14700c`
-- Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. Tests use Redis 7, and one Go run
-  with `-race` at a time. The user approved the clean of the Go build cache: 16 GB of the disk were free at the start
+- Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. The test Redis is 13 for `be-company`, 14 for
+  `be-org`, 15 for `be-files`. Only the coordinator runs Go with `-race`, after a merge. MinIO runs on `127.0.0.1:9000` in an Orca terminal; its keys and data are in
+  `~/.hris-minio`, outside the repo. The user approved the clean of the Go build cache: 16 GB of the disk were free at the start
 
 ## Ledger
 
@@ -134,6 +135,9 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | build | T1 | claude:opus (2.1.358) | de18bf7 → a0190b6 | T1 Verification, dispatch `ctx_e462e5354075` | 0 | RED: 5 sign-in cases 200 instead of 401; the coordinator read the migration and reran migrations, auth, organization, and db: green |
 | build | T2 | claude:opus (2.1.358) | a0190b6 → 02cebea | T2 Verification, lint, `sqlc diff`, rules, `-race` | 0 | `/tmp/group-setup/report-contract.md` |
 | launch | T11 | claude:sonnet (2.1.358) | 8bd7dac → | orca `worker-start`, dispatch `ctx_171abdd72b7d` | running | `/tmp/group-setup/spec-ui.md`; `@tanstack/react-table` 9.3.8 added by the coordinator |
+| launch | T3 | claude:opus (2.1.358) | 7e0058b → | dispatch `ctx_270cde494615` | running | `/tmp/group-setup/spec-company.md` |
+| launch | T4, T5, T6 | claude:opus (2.1.358) | 7e0058b → | dispatch `ctx_98174f1f3ea9` | running | `/tmp/group-setup/spec-org.md` |
+| launch | T9 | claude:sonnet (2.1.358) | 7e0058b → | dispatch `ctx_9f1983b9e00f` | running | `/tmp/group-setup/spec-files.md`; `aws-sdk-go-v2` added by the coordinator |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
