@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useRights } from "#/components/layout/use-rights";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { useRefresh } from "#/features/session/use-refresh";

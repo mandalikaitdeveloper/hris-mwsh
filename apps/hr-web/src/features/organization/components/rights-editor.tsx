@@ -9,7 +9,7 @@ import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import type { RoleRights } from "../organization.server";
 import { heldRights, toRights } from "../rights";

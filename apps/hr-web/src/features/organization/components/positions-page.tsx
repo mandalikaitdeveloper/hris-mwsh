@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ListOrdered, LoaderCircle, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { type MouseEvent, Suspense, useState } from "react";
 import { flushSync } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useRights } from "#/components/layout/use-rights";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { useRefresh } from "#/features/session/use-refresh";

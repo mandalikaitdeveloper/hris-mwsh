@@ -9,7 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type LucideIcon, Plus, Save, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { applySaveError, type SaveTexts } from "../save-error";
 import { ChangedAlert } from "./changed-alert";

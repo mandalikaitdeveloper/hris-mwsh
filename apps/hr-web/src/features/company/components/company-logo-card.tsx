@@ -5,7 +5,7 @@ import { can } from "@hris/web-core/rights";
 import { useMutation } from "@tanstack/react-query";
 import { ImageUp, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useRights } from "#/components/layout/use-rights";
 import { COMPANY_TEXT, LOGO_KINDS } from "../company.labels";
 import { logoProblem, uploadLogo } from "../company.logo";

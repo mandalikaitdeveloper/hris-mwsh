@@ -10,7 +10,7 @@ import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { type LucideIcon, X } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { z } from "zod";
 import { REASON_OPTIONS } from "#/features/organization/rights.labels";
 import { type ChangeReason, changeReason } from "#/features/organization/rights.schema";

@@ -7,7 +7,7 @@ import { SUBMIT_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { ChangedAlert } from "#/features/organization/components/changed-alert";
 import { applySaveError } from "#/features/organization/save-error";

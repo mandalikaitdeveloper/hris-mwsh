@@ -16,7 +16,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Layers, RotateCcw, RotateCw, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { changeGroupProfileFn } from "../company.functions";
 import { SETUP_TEXT } from "../company.labels";
