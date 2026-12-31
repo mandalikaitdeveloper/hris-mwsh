@@ -1,40 +1,17 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { colorOf, contrast, over, tokensOf } from "./contrast";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const css = read("../src/styles.css");
 const design = read("../../../docs/DESIGN.md");
 
-const tokens = new Map(
-    [...css.matchAll(/^\s*--([a-z-]+):\s*(#[0-9a-f]{6});/gim)].map(([, name = "", value = ""]) => [name, value]),
-);
+const tokens = tokensOf(css);
 const documented = [...(design.split("typography:")[0] ?? "").matchAll(/^\s{2}([a-z-]+): "(#[0-9a-f]{6})"/gim)];
 
-type Rgb = number[];
-
-const rgb = (name: string): Rgb => {
-    // A token may take the value of another one: `--band: var(--accent-foreground);`.
-    const alias = new RegExp(`--${name}: var\\(--([a-z-]+)\\);`).exec(css)?.[1];
-    const hex = tokens.get(alias ?? name);
-    if (!hex) throw new Error(`styles.css has no token --${name}`);
-    return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-};
-
-const luminance = (color: Rgb) => {
-    const [r = 0, g = 0, b = 0] = color.map((channel) => {
-        const share = channel / 255;
-        return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-const contrast = (first: Rgb, second: Rgb) => {
-    const [low = 0, high = 0] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-    return (high + 0.05) / (low + 0.05);
-};
-
-const tint = (name: string, over: string): Rgb => rgb(name).map((c, i) => c * 0.1 + (rgb(over)[i] ?? 0) * 0.9);
+const rgb = (name: string) => colorOf(css, name);
+const tint = (name: string, surface: string) => over(rgb(name), 0.1, rgb(surface));
 
 describe("tokens (DS-C01, DS-A01)", () => {
     it("holds each color of docs/DESIGN.md with the same value, and no other", () => {
