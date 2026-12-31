@@ -166,6 +166,9 @@
               "taken",
               "too_short",
               "too_long",
+              "missing_kind",
+              "too_simple",
+              "has_name",
               "too_common"
             ],
             "type": "string"

@@ -30,10 +30,11 @@ func TestBothFormsOfOneTextAreTheSamePassword(t *testing.T) {
 }
 
 func TestTheLengthCountsAfterTheNormalization(t *testing.T) {
-	// 8 composed characters, but 16 runes as typed: too short for an Account without a factor.
-	require.Equal(t, passwordTooShort, checkPassword(strings.Repeat("e\u0301", 8), passwordOnly))
-	// 15 composed characters, typed with 30 runes, are long enough.
-	require.Empty(t, checkPassword(strings.Repeat("e\u0301", 15), passwordOnly))
+	const capital, pair = "E\u03011-", "e\u0301a" // 3 and 2 composed characters
+	// 7 composed characters, but 10 runes as typed: too short also with a factor.
+	require.Equal(t, passwordTooShort, checkPassword(capital+pair+pair, withSecondFactor, nil))
+	// 15 composed characters, typed with 22 runes, are long enough.
+	require.Empty(t, checkPassword(capital+strings.Repeat(pair, 6), passwordOnly, nil))
 	// 128 composed characters stay inside the longest length although the typed text has more runes.
-	require.Empty(t, checkPassword(strings.Repeat("e\u0301", 128), passwordOnly))
+	require.Empty(t, checkPassword(capital+strings.Repeat(pair, 62)+"e\u0301", passwordOnly, nil))
 }
