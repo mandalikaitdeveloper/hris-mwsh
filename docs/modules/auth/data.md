@@ -43,7 +43,7 @@ Example: Account `sri` · Sari · Employee 0007 of PT A · role "Staf HR" in PT 
 | `second_factors` | auth | The sealed secret, `confirmed_at`, the last used time step | group | PK `account_id` | – |
 | `trusted_devices` | auth | Hash of a device token, label, last use, end | group | `UNIQUE (token_hash)`; `expires_at > created_at` | `(account_id)`, `(expires_at)` |
 | `recovery_codes` | auth | Hash of one recovery code | group | PK `(account_id, code_hash)` | – |
-| `access_links` | auth | Hash of a link, purpose, end, use, void | group | `UNIQUE (token_hash)`; purpose `activate`, `reset`; not both used and voided; one open link: `UNIQUE (account_id) WHERE used_at IS NULL AND voided_at IS NULL` | `(account_id)`, `(expires_at)` |
+| `access_links` | auth | Hash of a link, purpose, end, use, void, and the rights of the person at the issue | group | `UNIQUE (token_hash)`; purpose `activate`, `reset`; not both used and voided; one open link: `UNIQUE (account_id) WHERE used_at IS NULL AND voided_at IS NULL` | `(account_id)`, `(expires_at)` |
 | `handoff_keys` | auth | One-time key for the change between the apps | group | `UNIQUE (token_hash)`; target audience | `(session_id)`, `(expires_at)` |
 
 `audit_logs` and the River tables come with the platform. A table with owner `group` has no `company_id` and no policy. Only the

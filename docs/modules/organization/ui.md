@@ -224,6 +224,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Person, roles | "Beri Jabatan", "Ubah Jabatan", "Beri Role Grup", "Ubah Role Grup"; "Belum ada Jabatan", "Belum ada Role Grup" | page of a person |
 | Dialog Keluarkan of a Group role | "Keluarkan <orang> dari Role Grup <nama>?" · "Orang ini langsung kehilangan akses ke mode Grup." · [Batal] [Keluarkan]; "Mengeluarkan..."; "<orang> dikeluarkan" | before the action; success of both |
 | Access link | "Tautan Akses" · "Tautan baru menggantikan tautan sebelumnya."; "Membuat..."; "Tautan hanya tampil sekali dan berlaku 1 jam." for a reset; "Tautan disalin"; "Tutup" | section and dialog |
+| Link after a new right | "Tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi." | after a Jabatan or a Group role was given, while the person has no password |
 | End all access | "Akhiri semua akses <orang>?" · "Orang ini langsung keluar dari semua perangkat dan harus masuk lagi." · [Batal] [Akhiri Semua Akses]; "Mengakhiri..."; "Semua akses diakhiri" | before the action |
 | Reset of the verification | "Atur ulang verifikasi <orang>?" · "Orang ini langsung keluar dari semua perangkat, lalu memasang verifikasi dua langkah lagi saat masuk." · [Batal] [Atur Ulang Verifikasi]; "Mengatur ulang..."; "Verifikasi diatur ulang" | before the action |
 | Person, notes | "Anda tidak dapat mengubah akses Anda sendiri."; "Nama ini berasal dari data karyawan." | the own page; a name of an Employee |

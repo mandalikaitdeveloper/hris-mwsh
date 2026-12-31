@@ -93,7 +93,9 @@ stateDiagram-v2
 - The purpose comes from the Account: no password yet is `activate`, else `reset`.
 - The answer to HR holds the token once, with the digits of the phone for `wa.me`. Without a phone, or when its read fails, `phone` is null. The web app builds the address. The token sits in
   the fragment of the address, so no server log sees it.
-- An unknown, used, voided, or expired link and a closed Account get the same 404.
+- A link ends when the person gains a right after its issue, in a Company or in the Group, also through a Jabatan that the person already holds (owner, 2027-01-01). The link
+  stores the rights of that moment, and the redemption compares them under the lock of the Account. A new link then follows "Rights of a target".
+- An unknown, used, voided, expired, or outgrown link and a closed Account get the same 404.
 
 ## Audit (S02)
 

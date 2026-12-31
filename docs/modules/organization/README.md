@@ -108,6 +108,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB4 | Detour | Sari deletes a right that she does not hold by removing its Jabatan | 403 | BR9 | planned |
 | AB6 | Take over an Account | HR of PT A issues a link for an Employee of PT B who holds a Jabatan in PT A, and so opens the employee app of PT B | 403, and no link exists | S09, S14 | planned |
 | AB7 | Link as a way to rights | A Group actor with the link right alone issues a link for "HR · Manager" of PT A and opens it | 403, and no link exists | S14 | planned |
+| AB8 | Link kept for later | A Group actor with the link right alone keeps a link of a person without a right, and opens it after the person got one | 404, and the password stays | S14 | planned |
 | AB5 | System role | A request changes the system role or gives it to somebody | refused, also by the database | BR26 of `auth` | planned |
 
 ## SOP decisions
@@ -140,6 +141,7 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
 - Q: the name of the people menu → A: "Pengguna" (user)
 - Q: list mode of Companies and people → A: paged (user)
 - Q: who in the Group mode may issue a link for a person with Company rights → A: a holder of the link right who also holds "Atur hak akses Company" (user)
+- Q: what happens with an unused link when the person gains a right → A: it ends (user, 2027-01-01)
 - BR19 writes down S14 for Group roles. It is no new decision
 
 ## Coverage
@@ -153,7 +155,7 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
 | CV5 | Data, lifecycle, delete strategy | Clear | BR1, BR3, BR4, BR15 |
 | CV6 | States and transitions | N/A | No entity here has a status; an Account keeps the ones of `auth` |
 | CV7 | UX flow and list mode | Clear | The structure is a tree without pages; the list of people is `paged`, the default |
-| CV8 | Edge, failure, and abuse cases | Clear | AB1 to AB7 |
+| CV8 | Edge, failure, and abuse cases | Clear | AB1 to AB8 |
 | CV9 | Integrations and background work | N/A | HR sends the link by hand, as in `auth` |
 | CV10 | Non-functional, privacy, compliance | Clear | Personal data; the retention stays open until the release (`docs/conventions/privacy.md` rule 6) |
 | CV11 | Impact on modules and the contract | Clear | Problem and impact → Affected |
