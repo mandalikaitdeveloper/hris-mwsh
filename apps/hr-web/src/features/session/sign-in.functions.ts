@@ -2,7 +2,8 @@ import { requestScope } from "@hris/web-core/request-scope";
 import { createServerFn } from "@tanstack/react-start";
 import { clearChallenge } from "#/server/session";
 import { codeRequest, signInForm } from "./sign-in.schema";
-import { finishWithCode, hasLiveSession, signIn, signInState } from "./sign-in.server";
+import { readSession } from "./current-session.server";
+import { finishWithCode, signIn, signInState } from "./sign-in.server";
 
 // public: it runs before a session exists. It returns only the next step.
 export const signInFn = createServerFn({ method: "POST" })
@@ -31,4 +32,4 @@ export const signInStateFn = createServerFn()
 // public: the guard of the sign-in pages. It answers yes or no.
 export const liveSessionFn = createServerFn()
     .middleware([requestScope])
-    .handler(({ context }) => hasLiveSession(context.requestId));
+    .handler(async ({ context }) => Boolean(await readSession(context.requestId)));

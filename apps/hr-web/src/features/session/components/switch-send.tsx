@@ -4,8 +4,9 @@ import { AppError, errorText } from "@hris/web-core/app-error";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { readSwitchState } from "@hris/web-core/switch-fragment";
 import { useState } from "react";
+import { CardPage } from "#/components/layout/card-page";
 import { sendSwitchFn } from "#/features/session/switch.functions";
-import { SwitchCard, SwitchWait } from "./switch-card";
+import { SwitchWait } from "./switch-card";
 import { takeFragment, useRunOnce } from "./use-run-once";
 
 /**
@@ -31,12 +32,12 @@ export function SwitchSend() {
     if (!failure) return <SwitchWait />;
     const refused = failure.cause instanceof AppError && failure.cause.status === 403;
     return (
-        <SwitchCard>
+        <CardPage>
             <h1 className="text-2xl font-bold tracking-tight">{refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}</h1>
             <Alert>{errorText(failure.cause)}</Alert>
             <Button asChild variant="outline">
                 <a href="/">Ke Beranda</a>
             </Button>
-        </SwitchCard>
+        </CardPage>
     );
 }

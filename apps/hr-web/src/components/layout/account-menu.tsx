@@ -1,6 +1,7 @@
 import { Button } from "@hris/ui/button";
 import { cn } from "@hris/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@hris/ui/dropdown-menu";
+import { Link } from "@tanstack/react-router";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
 
 type Props = {
@@ -40,8 +41,7 @@ export function AccountMenu({ name, username, onSignOut, signingOut, compact = f
                     <span className="text-xs text-muted-foreground">{username}</span>
                 </div>
                 <DropdownMenuItem asChild>
-                    {/* T8 adds the page; a plain link until its route exists. */}
-                    <a href="/recovery-codes">{SHELL_TEXT.recoveryCodes}</a>
+                    <Link to="/recovery-codes">{SHELL_TEXT.recoveryCodes}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onSignOut} disabled={signingOut}>
                     {SHELL_TEXT.signOut}

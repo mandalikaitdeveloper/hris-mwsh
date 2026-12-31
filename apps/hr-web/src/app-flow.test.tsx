@@ -8,13 +8,28 @@ import { afterEach, expect, test, vi } from "vitest";
 import { createPageSession } from "#/components/layout/page-session";
 import { routeTree } from "#/routeTree.gen";
 import { session } from "../test/frame";
-import { COMPANY } from "../test/mock-api";
+import { COMPANY, OTHER_COMPANY } from "../test/mock-api";
+import { company } from "@hris/web-core/active-context";
 
-const server = vi.hoisted(() => ({ read: vi.fn(), signIn: vi.fn(), code: vi.fn(), state: vi.fn() }));
+const server = vi.hoisted(() => ({
+    read: vi.fn(),
+    signIn: vi.fn(),
+    code: vi.fn(),
+    state: vi.fn(),
+    live: vi.fn(async () => false),
+    start: vi.fn(),
+    setUp: vi.fn(),
+    confirm: vi.fn(),
+}));
+vi.mock("#/features/session/second-factor.functions", () => ({
+    setUpFactorFn: server.setUp,
+    confirmFactorFn: server.confirm,
+    newRecoveryCodesFn: vi.fn(),
+}));
 vi.mock("#/lib/app-info", () => ({ appInfoFn: async () => ({ name: "Contoh HR", environment: "production" }) }));
 vi.mock("#/features/session/current-session.functions", () => ({ currentSessionFn: server.read }));
 vi.mock("#/features/session/sign-in.functions", () => ({
-    liveSessionFn: async () => false,
+    liveSessionFn: server.live,
     signInFn: server.signIn,
     signInStateFn: server.state,
     finishWithCodeFn: server.code,
@@ -24,7 +39,7 @@ vi.mock("#/features/session/start.functions", () => ({
     sidebarFn: async () => ({ collapsed: false }),
     saveSidebarFn: vi.fn(),
     rememberContextFn: vi.fn(async () => {}),
-    startFn: vi.fn(),
+    startFn: server.start,
 }));
 
 afterEach(() => {
@@ -105,4 +120,64 @@ test("the redirect stays over the code page", async () => {
     await userEvent.type(await screen.findByLabelText("Kode Verifikasi"), "123456");
     await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
     await atPage(router);
+});
+
+/** The active context of the shell: the name of the switcher and the breadcrumb. */
+const switcher = (name: string) => screen.findAllByRole("button", { name: `Perusahaan: ${name}` });
+const breadcrumb = () => screen.getByTestId("breadcrumb").textContent;
+const home = () => screen.getAllByRole("link", { name: "Beranda" })[0]?.getAttribute("href");
+
+test("Kode Cadangan keeps the last context of this tab (DS-HR01)", async () => {
+    server.read.mockResolvedValue(session());
+    const router = await open(`/c/${OTHER_COMPANY}`);
+    await switcher("PT Contoh Dua");
+    // The menu item itself is in `shell.test.tsx`: a Radix menu never settles in a render of the whole document.
+    await act(() => router.navigate({ to: "/recovery-codes" }));
+    await screen.findByRole("button", { name: "Buat Kode Baru" });
+    expect(router.state.location.pathname).toBe("/recovery-codes");
+    await switcher("PT Contoh Dua");
+    expect(breadcrumb()).toBe("PT Contoh Dua›Kode Cadangan");
+    expect(home()).toBe("/");
+    expect(server.start).not.toHaveBeenCalled();
+});
+
+test("a direct load of Kode Cadangan shows the context that the start page would open (DS-HR01)", async () => {
+    server.read.mockResolvedValue(session());
+    server.start.mockResolvedValue({ signedIn: true, context: company(OTHER_COMPANY) });
+    await open("/recovery-codes");
+    await switcher("PT Contoh Dua");
+    expect(breadcrumb()).toBe("PT Contoh Dua›Kode Cadangan");
+    expect(home()).toBe("/");
+});
+
+test("after the confirm of the setup the codes stay although the session is live, until Lanjut", async () => {
+    const codes = Array.from({ length: 10 }, (_, i) => `AAAAA-BBBBB-CCC0${i}`);
+    let live = false;
+    server.live.mockImplementation(async () => live);
+    server.read.mockImplementation(async () => (live ? session() : null));
+    server.start.mockResolvedValue({ signedIn: true, context: company(COMPANY) });
+    server.state.mockResolvedValue({ next: "setup", needs_password: false, has_device: false });
+    server.setUp.mockResolvedValue({ next: "scan", secret: "JBSWY3DPEHPK3PXP", otpauth_url: "otpauth://totp/x" });
+    server.confirm.mockImplementation(async () => {
+        live = true;
+        return { next: "codes", recovery_codes: codes };
+    });
+    const router = await open("/login/setup");
+    await userEvent.type(await screen.findByLabelText("Kode Verifikasi"), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    await screen.findByText(codes[0] as string);
+
+    // Another tab signs in, and the window gets the focus again.
+    const other = new BroadcastChannel("hris-hr");
+    other.postMessage({ account: "", keys: [] });
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await act(() => new Promise((done) => setTimeout(done, 30)));
+    other.close();
+    for (const one of codes) screen.getByText(one);
+    expect(router.state.location.pathname).toBe("/login/setup");
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Saya sudah menyimpan kode ini" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}`));
 });

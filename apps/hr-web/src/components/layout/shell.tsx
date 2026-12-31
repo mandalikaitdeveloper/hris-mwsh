@@ -4,14 +4,13 @@ import { cn } from "@hris/ui/cn";
 import { SearchChoice } from "@hris/ui/search-choice";
 import { Sheet } from "@hris/ui/sheet";
 import { Tooltip } from "@hris/ui/tooltip";
-import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { House, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
 import type { CurrentSession } from "#/features/session/current-session.functions";
 import { AccountMenu } from "./account-menu";
-
-const GROUP = "group";
+import { GROUP, useShownContext } from "./use-shown-context";
 
 type Props = {
     session: CurrentSession;
@@ -24,20 +23,16 @@ type Props = {
     children: ReactNode;
 };
 
-/** The active context comes only from the URL (DS-HR03). */
-function useActiveContext(session: CurrentSession) {
-    const { companyId } = useParams({ strict: false }) as { companyId?: string }; // reason: any route of the layout
-    const inGroup = useRouterState({ select: ({ location }) => location.pathname === "/group" });
-    if (inGroup) return { value: GROUP, name: SHELL_TEXT.group };
-    const company = session.companies.find(({ id }) => id === companyId);
-    return company ? { value: company.id, name: company.name } : undefined;
-}
+type Context = ReturnType<typeof useShownContext>;
 
-function Sidebar({ collapsed = false, ...props }: Omit<Props, "children" | "collapsed"> & { collapsed?: boolean }) {
+type SidebarProps = Omit<Props, "children" | "collapsed"> & { collapsed?: boolean; context: Context };
+
+function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
     const { session, appName } = props;
     const navigate = useNavigate();
-    const context = useActiveContext(session);
-    const home = !context ? "/" : context.value === GROUP ? "/group" : `/c/${context.value}`;
+    const { active, shown } = context;
+    // Without a context in the address, `/` chooses it.
+    const home = !active ? "/" : active === GROUP ? "/group" : `/c/${active}`;
     const item = (
         <Link
             to={home}
@@ -65,7 +60,7 @@ function Sidebar({ collapsed = false, ...props }: Omit<Props, "children" | "coll
                 label={SHELL_TEXT.company}
                 searchLabel={SHELL_TEXT.searchCompany}
                 emptyText={SHELL_TEXT.noCompany}
-                value={context?.value ?? ""}
+                value={shown?.value ?? ""}
                 onChange={(value) =>
                     void (value === GROUP
                         ? navigate({ to: "/group" })
@@ -102,7 +97,7 @@ function Sidebar({ collapsed = false, ...props }: Omit<Props, "children" | "coll
 export function Shell({ children, ...props }: Props) {
     const { session, environment, collapsed, onCollapsedChange } = props;
     const [menuOpen, setMenuOpen] = useState(false);
-    const context = useActiveContext(session);
+    const context = useShownContext(session);
     const path = useRouterState({ select: ({ location }) => location.pathname });
     const main = useRef<HTMLElement>(null);
     const shownPath = useRef(path);
@@ -139,7 +134,7 @@ export function Shell({ children, ...props }: Props) {
                     collapsed ? "w-16" : "w-64",
                 )}
             >
-                <Sidebar {...props} collapsed={collapsed} />
+                <Sidebar {...props} context={context} collapsed={collapsed} />
             </aside>
             <Sheet
                 open={menuOpen}
@@ -148,7 +143,7 @@ export function Shell({ children, ...props }: Props) {
                 titleSrOnly
                 className="bg-sidebar text-sidebar-foreground"
             >
-                <Sidebar {...props} />
+                <Sidebar {...props} context={context} />
             </Sheet>
             <div className="flex min-w-0 flex-1 flex-col">
                 <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-4 backdrop-blur-sm md:px-6">
@@ -179,13 +174,15 @@ export function Shell({ children, ...props }: Props) {
                         </Button>
                     </Tooltip>
                     <div data-testid="breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-                        {context && (
+                        {context.shown && (
                             <>
-                                <span className="truncate font-semibold">{context.name}</span>
+                                <span className="truncate font-semibold">{context.shown.name}</span>
                                 <span aria-hidden className="text-muted-foreground">
                                     ›
                                 </span>
-                                <span className="truncate text-muted-foreground">{SHELL_TEXT.home}</span>
+                                <span className="truncate text-muted-foreground">
+                                    {path === "/recovery-codes" ? SHELL_TEXT.recoveryCodes : SHELL_TEXT.home}
+                                </span>
                             </>
                         )}
                     </div>

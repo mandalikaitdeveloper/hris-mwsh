@@ -1,14 +1,19 @@
+import { company } from "@hris/web-core/active-context";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { renderAt, session } from "../../../test/frame";
 import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
+import { startFn } from "#/features/session/start.functions";
 import { StartPage } from "#/features/session/components/start-page";
 import { CompanyGate, GroupGate } from "./context-gate";
 import { SessionContext } from "./session-context";
 import { Shell } from "./shell";
 
-vi.mock("#/features/session/start.functions", () => ({ rememberContextFn: vi.fn(async () => {}) }));
+vi.mock("#/features/session/start.functions", () => ({
+    rememberContextFn: vi.fn(async () => {}),
+    startFn: vi.fn(async () => ({ signedIn: false })),
+}));
 
 type Over = Partial<Parameters<typeof Shell>[0]>;
 
@@ -176,4 +181,20 @@ test("the Group mode is refused without a Group role", async () => {
     ));
     screen.getByRole("heading", { level: 1, name: "Anda tidak memiliki akses ke halaman ini" });
     expect(screen.queryByText("isi grup")).toBeNull();
+});
+
+test("Kode Cadangan in the account menu is a navigation inside the app, without a new load", async () => {
+    const { router } = await open(`/c/${COMPANY}`);
+    const [trigger] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    await userEvent.click(trigger as HTMLElement); // reason: the sidebar comes first
+    await userEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Kode Cadangan" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/recovery-codes"));
+});
+
+test("on a page without a context, a choice of the switcher opens that context (DS-HR01)", async () => {
+    vi.mocked(startFn).mockResolvedValueOnce({ signedIn: true, context: company(OTHER_COMPANY) });
+    const { router } = await open("/recovery-codes");
+    await userEvent.click(await screen.findByRole("button", { name: "Perusahaan: PT Contoh Dua" }));
+    await userEvent.click(screen.getByRole("option", { name: "PT Contoh Satu" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}`));
 });

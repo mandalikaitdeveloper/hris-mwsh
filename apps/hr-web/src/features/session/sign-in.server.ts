@@ -1,16 +1,12 @@
 /** The calls of the sign-in. Every token stays on this side: in a cookie or toward the API (FS02, AB18). */
-import { AppError } from "@hris/web-core/app-error";
 import { deviceLabel } from "@hris/web-core/device-label";
 import { appError, unwrap } from "@hris/web-core/server";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import {
     apiFor,
     clearChallenge,
-    clearSession,
-    readActor,
     readChallenge,
     readDevice,
-    readToken,
     writeChallenge,
     writeDevice,
     writeSession,
@@ -61,17 +57,4 @@ export function signInState() {
     if (!started) return null;
     const { next, needs_password } = started;
     return { next, needs_password, has_device: Boolean(readDevice()) };
-}
-
-/** Whether this browser is signed in. The API says so; a dead cookie goes away here (AC35, AC42). */
-export async function hasLiveSession(requestId: string) {
-    if (!readToken()) return false;
-    try {
-        await readActor(requestId);
-        return true;
-    } catch (cause) {
-        if (!(cause instanceof AppError) || cause.status !== 401) throw cause;
-        clearSession();
-        return false;
-    }
 }
