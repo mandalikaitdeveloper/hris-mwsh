@@ -153,6 +153,15 @@ test("AC56: the help for a forgotten password opens, and no request leaves the p
 });
 
 const invalid = () => [name(), password()].map((field) => field.getAttribute("aria-invalid"));
+// What a screen reader says after each field.
+const described = () =>
+    [name(), password()].map((field) =>
+        (field.getAttribute("aria-describedby") ?? "")
+            .split(" ")
+            .map((id) => document.getElementById(id)?.textContent ?? "")
+            .join(""),
+    );
+const REFUSED = "Nama pengguna atau kata sandi salah. Coba lagi.";
 
 test("a refused sign-in marks both fields until one changes", async () => {
     send.mockRejectedValue(failure(401, "invalid_credentials"));
@@ -172,4 +181,20 @@ test("another failure marks no field", async () => {
     await userEvent.click(submit());
     await screen.findByRole("alert");
     expect(invalid()).toEqual(["false", "false"]);
+    expect(described()).toEqual(["", ""]);
+});
+
+test.each([
+    ["name", name],
+    ["password", password],
+] as const)("DS-A01: both fields name the refusal until the %s changes", async (_, changed) => {
+    send.mockRejectedValue(failure(401, "invalid_credentials"));
+    renderForm();
+    await fill();
+    await userEvent.click(submit());
+    await waitFor(() => expect(described()).toEqual([REFUSED, REFUSED]));
+    expect(screen.getAllByText(REFUSED)).toHaveLength(1);
+    await userEvent.type(changed(), "x");
+    expect(invalid()).toEqual(["false", "false"]);
+    expect(described()).toEqual(["", ""]);
 });

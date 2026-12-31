@@ -41,7 +41,7 @@ sign-out has none, so a person can always sign out, also when Redis is down.
   in the web app.
 - A code that is needed for new recovery codes and is wrong is 422 at the path `code`.
 - An access link for a closed Account, or a void without an open link, is 409 `invalid_state`.
-- A refused password is 422 with the reason at the path `password`: `too_short`, `too_long`, or `too_common`, and `same_password` in a
+- A refused password is 422 with the reason at the path `password`: `too_short`, `too_long`, `missing_kind`, `too_simple`, `has_name`, or `too_common`, and `same_password` in a
   password change.
 - A `/hr/*` operation answers 404 for an unknown, inactive, or foreign Company in `X-Company-Id`, and 422 when a Company operation gets none.
 

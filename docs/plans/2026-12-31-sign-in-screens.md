@@ -171,6 +171,11 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | fix | text sizes and first browser run | claude:sonnet | d8ab961 → 3a19fb5, d3c5816 | tests, build, greps, bundle per app | 0 | the owner asked for larger text on the phone |
 | fix | brand frame | claude:sonnet | 43c82c9, d85f413, 13d17a8 (ui, hr), 55aafad (emp) | tests, build, greps, bundle per app | 0 | the owner rejected the first look and chose design B |
 | gate | Go tests of the final API code | claude:opus-5.6 | 682d115 | `go test -race ./...`, `golangci-lint`, `sqlc diff`, `govulncheck` | 0 | 19 packages; the API code did not change after it |
+| gate | code review r2 | codex:gpt-6-luna | 7b05f8a | two slices | 0 | APPROVED; one low finding fixed, one kept as a known limit |
+| fix | username from the words of the name (BR21) | claude:sonnet | 7016832, 4f29c60, c0f6349, 74a2591 | tests of auth, seed, bootstrap, hr-web; golangci-lint | 0 | the owner's rule: Budi BUD, Budi Santo BUS. The change of a username is BR42, next job |
+| fix | shared error, focus ring, offline page | claude:sonnet | fd547c2, d93c583, 5c8ef54 | lint, check, tests, build, greps, bundle | 0 | findings of the review and the browser runs |
+| gate | UAT 7a, 7b | claude:haiku | 9874e8c to 6a058cf | `docs/uat/2026-12-31-sign-in-screens.md` | 0 | passed; the sign-off of the owner is open |
+| gate | code review r3 | codex:gpt-6-luna | 6a058cf | two slices | 0 | APPROVED, no finding |
 
 ## Record
 

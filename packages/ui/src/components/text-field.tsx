@@ -17,14 +17,16 @@ export type FieldInputProps<T extends FieldValues> = Omit<
     size?: Exclude<InputSize, "field">;
     /** Shown at the start of the field. */
     icon?: LucideIcon;
+    /** The id of a text outside the field that describes it too, for example a `FormAlert`. */
+    describedBy?: string;
 };
 
 /** Label, input, and message of one text field. `required` adds the mark only: Zod decides (DS-O01). */
 export function TextField<T extends FieldValues>(props: FieldInputProps<T>) {
-    const { control, name, label, help, required, size = "default", icon, className, ...input } = props;
+    const { control, name, label, help, required, size = "default", icon, className, describedBy, ...input } = props;
     const { field, fieldState } = useController({ control, name });
     const error = fieldState.error?.message;
-    const aria = useFieldAria({ help, error, required });
+    const aria = useFieldAria({ help, error, required, describedBy });
     return (
         <Field label={label} aria={aria} help={help} error={error}>
             <FieldBox icon={icon}>

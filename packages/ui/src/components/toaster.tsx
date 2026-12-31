@@ -5,6 +5,7 @@ export function Toaster() {
     return (
         <Sonner
             position="top-center"
+            containerAriaLabel="Notifikasi"
             toastOptions={{
                 unstyled: true,
                 classNames: {

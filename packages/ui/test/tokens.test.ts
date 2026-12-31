@@ -81,9 +81,12 @@ describe("tokens (DS-C01, DS-A01)", () => {
         expect(contrast(rgb(text), rgb("band"))).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("shows the focus ring at 3:1 on the band (DS-A02)", () => {
-        expect(contrast(rgb("ring"), rgb("band"))).toBeGreaterThanOrEqual(3);
-    });
+    it.each(["card", "background", "muted", "sidebar", "band"])(
+        "shows the focus ring at 3:1 on %s (DS-A02)",
+        (surface) => {
+            expect(contrast(rgb("ring"), rgb(surface))).toBeGreaterThanOrEqual(3);
+        },
+    );
 
     it("has the sheet radius, the touch height, and a label as written", () => {
         for (const name of ["band", "band-foreground", "band-muted"])
