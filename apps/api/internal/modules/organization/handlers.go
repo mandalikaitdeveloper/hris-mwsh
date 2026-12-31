@@ -5,6 +5,7 @@ import (
 	"uuid"
 
 	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/httpserver"
 )
 
 // Each structure operation has two addresses with one shared part (docs/modules/organization/api.md). The handler of a
@@ -57,6 +58,30 @@ type newCompanyRoleInput struct {
 type newGroupCompanyRoleInput struct {
 	CompanyID uuid.UUID `path:"company_id"`
 	Body      NewCompanyRole
+}
+
+type roleKeysInput struct {
+	ID   uuid.UUID `path:"id"`
+	Body RoleKeysInput
+}
+
+type groupCompanyRoleKeysInput struct {
+	CompanyID uuid.UUID `path:"company_id"`
+	ID        uuid.UUID `path:"id"`
+	Body      RoleKeysInput
+}
+
+type groupOptionsInput struct {
+	CompanyID uuid.UUID `path:"company_id"`
+	OptionQuery
+}
+
+type companyRoleRightsOutput struct {
+	Body CompanyRoleRightsDTO
+}
+
+type roleOptionsOutput struct {
+	Body RoleOptionList
 }
 
 type organizationOutput struct {
@@ -119,4 +144,32 @@ func (h *handlers) companyRoleDelete(ctx context.Context, caller actor.Actor, co
 		return nil, toAPIError(err)
 	}
 	return nil, nil
+}
+
+func (h *handlers) companyRole(ctx context.Context, caller actor.Actor, companyID, id uuid.UUID) (*companyRoleRightsOutput, error) {
+	role, err := h.svc.CompanyRole(ctx, caller, companyID, id)
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &companyRoleRightsOutput{Body: role}, nil
+}
+
+func (h *handlers) companyRoleKeys(
+	ctx context.Context, caller actor.Actor, companyID, id uuid.UUID, in RoleKeysInput,
+) (*companyRoleRightsOutput, error) {
+	role, err := h.svc.SetCompanyRoleKeys(ctx, caller, companyID, id, in)
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &companyRoleRightsOutput{Body: role}, nil
+}
+
+func (h *handlers) companyRoleOptions(
+	ctx context.Context, caller actor.Actor, companyID uuid.UUID, query OptionQuery,
+) (*roleOptionsOutput, error) {
+	options, err := h.svc.CompanyRoleOptions(ctx, caller, companyID, query, httpserver.ClientAddr(ctx))
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &roleOptionsOutput{Body: options}, nil
 }

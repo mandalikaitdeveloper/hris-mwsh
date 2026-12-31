@@ -56,3 +56,27 @@ func (h *handlers) removeCompanyRole(ctx context.Context, in *idInput) (*struct{
 	}
 	return h.companyRoleDelete(ctx, caller, caller.CompanyID, in.ID)
 }
+
+func (h *handlers) getCompanyRole(ctx context.Context, in *idInput) (*companyRoleRightsOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.OrganizationRead); err != nil {
+		return nil, err
+	}
+	return h.companyRole(ctx, caller, caller.CompanyID, in.ID)
+}
+
+func (h *handlers) replaceCompanyRoleKeys(ctx context.Context, in *roleKeysInput) (*companyRoleRightsOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.OrganizationGrant); err != nil {
+		return nil, err
+	}
+	return h.companyRoleKeys(ctx, caller, caller.CompanyID, in.ID, in.Body)
+}
+
+func (h *handlers) listCompanyRoleOptions(ctx context.Context, in *OptionQuery) (*roleOptionsOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.RequireReference(permission.RefCompanyRole); err != nil {
+		return nil, err
+	}
+	return h.companyRoleOptions(ctx, caller, caller.CompanyID, *in)
+}

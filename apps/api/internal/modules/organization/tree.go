@@ -4,10 +4,11 @@ import "uuid"
 
 // The limits of docs/modules/organization/data.md. The service checks them under the lock of the structure.
 const (
-	maxLevels    = 10
-	maxDivisions = 500
-	maxRoles     = 2000
-	maxPositions = 50
+	maxLevels     = 10
+	maxDivisions  = 500
+	maxRoles      = 2000
+	maxPositions  = 50
+	maxGroupRoles = 100
 )
 
 // tree maps each Division of one Company to the Division above it. A Division at the top has nil.

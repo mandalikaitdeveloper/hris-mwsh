@@ -56,3 +56,27 @@ func (h *handlers) removeGroupCompanyRole(ctx context.Context, in *groupIDInput)
 	}
 	return h.companyRoleDelete(ctx, caller, in.CompanyID, in.ID)
 }
+
+func (h *handlers) getGroupCompanyRole(ctx context.Context, in *groupIDInput) (*companyRoleRightsOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.OrganizationSetupRead); err != nil {
+		return nil, err
+	}
+	return h.companyRole(ctx, caller, in.CompanyID, in.ID)
+}
+
+func (h *handlers) replaceGroupCompanyRoleKeys(ctx context.Context, in *groupCompanyRoleKeysInput) (*companyRoleRightsOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.OrganizationSetupGrant); err != nil {
+		return nil, err
+	}
+	return h.companyRoleKeys(ctx, caller, in.CompanyID, in.ID, in.Body)
+}
+
+func (h *handlers) listGroupCompanyRoleOptions(ctx context.Context, in *groupOptionsInput) (*roleOptionsOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.RequireReference(permission.RefCompanyRole); err != nil {
+		return nil, err
+	}
+	return h.companyRoleOptions(ctx, caller, in.CompanyID, in.OptionQuery)
+}

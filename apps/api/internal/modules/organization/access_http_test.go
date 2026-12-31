@@ -37,6 +37,9 @@ func structureAccess(m mode) []access {
 		{method: http.MethodDelete, path: "/divisions/" + anID, key: m.delete},
 		{method: http.MethodPost, path: "/roles", key: m.write, body: body{"division_id": anID, "position_id": anID}},
 		{method: http.MethodDelete, path: "/roles/" + anID, key: m.delete},
+		{method: http.MethodGet, path: "/roles/" + anID, key: m.read},
+		{method: http.MethodPut, path: "/roles/" + anID + "/keys", key: m.grant, body: rights(1, "other")},
+		{method: http.MethodGet, path: "/roles/options", reference: permission.RefCompanyRole},
 	}
 }
 
@@ -47,6 +50,13 @@ func groupAccess() []access {
 		{method: http.MethodPatch, path: positionsPath + "/" + anID, key: groupMode.write, body: body{"name": "Manager", "version": 1}},
 		{method: http.MethodPut, path: positionsPath + "/order", key: groupMode.write, body: body{"positions": []body{{"id": anID, "version": 1}}}},
 		{method: http.MethodDelete, path: positionsPath + "/" + anID, key: groupMode.delete},
+		{method: http.MethodGet, path: groupRolesPath, key: permission.GroupRoleRead},
+		{method: http.MethodPost, path: groupRolesPath, key: permission.GroupRoleWrite, body: body{"name": "HR Pusat"}},
+		{method: http.MethodGet, path: groupRolesPath + "/" + anID, key: permission.GroupRoleRead},
+		{method: http.MethodPatch, path: groupRolesPath + "/" + anID, key: permission.GroupRoleWrite, body: body{"name": "HR", "version": 1}},
+		{method: http.MethodPut, path: groupRolesPath + "/" + anID + "/keys", key: permission.GroupRoleGrant, body: rights(1, "other")},
+		{method: http.MethodDelete, path: groupRolesPath + "/" + anID, key: permission.GroupRoleDelete},
+		{method: http.MethodGet, path: groupRolesPath + "/options", reference: permission.RefGroupRole},
 	}
 }
 

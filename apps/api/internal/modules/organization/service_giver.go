@@ -68,6 +68,24 @@ func (g giver) mayChangeCompanyRole(roleID uuid.UUID, moved []permission.Key) er
 	return nil
 }
 
+// mayChangeGroupRole is the same check for a Group role. There is no exception: only the own Group rights (BR19).
+// Errors: permission_denied.
+func (g giver) mayChangeGroupRole(roleID uuid.UUID, moved []permission.Key) error {
+	if roleID == g.groupRoleID || !g.mayMoveGroupKeys(moved) {
+		return apierror.PermissionDenied()
+	}
+	return nil
+}
+
+func (g giver) mayMoveGroupKeys(keys []permission.Key) bool {
+	return g.forGroup && holdsEach(g.groupKeys, ofScope(keys, permission.Group))
+}
+
+// beyond returns the keys of the scope that fail the check, so a list can leave out the roles that hold one.
+func beyond(scope permission.Scope, mayMove func(keys []permission.Key) bool) []permission.Key {
+	return slices.DeleteFunc(permission.All(scope), func(key permission.Key) bool { return mayMove([]permission.Key{key}) })
+}
+
 func holdsEach(held, wanted []permission.Key) bool {
 	return !slices.ContainsFunc(wanted, func(key permission.Key) bool { return !slices.Contains(held, key) })
 }
