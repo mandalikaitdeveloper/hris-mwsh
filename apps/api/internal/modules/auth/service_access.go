@@ -70,12 +70,14 @@ func stateOf(status string, hasPassword bool) string {
 	}
 }
 
-// IssueAccessLink voids each open link and makes a new one (BR13). The token is in this answer only. Errors:
-// errAccountNotFound, errAccountClosed, and permission_denied.
+// IssueAccessLink voids each open link and makes a new one (BR13). The token is in this answer only. In the Group mode a
+// person with a right in some Company needs a second right of the caller (mayOpen). Errors: errAccountNotFound,
+// errAccountClosed, and permission_denied.
 func (s *Service) IssueAccessLink(ctx context.Context, caller actor.Actor, targetID uuid.UUID) (AccessLinkDTO, error) {
 	var result AccessLinkDTO
 	var bound *store.GetBoundEmployeeRow
-	err := s.changeTarget(ctx, caller, targetID, func(ctx context.Context, tx pgx.Tx, target accessTarget) (err error) {
+	plan := targetPlan{caller: caller, accountID: targetID, shown: caller.CompanyID, opensAccount: true}
+	err := s.changePlanned(ctx, plan, func(ctx context.Context, tx pgx.Tx, target accessTarget) (err error) {
 		bound = target.employee
 		result, err = newAccessLink(ctx, tx, caller, targetID, target.account)
 		return err
