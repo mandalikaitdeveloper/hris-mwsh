@@ -30,3 +30,5 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0021](0021-digits-font.md) | A second font for digits |
 | [0022](0022-sign-in-and-rights.md) | Sign-in, second factor, and rights |
 | [0023](0023-change-between-web-apps.md) | The change between the web apps |
+| [0024](0024-file-storage.md) | Proposed: file storage and the direct transfer |
+| [0025](0025-company-roles-and-group-roles.md) | Proposed: Jabatan of a Company, and Group roles |

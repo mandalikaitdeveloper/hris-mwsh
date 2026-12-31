@@ -1,6 +1,7 @@
 # Organization
 
-Status: discovery (no approved plan)
+Status: planned (no plan yet)
+Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md)
 Code: planned, the module `organization` in `apps/api/internal/modules/`; the rights of an Account stay in `auth`
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the structure of every Company)
 
@@ -30,10 +31,16 @@ The research and its sources are in `../company/README.md` → Codebase findings
 
 ## Actors and permissions
 
-| Actor | App | Mode | Can | Status |
-|---|---|---|---|---|
-| Group admin | hr-web | group | The Positions, the Group roles, the structure of each Company, a copy between Companies, HR people of each Company | planned |
-| Company admin | hr-web | company | The Divisions, the Jabatan with their rights, and the HR people of the own Company | planned |
+| Actor | App | Mode | Can | Permission key | References (S27) | Status |
+|---|---|---|---|---|---|---|
+| Group admin | hr-web | group: one place prepares the structure of each Company | Read; change with the Positions and the copy; delete; give Company rights | `organization_setup:read`, `:write`, `:delete`, `:grant` | company | planned |
+| Group admin | hr-web | group: rights of the setup work | Read, change, delete Group roles; give Group rights | `group_role:read`, `:write`, `:delete`, `:grant` | – | planned |
+| Group admin | hr-web | group: access in several Companies | Read and change people of every Company | `account_setup:read`, `:write` | company, company role, group role | planned |
+| Company admin | hr-web | company | Read, change, delete the own structure; give rights | `organization:read`, `:write`, `:delete`, `:grant` | – | planned |
+| Company admin | hr-web | company | Read and change the people of the own Company | `account:read`, `:write` | company role | planned |
+
+The row scope is the active Company in the Company mode, and every active Company in the Group mode. In the editor, `read` is "Lihat", `write` is "Kelola", and each other
+key is an own tick. The existing `account:access`, `account_setup:access`, and `account_setup:reset_factor` become ticks of "Pengguna".
 
 ## Personal data
 
@@ -54,6 +61,7 @@ The research and its sources are in `../company/README.md` → Codebase findings
 | BR7 | The right for feature A is enough to finish A. A choice from feature B shows only an id, a name, and one hint, and B stays closed | service | planned |
 | BR8 | Nobody changes the own rights: not the own Jabatan, not the own Group role, and not the rights inside them | service | planned |
 | BR9 | A Company admin gives and removes only rights that the admin holds in that Company | service | planned |
+| BR19 | A Group admin gives and removes only Group rights that the admin holds (S14) | service | planned |
 | BR18 | A Group admin with the own right "Atur hak akses Company" gives and removes each Company right in each Company. Every such change needs a reason and is in the audit log. BR8 still holds | service | planned |
 | BR10 | A person has at most one Jabatan in each Company, and at most one Group role beside them | DB constraint | planned |
 | BR11 | A Group role has a free name and holds setup rights only. It works for every Company, also a later one. It never opens daily work | service | planned |
@@ -76,10 +84,11 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC4 | BR4 | Given "HR · Manager" in PT A, when it is added again, then it is refused | company | HTTP test |
 | AC5 | BR5 | Given "Kelola" for Divisions, then its holder can read and change them | company | HTTP test |
 | AC6 | BR6 | Given "Kelola" without the delete right, when the holder deletes a Division, then 403 | company | HTTP test |
-| AC7 | BR7 | Given a person with the right for HR people only, when the person adds somebody, then the form offers each Jabatan and saves; the page of Divisions is 403 | company | HTTP test, UAT |
+| AC7 | BR7 | Given a person with the right for HR people only, when the person adds somebody, then the form offers each Jabatan whose rights the person may give (BR9), and saves; the page of the structure is 403 | company | HTTP test, UAT |
 | AC8 | BR8 | Given Sari, when she changes the rights of her own Jabatan, then 403 | company | HTTP test |
 | AC9 | BR9 | Given Sari without the delete right, when she gives it to another Jabatan, then 403 and nothing changes | company | HTTP test |
 | AC18 | BR18 | Given Rina with "Atur hak akses Company" and no daily right, when she gives "HR · Manager" of PT A a right with a reason, then it is saved and audited; without the reason 422; without that Group right 403 | group | HTTP test |
+| AC19 | BR19 | Given Rina without "Atur Ulang Verifikasi", when she gives it to a Group role, then 403 | group | HTTP test |
 | AC10 | BR10 | Given Budi with a Jabatan in PT A, when he gets another there, then it replaces the first; one in PT B is added beside it | group | HTTP test |
 | AC11 | BR11 | Given Rina without a Jabatan in PT A, when she opens the Company context of PT A, then 404 | - | HTTP test |
 | AC12 | BR12 | Given a Jabatan "Gudang · Staff" without a right, when its holder signs in to the HR app, then no session opens; the employee app works for an active Employee | - | HTTP test |
@@ -99,6 +108,18 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB4 | Detour | Sari deletes a right that she does not hold by removing its Jabatan | 403 | BR9 | planned |
 | AB5 | System role | A request changes the system role or gives it to somebody | refused, also by the database | BR26 of `auth` | planned |
 
+## SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| D10 | The tree, the Positions, and the Group roles have no pages, with the limits of `data.md` | a tree and a ranked list need all rows |
+| D11 | Hard delete of an unused row | BR15; the audit log keeps the ids |
+| S05, S09 | The people of a Company are the Accounts with a Jabatan there | BR17 |
+| S11 | No `Idempotency-Key` for a new person | nothing is sent outside; the page says to check the list first |
+| S14 | One exception: `organization_setup:grant` gives Company rights that the actor does not hold | user, BR18 |
+| S27 | One exception: "Kelola Pengguna" gives only a Jabatan whose rights the actor may give | BR9, BR18. The editor says so |
+| T09 | The detail of a person in the Group mode reads each Company of that person in turn | row level security has no bypass (ADR 0025) |
+
 ## Clarifications
 
 ### Session 2026-12-31
@@ -112,6 +133,12 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
   Account, with a reason and an audit entry (user). The rest risk is accepted: the admin can give rights to the Account of
   somebody else
 
+- Q: how does the structure show → A: a tree list, not a chart (user)
+- Q: what is on the start page of the Group mode → A: the setup steps with their state (user)
+- Q: the name of the people menu → A: "Pengguna" (user)
+- Q: list mode of Companies and people → A: paged (user)
+- BR19 writes down S14 for Group roles. It is no new decision
+
 ## Coverage
 
 | # | Category | Status | Source |
@@ -119,7 +146,7 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user |
-| CV4 | Rules and examples | Clear | BR1 to BR18, AC1 to AC18 |
+| CV4 | Rules and examples | Clear | BR1 to BR19, AC1 to AC19 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR1, BR3, BR4, BR15 |
 | CV6 | States and transitions | N/A | No entity here has a status; an Account keeps the ones of `auth` |
 | CV7 | UX flow and list mode | Clear | The structure is a tree without pages; the list of people is `paged`, the default |

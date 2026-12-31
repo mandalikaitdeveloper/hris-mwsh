@@ -1,0 +1,44 @@
+# Company — API
+
+Status of every operation: planned. After the contract lock, `apps/api/openapi.json` is the source of truth.
+
+| Method | Path | Mode | Purpose | Permission | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/hr/group/setup` | group: progress of the setup | State of the four steps; `auth` owns it, because it needs the data of three modules | `company_setup:read` | 200 | 401, 403 |
+| GET | `/hr/group/profile` | group: one name for the deployment | Name of the Group | `company_setup:read` | 200 | 401, 403 |
+| PUT | `/hr/group/profile` | group | Change the name | `company_setup:write` | 200 | 401, 403, 409, 422 |
+| GET | `/hr/group/companies` | group: prepares every Company | List, keyset | `company_setup:read` | 200 | 401, 403, 422, 504 |
+| POST | `/hr/group/companies` | group | Add | `company_setup:write` | 201 | 401, 403, 409, 422 |
+| GET | `/hr/group/companies/{company_id}` | group | One Company, also an inactive one | `company_setup:read` | 200 | 401, 403, 404 |
+| PATCH | `/hr/group/companies/{company_id}` | group | Change | `company_setup:write` | 200 | 401, 403, 404, 409, 422 |
+| POST | `/hr/group/companies/{company_id}/deactivate`, `/activate` | group | Change the status, with a reason code | `company_setup:change_status` | 200 | 401, 403, 404, 409, 422 |
+| GET | `/hr/company` | company | Own profile | `company:read` | 200 | 401, 403, 404 |
+| PATCH | `/hr/company` | company | Change the own profile, without the code | `company:write` | 200 | 401, 403, 404, 409, 422 |
+| POST | `/hr/group/companies/{company_id}/logo/uploads`, `/hr/company/logo/uploads` | group, company | Sign a transfer: size and type in, address and headers out | the write key of the mode | 201 | 401, 403, 404, 422, 429, 503 |
+| POST | the path above with `/{upload_id}/complete` | group, company | Check, rewrite, and show the logo | the write key of the mode | 200 | 401, 403, 404, 409, 422, 503 |
+| DELETE | `/hr/group/companies/{company_id}/logo`, `/hr/company/logo` | group, company | Remove the logo | the write key of the mode | 204 | 401, 403, 404 |
+
+The summary holds counts and names of Companies only, no person.
+
+## Error codes
+
+- A taken code is 409 `code_taken` at the path `code`.
+- A completion of an upload that is unknown, expired, of another Account, or of another Company is 404. A second completion is 409
+  `invalid_state`.
+- A file that is no readable JPEG or PNG, or is too large, is 422 at the path `file`.
+- A storage that does not answer is 503 `unavailable`.
+
+## List query
+
+| Param | Values | Default |
+|---|---|---|
+| `q` | 1 to 64 characters, start of the name or the code | – |
+| `status` | `active`, `inactive` | – |
+| `sort` | `name` | `name` |
+| `cursor`, `limit` | opaque cursor; 1 to 100 | –, 20 |
+
+## Contract changes
+
+| Date | Change | Breaking (H06) |
+|---|---|---|
+| 2026-12-31 | New operations. `GET /hr/session` also gives `group_name`, and `logo_url` per Company | no |

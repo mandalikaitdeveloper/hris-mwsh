@@ -5,6 +5,9 @@ Code: `apps/api/internal/modules/auth/`
 Apps: both
 Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md), [2026-12-31-sign-in-screens](../../plans/2026-12-31-sign-in-screens.md)
 
+Planned change: Jabatan and Group roles replace the roles of this module. Its operations for people, the new BR10, and the new owner of the
+role tables are in [organization](../organization/README.md) and [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md).
+
 ## Purpose
 
 One Account signs a person in to the HR app and to the employee app. The module proves who calls, for which app, for which

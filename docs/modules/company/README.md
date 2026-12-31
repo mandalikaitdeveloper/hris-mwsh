@@ -1,6 +1,7 @@
 # Company
 
-Status: discovery (no approved plan)
+Status: planned (no plan yet)
+Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0024](../../architecture/0024-file-storage.md)
 Code: `apps/api/internal/modules/company/`
 Apps: hr-web · Modes in hr-web: group (one place prepares every Company)
 
@@ -70,12 +71,15 @@ Group mode of the HR app.
 
 ## Actors and permissions
 
-| Actor | App | Mode | Can | Status |
-|---|---|---|---|---|
-| Group admin | hr-web | group | Name the Group; add, change, deactivate, and activate a Company | planned |
-| Company admin | hr-web | company | Change the profile and the logo of the own Company | planned |
+| Actor | App | Mode | Can | Permission key | References (S27) | Row scope (S05) | Status |
+|---|---|---|---|---|---|---|---|
+| Group admin | hr-web | group: one place prepares every Company | List and read each Company, the name of the Group | `company_setup:read` | – | every Company | planned |
+| Group admin | hr-web | group | Add and change a Company, its logo, the name of the Group | `company_setup:write` | – | every Company | planned |
+| Group admin | hr-web | group | Deactivate and activate a Company | `company_setup:change_status` | – | every Company | planned |
+| Company admin | hr-web | company | Read the profile | `company:read` | – | the active Company | planned |
+| Company admin | hr-web | company | Change the profile and the logo, not the code | `company:write` | – | the active Company | planned |
 
-The design names the keys. A Group task and a Company task have separate keys (ADR 0008).
+A write key and the status key need the read key of their mode.
 
 ## Personal data
 
@@ -125,6 +129,17 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB2 | Reused address | A signed upload address is used again after the completion | The shown logo does not change | BR8 | planned |
 | AB3 | False size | The browser sends more bytes than it announced | The storage or the API refuses it | S22 | planned |
 | AB4 | Race | Two people change one Company at the same version | One is saved, the other is 409 `stale_version` | D12 | planned |
+
+## SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| D10, FD04 | The list of Companies is `paged` | user |
+| D11 | Never delete a Company | BR6 |
+| S11 | No `Idempotency-Key` for adding a Company | the unique code refuses a repeat |
+| S14 | The status has its own key and a reason code | a deactivation stops every person of a Company |
+| S19 | A logo shows inline from a signed address, not as an attachment | it is an image that the server wrote itself (ADR 0024) |
+| T09 | `GET /hr/group/setup` reads each active Company in turn, at most 100 | row level security has no bypass (ADR 0009, 0025) |
 
 ## Weak points of the request
 
