@@ -34,7 +34,7 @@ Assumptions that the approval accepts:
 | T6 | be-org | endpoints | the same folder: copy | `backend-endpoint`, `backend-database`, `backend-testing` | D03, D09, D14, S14, T07 | the same tests; two copies at once leave one structure (fails first) | T5 |
 | T7 | contract | endpoints | `apps/api/internal/modules/auth/`: people of both modes, `apps/api/cmd/seed/` | `backend-auth`, `rbac`, `backend-endpoint`, `backend-testing` | S01, S05, S09, S14, S15, S28, D10, T07, T10 | `go -C apps/api test ./internal/modules/auth/... ./cmd/seed/...` (fails first) | T3, T5 |
 | T8 | contract | endpoint | `apps/api/internal/modules/auth/`: setup summary | `backend-endpoint`, `backend-testing` | S01, D09, T09 | the same tests; a fixed number of statements per Company (fails first) | T7 |
-| T9 | be-files | platform, jobs | the new package `filestore` in `apps/api/internal/platform/`, `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/.env.example` | `file-upload`, `backend-jobs`, `backend-testing` | A07, C04, D16, G15, J02, J03, S04, S19, S23 | the probe of N3 on the real bucket, then `go -C apps/api test ./internal/platform/filestore/...` (fails first) and `govulncheck` | T2 |
+| T9 | be-files | platform, jobs | the new package `filestore` in `apps/api/internal/platform/`, `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/.env.example` | `file-upload`, `backend-jobs`, `backend-testing` | A07, C04, D16, G15, J02, J03, S04, S19, S23 | the probe of N3 on MinIO, then `go -C apps/api test ./internal/platform/filestore/...` (fails first) and `govulncheck` | T2 |
 | T10 | be-company | endpoints | `apps/api/internal/modules/company/`: logo | `file-upload`, `backend-endpoint`, `backend-testing` | C01, D03, S02, S06, S09, S15, S19, S22, T07, T11 | `go -C apps/api test ./internal/modules/company/...` (fails first) | T3, T9 |
 | T11 | ui | shared components | `packages/ui/src/`: `DataTable` with pager, select, combobox, radio group, textarea, status badge, stepper, tree rows | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, FU10 | `bun run --cwd packages/ui test`: keyboard and names of each new part (fails first), then `bun turbo run check --filter=./apps/*-web` | – |
 | T12 | fe-a | shell | `apps/hr-web/src/components/layout/`, `apps/hr-web/src/server/`, `apps/hr-web/src/features/session/` | `frontend-ui`, `frontend-auth`, `rbac`, `frontend-testing` | FS01, FS12, FA06, FT05 | `bun run --cwd apps/hr-web test src/components/layout`: an entry hides without its right, a switch keeps the same list (DS-HR04) (fails first) | T3 |
@@ -54,8 +54,9 @@ Notes:
 - N2: T2 registers every key with its catalog text, and wires the constructors of all modules. A parallel track then registers its operations inside its own
   `routes.go`. Each track regenerates `openapi.json` for its own tests and does not commit it. The coordinator regenerates and commits it at each merge. That commit is
   the new Contract SHA for the `fe` tasks that wait for it.
-- N3: The probe checks a signed `PUT`, a wrong size, a wrong type, CORS from the local origin, and a signed `GET`. It needs a development bucket with keys in
-  `apps/api/.env`, made by the user. Without them T9 builds against the fake, the probe stays open, and the merge waits for it.
+- N3: The probe checks a signed `PUT`, a wrong size, a wrong type, CORS from the local origin, and a signed `GET`. It runs against MinIO on this
+  machine (user, 2026-12-31), so no bucket of the provider blocks T9 or the merge. The coordinator starts MinIO on `127.0.0.1:9000` with its data outside the repo and
+  makes the bucket `hris-core-dev`. The unit tests use the fake. The same probe against IDCloudHost stays open and blocks the first deploy.
 - N4: Lock order of `docs/modules/organization/flow.md` → Locks. A review of T5 and T7 checks it first.
 - N5: The names of the holders on the rights page come through a function that `internal/app` passes to `organization`. T2 adds the parameter, T7 the real function.
 - N6: `fe-a` and `fe-b` are two workers of the hr-web work with separate folders, so independent tasks do not wait for each other (flow §6.1, L002). The generated

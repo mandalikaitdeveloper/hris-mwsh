@@ -25,15 +25,19 @@ Technical part:
 - The client library is `aws-sdk-go-v2`, behind `internal/platform/filestore` with a real and a fake variant (A07). Its port has five calls: `SignPut`, `Get` with a size limit, `Put`,
   `Delete`, and `SignGet`. The fake keeps objects in memory and refuses another size or type than the signed one.
 - No storage call runs inside a transaction (D03). A job deletes the temporary, the replaced, and the abandoned objects.
-- Production, development, and tests never share a bucket. Tests use the fake.
+- Production, development, and tests never share a bucket. Local development uses MinIO on `127.0.0.1` (owner, 2026-12-31). Unit tests use the fake.
 
 ## Consequences
 
 - The Content Security Policy of `hr-web` allows the storage origin in `connect-src` and `img-src`.
-- The first task is a probe against the real bucket: a signed `PUT`, a wrong size, a wrong type, CORS, and a signed `GET`. When the
-  provider does not enforce the signed size, the completion is the only size check, and this ADR says so.
+- The first task is a probe against MinIO: a signed `PUT`, a wrong size, a wrong type, CORS, and a signed `GET`. When the
+  provider does not enforce the signed size, the completion is the only size check, and this ADR says so. The same probe
+  runs against IDCloudHost before the first deploy: MinIO proves our code, not the provider. MinIO sets CORS for the whole server, not per bucket.
 - A new kind of file needs its own purpose, limit, and check. A PDF cannot be rewritten; its design decides that.
 - A signed address opens for each person who has it. It never goes into a log or an audit row.
+
+- The community edition of MinIO is archived and gets no security updates, and Homebrew disables its formula on 2027-02-17. So it listens on
+  `127.0.0.1` only and never runs on a server.
 
 ## Revisit when
 

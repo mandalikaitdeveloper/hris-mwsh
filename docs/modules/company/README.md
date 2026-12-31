@@ -191,6 +191,8 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - Q: which storage does this product use → A: IDCloudHost, with an own bucket and own keys (user). A probe of the signed PUT
   comes first in the plan
 
+- Q: which storage for local tests → A: MinIO on the own machine (user). The probe against IDCloudHost moves before the first deploy
+
 ## Coverage
 
 | # | Category | Status | Source |
