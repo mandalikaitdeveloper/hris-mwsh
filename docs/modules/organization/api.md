@@ -70,6 +70,12 @@ The operations for links, sessions, and the second factor exist (`../auth/api.md
 
 The Positions of the form "Tambah Jabatan" come with `GET …/organization`: the same module owns them.
 
+## Request rules
+
+- `PATCH`: each field is optional except `version`. A missing field stays.
+- `reason` for a change of rights: `first_setup`, `duty_added`, `duty_removed`, `wrong_data`, `other`. A missing or unknown one is 422.
+- The options endpoints have the rate limit of `../company/api.md` → Request rules.
+
 ## Error codes
 
 | Code | Status | Meaning |

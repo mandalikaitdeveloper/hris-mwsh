@@ -92,7 +92,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
 | contract, then the people | `claude:opus` | `feature/group-company-setup-contract` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
-| be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session) | the other modules, `platform/`, `app/`, migrations |
+| be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session); the new package `pagination` in `apps/api/internal/platform/` | the other modules, `platform/`, `app/`, migrations |
 | be-org | `claude:opus` | `feature/group-company-setup-org` | the folder of the module `organization` | the same |
 | be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9; in `apps/api/internal/modules/company/` only `module.go`, for the new dependency | the other modules, the rest of `platform/`, migrations |
 | ui | `claude:sonnet` | `feature/group-company-setup-ui` | `packages/ui/`, without `package.json` | the apps, the other packages |

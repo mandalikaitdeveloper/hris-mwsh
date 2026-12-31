@@ -20,6 +20,14 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 
 The summary holds counts and names of Companies only, no person. `ui.md` → Group start defines when each of the four steps is done.
 
+## Request rules
+
+- `PATCH`: each field is optional except `version`. A missing field stays. An empty text removes the address, the phone, or the email.
+- An inactive Company refuses each change except the activation: 409 `invalid_state`.
+- `reason` to deactivate: `operations_ended`, `operations_paused`, `wrong_data`, `other`. To activate: `operations_resumed`, `wrong_deactivation`, `other`.
+- Before the first save, the name of the Group is null with `version` 0. The first `PUT` sends 0.
+- Each options endpoint takes 120 calls per minute per Account and 600 per client address (S15): one office can share an address.
+
 ## Error codes
 
 - A taken code is 409 `code_taken` at the path `code`.
