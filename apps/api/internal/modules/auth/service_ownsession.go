@@ -128,7 +128,7 @@ func (s *Service) MySession(ctx context.Context, caller actor.Actor) (MySessionD
 	if err != nil {
 		return MySessionDTO{}, err
 	}
-	var result MySessionDTO
+	result := MySessionDTO{AccountID: caller.AccountID}
 	err = db.InAccount(ctx, s.pool, caller.AccountID, func(ctx context.Context, tx pgx.Tx) (err error) {
 		if result.HRAppOpen, err = hasAnyRole(ctx, tx, caller.AccountID); err != nil {
 			return err

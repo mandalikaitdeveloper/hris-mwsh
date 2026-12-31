@@ -77,8 +77,9 @@ type HRSessionDTO struct {
 
 // MySessionDTO is the own session in the employee app.
 type MySessionDTO struct {
-	Name        string `json:"name" doc:"Name of the Employee"`
-	CompanyName string `json:"company_name"`
+	AccountID   uuid.UUID `json:"account_id"`
+	Name        string    `json:"name" doc:"Name of the Employee"`
+	CompanyName string    `json:"company_name"`
 	SessionEnds
 	HRAppOpen bool `json:"hr_app_open" doc:"Whether the Account has a role, so the HR app is open to this person"`
 }
