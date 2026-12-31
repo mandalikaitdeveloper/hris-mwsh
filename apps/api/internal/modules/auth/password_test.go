@@ -76,6 +76,38 @@ func TestPasswordPolicy(t *testing.T) {
 	}
 }
 
+// BR16: a password holds no own name, in any script. A word counts by its characters.
+func TestPasswordHoldsNoOwnName(t *testing.T) {
+	cases := []struct {
+		name     string
+		password string
+		own      string
+		want     passwordReason
+	}{
+		{"a letter without a decomposed form", "Kopi-Møller-77", "Møller", passwordHasName},
+		{"a slashed letter in capitals", "Kopi-MØLLER-7a", "møller", passwordHasName},
+		{"a stroked letter", "Kopi-łukasz-77A", "Łukasz", passwordHasName},
+		{"an accented word of 3", "Kopi-eka-laut-7", "Éka", passwordHasName},
+		{"an accent only in the password", "Kopi-Éka-laut-7", "Eka", passwordHasName},
+		{"a word of 3 inside a word", "Kopi-mereka-77A", "Éka", ""},
+		{"an apostrophe on neither side", "Kopi-Nuraini-77", "Nur'aini", passwordHasName},
+		{"an apostrophe on both sides", "Kopi-Nur'aini-77", "Nur'aini", passwordHasName},
+		{"a typographic apostrophe", "Kopi-Nur’aini-77", "Nurʼaini", passwordHasName},
+		{"an apostrophe still ends a run", "Kopi'Bus-laut-7", "BUS", passwordHasName},
+		{"two Han characters inside a word", "Kopi-x李明x-77a", "李明", passwordHasName},
+		{"one Han character", "Kopi-李-laut-77a", "李", ""},
+		{"a Hangul syllable is one character", "Kopi-김-laut-77a", "김", ""},
+		{"two Hangul syllables", "Kopi-x민준x-77a", "민준", passwordHasName},
+		{"vowel signs on both sides", "Kopi-अनीता-77a", "अनीता", passwordHasName},
+		{"a word of 1 letter", "Kopi-o-laut-77A", "O", ""},
+		{"a word of 2 Latin letters", "Kopi-Al-laut-77", "Al", ""},
+		{"a username inside a word", "Robust-kota-7x", "BUS", ""},
+	}
+	for _, c := range cases {
+		require.Equal(t, c.want, checkPassword(c.password, withSecondFactor, []string{c.own}), c.name)
+	}
+}
+
 // The message names only what is missing.
 func TestMissingKindMessage(t *testing.T) {
 	for password, want := range map[string]string{
