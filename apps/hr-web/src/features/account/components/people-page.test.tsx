@@ -189,7 +189,7 @@ test("AC7: the people rights alone add a person with a Jabatan, and the link sho
     expect(server.addPersonFn).toHaveBeenCalledExactlyOnceWith({
         data: { context: own, body: { name: "Budi Santoso", email: "", role_id: HR_STAFF } },
     });
-    expect(refresh).toHaveBeenCalledWith(...[["account"], ["organization"]].map((key) => expect.arrayContaining(key)));
+    expect(refresh).toHaveBeenCalledWith(["account"], ["organization"], ["company", group, "setup"]);
     // The token lives in the state of the page only.
     const caches = [queryClient.getQueryCache().getAll(), queryClient.getMutationCache().getAll()].map((cache) =>
         JSON.stringify(cache.map(({ state }) => state)),

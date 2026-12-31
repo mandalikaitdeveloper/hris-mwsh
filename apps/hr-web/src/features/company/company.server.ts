@@ -4,7 +4,7 @@ import type { z } from "zod";
 import type { CompanyContext, CompanyForm, companyInput, CompanySearch } from "./company.schema";
 
 type Schemas = components["schemas"];
-type Body<K extends "change" | "changeOwn" | "deactivate" | "activate" | "startLogo"> = z.infer<
+type Body<K extends "changeGroupProfile" | "change" | "changeOwn" | "deactivate" | "activate" | "startLogo"> = z.infer<
     (typeof companyInput)[K]
 >["body"];
 
@@ -28,6 +28,16 @@ const toRecord = ({ id, code, name, address, phone, email, logo_url, status, ver
     status,
     version,
 });
+const toNamed = ({ id, name }: Schemas["SetupCompanyDTO"]) => ({ id, name });
+const toSetup = (setup: Schemas["GroupSetupDTO"]) => ({
+    group_name: setup.group_name,
+    active_companies: setup.active_companies,
+    without_structure: setup.without_structure.map(toNamed),
+    without_people: setup.without_people.map(toNamed),
+});
+const toGroupProfile = ({ name, version }: Schemas["GroupProfileDTO"]) => ({ name, version });
+export type GroupSetup = ReturnType<typeof toSetup>;
+export type GroupProfile = ReturnType<typeof toGroupProfile>;
 /** The one PUT of the browser to the storage. */
 const toTransfer = ({ id, url, headers }: Schemas["CompanyLogoUploadDTO"]) => ({ id, url, headers });
 export type CompanyRow = ReturnType<typeof toRow>;
@@ -36,6 +46,13 @@ export type CompanyRecord = ReturnType<typeof toRecord>;
 /** The contract asks for the header by name. The API checks the Company on each call (S09). */
 const inside = ({ companyId }: CompanyContext) => ({ params: { header: { "X-Company-Id": companyId } } });
 const at = (company_id: string) => ({ params: { path: { company_id } } });
+
+export const getGroupSetup = async (api: Api) => toSetup(unwrap(await api.GET("/hr/group/setup")));
+
+export const getGroupProfile = async (api: Api) => toGroupProfile(unwrap(await api.GET("/hr/group/profile")));
+
+export const changeGroupProfile = async (api: Api, body: Body<"changeGroupProfile">) =>
+    toGroupProfile(unwrap(await api.PUT("/hr/group/profile", { body })));
 
 export async function listCompanies(api: Api, search: CompanySearch) {
     const query = { ...search, limit: PAGE_SIZE };

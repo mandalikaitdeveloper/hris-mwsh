@@ -212,6 +212,8 @@ test("the Group page says Grup beside its title (DS-HR05)", async () => {
     await page("/group", () => <StartPage mode="group" />);
     screen.getByText("Grup");
     screen.getByText("Belum ada menu untuk Grup");
+    screen.getByRole("heading", { level: 1, name: "Beranda Grup" });
+    screen.getByText("Siapkan Grup dan setiap Perusahaan di sini.");
 });
 
 test.each([["99999999-9999-4999-8999-999999999999"], ["not-an-id"]])(

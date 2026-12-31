@@ -59,6 +59,12 @@ const logoFile = z.object({ content_type: logoKind, size: z.int().positive() }) 
 export const reasonForm = z.object({ reason: z.string().min(1, "Pilih alasan.") });
 export type ReasonForm = z.infer<typeof reasonForm>;
 
+/** One name for the whole Group (BR1). */
+export const groupNameForm = z.object({ name: profile.name }) satisfies z.ZodType<
+    Omit<Schemas["GroupProfileInput"], "version">
+>;
+export type GroupNameForm = z.infer<typeof groupNameForm>;
+
 /** Inputs of the server functions. Each one carries the active context (ADR 0008). */
 const context = activeContext;
 /** The own profile exists in the Company mode only. */
@@ -66,8 +72,13 @@ const inCompany = z.object({ kind: z.literal("company"), companyId: z.uuid() });
 export type CompanyContext = z.infer<typeof inCompany>;
 const id = z.uuid();
 const version = z.int().positive();
+const inGroup = z.object({ kind: z.literal("group") });
 const background = z.boolean().optional();
 export const companyInput = {
+    setup: z.object({ context: inGroup }),
+    groupProfile: z.object({ context: inGroup, background }),
+    // The first save sends version 0.
+    changeGroupProfile: z.object({ context: inGroup, body: groupNameForm.extend({ version: z.int().nonnegative() }) }),
     list: z.object({ context, search: companySearch }),
     detail: z.object({ context, id, background }),
     own: z.object({ context: inCompany, background }),

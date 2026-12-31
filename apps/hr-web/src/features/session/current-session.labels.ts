@@ -16,6 +16,9 @@ export const SHELL_TEXT = {
 } as const;
 
 export const START_TEXT = {
+    /** The copy table of `docs/modules/company/ui.md` → Start. */
+    groupTitle: "Beranda Grup",
+    groupHint: "Siapkan Grup dan setiap Perusahaan di sini.",
     emptyCompany: "Belum ada menu untuk perusahaan ini",
     emptyGroup: "Belum ada menu untuk Grup",
     emptyHint: "Menu akan tampil di sini setelah tersedia untuk akun Anda.",

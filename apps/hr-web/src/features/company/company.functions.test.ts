@@ -6,11 +6,14 @@ import {
     activateCompanyFn,
     addCompanyFn,
     changeCompanyFn,
+    changeGroupProfileFn,
     changeOwnCompanyFn,
     completeLogoFn,
     completeOwnLogoFn,
     deactivateCompanyFn,
     getCompanyFn,
+    getGroupProfileFn,
+    getGroupSetupFn,
     getOwnCompanyFn,
     listCompaniesFn,
     removeLogoFn,
@@ -25,6 +28,7 @@ const id = COMPANY;
 const inCompany = (companyId: string) => ({ kind: "company" as const, companyId });
 const own = inCompany(COMPANY);
 type Own = typeof own;
+type Group = { kind: "group" };
 const profile = { name: "PT Contoh Satu", address: "", phone: "", email: "" };
 const form = { ...profile, code: "PTA" };
 const file = { content_type: "image/png" as const, size: 3 };
@@ -43,6 +47,25 @@ const EVERY_FUNCTION = [
         own,
     ],
     ["add", "POST /hr/group/companies", add, own],
+    [
+        "setup",
+        "GET /hr/group/setup",
+        (context: ActiveContext = group) => getGroupSetupFn({ data: { context: context as Group } }), // reason: a caller can send any context
+        own,
+    ],
+    [
+        "name of the Group",
+        "GET /hr/group/profile",
+        (context: ActiveContext = group) => getGroupProfileFn({ data: { context: context as Group } }), // reason: the same
+        own,
+    ],
+    [
+        "change of the name of the Group",
+        "PUT /hr/group/profile",
+        (context: ActiveContext = group) =>
+            changeGroupProfileFn({ data: { context: context as Group, body: { name: "Grup Contoh", version: 0 } } }), // reason: the same
+        own,
+    ],
     [
         "change",
         "PATCH /hr/group/companies/{company_id}",
@@ -163,6 +186,18 @@ test("the list sends its URL state and returns the named fields (FD02, FU06)", a
         cursor: "c1",
         limit: "20",
     });
+});
+
+test("the summary names Companies only, in one call (T19, FD02, FQ07)", async () => {
+    const api = useMockApi(ALL);
+    const { value } = await inRequest(() => getGroupSetupFn({ data: { context: { kind: "group" } } }));
+    expect(value).toEqual({
+        group_name: "Grup Contoh",
+        active_companies: 1,
+        without_structure: [{ id, name: "PT Contoh Satu" }],
+        without_people: [],
+    });
+    expect(api.calls()).toHaveLength(1);
 });
 
 test("a record returns the named fields only (FD02)", async () => {
