@@ -213,7 +213,7 @@ The size of a text is a token, because the two apps are read at a different dist
 | Status | `StatusBadge` |
 | Key facts | `Card`, `InfoField` |
 | Expand, steps, measured progress | `Collapsible`, `Stepper`, `Progress` |
-| Result message | `toast.success` of `sonner` |
+| Result message | `toast.success` of `@hris/ui/toaster` |
 | Loading | `Skeleton` |
 
 `Button` sizes: `xs` 28px, `sm` 32px, `default` 40px, `lg` 44px, `icon` 32 × 32px. Variants: `default`, `outline`,

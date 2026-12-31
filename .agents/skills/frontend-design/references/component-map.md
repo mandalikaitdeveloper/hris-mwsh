@@ -43,7 +43,7 @@ app.
 
 | Concept | Component |
 |---|---|
-| Toast | `toast` of `sonner` |
+| Toast | `toast` of `@hris/ui/toaster` |
 | Strip, banner | `Alert` |
 | Decision | `AlertDialog` |
 | Result list, filter dialog | `Dialog` |
