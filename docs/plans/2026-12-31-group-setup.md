@@ -121,7 +121,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
-- Contract SHA: `02cebea` (keys, error codes, no operation yet)
+- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3)
 - Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; `7e0058b` (the merge of the contract) for `be-company`, `be-org`, and `be-files`
 - Base commit: `f14700c`
 - Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. The test Redis is 13 for `be-company`, 14 for
@@ -136,10 +136,13 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | review-PLAN | – | codex:gpt-6-luna | ea4b3b3 | read-only CLI | 0 | r1 to r2 APPROVED (`docs/reviews/2026-12-31-group-setup-plan-r1.md`, `-r2.md`) |
 | build | T1 | claude:opus (2.1.358) | de18bf7 → a0190b6 | T1 Verification, dispatch `ctx_e462e5354075` | 0 | RED: 5 sign-in cases 200 instead of 401; the coordinator read the migration and reran migrations, auth, organization, and db: green |
 | build | T2 | claude:opus (2.1.358) | a0190b6 → 02cebea | T2 Verification, lint, `sqlc diff`, rules, `-race` | 0 | `/tmp/group-setup/report-contract.md` |
-| launch | T11 | claude:sonnet (2.1.358) | 8bd7dac → | orca `worker-start`, dispatch `ctx_171abdd72b7d` | running | `/tmp/group-setup/spec-ui.md`; `@tanstack/react-table` 9.3.8 added by the coordinator |
-| launch | T3 | claude:opus (2.1.358) | 7e0058b → | dispatch `ctx_270cde494615` | running | `/tmp/group-setup/spec-company.md` |
+| build | T11 | claude:sonnet (2.1.358) | 8bd7dac → 39b58f6 | ui 122/122, web-core 159/159, lint, check, greps | 0 | the coordinator reran both test suites; with the submit button of the new DS-O04 |
+| review-CODE | T11 | codex:gpt-6-luna | 39b58f6 | three slices | 0 | r1 REVISE: one finding accepted, two rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-ui-r1.md`) |
+| build | T3 | claude:opus (2.1.358) | 7e0058b → 29c2f54 | T3 Verification, lint, `sqlc diff`, rules | 0 | with the package `pagination` (4558714); the coordinator reran the module, `internal/app`, and `archtest` after the merge |
+| security | T3 | claude:opus | 29c2f54 → 4356eb8 | backend-security-review | 0 | two low findings, both accepted |
 | launch | T4, T5, T6 | claude:opus (2.1.358) | 7e0058b → | dispatch `ctx_98174f1f3ea9` | running | `/tmp/group-setup/spec-org.md` |
-| launch | T9 | claude:sonnet (2.1.358) | 7e0058b → | dispatch `ctx_9f1983b9e00f` | running | `/tmp/group-setup/spec-files.md`; `aws-sdk-go-v2` added by the coordinator |
+| build | T9 | claude:sonnet (2.1.358) | 7e0058b → 1920602 | probe N3 on MinIO, T9 Verification, `govulncheck` | 0 | MinIO refuses a wrong size, type, an expired and an unsigned request |
+| security | T9 | claude:sonnet | 1920602 → d43e711 | backend-security-review | 0 | F1 to F4 accepted; the fix runs, dispatch `ctx_901c7cd19986` |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
