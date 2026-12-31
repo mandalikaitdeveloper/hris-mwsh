@@ -105,7 +105,7 @@ test("the account menu holds the name, Kode Cadangan, and Keluar (AC51)", async 
     const [trigger] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
     await userEvent.click(trigger as HTMLElement); // reason: the sidebar comes first
     const menu = screen.getByRole("menu");
-    within(menu).getByText("sari");
+    within(menu).getByText("SARI");
     expect(within(menu).getByRole("menuitem", { name: "Kode Cadangan" }).getAttribute("href")).toBe("/recovery-codes");
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Keluar" }));
     expect(props.onSignOut).toHaveBeenCalledOnce();

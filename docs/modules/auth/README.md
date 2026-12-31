@@ -106,7 +106,7 @@ Out of scope:
 | BR1 | One person has one Account with one password for both apps | DB constraint | implemented |
 | BR2 | An Account belongs to at most one Employee, and an Employee to one Company | DB constraint | implemented |
 | BR3 | The sign-in field takes an email or a username. Both are unique in the Group, without a difference between capital and small letters. The email is optional | service, DB constraint | implemented |
-| BR21 | Each Account has a username of exactly three letters. The system makes it from the name: one word gives its first three letters (Budi: BUD), two words give two letters of the first and one of the second (Budi Santo: BUS), three or more words give the first letter of the first three (Budi Santo Wijaya: BSW). When it is taken or offensive, the next one comes from other letters of the same name, letters of each word first; when each form of the name is taken, it is a free one. The database stores small letters; every screen and print shows capital letters | service, DB constraint | implemented |
+| BR21 | Each Account has a username of exactly three letters. The system makes it from the name: one word gives its first three letters (Budi: BUD), two words give two letters of the first and one of the second (Budi Santo: BUS), three or more words give the first letter of the first three (Budi Santo Wijaya: BSW). When it is taken or offensive, the next one comes from other letters of the same name, letters of each word first; when each form of the name is taken, it is a free one. A name of one or two letters keeps them at the start and counts up from a (Al: ALA, then ALB). The database stores small letters; every screen and print shows capital letters | service, DB constraint | implemented |
 | BR22 | Only a person with a Group role and the right for it resets the second factor of another Account. The reset ends every session of that Account, is in the audit log, and the next HR sign-in sets the factor up again | service | implemented |
 | BR4 | A sign-in to the HR app needs the password and a 6-digit code of an authenticator app. On a trusted device (BR23) the password is enough | service | implemented |
 | BR5 | The first sign-in to the HR app sets up the second factor before anything else opens, and shows ten recovery codes once | service | implemented |
@@ -128,7 +128,7 @@ Out of scope:
 | BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | implemented |
 | BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | implemented |
 | BR15 | Nobody except the person ever knows the password. HR sees the link once, at its creation | service | implemented |
-| BR16 | A password has at least 15 characters for an Account without a second factor and at least 8 with one, at most 128, and is not on the list of common passwords. There is no rule about character kinds | service, form | implemented |
+| BR16 | A new password has at least 15 characters for an Account without a second factor and at least 8 with one, at most 128. It holds a small letter, a capital letter, a digit, and a symbol; a space counts as a symbol. It is refused when it is common (also when only its letters are a common password), when it is easy to guess (4 equal characters in a row, 4 letters or digits that count up or down, 5 neighbours of a keyboard row), or when it holds the own username or a word of the own name. A password that was set before stays valid | service, DB of common passwords in the binary | implemented |
 | BR17 | A failed sign-in gives one answer, also for an unknown name, a closed Account, or an Account without a password | service | implemented |
 | BR18 | After 10 failed attempts for one name and client in 15 minutes, the next ones wait. The same holds after 100 failed attempts of one client address over all names, and after 10 wrong codes for one Account and client. The Account is never locked for its owner on other clients | service | implemented |
 | BR19 | When an Employee becomes inactive, the Account closes: every session of both apps ends at once, and no new one starts | service | implemented |
@@ -144,6 +144,7 @@ Out of scope:
 | BR39 | A recovery code holds at least 64 random bits | service | implemented |
 | BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | implemented |
 | BR42 | A person changes the own username, and a holder of the right for accounts changes the one of another. The form stays three letters, and a taken one is refused at the field. The change is in the audit log | service, DB constraint | planned (next job: own account, list of Accounts) |
+| BR43 | A page that sets a password shows a meter with four levels (Lemah, Cukup, Kuat, Sangat kuat) and the list of the rules, each one ticked while the person types. The meter helps; the API decides | employee-web; later pages use the same component | implemented |
 | BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | implemented |
 
 ## Acceptance criteria
@@ -186,7 +187,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC19 | BR13 | Given a link, when HR makes a new one, then the first is refused | - | HTTP test |
 | AC20 | BR14 | Given Budi with two sessions, when he redeems a reset link, then both sessions end, and the answer holds no session | - | HTTP test |
 | AC21 | BR15 | Given HR made a link, when HR reads the Account again, then the state of the link shows, not the link | - | HTTP test |
-| AC22 | BR16 | Given Budi without a second factor, then 14 characters are refused, 15 are accepted, and `passwordpassword` is refused | - | HTTP test |
+| AC22 | BR16 | Given Budi without a second factor, then 14 characters are refused and 15 are accepted; refused with their own reason are: no capital letter, no digit, no symbol, `Passwordpassword1!`, `Aaaaa-bbbb-cccc-1`, `Sepeda-12345-biru`, and a password with `santoso` or `BUS` as a word | - | HTTP test, service test |
 | AC23 | BR17 | Given an unknown name and a known name with a wrong password, then status, code, and text are equal | - | HTTP test |
 | AC24 | BR18 | Given 10 failed attempts for `bds` from one client, then the next is refused with "wait", also with the right password; from another client Budi signs in | - | HTTP test |
 | AC25 | BR19 | Given Sari with a live session in each app, when her Employee becomes inactive, then the next request of both is refused, and so is a new sign-in | - | HTTP test |
@@ -210,6 +211,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC56 | BR40 | Given the sign-in page, when the person opens the help, then it names the HR of the own Company and asks for nothing | sign-in | UAT |
 | AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
 | AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
+| AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule of the list never shows more than Lemah | access link | UI test, UAT |
 
 ## Abuse cases
 
@@ -298,6 +300,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Password again on the way to the HR app? → A: when it was typed more than 8 hours ago (user)
 - Q: Form of the username? → A: exactly three letters (user)
 - Q: How does the name become the username? → A: Budi = BUD, Budi Santo = BUS; when taken, other letters of the name (user, 2026-12-31). Three or more words = first letters (proposal, accepted)
+- Q: Rules of a password? → A: length, plus a capital letter, a digit, and a symbol, plus nothing easy to guess, and a meter (user, 2026-12-31). NIST SP 800-63B-4 advises against rules about character kinds; the owner chose them with this known
 - Q: May it change? → A: yes, by the person and by an admin, still exactly three letters, unique; in the next job (user, 2026-12-31)
 - Q: Who resets a lost second factor? → A: a person with a Group role, never for the own Account, with an audit entry (user)
 - Q: A code at each HR sign-in on the same device? → A: no; a trusted device skips the code for 30 days (user, after the first Ready)

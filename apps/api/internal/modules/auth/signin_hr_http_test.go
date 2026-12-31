@@ -53,7 +53,7 @@ func TestTheFirstHRSignInOpensOnlyTheSetupAndEndsWithASessionAndTenCodes(t *test
 
 	factor := setUp(t, a, step.Challenge)
 	require.Regexp(t, `^[A-Z2-7]{32}$`, factor.Secret)
-	require.True(t, strings.HasPrefix(factor.OtpauthURL, "otpauth://totp/HRIS:"+p.username+"?"), factor.OtpauthURL)
+	require.True(t, strings.HasPrefix(factor.OtpauthURL, "otpauth://totp/HRIS:"+strings.ToUpper(p.username)+"?"), factor.OtpauthURL)
 	require.Contains(t, factor.OtpauthURL, "secret="+factor.Secret)
 	done := confirmSetup(t, a, step.Challenge, factor.Secret)
 

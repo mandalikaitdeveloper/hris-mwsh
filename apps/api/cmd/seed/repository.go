@@ -99,7 +99,7 @@ func insertRoleKeys(ctx context.Context, tx pgx.Tx, roleID uuid.UUID, keys []per
 func insertPerson(ctx context.Context, tx pgx.Tx, p seedPerson, hash string) error {
 	err := apply(ctx, tx, `
 		INSERT INTO accounts (id, username, email, display_name, password_hash) VALUES ($1, $2, $3, $4, $5)`,
-		p.accountID, p.username, p.email(), p.name, hash)
+		p.accountID, p.username(), p.email(), p.name, hash)
 	if err == nil && p.employee != nil {
 		err = insertEmployee(ctx, tx, p)
 	}
