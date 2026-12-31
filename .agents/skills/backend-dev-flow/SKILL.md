@@ -7,11 +7,11 @@ description: 'Entry point for ALL Go backend work in apps/api (net/http, Huma, p
 
 **Team mode position:** `BE`. The contract files belong to `ARC` (`docs/team.md`).
 
-`apps/api` (planned) is a **modular monolith organized by feature** (ADR 0006). Each feature lives in
+`apps/api` is a **modular monolith organized by feature** (ADR 0006). Each feature lives in
 `internal/modules/<feature>/` with
 its own HTTP layer, rules, and SQL. It serves three kinds of clients: `hr-web` through `/hr/*`, `employee-web` through `/me/*`, and
-later native apps, also through `/me/*` (ADR 0005). **Until the first module exists, copy from the templates.** They were compiled and
-tested on 2026-12-31. After that, copy from the nearest module and fix the template when the code is better.
+later native apps, also through `/me/*` (ADR 0005). **Copy from the nearest module; the first one is `auth`.** Use a template for a part that
+no module has yet, and fix the template when the code is better.
 
 ## 1. Choose the path
 

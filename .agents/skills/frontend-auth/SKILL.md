@@ -8,9 +8,9 @@ description: 'Frontend session of hr-web and employee-web: session cookie, src/s
 Rules: FA07, FA09, FD05, FD10, FS01, FS02, FS04, FS07, FS08, FS11, FS14. Decisions: ADR 0005, 0010. Permission checks: `rbac`.
 Working code: `../frontend-dev-flow/templates/example/apps/hr-web/src/` → `server/`, `start.ts`, `features/session/`.
 
-**Open decisions:** session lifetime and idle time per app, MFA, and how an Account gets its rights
-(`AGENTS.md` → Open decisions). Ask the user before you build the sign-in. The paths `/auth/sign-in`, `/auth/sign-out`,
-`/hr/session`, and `/me/session` in the example are placeholders until the contract exists.
+**The API exists; the screens do not.** Read `docs/modules/auth/api.md` and `flow.md` first (ADR 0022). HR: 12 hours, 30 minutes idle, a second
+factor. Employee: 30 days idle, `expires_at` is null. The example calls `/auth/sign-in`: the real paths are `/auth/hr/sign-in` with its next
+steps and `/auth/employee/sign-in`. BR25 lists what must hold when a session ends.
 
 ## Two apps, two sessions
 

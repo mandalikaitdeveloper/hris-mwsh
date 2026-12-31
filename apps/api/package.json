@@ -1,0 +1,14 @@
+{
+  "name": "@hris/api",
+  "private": true,
+  "scripts": {
+    "dev": "go run ./cmd/api",
+    "worker": "go run ./cmd/worker",
+    "migrate": "go run ./cmd/migrate",
+    "generate": "go tool sqlc generate",
+    "check": "go vet ./... && golangci-lint run ./...",
+    "test": "go test -race ./...",
+    "build": "CGO_ENABLED=0 go build -trimpath -o bin/ ./cmd/...",
+    "openapi": "go run ./cmd/openapi"
+  }
+}

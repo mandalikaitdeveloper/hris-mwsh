@@ -17,8 +17,8 @@ One folder per module: `docs/modules/<module>/`. The templates and rules are in 
 - Every row has a status: `planned` or `implemented`. The code, the migrations, and `openapi.json` win over a doc that
   disagrees; fix the doc in the same change.
 
-No module exists yet. The owner names the first one (`docs/prd/README.md`).
+No module is built yet. The owner names each one (`docs/prd/README.md`).
 
 | Module | Apps | Status |
 |---|---|---|
-| – | – | – |
+| [auth](auth/README.md) | both | planned |

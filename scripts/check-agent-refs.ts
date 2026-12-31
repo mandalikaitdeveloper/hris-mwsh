@@ -116,7 +116,9 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
         if (!cwd && name && plannedScripts.includes(name)) continue;
         if (name && !packageScripts(root, cwd).has(name)) add(`package script not found: ${name}`);
       }
-      if (rules) for (const [, id = ""] of line.matchAll(RULE)) if (!rules.has(id)) add(`rule not defined: ${id}`);
+      // `T15` in a plan is a task number. A rule of the T group there is checked by the reviewer.
+      const isTask = (id: string) => file.startsWith("docs/plans/") && id.startsWith("T");
+      if (rules) for (const [, id = ""] of line.matchAll(RULE)) if (!rules.has(id) && !isTask(id)) add(`rule not defined: ${id}`);
       if (designRules) for (const [, id = ""] of line.matchAll(DESIGN_RULE)) if (!designRules.has(id)) add(`design rule not defined: ${id}`);
       if (adrs) for (const [, id = ""] of line.matchAll(ADR)) if (!adrs.has(id)) add(`ADR not found: ${id}`);
       for (const [, name] of [...line.matchAll(SKILL), ...line.matchAll(LOAD)]) {

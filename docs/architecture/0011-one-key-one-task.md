@@ -1,6 +1,6 @@
 # 0011 One permission key covers one task
 
-Status: Accepted 2026-12-30. Not built yet.
+Status: Accepted 2026-12-30. The key check is built, references are not.
 
 ## Context
 

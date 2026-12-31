@@ -1,6 +1,5 @@
 {
   "paths": [
-    "apps/api",
     "apps/hr-web",
     "apps/employee-web",
     "packages/ui",

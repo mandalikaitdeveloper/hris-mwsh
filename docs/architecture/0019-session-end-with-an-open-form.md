@@ -25,7 +25,7 @@ session alive for ever on an empty desk. The web server marks such a call, and t
 ## Consequences
 
 - The session answer needs `expires_at` and the idle end. The API needs the mark for background reads.
-- The lifetime and the idle time stay open decisions (ADR 0010).
+- ADR 0022 sets the lifetime and the idle time.
 
 ## Revisit when
 

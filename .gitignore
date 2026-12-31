@@ -12,3 +12,4 @@ dist/
 .uat/
 CLAUDE.local.md
 .claude/settings.local.json
+apps/api/bin/

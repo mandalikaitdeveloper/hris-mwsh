@@ -252,6 +252,13 @@ describe("operations", () => {
         expect(run(operation("r.Public", ""), "")).toEqual(["H08 modules/leave/routes.go:4"]);
     });
 
+    test("the own-account group needs a session only, and a key there is a hit: its guard checks none (ADR 0022)", () => {
+        expect(run(operation("r.Account", "", "/session"), "")).toEqual([]);
+        expect(run(operation("r.Account", key('"session"'), "/session"), "")).toEqual([]);
+        expect(run(operation("r.Account", key("permission.LeaveRead"), "/account/leaves"), require("LeaveRead"))).toEqual(["H08 modules/leave/routes.go:4"]);
+        expect(run(operation("r.HR", key('"session"')), "")).toEqual(["H08 modules/leave/routes.go:4"]);
+    });
+
     test("H01 finds a short form, a missing id or Errors, and a registration in another file", () => {
         expect(run('\thuma.Get(r.HR, "/leaves", h.list)\n', "")).toEqual(["H01 modules/leave/routes.go:4"]);
         expect(run('\thuma.Register(r.Me, huma.Operation{Path: "/leaves"}, h.list)\n', "")).toEqual(["H01 modules/leave/routes.go:4", "H01 modules/leave/routes.go:4"]);

@@ -1,6 +1,6 @@
 # 0015 How a sign-in finds the Company of an Employee
 
-Status: Proposed 2026-12-31. The SQL was tested on PostgreSQL 18.4. Blocks the sign-in module.
+Status: Accepted 2026-12-31 (owner, start bundle of the sign-in job). Built.
 
 ## Context
 
@@ -20,7 +20,7 @@ audience has the same question: in which Companies may this Account work?
 
 ## Decision
 
-Proposed: **B**.
+**B**.
 
 ```sql
 CREATE TABLE account_employees (
@@ -38,11 +38,16 @@ CREATE POLICY account_employees_self ON account_employees FOR SELECT
     USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));
 ```
 
-- `platform/db` gets one more function, `InAccount`. It sets `app.account_id` for one transaction. Only the Authenticator calls
-  it, with the Account of a proven session.
+- `platform/db` gets one more function, `InAccount`. It sets `app.account_id` for one transaction. The Authenticator calls
+  it with the Account of a proven session. ADR 0022 names the only other caller.
 - Two policies join with OR. So `InAccount` never sets a Company, and `InCompany` never sets an Account.
 - Then `db.InCompany` checks that the Employee is active. A session without an active Employee is 401.
-- The rights of an `hr` Account per Company can use the same pair of policies. Their model is a separate open decision.
+- The roles of an `hr` Account per Company use the same pair of policies. ADR 0022 decides their model.
+
+## Answers of the owner (2026-12-31)
+
+1. No: an Account has one Employee.
+2. The Account closes at once, in both apps.
 
 ## Questions for the owner
 

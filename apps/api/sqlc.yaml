@@ -1,0 +1,46 @@
+version: "2"
+overrides:
+  go:
+    overrides:
+      - db_type: uuid
+        go_type: { import: uuid, type: UUID }
+      - db_type: uuid
+        nullable: true
+        go_type: { import: uuid, type: UUID, pointer: true }
+      - db_type: timestamptz
+        go_type: { import: time, type: Time }
+      - db_type: timestamptz
+        nullable: true
+        go_type: { import: time, type: Time, pointer: true }
+sql:
+  # One block per module, alphabetical.
+  - schema: migrations
+    queries: internal/modules/auth/queries.sql
+    engine: postgresql
+    gen:
+      go:
+        package: store
+        out: internal/modules/auth/internal/store
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        omit_unused_structs: true
+  - schema: migrations
+    queries: internal/modules/company/queries.sql
+    engine: postgresql
+    gen:
+      go:
+        package: store
+        out: internal/modules/company/internal/store
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        omit_unused_structs: true
+  - schema: migrations
+    queries: internal/modules/employee/queries.sql
+    engine: postgresql
+    gen:
+      go:
+        package: store
+        out: internal/modules/employee/internal/store
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        omit_unused_structs: true

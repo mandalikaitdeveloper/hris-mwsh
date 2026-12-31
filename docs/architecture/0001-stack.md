@@ -1,6 +1,6 @@
 # 0001 Stack and repo shape
 
-Status: Accepted 2026-12-30. Not built yet.
+Status: Accepted 2026-12-30. The API is built, the web apps are not.
 
 ## Context
 

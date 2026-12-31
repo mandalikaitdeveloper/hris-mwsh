@@ -1,6 +1,6 @@
 # 0006 Backend module layout
 
-Status: Accepted 2026-12-30. Not built yet.
+Status: Accepted 2026-12-30. Built 2026-12-31.
 
 ## Context
 

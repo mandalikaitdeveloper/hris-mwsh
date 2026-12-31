@@ -1,0 +1,125 @@
+package testkit
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"testing"
+	"uuid"
+
+	"github.com/stretchr/testify/require"
+
+	"hris/api/internal/platform/permission"
+)
+
+// Session is a signed-in Account. The rows are real; only the sign-in itself is skipped.
+type Session struct {
+	Token     string
+	AccountID uuid.UUID
+	SessionID uuid.UUID
+}
+
+func (d *DB) insert(t *testing.T, sql string, args ...any) {
+	t.Helper()
+	_, err := d.Owner.Exec(t.Context(), sql, args...)
+	require.NoError(t, err)
+}
+
+// NewCompany makes an active Company.
+func (d *DB) NewCompany(t *testing.T) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO companies (id, code, name) VALUES ($1, $2, $3)`, id, id.String()[24:], "PT Contoh")
+	return id
+}
+
+// NewEmployee makes an active Employee of the Company.
+func (d *DB) NewEmployee(t *testing.T, companyID uuid.UUID) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO employees (id, company_id, number, name) VALUES ($1, $2, $3, $4)`,
+		id, companyID, id.String()[24:], "Contoh Satu")
+	return id
+}
+
+// NewAccount makes an active Account without a password. The username counts up, so it is unique in the database.
+func (d *DB) NewAccount(t *testing.T) uuid.UUID {
+	t.Helper()
+	n := d.accounts.Add(1) - 1
+	username := []byte{byte('a' + n/676%26), byte('a' + n/26%26), byte('a' + n%26)}
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO accounts (id, username) VALUES ($1, $2)`, id, string(username))
+	return id
+}
+
+func (d *DB) newRole(t *testing.T, scope string, keys []permission.Key) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO roles (id, scope, name) VALUES ($1, $2, $3)`, id, scope, id.String())
+	for _, key := range keys {
+		d.insert(t, `INSERT INTO role_keys (role_id, key) VALUES ($1, $2)`, id, string(key))
+	}
+	return id
+}
+
+// GiveCompanyRole gives the Account a new role of the Company with the keys, which may be none.
+func (d *DB) GiveCompanyRole(t *testing.T, accountID, companyID uuid.UUID, keys ...permission.Key) {
+	t.Helper()
+	d.insert(t, `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`,
+		companyID, accountID, d.newRole(t, "company", keys))
+}
+
+// GiveGroupRole gives the Account a new Group role with the keys.
+func (d *DB) GiveGroupRole(t *testing.T, accountID uuid.UUID, keys ...permission.Key) {
+	t.Helper()
+	d.insert(t, `INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`,
+		accountID, d.newRole(t, "group", keys))
+}
+
+// openSession stores a session of the audience. The HR app has a fixed end, the employee app none (BR7).
+func (d *DB) openSession(t *testing.T, accountID uuid.UUID, audience string) Session {
+	t.Helper()
+	raw := make([]byte, 32)
+	_, _ = rand.Read(raw) // never fails
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	hash := sha256.Sum256([]byte(token))
+	id := uuid.NewV7()
+	d.insert(t, `
+		INSERT INTO sessions (id, account_id, audience, token_hash, password_at, expires_at)
+		VALUES ($1, $2, $3, $4, now(), CASE WHEN $3 = 'hr' THEN now() + interval '12 hours' END)`,
+		id, accountID, audience, hash[:])
+	return Session{Token: token, AccountID: accountID, SessionID: id}
+}
+
+// HR signs in an Account that holds a role with the keys in the Company.
+func (a *App) HR(t *testing.T, companyID uuid.UUID, keys ...permission.Key) Session {
+	t.Helper()
+	accountID := a.NewAccount(t)
+	a.GiveCompanyRole(t, accountID, companyID, keys...)
+	return a.openSession(t, accountID, "hr")
+}
+
+// Group signs in to the HR app an Account that holds only a Group role with the keys.
+func (a *App) Group(t *testing.T, keys ...permission.Key) Session {
+	t.Helper()
+	accountID := a.NewAccount(t)
+	a.GiveGroupRole(t, accountID, keys...)
+	return a.openSession(t, accountID, "hr")
+}
+
+// System signs in to the HR app an Account that holds the system role (BR26).
+func (a *App) System(t *testing.T) Session {
+	t.Helper()
+	accountID := a.NewAccount(t)
+	a.insert(t, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, accountID)
+	return a.openSession(t, accountID, "hr")
+}
+
+// Employee signs in to the employee app an Account that is bound to the Employee of the Company.
+func (a *App) Employee(t *testing.T, companyID, employeeID uuid.UUID) Session {
+	t.Helper()
+	accountID := a.NewAccount(t)
+	a.insert(t, `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
+		accountID, companyID, employeeID)
+	return a.openSession(t, accountID, "employee")
+}

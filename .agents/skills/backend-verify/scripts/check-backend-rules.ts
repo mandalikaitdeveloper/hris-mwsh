@@ -164,8 +164,9 @@ const functionsOf = (file: Source): Map<string, string> => {
 };
 
 /** Group of an operation from the receiver (r.HR) or from its full path. */
-const groupOf = (receiver: string, path: string): "hr" | "me" | "public" | null => {
+const groupOf = (receiver: string, path: string): "hr" | "account" | "me" | "public" | null => {
     const field = receiver.split(".").pop() ?? "";
+    if (field === "Account") return "account"; // /hr/session and /hr/account/*: a session and no key (ADR 0022)
     if (field === "HR" || field === "Group" || path.startsWith("/hr/")) return "hr";
     if (field === "Me" || path.startsWith("/me/")) return "me";
     return field === "Public" ? "public" : null;
@@ -203,7 +204,7 @@ const checkOperations = (file: Source, siblings: Source[], hits: Hit[]): void =>
         const requiredRef = handler?.match(/\.RequireReference\(\s*permission\.(\w+)\s*\)/)?.[1];
 
         if (group === null) {
-            add("S01", line, `${name} is on an unknown group; use Routes.HR, Group, Me, or Public`);
+            add("S01", line, `${name} is on an unknown group; use Routes.HR, Group, Account, Me, or Public`);
         } else if (group === "hr") {
             if (!key && !refName) add("S01", line, `${name} declares no x-permission and no x-reference`);
             else if (key && access?.[1] && handler && required !== key) {
@@ -214,8 +215,8 @@ const checkOperations = (file: Source, siblings: Source[], hits: Hit[]): void =>
                 add("H08", line, `${name} documents the reference ${refName}, but its handler calls no RequireReference`);
             }
             if (!handler) add("H08", line, `${name}: handler not found in the module; use a method, not a function literal`);
-        } else if (group === "me" && key && key !== "session") {
-            add("H08", line, `${name} is a /me operation and declares ${key}; it needs a session only (S20)`);
+        } else if ((group === "me" || group === "account") && key && key !== "session") {
+            add("H08", line, `${name} is an operation of the own rows and declares ${key}; its group checks a session only (S20)`);
         } else if (group === "public" && key !== "public") {
             add("H08", line, `${name} is public and does not say "x-permission": "public"`);
         }
