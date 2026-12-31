@@ -10,8 +10,8 @@ const inputVariants = cva(
     ],
     {
         variants: {
-            // `field` is the height in a form; `touch` is the 44px target of employee-web.
-            size: { default: "h-10", field: "h-9", touch: "h-11" },
+            // `field` is the height in a form; `touch` is the target of employee-web.
+            size: { default: "h-10", field: "h-9", touch: "min-h-(--control-touch)" },
         },
         defaultVariants: { size: "default" },
     },

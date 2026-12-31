@@ -10,7 +10,7 @@ export const ERROR_TEXT = {
     idempotency_in_progress: "Penyimpanan sebelumnya masih diproses. Tunggu sebentar, lalu coba lagi.",
     idempotency_key_reused: "Isian berbeda dari pengiriman sebelumnya. Tutup formulir ini, lalu buka lagi.",
     internal: "Terjadi kendala di sistem. Coba lagi.",
-    invalid_credentials: "Email, nama pengguna, atau kata sandi tidak sesuai. Periksa, lalu coba lagi.",
+    invalid_credentials: "Nama pengguna atau kata sandi salah. Coba lagi.",
     invalid_state: "Status data ini sudah berubah. Muat ulang untuk melihat status terbaru.",
     method_not_allowed: "Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.",
     not_found: "Data ini tidak ditemukan. Mungkin sudah dihapus, atau Anda tidak memiliki akses.",

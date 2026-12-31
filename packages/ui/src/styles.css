@@ -172,8 +172,12 @@
     --info-foreground: #ffffff;
 
     --radius: 0.375rem;
-    /* A form label. `employee-web` shows it as written. */
-    --label-case: uppercase;
+    /* The band of the brand frame (DESIGN.md → Layout). Each one is the value of a color of the table. */
+    --band: var(--accent-foreground);
+    --band-foreground: var(--primary-foreground);
+    --band-muted: var(--secondary);
+    /* The least height of a touch control. `employee-web` sets 3.25rem (DS-EMP03). */
+    --control-touch: 2.75rem;
     --shadow-card-value:
         0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent),
         0 4px 16px -8px color-mix(in srgb, var(--foreground) 10%, transparent);
@@ -212,12 +216,16 @@
     --color-warning-foreground: var(--warning-foreground);
     --color-info: var(--info);
     --color-info-foreground: var(--info-foreground);
+    --color-band: var(--band);
+    --color-band-foreground: var(--band-foreground);
+    --color-band-muted: var(--band-muted);
 
     --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "HRIS Digits", "Poppins", ui-sans-serif, system-ui, sans-serif;
     --radius-sm: 4px;
     --radius-md: var(--radius);
     --radius-lg: 8px;
+    --radius-sheet: 1.75rem;
     --shadow-card: var(--shadow-card-value);
     --shadow-elevated: var(--shadow-elevated-value);
 }
@@ -233,7 +241,7 @@
     --text-body--line-height: 1.5;
     --text-field: 0.875rem;
     --text-field--line-height: 1.5;
-    --text-label: 0.75rem;
+    --text-label: 0.8125rem;
     --text-label--line-height: 1.4;
     --text-help: 0.75rem;
     --text-help--line-height: 1.5;

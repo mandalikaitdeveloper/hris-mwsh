@@ -87,7 +87,7 @@ test("a 401 empties the password, keeps the name, and focuses the alert", async 
     await fill();
     await userEvent.click(submit());
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Email, nama pengguna, atau kata sandi tidak sesuai. Periksa, lalu coba lagi.");
+    expect(alert.textContent).toBe("Nama pengguna atau kata sandi salah. Coba lagi.");
     expect(document.activeElement).toBe(alert);
     expect(password().value).toBe("");
     expect(name().value).toBe("sari");

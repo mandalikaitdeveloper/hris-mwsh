@@ -134,7 +134,7 @@ describe("field messages (DS-N05)", () => {
     it("uses 16px text on a phone and 44px for the touch size", () => {
         render(<Form touch />);
         const input = screen.getByRole("textbox", { name: "Email atau Nama Pengguna" });
-        expect(input.className).toContain("h-11");
+        expect(input.className).toContain("min-h-(--control-touch)");
         expect(input.className).toContain("text-field");
     });
 });
@@ -145,5 +145,14 @@ describe("FormAlert (DS-M01)", () => {
         expect(screen.queryByRole("alert")).toBeNull();
         view.rerender(<FormAlert>Isian tidak sesuai.</FormAlert>);
         expect(document.activeElement).toBe(screen.getByRole("alert"));
+    });
+
+    it("is an icon and a line below the fields, without a box", () => {
+        render(<FormAlert>Isian tidak sesuai.</FormAlert>);
+        const alert = screen.getByRole("alert");
+        expect(alert.className).toContain("text-destructive");
+        expect(alert.className).toContain("text-help");
+        expect(alert.className).not.toMatch(/(^| )(border|bg-)/);
+        expect(alert.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     });
 });
