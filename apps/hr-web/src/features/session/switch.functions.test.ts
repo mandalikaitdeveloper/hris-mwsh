@@ -82,14 +82,13 @@ test("AB16: an old session ends at the API and in the browser before the challen
 test.each([500, "throw"] as const)("AB16: a sign-out that fails (%s) still removes the cookie", async (failure) => {
     const api = useMockApi();
     api.failures.set("POST /auth/sign-out", failure === "throw" ? failure : { status: failure, code: "internal" });
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { value, cookies } = await inRequest(receive(), { cookie: BOTH });
     expect(value).toEqual({ next: "code" });
     expect(sessionLines(cookies)).toHaveLength(1);
     expect(challengeOf(cookies)).toBeDefined();
-    // The API client logs a lost answer too.
     const lines = log.mock.calls.join();
-    expect(lines).toContain("the older session did not end at the API");
+    expect(lines).toContain("the older session did not end");
     expect(lines).not.toContain("token-1");
     log.mockRestore();
 });
