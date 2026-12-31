@@ -5,8 +5,11 @@ import { cn, focusRing } from "../cn";
 
 const buttonVariants = cva(
     [
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-sm font-semibold",
+        // A minimum height and wrapping text, so 200% text on a narrow screen does not overflow (WCAG 1.4.4, 1.4.10).
+        "inline-flex max-w-full min-w-0 items-center justify-center gap-2 rounded-md border border-transparent",
+        "text-center text-sm font-semibold wrap-break-word",
         "focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+        "[&_svg]:size-4 [&_svg]:shrink-0",
         focusRing,
     ],
     {
@@ -24,11 +27,11 @@ const buttonVariants = cva(
             },
             // `lg` is the touch target of employee-web (DS-EMP03).
             size: {
-                xs: "h-7 px-2 text-xs",
-                sm: "h-8 px-3 text-xs",
-                default: "h-10 px-4",
-                lg: "h-11 px-6",
-                icon: "size-8",
+                xs: "min-h-7 px-2 py-1 text-xs",
+                sm: "min-h-8 px-3 py-1 text-xs",
+                default: "min-h-10 px-4 py-2",
+                lg: "min-h-11 px-6 py-2",
+                icon: "size-8 shrink-0",
             },
         },
         defaultVariants: { variant: "default", size: "default" },

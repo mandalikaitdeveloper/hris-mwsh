@@ -1,11 +1,15 @@
+import type { LucideIcon } from "lucide-react";
 import { AlertDialog as Primitive } from "radix-ui";
 import { type ReactElement, type ReactNode, useRef } from "react";
+import { IconTitle } from "./icon-title";
 import { useReturnFocus } from "./use-return-focus";
 
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
+    /** Shown in a tile beside the title. */
+    icon?: LucideIcon;
     description: ReactNode;
     /** The button at the left. A press closes the dialog. */
     secondary: ReactElement;
@@ -17,10 +21,11 @@ type Props = {
 
 /** For a decision. A click outside does not close it (FF08, DS-M03). */
 export function AlertDialog(props: Props) {
-    const { open, onOpenChange, title, description, secondary, primary, initialFocus = "secondary" } = props;
+    const { open, onOpenChange, title, icon, description, secondary, primary, initialFocus = "secondary" } = props;
     const returnFocus = useReturnFocus();
     const secondaryRef = useRef<HTMLButtonElement>(null);
     const primaryRef = useRef<HTMLButtonElement>(null);
+    const heading = <Primitive.Title className="text-base font-bold text-foreground">{title}</Primitive.Title>;
     return (
         <Primitive.Root open={open} onOpenChange={onOpenChange}>
             <Primitive.Portal>
@@ -34,7 +39,7 @@ export function AlertDialog(props: Props) {
                     onCloseAutoFocus={returnFocus.onCloseAutoFocus}
                     className="fixed top-1/2 left-1/2 flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-elevated"
                 >
-                    <Primitive.Title className="text-base font-bold text-foreground">{title}</Primitive.Title>
+                    {icon ? <IconTitle icon={icon}>{heading}</IconTitle> : heading}
                     <Primitive.Description className="text-sm text-muted-foreground">
                         {description}
                     </Primitive.Description>
