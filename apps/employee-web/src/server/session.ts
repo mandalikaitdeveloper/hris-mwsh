@@ -42,3 +42,16 @@ export async function readActor(requestId: string, _context?: ActiveContext, bac
     const session = await readSession(requestId, background);
     return { account: { id: session.account_id, name: session.name }, permissions: [], references: [] };
 }
+
+/** The random state of a change from the HR app (ADR 0023). */
+const SWITCH = hostCookie("__Host-hris-employee-switch");
+const SWITCH_SECONDS = 2 * 60;
+
+export const writeSwitchState = (state: string) =>
+    setCookie(SWITCH.name, state, SWITCH.options({ maxAge: SWITCH_SECONDS }));
+/** A state works once: the read removes it. */
+export function takeSwitchState() {
+    const state = getCookie(SWITCH.name) || undefined;
+    setCookie(SWITCH.name, "", SWITCH.options({ maxAge: 0 }));
+    return state;
+}
