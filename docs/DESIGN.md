@@ -62,7 +62,7 @@ the screen rules. The skill `frontend-ui` explains how to build them.
 | Part | Applies to |
 |---|---|
 | Colors to Writing, Themes, Accessibility, Print | both apps, through `packages/ui` |
-| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, desktop first in use, usable on a phone |
+| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, for the desktop. The narrow layout stays simple and gets no QA run (owner, 2026-12-31) |
 | Shell of `employee-web` (DS-EMP) | `apps/employee-web`: mobile-first PWA |
 
 ## Overview
@@ -455,7 +455,7 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - [ ] Only semantic tokens; no native control.
 - [ ] Loading, empty, error, and no-permission states exist.
 - [ ] The copy table of `ui.md` is reviewed and equals the screen (DS-W10).
-- [ ] `hr-web`: checked at 390px and 1280px, with the keyboard.
+- [ ] `hr-web`: checked on a desktop only, at 1280px and 1440px, with the keyboard (owner, 2026-12-31).
 - [ ] `employee-web`: checked at 360px and 390px, with touch, without a network, and with large text.
 
 ## Change a rule

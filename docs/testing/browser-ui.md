@@ -93,7 +93,7 @@ Under the harness `orca`, Orca starts the servers (flow §2.0a).
 
 | Area | `hr-web` | `employee-web` |
 |---|---|---|
-| Viewport | 390, 820, and 1440px wide | 360 × 800 and 390 × 844 with touch; 320px as the minimum; one wide check |
+| Viewport | desktop only: 1280 and 1440px wide (owner, 2026-12-31) | 360 × 800 and 390 × 844 with touch; 320px as the minimum; one wide check |
 | Navigation | direct URL, back, refresh, active sidebar item, list state in the URL | direct URL, back gesture, refresh, start from the installed icon |
 | Context | the Company in URL, sidebar, and breadcrumb agree; a switch drops the object id; two tabs with two Companies | no Company in the URL and no switcher |
 | States | pending, empty, validation error, API error, no permission | the same, plus slow network, no network, new version |
@@ -133,7 +133,7 @@ isolated profile (Orca) or browser context (Playwright) per case. Playwright sup
 ```text
 App: hr-web · Route: /c/<companyId>/employees?status=active
 Account: fixture "hr-staff", Company A; employee:read (no employee:write)
-Viewports: 390x844, 820x1180, 1440x900
+Viewports: hr-web 1280x800, 1440x900; employee-web 390x844, 360x800
 Browser: Orca <version> | Playwright Chromium <version>
 States: pending, empty, populated, write actions hidden, direct call → 403
 Evidence: screenshot <path> | browser unavailable (<reason>)
