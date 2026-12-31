@@ -146,3 +146,16 @@ test("the alert of the reason goes away when an error shows, and stays away on t
     await screen.findByRole("button", { name: "Memproses..." });
     expect(screen.queryByRole("status")).toBeNull();
 });
+
+test("a refusal marks both fields until one of them changes, and the message stays", async () => {
+    send.mockRejectedValue(failure(401, "invalid_credentials"));
+    renderForm();
+    expect(name().placeholder).toBe("nama@perusahaan.com");
+    await fill();
+    await userEvent.click(submit());
+    await screen.findByRole("alert");
+    expect([name(), password()].map((field) => field.getAttribute("aria-invalid"))).toEqual(["true", "true"]);
+    await userEvent.type(name(), "x");
+    expect([name(), password()].map((field) => field.getAttribute("aria-invalid"))).toEqual(["false", "false"]);
+    screen.getByRole("alert");
+});

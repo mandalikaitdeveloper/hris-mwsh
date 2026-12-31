@@ -1,7 +1,6 @@
-import { ShieldCheck } from "lucide-react";
+import { Frame } from "#/components/layout/frame";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { CodeForm } from "#/features/session/components/code-form";
-import { PageTitle } from "#/features/session/components/page-title";
 import { nextAddress } from "#/features/session/sign-in.address";
 import { signInStateFn } from "#/features/session/sign-in.functions";
 import { SIGN_IN_TEXT } from "#/features/session/sign-in.labels";
@@ -32,8 +31,7 @@ function CodePage() {
         router.history.push(`/login${search.size ? `?${search}` : ""}`);
     };
     return (
-        <>
-            <PageTitle icon={ShieldCheck}>{SIGN_IN_TEXT.codeTitle}</PageTitle>
+        <Frame title={SIGN_IN_TEXT.codeTitle}>
             <CodeForm
                 needsPassword={started.needs_password}
                 hasDevice={started.has_device}
@@ -41,6 +39,6 @@ function CodePage() {
                 onRestart={() => toSignIn("restart")}
                 onStartOver={() => toSignIn()}
             />
-        </>
+        </Frame>
     );
 }

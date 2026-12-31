@@ -4,6 +4,7 @@ export const SHELL_TEXT = {
     group: "Grup",
     company: "Perusahaan",
     searchCompany: "Cari perusahaan",
+    pickCompany: "Pilih Perusahaan",
     noCompany: "Perusahaan tidak ditemukan",
     openMenu: "Buka menu",
     menu: "Menu",

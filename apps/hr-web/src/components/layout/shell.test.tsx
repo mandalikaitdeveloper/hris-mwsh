@@ -63,6 +63,24 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
     expect(breadcrumb()).toBe("Grup›Beranda");
 });
 
+test("an unknown Company in the address shows no context, and a choice still opens one (DS-HR01)", async () => {
+    const { router } = await open("/c/99999999-9999-4999-8999-999999999999");
+    expect(breadcrumb()).toBe("");
+    expect(screen.getByRole("link", { name: "Beranda" }).getAttribute("aria-current")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Perusahaan: Pilih Perusahaan" }));
+    await userEvent.click(screen.getByRole("option", { name: "PT Contoh Dua" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}`));
+    expect(breadcrumb()).toBe("PT Contoh Dua›Beranda");
+});
+
+test("with one Company an unknown address keeps the plain text of that Company (DS-HR02)", async () => {
+    await open("/c/99999999-9999-4999-8999-999999999999", {
+        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }),
+    });
+    expect(screen.getAllByTestId("only-choice")[0]?.textContent).toBe("PT Contoh Satu");
+    expect(breadcrumb()).toBe("");
+});
+
 test("one entry is plain text, without Grup (DS-HR02)", async () => {
     await open(`/c/${COMPANY}`, { session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }) });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();

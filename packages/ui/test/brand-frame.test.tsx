@@ -38,8 +38,39 @@ describe("BrandFrame (DESIGN.md → Layout)", () => {
             </BrandFrame>
         );
         const { container, rerender } = render(frame());
-        expect(container.innerHTML).not.toContain("lg:flex-row");
+        expect(container.innerHTML).not.toContain("lg:sticky");
         rerender(frame(true));
-        expect(container.innerHTML).toContain("lg:flex-row");
+        expect(container.innerHTML).toContain("lg:sticky");
+    });
+
+    it.each([true, false])("has one h1 at every width, split with welcome=%s", (welcome) => {
+        render(
+            <BrandFrame logo="/logo.png" title="Judul" text="HRIS" appName="HRIS" split welcome={welcome}>
+                isi
+            </BrandFrame>,
+        );
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    });
+
+    it("keeps the title in the panel with welcome", () => {
+        render(
+            <BrandFrame logo="/logo.png" title="Judul" text="HRIS" appName="HRIS" split welcome>
+                isi
+            </BrandFrame>,
+        );
+        expect(screen.getByRole("banner").contains(screen.getByRole("heading"))).toBe(true);
+    });
+
+    it("without welcome puts the title above the content and the name of the app in the panel", () => {
+        const { container } = render(
+            <BrandFrame logo="/logo.png" title="Halaman tidak ditemukan" text="HRIS" appName="HRIS" split>
+                isi
+            </BrandFrame>,
+        );
+        const panel = screen.getByRole("banner");
+        expect(panel.contains(screen.getByRole("heading"))).toBe(false);
+        // It repeats the line below the title, so a screen reader reads it once.
+        expect(panel.querySelector('[aria-hidden="true"]')?.textContent).toBe("HRIS");
+        expect(container.querySelector("img")?.parentElement?.className).not.toContain("bg-card");
     });
 });

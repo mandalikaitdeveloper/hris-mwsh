@@ -2,7 +2,9 @@ import { type FeatureErrors, UI_TEXT } from "@hris/web-core/messages";
 
 /** The copy table of `ui.md`, word by word. */
 export const SIGN_IN_TEXT = {
-    title: "Masuk ke Aplikasi HR",
+    title: "Selamat datang",
+    signInTo: (appName: string) => `Masuk ke ${appName}`,
+    namePlaceholder: "nama@perusahaan.com",
     codeTitle: "Verifikasi Dua Langkah",
     alerts: {
         ended: UI_TEXT.sessionEnded,

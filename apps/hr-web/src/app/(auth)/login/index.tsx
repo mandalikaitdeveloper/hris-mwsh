@@ -1,6 +1,6 @@
-import { LogIn } from "lucide-react";
+import { use } from "react";
+import { AppName, Frame } from "#/components/layout/frame";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { PageTitle } from "#/features/session/components/page-title";
 import { SignInForm } from "#/features/session/components/sign-in-form";
 import { nextAddress } from "#/features/session/sign-in.address";
 import { SIGN_IN_TEXT } from "#/features/session/sign-in.labels";
@@ -16,10 +16,10 @@ export const Route = createFileRoute("/(auth)/login/")({
 function SignInPage() {
     const { reason, redirect } = Route.useSearch();
     const router = useRouter();
+    const appName = use(AppName);
     return (
-        <>
-            <PageTitle icon={LogIn}>{SIGN_IN_TEXT.title}</PageTitle>
+        <Frame title={SIGN_IN_TEXT.title} text={SIGN_IN_TEXT.signInTo(appName)} welcome>
             <SignInForm reason={reason} onNext={(next) => router.history.push(nextAddress(next, redirect))} />
-        </>
+        </Frame>
     );
 }
