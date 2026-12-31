@@ -110,17 +110,17 @@ WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND exp
 RETURNING id;
 
 -- name: InsertAccessLink :one
-INSERT INTO access_links (id, account_id, token_hash, purpose, expires_at)
-VALUES (@id, @account_id, @token_hash, @purpose, now() + make_interval(mins => @lifetime_minutes::int))
+INSERT INTO access_links (id, account_id, token_hash, purpose, rights, expires_at)
+VALUES (@id, @account_id, @token_hash, @purpose, @rights, now() + make_interval(mins => @lifetime_minutes::int))
 RETURNING expires_at;
 
 -- name: GetOpenAccessLink :one
-SELECT purpose, expires_at FROM access_links
+SELECT purpose, rights, expires_at FROM access_links
 WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND expires_at > now();
 
 -- name: GetRedeemableAccessLink :one
 -- A closed Account matches nothing. has_factor decides the shortest password (BR16).
-SELECT l.id, l.account_id,
+SELECT l.id, l.account_id, l.rights,
     EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
 FROM access_links l
 JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
@@ -132,6 +132,11 @@ UPDATE access_links l SET used_at = now(), updated_at = now()
 FROM accounts a
 WHERE l.id = @id AND a.id = l.account_id AND a.status = 'active'
   AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now();
+
+-- name: VoidAccessLink :execrows
+-- The end of one link whose person gained a right. One winner (D12).
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE id = @id AND used_at IS NULL AND voided_at IS NULL;
 
 -- name: RevokeAccountSessions :execrows
 UPDATE sessions SET revoked_at = now(), updated_at = now()

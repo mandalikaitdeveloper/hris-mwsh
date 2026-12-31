@@ -97,6 +97,18 @@ func accountCompanyIDsWithKey(
 	return ids, nil
 }
 
+func accountCompanyKeys(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (map[uuid.UUID][]permission.Key, error) {
+	rows, err := store.New(tx).ListAccountCompanyKeys(ctx, accountID)
+	if err != nil {
+		return nil, fmt.Errorf("list company keys of the account: %w", err)
+	}
+	keys := map[uuid.UUID][]permission.Key{}
+	for _, row := range rows {
+		keys[row.CompanyID] = append(keys[row.CompanyID], permission.Key(row.Key))
+	}
+	return keys, nil
+}
+
 func lockSystemRole(ctx context.Context, tx pgx.Tx) (SystemRole, error) {
 	row, err := store.New(tx).LockSystemRole(ctx)
 	if err != nil {

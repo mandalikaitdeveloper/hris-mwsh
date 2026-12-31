@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -15,6 +16,7 @@ import (
 )
 
 type openLink struct {
+	Rights    linkRights // at the issue
 	Purpose   string
 	ExpiresAt time.Time
 }
@@ -22,6 +24,7 @@ type openLink struct {
 // redeemable is a link that still works, of an active Account.
 type redeemable struct {
 	ID, AccountID uuid.UUID
+	Rights        linkRights // at the issue
 	Factors       factors
 }
 
@@ -46,7 +49,20 @@ func voidLiveLink(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (uuid.UUI
 	return id, nil
 }
 
-func insertAccessLink(ctx context.Context, tx pgx.Tx, params store.InsertAccessLinkParams) (time.Time, error) {
+// voidLink ends the link. It returns false when another call used or voided it first.
+func voidLink(ctx context.Context, tx pgx.Tx, id uuid.UUID) (bool, error) {
+	voided, err := store.New(tx).VoidAccessLink(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("void access link: %w", err)
+	}
+	return voided == 1, nil
+}
+
+func insertAccessLink(ctx context.Context, tx pgx.Tx, params store.InsertAccessLinkParams, rights linkRights) (time.Time, error) {
+	var err error
+	if params.Rights, err = json.Marshal(rights); err != nil {
+		return time.Time{}, fmt.Errorf("encode rights of access link: %w", err)
+	}
 	expiresAt, err := store.New(tx).InsertAccessLink(ctx, params)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("insert access link: %w", err)
@@ -63,7 +79,11 @@ func findOpenLink(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (*openLin
 	if err != nil {
 		return nil, fmt.Errorf("get open access link: %w", err)
 	}
-	return &openLink{Purpose: row.Purpose, ExpiresAt: row.ExpiresAt}, nil
+	found := openLink{Purpose: row.Purpose, ExpiresAt: row.ExpiresAt}
+	if err := json.Unmarshal(row.Rights, &found.Rights); err != nil {
+		return nil, fmt.Errorf("decode rights of access link: %w", err)
+	}
+	return &found, nil
 }
 
 // findRedeemableLink returns errLinkDead for every link that does not work, so the answers cannot differ.
@@ -76,6 +96,9 @@ func findRedeemableLink(ctx context.Context, tx pgx.Tx, tokenHash []byte) (redee
 		return redeemable{}, fmt.Errorf("find access link: %w", err)
 	}
 	found := redeemable{ID: row.ID, AccountID: row.AccountID, Factors: passwordOnly}
+	if err := json.Unmarshal(row.Rights, &found.Rights); err != nil {
+		return redeemable{}, fmt.Errorf("decode rights of access link: %w", err)
+	}
 	if row.HasFactor {
 		found.Factors = withSecondFactor
 	}

@@ -81,6 +81,23 @@ func (s *Service) CompaniesWithRight(ctx context.Context, tx pgx.Tx, accountID u
 	return accountCompanyIDsWithKey(ctx, tx, accountID, permission.All(permission.Company))
 }
 
+// KeysPerCompany returns the rights of the Jabatan of the Account in every Company, with one statement. A Company
+// without a right is missing in the answer. Like CompaniesWithRight, it does not look at the system role and not at the
+// status of a Company.
+func (s *Service) KeysPerCompany(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (map[uuid.UUID][]permission.Key, error) {
+	stored, err := accountCompanyKeys(ctx, tx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	rights := make(map[uuid.UUID][]permission.Key, len(stored))
+	for companyID, keys := range stored {
+		if known := ofScope(keys, permission.Company); len(known) > 0 {
+			rights[companyID] = known
+		}
+	}
+	return rights, nil
+}
+
 // CompaniesWithRole returns the Companies in which the Account has a Jabatan, also one without rights.
 func (s *Service) CompaniesWithRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) ([]uuid.UUID, error) {
 	return accountCompanyIDs(ctx, tx, accountID)

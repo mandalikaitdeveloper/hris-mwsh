@@ -74,6 +74,45 @@ func TestCompanyRightsAreThoseOfTheOwnJabatanInThatCompany(t *testing.T) {
 	})
 }
 
+// T10, T09: the rights of every Company with one statement. The filter and the policy each keep a colleague out.
+func TestKeysPerCompany(t *testing.T) {
+	kit := testkit.NewDB(t)
+	svc := organization.New(organization.Deps{})
+	accountID, colleague := kit.NewAccount(t), kit.NewAccount(t)
+	want := map[uuid.UUID][]permission.Key{}
+	for range 5 {
+		companyID := kit.NewCompany(t)
+		kit.GiveCompanyRole(t, accountID, companyID, permission.AccountWrite, permission.AccountRead)
+		want[companyID] = []permission.Key{permission.AccountRead, permission.AccountWrite}
+	}
+	inactive := kit.NewCompany(t)
+	kit.GiveCompanyRole(t, accountID, inactive, permission.AccountRead)
+	want[inactive] = []permission.Key{permission.AccountRead}
+	_, err := kit.Owner.Exec(t.Context(), `UPDATE companies SET status = 'inactive' WHERE id = $1`, inactive)
+	require.NoError(t, err)
+	kit.GiveCompanyRole(t, accountID, kit.NewCompany(t))
+	kit.GiveCompanyRole(t, accountID, kit.NewCompany(t), unknownKey, permission.AccountSetupAccess)
+	kit.GiveCompanyRole(t, colleague, kit.NewCompany(t), permission.AccountAccess)
+	read := func(ctx context.Context, tx pgx.Tx, id uuid.UUID) map[uuid.UUID][]permission.Key {
+		found, err := svc.KeysPerCompany(ctx, tx, id)
+		require.NoError(t, err)
+		return found
+	}
+
+	asAccount(t, kit, accountID, func(ctx context.Context, tx pgx.Tx) error {
+		require.Equal(t, int64(1), testkit.CountStatements(ctx, func(ctx context.Context) {
+			require.Equal(t, want, read(ctx, tx, accountID))
+		}))
+		require.Empty(t, read(ctx, tx, colleague), "the policy alone")
+		return nil
+	})
+	// The owner passes the policies, so only the filter leaves the colleague out.
+	require.NoError(t, db.InAccount(t.Context(), kit.Owner, accountID, func(ctx context.Context, tx pgx.Tx) error {
+		require.Equal(t, want, read(ctx, tx, accountID))
+		return nil
+	}))
+}
+
 func TestGroupRightsAndTheSystemRole(t *testing.T) {
 	kit := testkit.NewDB(t)
 	svc := organization.New(organization.Deps{})

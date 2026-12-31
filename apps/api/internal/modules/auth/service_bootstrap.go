@@ -110,7 +110,7 @@ func (s *Service) giveFirstSystemRole(ctx context.Context, tx pgx.Tx, name strin
 	if err != nil {
 		return FirstHolder{}, err
 	}
-	link, err := newAccessLink(ctx, tx, system, id, signInAccount{ID: id, Active: true})
+	link, err := newAccessLink(ctx, tx, system, signInAccount{ID: id, Active: true}, linkRights{System: true})
 	if err != nil {
 		return FirstHolder{}, err
 	}

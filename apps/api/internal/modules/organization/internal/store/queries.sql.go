@@ -512,6 +512,39 @@ func (q *Queries) ListAccountCompanyIDsWithKey(ctx context.Context, arg ListAcco
 	return items, nil
 }
 
+const listAccountCompanyKeys = `-- name: ListAccountCompanyKeys :many
+SELECT r.company_id, k.key FROM account_company_roles r
+JOIN company_role_keys k ON k.company_id = r.company_id AND k.role_id = r.role_id
+WHERE r.account_id = $1
+ORDER BY r.company_id, k.key
+`
+
+type ListAccountCompanyKeysRow struct {
+	CompanyID uuid.UUID
+	Key       string
+}
+
+// A Jabatan without keys gives no row.
+func (q *Queries) ListAccountCompanyKeys(ctx context.Context, accountID uuid.UUID) ([]ListAccountCompanyKeysRow, error) {
+	rows, err := q.db.Query(ctx, listAccountCompanyKeys, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAccountCompanyKeysRow
+	for rows.Next() {
+		var i ListAccountCompanyKeysRow
+		if err := rows.Scan(&i.CompanyID, &i.Key); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAccountsWithCompanyRight = `-- name: ListAccountsWithCompanyRight :many
 SELECT h.account_id FROM account_company_roles h
 WHERE h.company_id = $1 AND EXISTS (

@@ -26,6 +26,13 @@ WHERE r.account_id = @account_id AND EXISTS (
     SELECT 1 FROM company_role_keys k
     WHERE k.company_id = r.company_id AND k.role_id = r.role_id AND k.key = ANY(@known_keys::text[]));
 
+-- name: ListAccountCompanyKeys :many
+-- A Jabatan without keys gives no row.
+SELECT r.company_id, k.key FROM account_company_roles r
+JOIN company_role_keys k ON k.company_id = r.company_id AND k.role_id = r.role_id
+WHERE r.account_id = @account_id
+ORDER BY r.company_id, k.key;
+
 -- The system role
 
 -- name: LockSystemRole :one
