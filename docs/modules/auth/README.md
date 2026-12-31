@@ -144,7 +144,7 @@ Out of scope:
 | BR39 | A recovery code holds at least 64 random bits | service | implemented |
 | BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | implemented |
 | BR42 | A person changes the own username, and a holder of the right for accounts changes the one of another. The form stays three letters, and a taken one is refused at the field. The change is in the audit log | service, DB constraint | planned (next job: own account, list of Accounts) |
-| BR43 | A page that sets a password shows a meter with four levels (Lemah, Cukup, Kuat, Sangat kuat) and the list of the rules, each one ticked while the person types. The meter helps; the API decides | employee-web; later pages use the same component | implemented |
+| BR43 | A page that sets a password shows a meter with four levels (Lemah, Cukup, Kuat, Sangat kuat) and the list of the rules, each one ticked while the person types. The meter helps; the API decides: it alone knows the name and the common passwords, and after its refusal the meter shows Lemah until the text changes | employee-web; later pages use the same component | implemented |
 | BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | implemented |
 
 ## Acceptance criteria
