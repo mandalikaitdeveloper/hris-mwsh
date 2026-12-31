@@ -31,6 +31,20 @@ test("AC47: the Group mode returns when it was the last choice and the Account h
     expect(startContext({ ...input, group_keys: [] })).toEqual({ kind: "company", companyId: "a" });
 });
 
+test("AC60: with a Group right and no last choice, the Group mode opens", () => {
+    expect(startContext({ companies: [b, a], group_keys: ["account_setup:access"] })).toEqual({ kind: "group" });
+});
+
+test("AC60: a last Company that is still allowed wins over the Group mode", () => {
+    const input = { companies: [a, b], group_keys: ["account_setup:access"], last: "b" };
+    expect(startContext(input)).toEqual({ kind: "company", companyId: "b" });
+});
+
+test("BR34: with a Group right, a lost last Company gives the Group mode", () => {
+    const input = { companies: [a], group_keys: ["account_setup:access"], last: "b" };
+    expect(startContext(input)).toEqual({ kind: "group" });
+});
+
 test("AC48: a Group role only opens the Group mode", () => {
     expect(startContext({ companies: [], group_keys: ["account_setup:access"], last: "a" })).toEqual({ kind: "group" });
 });

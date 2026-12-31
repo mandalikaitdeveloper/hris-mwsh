@@ -39,6 +39,17 @@ test("a Company that the Account lost gives the first one by name (AC48)", async
     });
 });
 
+test("with a Group right, a new browser and a lost last Company open the Group mode (AC60, BR34)", async () => {
+    stubSession({ companies: [PT_A] }, { groupKeys: ["account_setup:access"] });
+    expect((await inRequest(startFn)).value).toEqual({ signedIn: true, context: group });
+    expect((await inRequest(startFn, lastUsed(COMPANY))).value).toEqual({ signedIn: true, context: group });
+});
+
+test("with a Group right, a last Company that is still allowed opens (AC60)", async () => {
+    stubSession({ companies: [PT_A, PT_B] }, { groupKeys: ["account_setup:access"] });
+    expect((await inRequest(startFn, lastUsed(COMPANY))).value).toEqual({ signedIn: true, context: company(COMPANY) });
+});
+
 test("a Group role only opens the Group mode, and no role opens no context (BR34)", async () => {
     stubSession({ companies: [] }, { groupKeys: ["account_setup:access"] });
     expect((await inRequest(startFn)).value).toEqual({ signedIn: true, context: group });
