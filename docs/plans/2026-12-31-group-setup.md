@@ -89,7 +89,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract, then the people | `claude:opus` | `feature/group-company-setup` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
+| contract, then the people | `claude:opus` | `feature/group-company-setup-contract` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
 | be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session) | the other modules, `platform/`, `app/`, migrations |
 | be-org | `claude:opus` | `feature/group-company-setup-org` | the folder of the module `organization` | the same |
 | be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9 | the modules, `app/`, the rest of `platform/`, migrations |
@@ -118,9 +118,10 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
 - Contract SHA: `PENDING`
-- Fork SHA (track worktrees start here): `PENDING`
+- Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; the Contract SHA for the others, `PENDING`
 - Base commit: `f14700c`
-- Environment per track: `PENDING`. One Go run with `-race` at a time. The disk had 4.8 GB free on 2026-12-31; flow §6.1 asks for 8 GB before one more worker
+- Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. Tests use Redis 7, and one Go run
+  with `-race` at a time. The user approved the clean of the Go build cache: 16 GB of the disk were free at the start
 
 ## Ledger
 
@@ -128,6 +129,11 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 6cda19f → r3 | read-only CLI | 0 | r1 to r3; the last medium finding rejected with evidence (`docs/reviews/2026-12-31-group-setup-design-r1.md`, `-r2.md`, `-r3.md`) |
 | review-PLAN | – | codex:gpt-6-luna | ea4b3b3 | read-only CLI | 0 | r1 to r2 APPROVED (`docs/reviews/2026-12-31-group-setup-plan-r1.md`, `-r2.md`) |
+| launch | T1, T2 | claude:opus (2.1.358) | de18bf7 → | orca `worker-start`, dispatch `ctx_e462e5354075` | running | `/tmp/group-setup/spec-contract.md` |
+| launch | T11 | claude:sonnet (2.1.358) | 8bd7dac → | orca `worker-start`, dispatch `ctx_171abdd72b7d` | running | `/tmp/group-setup/spec-ui.md`; `@tanstack/react-table` 9.3.8 added by the coordinator |
+
+No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
+further launch of that model.
 
 ## Record
 
