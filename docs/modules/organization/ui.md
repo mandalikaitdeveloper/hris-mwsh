@@ -202,6 +202,19 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Copy changed | "Struktur asal sudah berubah. Periksa kembali sebelum menyalin." | 409 `stale_version` |
 | Success | "Divisi disimpan", "Jabatan disimpan", "Hak akses disimpan", "Pengguna disimpan", "Struktur disalin" | after the answer |
 | Lost answer of Tambah Pengguna | "Status penyimpanan belum pasti. Periksa daftar Pengguna dahulu." | no answer |
+| Fields and choices | "Divisi Induk", "Tanpa divisi induk"; "Pilih divisi", "Cari divisi", "Divisi tidak ditemukan"; "Pilih posisi", "Cari posisi", "Posisi tidak ditemukan"; "Pilih perusahaan"; "Pilih alasan" | forms |
+| Titles of the sheets | "Ubah Divisi", "Pindahkan Divisi", "Ubah Posisi", "Ubah Nama Role Grup"; for a new record the text of its button | sheets |
+| Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …" | forms |
+| Messages of the fields | "Nama wajib diisi.", "Nama maksimal 100 karakter.", "Pilih divisi.", "Pilih posisi.", "Pilih alasan." | the field is empty or wrong |
+| No Position yet | "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Posisi." | in Tambah Jabatan |
+| Scope of a Group action (DS-HR05) | "Berlaku untuk 1 Perusahaan: <nama>."; for a Position "Berlaku untuk semua Perusahaan." | each sheet, dialog, and rights page of the Group mode |
+| Limit of Divisions | "Struktur divisi sudah mencapai batas tingkat atau jumlah. Pilih divisi induk lain, atau hapus divisi yang tidak dipakai." | 409 `limit_reached` |
+| Group role in use | "Role ini masih dipegang <n> orang." | 409 `in_use` |
+| More success texts | "Divisi dihapus", "Jabatan dihapus", "Posisi disimpan", "Posisi dihapus", "Urutan posisi disimpan", "Role Grup disimpan", "Role Grup dihapus" | after the answer |
+| Lost answer | "Status penyimpanan belum pasti. Periksa struktur organisasi dahulu.", and the same with "daftar Posisi", "daftar Role Grup", "hak akses" | no answer |
+| Rights page | "Modul", "Tingkat Akses", "Hak Khusus"; "Pemegang"; "<n> orang memegang Role Grup ini"; "Belum ada orang yang memegangnya."; "dan <n> orang lainnya" | rights |
+| Columns | "Urutan", "Posisi", "Aksi"; "Nama", "Orang", "Hak Akses", "Aksi" | Positions; Group roles |
+| Copy wizard | "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
 
 New terms for `docs/product-context.md`: Division (Divisi), Position (Posisi), Company role (Jabatan), Group role (Role Grup), HR user (Pengguna).
 

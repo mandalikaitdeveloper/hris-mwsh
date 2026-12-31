@@ -68,6 +68,8 @@ Notes:
   `references` of the claimed Company, `group_references`, and `group_name`. T12 maps them into the rights of the active context.
 - N10: `auth` may not read the tables of `organization`. T22 gives T7 the names of the Jabatan and the Group roles of a page of Accounts, and the Accounts with a
   Jabatan in one Company. It also maps a text with a zero byte to 422 instead of 500 (finding S1).
+- N11: Six workers with full test runs brought the machine to a load of 300 on 8 cores, and tests timed out. From 21:04 on, each worker runs one heavy command at a time with
+  limits (`/tmp/group-setup/spec-common.txt`). The number of workers follows the processor, not only the memory.
 - N6: `fe-a` and `fe-b` are two workers of the hr-web work with separate folders, so independent tasks do not wait for each other (flow §6.1, L002). The generated
   route tree is the only common file: no track commits it, and the coordinator generates it at each merge.
 
@@ -106,7 +108,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9; in `apps/api/internal/modules/company/` only `module.go`, for the new dependency; the field `FileStorage` in `apps/api/cmd/api/main.go` and `apps/api/cmd/worker/main.go`; one new file in `apps/api/internal/platform/testkit/` | the other modules, the rest of `platform/`, migrations |
 | ui | `claude:sonnet` | `feature/group-company-setup-ui` | `packages/ui/`, without `package.json`; the new `submit-state.ts` in `packages/web-core/src/` and its test | the apps, the other packages |
 | fe-a | `claude:opus` | `feature/group-company-setup-fe-a` | `apps/hr-web/` without the feature `organization` and its routes; `packages/web-core/src/messages.ts`; in `packages/ui/` the form sheet, the form dialog, the discard dialog, and the variant of the submit button (after the `ui` track closed) | the other files of `packages/`, `apps/employee-web/`, `apps/api/` |
-| fe-b | `claude:opus` | `feature/group-company-setup-fe-b` | the feature `organization` of `apps/hr-web` and its routes | every other path |
+| fe-b | `claude:opus` | `feature/group-company-setup-fe-b` | the feature `organization` of `apps/hr-web` and its routes; in `packages/ui/` the server search of `search-choice.tsx` and `combobox-field.tsx` | every other path |
 | docs | this session | `feature/group-company-setup`, after the tracks merge | the paths of T20, `apps/api/openapi.json` and the route tree at each merge, each `package.json` and `bun.lock`, the ledger, the review records | source code |
 
 ## Execution Context
