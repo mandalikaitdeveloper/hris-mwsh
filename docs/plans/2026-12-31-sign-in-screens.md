@@ -63,8 +63,8 @@ Notes:
 - N9: **Sources in the browser build.** No server file reaches the browser: the build of Start and `verify-bundle.ts` check it. No source map is public.
 - N10: **Parallel order.** First T0 and T2, alone. T2 ends with the contract lock (flow §6.2). Then T1, T4, and T5 run at once, and T3 follows T1. When T4 and T5 are merged,
   `fe-hr` and `fe-emp` run beside each other. Each free task starts at once (user, 2026-12-31; L002). The limit is the memory: one Go test run with `-race` at a time.
-- N13: **Two workers in hr-web.** T7 (sign-in pages) and T9 (signed-in frame) run at once in two worktrees. T9 puts its server functions, labels, and queries into own files of
-  `features/session/`. The coordinator merges them before T8 and T10.
+- N13: **Three workers in hr-web.** T7 (sign-in pages), T9 (signed-in frame), and T10 (change between the apps) run at once in own worktrees, because their files are apart. T9 puts its server functions, labels, and queries into own files of
+  `features/session/`. The coordinator merges them before T8.
 - N11: **Shared packages after T5.** `fe-hr` and `fe-emp` do not write in `packages/`. A missing component or helper goes to the coordinator, who gives it to one of them
   and merges it into the other track.
 - N12: **Environment of a web app.** `API_URL`, `WEB_SERVER_SECRET`, `APP_NAME`, `APP_ICON_DIR` (optional), `APP_ENV` (the badge of DS-HR), `HR_APP_URL`, `EMPLOYEE_APP_URL`, and
@@ -150,6 +150,8 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T6 | claude:sonnet | 52731d0 → 71616fa | the Verification of T6 and the end checks | 0 | report-T6.md; 51 tests, 24 broken guards; read by the coordinator |
 | task | T3 | claude:sonnet | 897aea6 → 4261a56 | the Verification of T3 and the end checks | 0 | report-T3.md; each guard broken once; read by the coordinator. Run once on `hris_core_dev` with the consent of the user |
 | task | T2, amendment | claude:sonnet | 52731d0 → 66f7abb | test first, the end checks | 0 | `account_id` in `GET /me/session`, for the tab channel (AB16) |
+| fix | body font | claude:sonnet | 0a1dbdc → 5dd9951 | tests and check of `packages/ui`, one Vite build | 0 | an address for the preload; read by the coordinator |
+| task | T7 | claude:sonnet | 0a1dbdc → 820bf1d | the Verification of T7 and the end checks | 0 | report-T7.md; 108 tests, 31 broken guards; read by the coordinator. Visual checks follow |
 
 ## Record
 

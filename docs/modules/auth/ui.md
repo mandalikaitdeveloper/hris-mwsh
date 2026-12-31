@@ -271,6 +271,8 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Title of the codes | "Simpan Kode Cadangan" | after the setup |
 | Text of the codes | "Pakai kode ini untuk masuk jika HP Anda hilang. Setiap kode hanya berlaku satu kali. Kode ini tidak akan tampil lagi." | after the setup |
 | Buttons of the codes | "Salin", "Unduh", "Lanjut"; toast "Kode cadangan disalin" | after the setup |
+| Copy of the key, copy refused | toast "Kunci disalin" · beside the button "Teks belum tersalin. Pilih teksnya, lalu salin sendiri." | setup, codes |
+| File of the codes | `kode-cadangan.txt`: the name of the app, the ten codes, "Pakai kode ini untuk masuk jika HP Anda hilang. Setiap kode hanya berlaku satu kali." | "Unduh" |
 | Box of the codes | "Saya sudah menyimpan kode ini" · message "Simpan kodenya, lalu centang kotak ini." | after the setup |
 | Greeting | "Selamat datang, <nama>" | start pages |
 | Empty start page | "Belum ada menu untuk perusahaan ini" · "Menu akan tampil di sini setelah tersedia untuk akun Anda." Group mode: "Belum ada menu untuk Grup" | HR, until the first module |
