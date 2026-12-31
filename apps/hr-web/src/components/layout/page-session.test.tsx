@@ -57,6 +57,19 @@ test("the end of a session reaches the other tabs (AC34, FD10)", async () => {
     close();
 });
 
+test("a refresh reads the keys again here and names them to the other tabs, without data (FD05, FD10)", async () => {
+    const { queryClient, page, close } = setup();
+    queryClient.setQueryData(["company", "group", "list"], "rows");
+    queryClient.setQueryData(["other"], "rows");
+    page.refresh(["company", "group"]);
+    expect(queryClient.getQueryState(["company", "group", "list"])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(["other"])?.isInvalidated).toBe(false);
+    await waitFor(() => expect(heard).toContainEqual({ account: ACCOUNT, keys: [["company", "group"]] }));
+    close();
+    // An answer that arrives after the end of the page does not break on the closed channel.
+    expect(() => page.refresh(["company", "group"])).not.toThrow();
+});
+
 test("a tab of the same Account keeps its page; a new or ended sign-in loads it again (AB16, AC34)", async () => {
     const { close } = setup();
     other.postMessage({ account: ACCOUNT, keys: [] });

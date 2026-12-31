@@ -1,0 +1,208 @@
+// The menu of both modes, the switch that keeps the list, and the gate of a page. Only server functions are fakes.
+import { company, group } from "@hris/web-core/active-context";
+import { AppError } from "@hris/web-core/app-error";
+import { createQueryClient } from "@hris/web-core/query-client";
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { StartPage } from "#/features/session/components/start-page";
+import { contextRightsFn } from "#/features/session/context-rights.functions";
+import { renderAt, session } from "../../../test/frame";
+import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
+import { OperationGate } from "./context-gate";
+import { SessionContext } from "./session-context";
+import { Shell } from "./shell";
+
+vi.mock("#/features/session/context-rights.functions", () => ({ contextRightsFn: vi.fn() }));
+vi.mock("#/features/session/start.functions", () => ({
+    rememberContextFn: vi.fn(async () => {}),
+    startFn: vi.fn(async () => ({ signedIn: false })),
+}));
+
+const READ_ALL = session({ group_keys: ["company_setup:read"] });
+const rights = vi.mocked(contextRightsFn);
+/** The keys of the person in each Company. */
+const inCompanies = (keys: Record<string, string[]>) =>
+    rights.mockImplementation(async (options) => {
+        const { context } = options.data;
+        return { permissions: context.kind === "company" ? (keys[context.companyId] ?? []) : [], references: [] };
+    });
+
+beforeEach(() => {
+    rights.mockReset();
+    inCompanies({ [COMPANY]: ["company:read"], [OTHER_COMPANY]: ["company:read"] });
+});
+
+const open = (path: string, over = READ_ALL, collapsed = false) =>
+    renderAt(path, () => (
+        <SessionContext value={over}>
+            <Shell
+                session={over}
+                appName="Contoh HR"
+                environment="production"
+                collapsed={collapsed}
+                onCollapsedChange={() => {}}
+                onSignOut={() => {}}
+                signingOut={false}
+            >
+                <p>isi halaman</p>
+            </Shell>
+        </SessionContext>
+    ));
+
+const link = (name: string) => screen.queryByRole("link", { name });
+const breadcrumb = () => screen.getByTestId("breadcrumb").textContent;
+async function choose(from: string, to: string) {
+    await userEvent.click(screen.getByRole("button", { name: `Perusahaan: ${from}` }));
+    await userEvent.click(screen.getByRole("option", { name: to }));
+}
+
+test("the Group mode shows its setup entry, and only with the read right (FS12, DS-HR05)", async () => {
+    const { unmount } = await open("/group");
+    expect(link("Perusahaan")?.getAttribute("href")).toBe("/group/companies");
+    expect(link("Profil Perusahaan")).toBeNull();
+    unmount();
+    await open("/group", session({ group_keys: ["account_setup:access"] }));
+    expect(link("Beranda")).not.toBeNull();
+    expect(link("Perusahaan")).toBeNull();
+});
+
+test("a Company shows its own entry, and only with the read right there (FS12)", async () => {
+    inCompanies({ [COMPANY]: ["company:read"] });
+    const { router } = await open(`/c/${COMPANY}`);
+    expect((await screen.findByRole("link", { name: "Profil Perusahaan" })).getAttribute("href")).toBe(
+        `/c/${COMPANY}/profile`,
+    );
+    expect(link("Perusahaan")).toBeNull();
+    await act(() => router.navigate({ to: "/c/$companyId", params: { companyId: OTHER_COMPANY } }));
+    await waitFor(() => expect(link("Profil Perusahaan")).toBeNull());
+});
+
+test("an unknown Company asks for no rights and shows no entry (DS-HR06)", async () => {
+    await open("/c/99999999-9999-4999-8999-999999999999");
+    expect(rights).not.toHaveBeenCalled();
+    expect(link("Profil Perusahaan")).toBeNull();
+});
+
+test("the active entry is marked, and the breadcrumb names it, also on a detail page (DS-HR01)", async () => {
+    await open(`/group/companies/${COMPANY}`);
+    expect(link("Perusahaan")?.getAttribute("aria-current")).toBe("page");
+    expect(link("Beranda")?.getAttribute("aria-current")).toBeNull();
+    // The id in the address belongs to the opened Company. The context stays the Group.
+    screen.getByRole("button", { name: "Perusahaan: Grup" });
+    expect(breadcrumb()).toBe("Grup›Perusahaan");
+});
+
+test("a collapsed sidebar keeps the names of the entries for a screen reader", async () => {
+    await open("/group", READ_ALL, true);
+    expect(link("Perusahaan")?.querySelector("span")?.className).toBe("sr-only");
+});
+
+test("a switch opens the same screen of the other Company (DS-HR04)", async () => {
+    const { router } = await open(`/c/${COMPANY}/profile`);
+    await choose("PT Contoh Satu", "PT Contoh Dua");
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}/profile`));
+});
+
+test("a switch opens the start page when the person may not open that screen there (DS-HR04)", async () => {
+    inCompanies({ [COMPANY]: ["company:read"] });
+    const { router } = await open(`/c/${COMPANY}/profile`);
+    await choose("PT Contoh Satu", "PT Contoh Dua");
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}`));
+});
+
+test("a switch to a mode without that screen opens its start page, without id and search (DS-HR04)", async () => {
+    const { router } = await open(`/group/companies/${OTHER_COMPANY}?q=pt`);
+    await choose("Grup", "PT Contoh Satu");
+    await waitFor(() => expect(router.state.location.href).toBe(`/c/${COMPANY}`));
+});
+
+test("the later of two quick switches wins", async () => {
+    const third = "44444444-4444-4444-8444-444444444444";
+    const companies = [...session().companies, { id: third, name: "PT Contoh Tiga" }];
+    let answerFirst = () => {};
+    rights.mockImplementation((options) => {
+        const answer = { permissions: ["company:read"], references: [] };
+        const { context } = options.data;
+        if (context.kind === "company" && context.companyId === OTHER_COMPANY)
+            return new Promise((resolve) => (answerFirst = () => resolve(answer)));
+        return Promise.resolve(answer);
+    });
+    const { router } = await open(`/c/${COMPANY}/profile`, session({ companies }));
+    await choose("PT Contoh Satu", "PT Contoh Dua");
+    await choose("PT Contoh Satu", "PT Contoh Tiga");
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${third}/profile`));
+    await act(async () => answerFirst());
+    expect(router.state.location.pathname).toBe(`/c/${third}/profile`);
+});
+
+const gate = (path: string, ui: React.ReactNode, over = session()) =>
+    renderAt(
+        path,
+        () => <SessionContext value={over}>{ui}</SessionContext>,
+        createQueryClient(() => {}),
+    );
+
+test("a page without its right is refused, and the text names no key (FS01, DS-M08)", async () => {
+    inCompanies({});
+    await gate(
+        `/c/${COMPANY}/profile`,
+        <OperationGate context={company(COMPANY)} operation="GET /hr/company">
+            <p>isi profil</p>
+        </OperationGate>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Anda tidak memiliki akses ke halaman ini" });
+    expect(screen.queryByText("isi profil")).toBeNull();
+    expect(document.body.textContent).not.toContain("company:read");
+});
+
+test("a page with its right shows, in both modes", async () => {
+    const { unmount } = await gate(
+        `/c/${COMPANY}/profile`,
+        <OperationGate context={company(COMPANY)} operation="GET /hr/company">
+            <p>isi profil</p>
+        </OperationGate>,
+    );
+    await screen.findByText("isi profil");
+    unmount();
+    await gate(
+        "/group/companies",
+        <OperationGate context={group} operation="GET /hr/group/companies">
+            <p>isi daftar</p>
+        </OperationGate>,
+        READ_ALL,
+    );
+    screen.getByText("isi daftar");
+});
+
+test("rights that did not load show an error, never an empty page (DS-M08)", async () => {
+    const cause = { status: 503, code: "unavailable", message: "Belum dapat.", details: [], requestId: "" };
+    rights.mockRejectedValue(new AppError(cause));
+    await gate(
+        `/c/${COMPANY}/profile`,
+        <OperationGate context={company(COMPANY)} operation="GET /hr/company">
+            <p>isi profil</p>
+        </OperationGate>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Halaman belum dapat dimuat" });
+});
+
+test("a page of a Company that the person may not use asks for no rights and shows nothing (DS-HR06)", async () => {
+    await gate(
+        "/c/99999999-9999-4999-8999-999999999999/profile",
+        <OperationGate context={company("99999999-9999-4999-8999-999999999999")} operation="GET /hr/company">
+            <p>isi profil</p>
+        </OperationGate>,
+    );
+    await act(async () => {});
+    expect(rights).not.toHaveBeenCalled();
+    expect(screen.queryByText("isi profil")).toBeNull();
+});
+
+test("the start page links to the menu entries of the person", async () => {
+    await gate(`/c/${COMPANY}`, <StartPage mode="company" />);
+    expect((await screen.findByRole("link", { name: "Profil Perusahaan" })).getAttribute("href")).toBe(
+        `/c/${COMPANY}/profile`,
+    );
+    expect(screen.queryByText("Belum ada menu untuk perusahaan ini")).toBeNull();
+});
