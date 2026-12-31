@@ -151,7 +151,7 @@ func (s *Service) SetUpFactor(ctx context.Context, token string, client netip.Ad
 			username, _, err := accountProfile(ctx, tx, started.AccountID)
 			result = FactorSetupDTO{
 				Secret:     base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(secret),
-				OtpauthURL: otpauthURL(factorIssuer, username, secret),
+				OtpauthURL: otpauthURL(factorIssuer, strings.ToUpper(username), secret),
 			}
 			return err
 		})

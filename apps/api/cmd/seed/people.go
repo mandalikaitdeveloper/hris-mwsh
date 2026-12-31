@@ -3,6 +3,8 @@ package main
 import (
 	"strings"
 	"uuid"
+
+	"hris/api/internal/modules/auth"
 )
 
 // The password of each seed person. It is in the source on purpose: the seed runs on a local database only.
@@ -38,28 +40,33 @@ type seedEmployee struct {
 }
 
 type seedPerson struct {
-	accountID      uuid.UUID
-	username, name string
-	system, group  bool
-	roleIn         []seedCompany // the Companies of the Company role
-	employee       *seedEmployee
+	accountID     uuid.UUID
+	name          string
+	system, group bool
+	roleIn        []seedCompany // the Companies of the Company role
+	employee      *seedEmployee
 }
 
 var seedPeople = []seedPerson{
-	{accountID: fixedID("a1"), username: "rud", name: "Rudi Hartono", system: true},
+	{accountID: fixedID("a1"), name: "Rudi Hartono", system: true},
 	{
-		accountID: fixedID("a2"), username: "sar", name: "Sari Wulandari", roleIn: []seedCompany{companySatu},
+		accountID: fixedID("a2"), name: "Sari Wulandari", roleIn: []seedCompany{companySatu},
 		employee: &seedEmployee{id: fixedID("e2"), company: companySatu, number: "001"},
 	},
 	{
-		accountID: fixedID("a3"), username: "rin", name: "Rina Kusuma", roleIn: []seedCompany{companySatu, companyDua},
+		accountID: fixedID("a3"), name: "Rina Kusuma", roleIn: []seedCompany{companySatu, companyDua},
 		employee: &seedEmployee{id: fixedID("e3"), company: companySatu, number: "002"},
 	},
-	{accountID: fixedID("a4"), username: "dew", name: "Dewi Anggraini", group: true},
+	{accountID: fixedID("a4"), name: "Dewi Anggraini", group: true},
 	{
-		accountID: fixedID("a5"), username: "bud", name: "Budi Santoso",
+		accountID: fixedID("a5"), name: "Budi Santoso",
 		employee: &seedEmployee{id: fixedID("e5"), company: companySatu, number: "003"},
 	},
+}
+
+// username is the one that the rule makes from the name (BR21). The seed names do not collide.
+func (p seedPerson) username() string {
+	return auth.FirstUsername(p.name)
 }
 
 // fixedID is a UUID v7 of the time zero, which no uuid.NewV7() call makes.

@@ -160,7 +160,7 @@ Buka Aplikasi Karyawan
 | Company switcher | `companies` of `GET /hr/session`; "Grup" when `group_keys` is not empty | navigation; the choice goes into the cookie of the last Company | session only | AC16, AC47, AC48 |
 | Greeting | `name` | – | session only | – |
 | Buka Aplikasi Karyawan | shows when `employee_app_open` is true | `/switch` of the other app (ADR 0023) | session only | AC11, AC49 |
-| Account menu | `name`, `username` | Kode Cadangan → `/recovery-codes`; Keluar → `POST /auth/sign-out` | session only | AC51 |
+| Account menu | `name`, `username` (in capital letters, BR21) | Kode Cadangan → `/recovery-codes`; Keluar → `POST /auth/sign-out` | session only | AC51 |
 
 The menu search of DS-HR comes with the first module page: a search over one entry helps nobody.
 
