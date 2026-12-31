@@ -186,6 +186,20 @@ type AccountGroupRoleInput struct {
 	Reason      organization.Reason `json:"reason,omitempty" enum:"first_setup,duty_added,duty_removed,wrong_data,other" doc:"Required when a right is given or taken"`
 }
 
+// SetupCompanyDTO names an active Company that still lacks something.
+type SetupCompanyDTO struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+// GroupSetupDTO is the state of the four setup steps (docs/modules/company/ui.md → Group start). It holds no person.
+type GroupSetupDTO struct {
+	GroupName        *string           `json:"group_name" doc:"Name of the Group, or null before the first save"`
+	ActiveCompanies  int               `json:"active_companies"`
+	WithoutStructure []SetupCompanyDTO `json:"without_structure" nullable:"false" doc:"Active Companies without a Jabatan, sorted by name"`
+	WithoutPeople    []SetupCompanyDTO `json:"without_people" nullable:"false" doc:"Active Companies in which no active Account holds a right by a Jabatan, sorted by name"`
+}
+
 // checkPerson trims the name and the email that were sent, and stores the email in small letters (BR3). The tags already
 // reported a missing or an empty name.
 func checkPerson(path *huma.PathBuffer, name, email *string) []error {

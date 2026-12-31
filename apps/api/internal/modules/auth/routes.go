@@ -19,6 +19,14 @@ func Register(r actor.Routes, svc *Service) {
 	registerPeople(r, h, tags)
 	registerGroupPeople(r, h, tags)
 
+	// Setup reason: the start page shows what each Company still lacks (ADR 0008).
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-group-setup", Method: http.MethodGet, Path: "/setup", Tags: tags,
+		Summary:    "Get the progress of the setup. It names Companies and no person",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupRead},
+		Errors:     []int{401, 403, 504},
+	}, h.getGroupSetup)
+
 	// Public: the person has no session yet. The limits of BR18 stand against guessing.
 	huma.Register(r.Public, huma.Operation{
 		OperationID: "sign-in-employee", Method: http.MethodPost, Path: "/auth/employee/sign-in", Tags: tags,

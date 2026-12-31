@@ -152,3 +152,40 @@ func TestTheStatementsOfAGroupPersonAreFixedPerCompany(t *testing.T) {
 	require.Positive(t, two-one)
 	require.Equal(t, 8*(two-one), ten-two)
 }
+
+// T09, ADR 0025: a fixed number of statements per Company, for any number of people in it.
+func TestTheStatementsOfTheSetupSummaryAreFixedPerCompany(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	svc := peopleService(a.App)
+	made := 0
+	add := func(companies, people int) {
+		for range companies {
+			companyID := a.NewCompany(t)
+			role := a.NewCompanyRole(t, companyID, permission.AccountRead)
+			for range people {
+				namedHolder(t, a, "Orang", companyID, role)
+			}
+			made++
+		}
+	}
+	count := func() int64 {
+		return testkit.CountStatements(t.Context(), func(ctx context.Context) {
+			found, err := svc.SetupSummary(ctx)
+			require.NoError(t, err)
+			require.Equal(t, made, found.ActiveCompanies)
+			require.Empty(t, found.WithoutPeople)
+		})
+	}
+
+	none := count()
+	add(1, 1)
+	one := count()
+	add(1, 20)
+	two := count()
+	add(8, 2)
+
+	require.Positive(t, one-none)
+	require.Equal(t, one-none, two-one)
+	require.Equal(t, 8*(one-none), count()-two)
+}

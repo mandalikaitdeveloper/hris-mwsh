@@ -18,6 +18,7 @@ import (
 func peopleRows() map[string]row {
 	const company, group = permission.Company, permission.Group
 	return map[string]row{
+		"GET " + setupSummaryPath:                                    onlyKeyRow(http.MethodGet, setupSummaryPath, group, permission.CompanySetupRead),
 		"POST /hr/accounts/search":                                   onlyKeyRow(http.MethodPost, "/hr/accounts/search", company, permission.AccountRead),
 		"POST /hr/accounts":                                          onlyKeyRow(http.MethodPost, "/hr/accounts", company, permission.AccountWrite),
 		"GET /hr/accounts/{id}":                                      onlyKeyRow(http.MethodGet, "/hr/accounts/{id}", company, permission.AccountRead),

@@ -271,3 +271,18 @@ func done(err error) (*struct{}, error) {
 	}
 	return nil, nil
 }
+
+type groupSetupOutput struct {
+	Body GroupSetupDTO
+}
+
+func (h *handlers) getGroupSetup(ctx context.Context, _ *struct{}) (*groupSetupOutput, error) {
+	if err := actor.From(ctx).Require(permission.CompanySetupRead); err != nil {
+		return nil, err
+	}
+	summary, err := h.svc.SetupSummary(ctx)
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &groupSetupOutput{Body: summary}, nil
+}
