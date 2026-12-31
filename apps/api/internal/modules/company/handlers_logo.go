@@ -21,7 +21,7 @@ func (h *handlers) completeLogo(ctx context.Context, in *completeLogoInput) (*co
 	if err := act.Require(permission.CompanySetupWrite); err != nil {
 		return nil, err
 	}
-	return answer(h.svc.CompleteLogo(ctx, act, in.ID, in.UploadID))
+	return answer(h.svc.CompleteLogo(ctx, act, httpserver.ClientAddr(ctx), in.ID, in.UploadID))
 }
 
 func (h *handlers) removeLogo(ctx context.Context, in *companyIDInput) (*struct{}, error) {
@@ -47,7 +47,7 @@ func (h *handlers) completeOwnLogo(ctx context.Context, in *completeOwnLogoInput
 	if err := act.Require(permission.CompanyWrite); err != nil {
 		return nil, err
 	}
-	return answer(h.svc.CompleteLogo(ctx, act, act.CompanyID, in.UploadID))
+	return answer(h.svc.CompleteLogo(ctx, act, httpserver.ClientAddr(ctx), act.CompanyID, in.UploadID))
 }
 
 func (h *handlers) removeOwnLogo(ctx context.Context, _ *struct{}) (*struct{}, error) {

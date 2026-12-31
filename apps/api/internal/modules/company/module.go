@@ -12,7 +12,7 @@ import (
 // Deps is what internal/app gives to the module.
 type Deps struct {
 	Pool *pgxpool.Pool
-	// Limiter counts the calls of the options endpoint and the starts of an upload (S15).
+	// Limiter counts the calls of the options endpoint and the starts and completions of an upload (S15).
 	Limiter *ratelimit.Limiter
 	// Files holds the logo and its transfers.
 	Files *filestore.Files
