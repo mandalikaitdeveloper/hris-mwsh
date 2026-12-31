@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import { NoAccessCard } from "#/features/session/components/no-access-card";
 import type { CurrentSession } from "#/features/session/current-session.functions";
 import { currentSessionQueries } from "#/features/session/current-session.queries";
 import { signOutFn } from "#/features/session/sign-out.functions";
 import { RefreshContext } from "#/features/session/use-refresh";
 import type { PageSession } from "./page-session";
-import { SessionContext } from "./session-context";
+import { LeftContext, SessionContext } from "./session-context";
 import { SessionWarning } from "./session-warning";
 import { Shell } from "./shell";
 import { useSessionEnd } from "./use-session-end";
@@ -30,6 +30,7 @@ export function SignedIn({ initial, pageSession, children, ...shell }: Props) {
     const { data = initial } = useQuery({ ...currentSessionQueries.current(), initialData: initial });
     const session = data ?? initial;
     const end = useSessionEnd(data, pageSession);
+    const left = useSyncExternalStore(pageSession.onLeft, pageSession.hasLeft, () => false);
 
     useEffect(() => pageSession.open(initial.account_id), [pageSession, initial.account_id]);
 
@@ -43,15 +44,19 @@ export function SignedIn({ initial, pageSession, children, ...shell }: Props) {
     const stay = () => void queryClient.query({ ...currentSessionQueries.current(), staleTime: 0 }).catch(() => {});
     const actions = { onSignOut: () => signOut.mutate(), signingOut: signOut.isPending };
 
+    // The next page may take a while. On a shared computer nothing of the person stays until then (FS14).
+    if (left) return null;
     return (
         <SessionContext value={session}>
             {bare ? (
                 <NoAccessCard {...actions} />
             ) : (
                 <RefreshContext value={pageSession.refresh}>
-                    <Shell session={session} {...shell} {...actions}>
-                        {children}
-                    </Shell>
+                    <LeftContext value={pageSession.hasLeft}>
+                        <Shell session={session} {...shell} {...actions}>
+                            {children}
+                        </Shell>
+                    </LeftContext>
                 </RefreshContext>
             )}
             <SessionWarning end={end} fixedEnd={session.expires_at} onStay={stay} onSignOut={actions.onSignOut} />

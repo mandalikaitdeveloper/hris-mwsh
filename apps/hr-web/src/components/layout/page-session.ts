@@ -9,8 +9,13 @@ const SIGN_IN = "/login";
 export function createPageSession(queryClient: QueryClient) {
     let sync: ReturnType<typeof createTabSync> | undefined;
     let signingOut = false;
-    // A closed channel throws on a message, so nobody keeps it.
+    let left = false;
+    const told = new Set<() => void>();
+    // Both ways out call this directly before the full load, so no draft can hold the page (FS14).
     const ended = () => {
+        left = true;
+        for (const tell of told) tell();
+        // A closed channel throws on a message, so nobody keeps it.
         sync?.ended();
         sync = undefined;
     };
@@ -36,6 +41,12 @@ export function createPageSession(queryClient: QueryClient) {
         },
         end(reason: EndReason) {
             if (!signingOut) end(reason);
+        },
+        /** The page loads the sign-in page now. It asks nothing and shows nothing of the person any more. */
+        hasLeft: () => left,
+        onLeft(tell: () => void) {
+            told.add(tell);
+            return () => void told.delete(tell);
         },
         /** Call it when the sign-out starts: a read that then answers 401 is no end of its own. */
         leaving() {
