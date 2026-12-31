@@ -1,7 +1,7 @@
 import { cn } from "@hris/ui/cn";
 import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
-import { initials } from "#/lib/initials";
+import { companyInitials } from "#/lib/initials";
 import { isStorageAddress } from "../company.logo";
 
 type Props = { name: string; url: string | null; className?: string };
@@ -21,7 +21,7 @@ export function CompanyLogo({ name, url, className }: Props) {
             aria-hidden
             className={cn("grid place-items-center bg-secondary text-xs font-bold text-secondary-foreground", box)}
         >
-            {initials(name)}
+            {companyInitials(name)}
         </span>
     );
 }

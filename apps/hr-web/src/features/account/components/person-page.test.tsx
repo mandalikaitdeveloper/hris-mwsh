@@ -360,7 +360,7 @@ test("a refused link in the Group says that the person holds a right that the us
 });
 
 const LINK_ENDED =
-    "Tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi.";
+    "Bila haknya bertambah, tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi.";
 async function giveStaff(user: User, context: ActiveContext) {
     await user.click(await button("Ubah Jabatan di PT Contoh Satu"));
     await choose(user, /^Jabatan/, "HR · Staff");

@@ -246,7 +246,7 @@ test("Hapus Logo asks first and names the Company, then the initials show (DS-O0
     await screen.findByText("Logo dihapus");
     expect(server.removeLogoFn).toHaveBeenCalledExactlyOnceWith({ data: { context: group, id: COMPANY } });
     await waitFor(() => expect(shown()).toEqual([]));
-    screen.getAllByText("PC");
+    screen.getAllByText("CS");
     missing("Hapus Logo");
     // The button that opened the dialog is gone, so the focus has another place (DS-A07).
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("region", { name: "Logo" })));
@@ -282,5 +282,5 @@ test.each([
     const { container, shown } = await open(group, ["company_setup:read"]);
     if (broken) fireEvent.error(container.querySelector("img") as HTMLImageElement); // reason: it is there
     expect(shown()).toEqual([]);
-    screen.getByText("PC");
+    screen.getByText("CS");
 });
