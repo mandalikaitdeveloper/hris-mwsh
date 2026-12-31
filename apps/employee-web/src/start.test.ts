@@ -21,18 +21,23 @@ const html = { headers: { accept: "text/html" } };
 /** Every public page of ui.md → Screens, and the pages that are not built yet. */
 const PUBLIC_PAGES = ["/login", "/access", "/switch", "/switch/send", "/switch/receive", "/halaman-yang-tidak-ada"];
 
-test.each(PUBLIC_PAGES)("AB19: %s refuses a frame and carries the security headers (FS08)", async (path) => {
-    useMockApi();
-    const { headers } = await serve(path, html);
-    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
-    expect(headers.get("content-security-policy")).toMatch(/script-src 'self'/);
-    expect(headers.get("cache-control")).toBe("no-store");
-    expect(headers.get("cross-origin-opener-policy")).toBe("same-origin");
-    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(), microphone=()");
-    expect(headers.get("referrer-policy")).toBe("no-referrer");
-    expect(headers.get("x-content-type-options")).toBe("nosniff");
-    expect(headers.get("x-app-build")).toBeTruthy();
-});
+// The first case renders the whole server cold: its modules are transformed then, which can pass the default 5 s.
+test.each(PUBLIC_PAGES)(
+    "AB19: %s refuses a frame and carries the security headers (FS08)",
+    { timeout: 20_000 },
+    async (path) => {
+        useMockApi();
+        const { headers } = await serve(path, html);
+        expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+        expect(headers.get("content-security-policy")).toMatch(/script-src 'self'/);
+        expect(headers.get("cache-control")).toBe("no-store");
+        expect(headers.get("cross-origin-opener-policy")).toBe("same-origin");
+        expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(), microphone=()");
+        expect(headers.get("referrer-policy")).toBe("no-referrer");
+        expect(headers.get("x-content-type-options")).toBe("nosniff");
+        expect(headers.get("x-app-build")).toBeTruthy();
+    },
+);
 
 test.each(["/login", "/health", "/bff/icon/192"])("AB19: %s refuses a frame too", async (path) => {
     useMockApi();

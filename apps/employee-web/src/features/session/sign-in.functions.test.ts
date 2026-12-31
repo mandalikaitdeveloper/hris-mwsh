@@ -34,9 +34,15 @@ test("AB16: an older session of this browser ends at the API before the new cook
 test("AB16: a failed end of the older session does not stop the sign-in", async () => {
     const api = useMockApi();
     api.failures.set("POST /auth/sign-out", "throw");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { error, cookies } = await inRequest(signIn(), { cookie: `${SESSION}=old-token` });
     expect(error).toBeUndefined();
     expect(cookies.join()).toContain(`${SESSION}=token-1`);
+    expect(warn.mock.calls).toHaveLength(1);
+    const line = JSON.parse(String(warn.mock.calls[0]?.[0])) as Record<string, unknown>;
+    expect(line.message).toBe("the older session did not end at the API");
+    expect(Object.keys(line).sort()).toEqual(["level", "message", "requestId", "time"]);
+    warn.mockRestore();
 });
 
 test("a refused sign-in writes no cookie and ends no older session", async () => {

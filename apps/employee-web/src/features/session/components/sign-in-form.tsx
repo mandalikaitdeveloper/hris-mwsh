@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
+import { TAB_APP } from "#/lib/tab-channel";
 import { signInFn } from "../sign-in.functions";
 import { SIGN_IN_TEXT } from "../sign-in.labels";
 import { signInForm, type SignInValues } from "../sign-in.schema";
@@ -25,11 +26,10 @@ export function SignInForm({ reason, onSignedIn }: Props) {
     const form = useForm({ resolver: zodResolver(signInForm), defaultValues: { name: "", password: "" } });
     const send = useMutation({
         mutationFn: (data: SignInValues) => signInFn({ data }),
-        networkMode: "always", // without a network it fails at once and says so (DS-EMP05)
         onSuccess: () => {
             // Nothing of an older person stays, and the other tabs of this app load again (FD10, AB16).
             queryClient.clear();
-            createTabSync("employee", "", () => {}).ended();
+            createTabSync(TAB_APP, "", () => {}).ended();
             onSignedIn();
         },
         onError: (cause) => {

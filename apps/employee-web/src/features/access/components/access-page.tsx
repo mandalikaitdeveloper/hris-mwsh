@@ -45,6 +45,12 @@ function useLinkToken() {
         // is set after the effect; the address is clean already.
         const usable = linkToken.safeParse(found).success ? found : "";
         queueMicrotask(() => setToken((previous) => previous ?? usable));
+        // A second link pasted into this tab changes the fragment only. A full load reads it and removes it (AB14).
+        const again = () => {
+            if (window.location.hash) window.location.reload();
+        };
+        window.addEventListener("hashchange", again);
+        return () => window.removeEventListener("hashchange", again);
     }, []);
     return token;
 }
@@ -56,7 +62,6 @@ export function AccessPage({ links }: { links: Links }) {
     const form = useForm({ resolver: zodResolver(accessForm), defaultValues: { password: "" } });
     const send = useMutation({
         mutationFn: ({ password }: AccessValues) => redeemFn({ data: { token: token ?? "", password } }),
-        networkMode: "always", // without a network it fails at once and says so (DS-EMP05)
         onError: (cause) => {
             if (cause instanceof AppError && cause.status === 404) return; // the dead link replaces the form
             // No answer: the password may be saved. The page never sends it again by itself.

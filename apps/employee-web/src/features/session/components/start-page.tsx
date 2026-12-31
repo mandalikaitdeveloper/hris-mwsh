@@ -4,7 +4,9 @@ import { AppError, errorText } from "@hris/web-core/app-error";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { InstallInvitation } from "#/components/layout/install-invitation";
 import type { RouterContext } from "#/lib/router-context";
+import { TAB_APP } from "#/lib/tab-channel";
 import { signOutFn } from "../session.functions";
 import type { CurrentSession } from "../session.server";
 import { PageTitle } from "./page-title";
@@ -18,7 +20,7 @@ export function StartPage({ session, appName, tabs }: Props) {
     /** A full load: nothing of the person stays in memory (FS14), and the other tabs load again (BR36). */
     function leave() {
         queryClient.clear();
-        (tabs.current ?? createTabSync("employee", "", () => {})).ended();
+        (tabs.current ?? createTabSync(TAB_APP, "", () => {})).ended();
         // The browser can bring this page back as it was. It then loads again and the server decides (AB17).
         window.addEventListener("pageshow", (event) => {
             if ((event as PageTransitionEvent).persisted) window.location.reload(); // reason: a `pageshow` event
@@ -27,7 +29,6 @@ export function StartPage({ session, appName, tabs }: Props) {
     }
     const signOut = useMutation({
         mutationFn: () => signOutFn(),
-        networkMode: "always",
         onSuccess: leave,
         // Without a network the request never left, so the session lives. Any other failure removed the cookie.
         onError: (cause) => {
@@ -57,7 +58,7 @@ export function StartPage({ session, appName, tabs }: Props) {
                         <a href={session.hr_app_href}>Buka Aplikasi HR</a>
                     </Button>
                 )}
-                {/* T13 puts the invitation to install here (DS-EMP07). */}
+                <InstallInvitation />
             </main>
         </>
     );

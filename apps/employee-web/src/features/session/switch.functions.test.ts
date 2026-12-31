@@ -6,6 +6,14 @@ import { receiveSwitchFn, sendSwitchFn } from "./switch.functions";
 afterEach(() => vi.unstubAllGlobals());
 
 const STATE = "s".repeat(43);
+
+/** One line, with the request id and nothing else: no token and no cause (FS11). */
+function expectOlderSessionWarning(warn: { mock: { calls: unknown[][] } }) {
+    expect(warn.mock.calls).toHaveLength(1);
+    const line = JSON.parse(String(warn.mock.calls[0]?.[0])) as Record<string, unknown>;
+    expect(line.message).toBe("the older session did not end at the API");
+    expect(Object.keys(line).sort()).toEqual(["level", "message", "requestId", "time"]);
+}
 const NAME = "__Host-hris-employee-session";
 const SESSION = `${NAME}=token-1`;
 /** A session of another person, older than the change. */
@@ -77,15 +85,12 @@ test("AB16: an older session ends at the API before the new cookie is written", 
 test.each([500, "throw"] as const)("AB16: a sign-out that fails (%s) does not stop the change", async (failure) => {
     const api = useMockApi();
     api.failures.set("POST /auth/sign-out", failure === "throw" ? failure : { status: failure, code: "internal" });
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { value, cookies } = await inRequest(receive(), { cookie: `${OLDER}; ${SWITCH}` });
     expect(value).toEqual({ signedIn: true });
     expect(sessionLines(cookies)).toEqual([expect.stringMatching(NEW_SESSION)]);
-    // The API client logs a lost answer too.
-    const lines = log.mock.calls.join();
-    expect(lines).toContain("the older session did not end at the API");
-    expect(lines).not.toContain("old-token");
-    log.mockRestore();
+    expectOlderSessionWarning(warn);
+    warn.mockRestore();
 });
 
 test("AB16: a wrong state ends nobody's session", async () => {

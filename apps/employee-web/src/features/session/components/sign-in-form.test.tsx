@@ -1,9 +1,10 @@
 import { AppError } from "@hris/web-core/app-error";
 import { ERROR_TEXT } from "@hris/web-core/messages";
-import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createRouterContext } from "#/lib/router-context";
 import { signInFn } from "../sign-in.functions";
 import { SignInForm } from "./sign-in-form";
 
@@ -18,7 +19,7 @@ const failure = (status: number, code: keyof typeof ERROR_TEXT) =>
     new AppError({ status, code, message: ERROR_TEXT[code], details: [], requestId: "" });
 
 function renderForm(reason?: "ended" | "switch") {
-    const queryClient = new QueryClient();
+    const { queryClient } = createRouterContext(); // the client of the app: its mutation defaults are under test
     queryClient.setQueryData(["old"], 1);
     render(
         <QueryClientProvider client={queryClient}>

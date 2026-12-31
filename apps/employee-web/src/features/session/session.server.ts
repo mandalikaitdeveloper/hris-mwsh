@@ -1,6 +1,6 @@
 /** The session of this browser. The token stays on this side: in a cookie or toward the API (FS02, AB18). */
 import { AppError } from "@hris/web-core/app-error";
-import { unwrap } from "@hris/web-core/server";
+import { log, unwrap } from "@hris/web-core/server";
 import { env } from "#/server/env";
 import { apiFor, clearSession, readSession, readToken } from "#/server/session";
 
@@ -34,6 +34,20 @@ export async function currentSession(requestId: string, background = false): Pro
         if (!(cause instanceof AppError) || cause.status !== 401) throw cause;
         clearSession();
         return null;
+    }
+}
+
+/**
+ * The browser can hold a session already, maybe of another person. Before a new one takes its place, it ends at the API,
+ * so none stays behind (AB16). A failed sign-out stops nothing: the old session ends by itself, and the new one replaces
+ * its cookie.
+ */
+export async function endOlderSession(requestId: string) {
+    if (!readToken()) return;
+    try {
+        unwrap(await apiFor(requestId).POST("/auth/sign-out"));
+    } catch {
+        log("warn", "the older session did not end at the API", { requestId });
     }
 }
 

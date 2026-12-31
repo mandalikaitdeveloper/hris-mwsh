@@ -1,9 +1,10 @@
 import { AppError } from "@hris/web-core/app-error";
 import { ERROR_TEXT } from "@hris/web-core/messages";
-import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createRouterContext } from "#/lib/router-context";
 import type { CurrentSession } from "../session.server";
 import { signOutFn } from "../session.functions";
 import { StartPage } from "./start-page";
@@ -32,7 +33,7 @@ const session: CurrentSession = {
 };
 
 function renderPage(change: Partial<CurrentSession> = {}) {
-    const queryClient = new QueryClient();
+    const { queryClient } = createRouterContext(); // the client of the app: its mutation defaults are under test
     queryClient.setQueryData(["session"], session);
     const ended = vi.fn();
     render(
@@ -63,6 +64,18 @@ test("AC49: with a role the button opens the change of the HR app", () => {
     const link = screen.getByRole("link", { name: "Buka Aplikasi HR" });
     expect(link.getAttribute("href")).toBe("http://hr.test/switch");
     expect(link.className).toContain("h-11");
+});
+
+test("AC54: after a sign-in the start page invites to install, under the button, until Nanti", async () => {
+    renderPage({ hr_app_href: "http://hr.test/switch" });
+    const offer = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: vi.fn() });
+    act(() => void window.dispatchEvent(offer));
+    const invite = screen.getByText("Pasang aplikasi ini agar lebih cepat dibuka dari layar utama.");
+    const button = screen.getByRole("link", { name: "Buka Aplikasi HR" });
+    expect(button.compareDocumentPosition(invite) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Nanti" }));
+    expect(screen.queryByText("Pasang aplikasi ini agar lebih cepat dibuka dari layar utama.")).toBeNull();
+    localStorage.clear();
 });
 
 test("AC51: a sign-out clears the cache, tells the tabs, and leaves with a full load", async () => {

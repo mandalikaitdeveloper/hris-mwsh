@@ -2,6 +2,7 @@ import { createEndSession, type EndReason } from "@hris/web-core/end-session";
 import { createQueryClient } from "@hris/web-core/query-client";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import type { QueryClient } from "@tanstack/react-query";
+import { TAB_APP } from "./tab-channel";
 
 export type RouterContext = {
     queryClient: QueryClient;
@@ -24,7 +25,7 @@ export function createRouterContext(): RouterContext {
     const endSession = createEndSession({
         queryClient,
         // Without a signed-in layout, a channel of no account tells the other tabs.
-        tabs: { ended: () => (tabs.current ?? createTabSync("employee", "", () => {})).ended() },
+        tabs: { ended: () => (tabs.current ?? createTabSync(TAB_APP, "", () => {})).ended() },
         signInPath: "/login",
     });
     return { queryClient, tabs, endSession };

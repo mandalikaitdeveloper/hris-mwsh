@@ -1,10 +1,11 @@
 import { AppError } from "@hris/web-core/app-error";
 import { ERROR_TEXT } from "@hris/web-core/messages";
-import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createRouterContext } from "#/lib/router-context";
 import { redeemFn } from "../access.functions";
 import { AccessPage } from "./access-page";
 
@@ -30,7 +31,8 @@ const failure = (status: number, code: keyof typeof ERROR_TEXT, details: AppErro
 function renderPage() {
     render(
         <StrictMode>
-            <QueryClientProvider client={new QueryClient()}>
+            {/* the client of the app: its mutation defaults are under test */}
+            <QueryClientProvider client={createRouterContext().queryClient}>
                 <AccessPage links={{ employee: "/login", hr: "http://hr.test/login" }} />
             </QueryClientProvider>
         </StrictMode>,
@@ -66,6 +68,17 @@ test("AB14: the fragment is gone before the first request, and the token is neve
     expect(send.mock.calls[0]?.[0]).toEqual({
         data: { token: "link-token", password: "kata sandi baru yang panjang" },
     });
+});
+
+test("AB14: a second link pasted into the open tab loads the page again, so its token leaves the address", () => {
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+    renderPage();
+    window.dispatchEvent(new HashChangeEvent("hashchange")); // a change without a fragment keeps the form
+    expect(reload).not.toHaveBeenCalled();
+    window.history.replaceState({}, "", "/access#second-link");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(reload).toHaveBeenCalledOnce();
+    reload.mockRestore();
 });
 
 test("the field tells the browser it is a new password (FF09), with the help, and the form posts", () => {

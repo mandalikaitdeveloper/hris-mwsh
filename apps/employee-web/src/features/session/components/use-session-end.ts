@@ -5,6 +5,7 @@ import { createTabSync } from "@hris/web-core/tab-sync";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { RouterContext } from "#/lib/router-context";
+import { TAB_APP } from "#/lib/tab-channel";
 import { currentSessionFn } from "../session.functions";
 import type { CurrentSession } from "../session.server";
 
@@ -30,7 +31,7 @@ export function useSessionEnd(
     const queryClient = useQueryClient();
 
     useEffect(() => {
-        const sync = createTabSync("employee", session.account_id, (keys) => {
+        const sync = createTabSync(TAB_APP, session.account_id, (keys) => {
             for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
         });
         tabsRef.current = sync;
