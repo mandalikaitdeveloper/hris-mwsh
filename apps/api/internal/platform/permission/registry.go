@@ -64,7 +64,7 @@ const (
 	labelGrant  = "Atur hak akses"
 	labelAccess = "Tautan akses"
 
-	helpAccess = "Membuat tautan akses dan mengakhiri semua sesi orang lain."
+	helpAccess = "Membuat tautan akses dan mengakhiri semua akses orang lain."
 )
 
 // entries is the registry in the order of the editor: by module as in the sidebar, the read key first.

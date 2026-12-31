@@ -189,6 +189,16 @@ WHERE h.account_id = ANY(@account_ids::uuid[]);
 -- No limit: the form of the username bounds the Accounts of the Group (AccountsWithRole).
 SELECT account_id FROM account_company_roles WHERE company_id = @company_id;
 
+-- name: HasCompanyRole :one
+SELECT EXISTS (SELECT 1 FROM company_roles WHERE company_id = @company_id);
+
+-- name: ListAccountsWithCompanyRight :many
+-- The bound is the one of ListAccountsWithCompanyRole. A key that the registry does not know is no right (BR12).
+SELECT h.account_id FROM account_company_roles h
+WHERE h.company_id = @company_id AND EXISTS (
+    SELECT 1 FROM company_role_keys k
+    WHERE k.company_id = h.company_id AND k.role_id = h.role_id AND k.key = ANY(@known_keys::text[]));
+
 -- The Group roles
 
 -- name: LockGroupRoleList :exec

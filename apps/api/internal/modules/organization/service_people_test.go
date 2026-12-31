@@ -155,3 +155,40 @@ func TestANameWithAZeroByteIsRefusedAsInput(t *testing.T) {
 	require.Equal(t, apierror.CodeValidationFailed, answer[apierror.ErrorBody](t, res, http.StatusUnprocessableEntity).Code)
 	require.Empty(t, d.divisions(t))
 }
+
+// The facts of the setup summary of auth. T10: the same with the policies and without them, and the policy alone.
+func TestTheSetupStateOfACompany(t *testing.T) {
+	kit := testkit.NewDB(t)
+	ptA, ptB, empty := kit.NewCompany(t), kit.NewCompany(t), kit.NewCompany(t)
+	withRight, without := kit.NewCompanyRole(t, ptA, permission.AccountRead, permission.AccountWrite), kit.NewCompanyRole(t, ptA)
+	unknown := kit.NewCompanyRole(t, ptA, "gone:read")
+	sari := hold(t, kit, ptA, withRight)
+	hold(t, kit, ptA, without)
+	hold(t, kit, ptA, unknown)
+	hold(t, kit, ptB, kit.NewCompanyRole(t, ptB, permission.AccountRead))
+	svc := organization.New(organization.Deps{})
+	read := func(t *testing.T, pool *pgxpool.Pool, shown, asked uuid.UUID) (state organization.SetupState) {
+		t.Helper()
+		require.NoError(t, db.ListRead(t.Context(), pool, shown, func(ctx context.Context, tx pgx.Tx) (err error) {
+			state, err = svc.SetupState(ctx, tx, asked)
+			return err
+		}))
+		return state
+	}
+
+	for name, pool := range map[string]*pgxpool.Pool{"with the policies": kit.App, "without the policies": kit.Owner} {
+		t.Run(name, func(t *testing.T) {
+			found := read(t, pool, ptA, ptA)
+			require.True(t, found.HasRole)
+			require.Equal(t, []uuid.UUID{sari}, found.AccountsWithRight, "one row per person, and only a right that the registry knows")
+			none := read(t, pool, empty, empty)
+			require.False(t, none.HasRole)
+			require.Empty(t, none.AccountsWithRight)
+		})
+	}
+	t.Run("the policy alone", func(t *testing.T) { // the filter names PT B, so only the policy can hide its rows
+		found := read(t, kit.App, ptA, ptB)
+		require.False(t, found.HasRole)
+		require.Empty(t, found.AccountsWithRight)
+	})
+}

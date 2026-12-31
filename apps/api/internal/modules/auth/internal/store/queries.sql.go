@@ -256,6 +256,50 @@ func (q *Queries) DeleteTrustedDevice(ctx context.Context, arg DeleteTrustedDevi
 	return result.RowsAffected(), nil
 }
 
+const getAccountForHR = `-- name: GetAccountForHR :one
+
+SELECT id, username, email, display_name, status, (password_hash IS NOT NULL)::boolean AS has_password, version
+FROM accounts WHERE id = $1
+`
+
+type GetAccountForHRRow struct {
+	ID          uuid.UUID
+	Username    string
+	Email       *string
+	DisplayName string
+	Status      string
+	HasPassword bool
+	Version     int32
+}
+
+// The people of the HR app
+func (q *Queries) GetAccountForHR(ctx context.Context, id uuid.UUID) (GetAccountForHRRow, error) {
+	row := q.db.QueryRow(ctx, getAccountForHR, id)
+	var i GetAccountForHRRow
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.DisplayName,
+		&i.Status,
+		&i.HasPassword,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getAccountPlace = `-- name: GetAccountPlace :one
+SELECT lower(display_name)::text AS place FROM accounts WHERE id = $1
+`
+
+// The sort value of the list, for a cursor that holds the id only.
+func (q *Queries) GetAccountPlace(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getAccountPlace, id)
+	var place string
+	err := row.Scan(&place)
+	return place, err
+}
+
 const getAccountProfile = `-- name: GetAccountProfile :one
 SELECT username, display_name FROM accounts WHERE id = $1
 `
@@ -611,6 +655,33 @@ func (q *Queries) InsertHandoffKey(ctx context.Context, arg InsertHandoffKeyPara
 	return err
 }
 
+const insertNewAccount = `-- name: InsertNewAccount :execrows
+INSERT INTO accounts (id, username, email, display_name)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (username) DO NOTHING
+`
+
+type InsertNewAccountParams struct {
+	ID          uuid.UUID
+	Username    string
+	Email       *string
+	DisplayName string
+}
+
+// No row means that another Account has the username. Only that rule is skipped: a taken email stays an error.
+func (q *Queries) InsertNewAccount(ctx context.Context, arg InsertNewAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertNewAccount,
+		arg.ID,
+		arg.Username,
+		arg.Email,
+		arg.DisplayName,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertRecoveryCodes = `-- name: InsertRecoveryCodes :exec
 INSERT INTO recovery_codes (account_id, code_hash)
 SELECT $1, unnest($2::bytea[])
@@ -678,6 +749,36 @@ func (q *Queries) InsertTrustedDevice(ctx context.Context, arg InsertTrustedDevi
 		arg.LifetimeMinutes,
 	)
 	return err
+}
+
+const listAccountNames = `-- name: ListAccountNames :many
+SELECT id, username, display_name FROM accounts WHERE id = ANY($1::uuid[])
+`
+
+type ListAccountNamesRow struct {
+	ID          uuid.UUID
+	Username    string
+	DisplayName string
+}
+
+func (q *Queries) ListAccountNames(ctx context.Context, ids []uuid.UUID) ([]ListAccountNamesRow, error) {
+	rows, err := q.db.Query(ctx, listAccountNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAccountNamesRow
+	for rows.Next() {
+		var i ListAccountNamesRow
+		if err := rows.Scan(&i.ID, &i.Username, &i.DisplayName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTrustedDevices = `-- name: ListTrustedDevices :many
@@ -750,19 +851,20 @@ func (q *Queries) ListUsernames(ctx context.Context) ([]string, error) {
 }
 
 const lockAccount = `-- name: LockAccount :one
-SELECT password_hash, status FROM accounts WHERE id = $1 FOR NO KEY UPDATE
+SELECT password_hash, status, version FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 `
 
 type LockAccountRow struct {
 	PasswordHash *string
 	Status       string
+	Version      int32
 }
 
 // The Account row comes before its sessions (N2). A change that ran first is seen here.
 func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (LockAccountRow, error) {
 	row := q.db.QueryRow(ctx, lockAccount, id)
 	var i LockAccountRow
-	err := row.Scan(&i.PasswordHash, &i.Status)
+	err := row.Scan(&i.PasswordHash, &i.Status, &i.Version)
 	return i, err
 }
 
@@ -812,6 +914,23 @@ func (q *Queries) LockLiveSession(ctx context.Context, arg LockLiveSessionParams
 	var password_at time.Time
 	err := row.Scan(&password_at)
 	return password_at, err
+}
+
+const raiseAccountVersion = `-- name: RaiseAccountVersion :one
+UPDATE accounts SET version = version + 1, updated_at = now() WHERE id = $1 AND version = $2 RETURNING version
+`
+
+type RaiseAccountVersionParams struct {
+	ID      uuid.UUID
+	Version int32
+}
+
+// A change of a role is a change of the person, so an open page of the person becomes stale (D12).
+func (q *Queries) RaiseAccountVersion(ctx context.Context, arg RaiseAccountVersionParams) (int32, error) {
+	row := q.db.QueryRow(ctx, raiseAccountVersion, arg.ID, arg.Version)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
 }
 
 const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows
@@ -913,6 +1032,31 @@ WHERE id = $1 AND last_seen_at < now() - interval '1 minute'
 func (q *Queries) TouchSession(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, touchSession, id)
 	return err
+}
+
+const updateAccountProfile = `-- name: UpdateAccountProfile :one
+UPDATE accounts SET display_name = $1, email = $2, version = version + 1, updated_at = now()
+WHERE id = $3 AND version = $4
+RETURNING version
+`
+
+type UpdateAccountProfileParams struct {
+	DisplayName string
+	Email       *string
+	ID          uuid.UUID
+	Version     int32
+}
+
+func (q *Queries) UpdateAccountProfile(ctx context.Context, arg UpdateAccountProfileParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateAccountProfile,
+		arg.DisplayName,
+		arg.Email,
+		arg.ID,
+		arg.Version,
+	)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
 }
 
 const useAccessLink = `-- name: UseAccessLink :execrows

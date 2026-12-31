@@ -1,0 +1,70 @@
+# Security Review: people of the HR app and the setup summary (T7, T8, T21)
+
+Date: 2026-12-31 · Gate: `backend-security-review` · Author: `claude:opus-5.6`, the session that built the code
+Scope: `a10eeda..9f7eaaa` for T7 and T8, `050f135` for T21: the module `auth`, `SetupState` of `organization`, `cmd/seed`, and the wiring of the holder names
+Status: OPEN. The dispositions are for the coordinator. This launch fixes no finding, as its task says
+
+Operations reviewed: 16. 6 for people in the Company mode, 8 in the Group mode, `GET /hr/group/setup`, and `GET /hr/session`. Also the 9 existing operations for
+links, sessions, and the second factor, because the check of their target changed.
+
+## Findings
+
+No high finding.
+
+| ID | Severity | Location | Rule | Finding and consequence | Proposed fix |
+|---|---|---|---|---|---|
+| P1 | medium | `service_people.go`, `ChangeAccount` | S15, BR17 | Adding a person has a limit of 30 per minute, but `PATCH` has none. A holder of `account:write` sends one address after the other for one person and reads from 409 `email_taken` which addresses have an Account somewhere in the Group. A free address is saved, so the version rises and the audit log shows the attempts. The background review of the commit found it too | Count a `PATCH` that sends an email in the same counter as an add. That adds 429 and 503 to `change-account` and `change-group-account`, which is a contract change |
+| P2 | medium, older than this job | `service_target.go`, `mayTouch`, Group branch | S14, BR18 | For a Group actor the check compares the Group keys only. A holder of `account_setup:access` without `organization_setup:grant` can issue a reset link for a person with strong rights in a Company, open the link, and set the password. If the person has no second factor yet, the actor also sets that up and works with those Company rights. `flow.md` of `auth` allows the link on purpose, and `TestAGroupActorServesEveryAccountWithinTheGroupKeys` fixes it. BR18 is newer and asks for its own right to give Company rights | The owner decides. Either accept the rest risk in `flow.md`, or ask for `organization_setup:grant` when the target holds a Company right |
+| P3 | low | `dto_people.go`, `AccountProfile.Version` in the Company mode | BR17 | Each change of a Jabatan or the Group role raises the one version of the Account. HR of PT A sees it rise without a change in PT A, and can conclude that the person has access elsewhere. It names no Company | Accept it, or give the Company mode an opaque version, for example a keyed hash of the Account, the Company, and the number |
+| P4 | low | `repository_people.go`, `placeOf` | S09 | A made-up cursor with the id of an Account of another Company gives a page, and an unknown id gives 422. So the answer confirms an id, and the page shows about where the name sorts. An id is a UUID v7 with 74 random bits, so nobody guesses one **[Likely]** no real use | In the Company mode, sign the cursor, or answer an unknown id with an empty page |
+
+## Preconditions of the module organization (N4)
+
+| Precondition | Evidence |
+|---|---|
+| `LockSystemRole` first, then the row of the Account | `changeRole` and `AddAccount`. `TestAGiveWaitsForTheSystemRoleBeforeTheAccount` fails without the first lock. A new Account has no other writer before the commit |
+| `auth` applies "Rights of a target" itself | `changePlanned`, after the lock. `TestACompanyActorChangesOnlyAPersonWithinReach`, `TestAChangeThatWaitedReadsTheRightsOfThePersonAgain` |
+| A Jabatan is moved with its Company shown, a Group role with none | `targetPlan.shown`, and `companies.In` in `AddAccount`. The audit entries of both kinds are asserted with their Company |
+
+## Accepted by design, so no finding
+
+- 409 `email_taken` tells that an address is in use (`api.md`). It names no person and no Company.
+- 403 instead of 404 for a person of the own Company with access elsewhere (`ui.md`, "Managed by the Group").
+- `account:write` alone makes the activation link of a new person (BR16). It gives only a Jabatan whose rights the actor holds.
+- A Jabatan in an inactive Company is not shown and not taken. It works again after the activation (coordinator, 2026-12-31).
+
+### Coverage (owasp.md)
+
+- Idempotency: not found: an add has an approved exception (README, S11). A repeat makes a second Account and never a second right.
+- Race conditions: not found: checked the lock order, and that version, reach, and rights are read after the lock. Ten parallel calls each for change, give, take, the
+  Group role, and add.
+- N+1: not found: the lists run the same statements for 1 and 20 rows. The detail of the Group and the summary have a fixed number per Company (ADR 0025).
+- Checked, not found: OWASP-A01, OWASP-A02, OWASP-A04, OWASP-A05, OWASP-A08 to OWASP-A10, API2, API3, API5, API8, API9
+- OWASP-A03: n/a: no dependency changed
+- OWASP-A06, OWASP-A07, API4, API6: found: P1, P2
+- API1: found: P4. API7, API10: n/a: no call to another system
+
+### Checked, with the evidence
+
+| Check | Evidence |
+|---|---|
+| Every other key of the scope against each operation, both audiences, a foreign Company | `TestTheMatrixOfTheAuthOperations`; `TestEveryOperationOfTheContractHasItsMatrixRow` fails for an operation without a row |
+| Company isolation with the policies and without them | `TestThePeopleOfTwoCompaniesStayApart`, `TestTheSetupStateOfACompany` |
+| Takeover of an Employee of another Company through a Jabatan here | `TestHRCannotTakeOverAnEmployeeOfAnotherCompany`. This way was open in the first reading of the design |
+| The nil UUID as a role: `organization` reads it as "take away" | `TestACompanyAdminGivesAndTakesAJabatan`, `TestAGroupRoleIsGivenReplacedAndTakenFromAPerson`, `TestARefusedAddLeavesNothing` |
+| No name in the cursor, no name, email, or token in the audit log | `TestThePeoplePageByNameWithACursorThatHoldsNoName`, `TestAC7ThePeopleRightsAloneAddAPerson`, `TestTheNameAndTheEmailOfAPersonChange` |
+| T21: the references come from the own keys, each scope apart | `TestTheHRSessionListsTheReferencesThatTheKeysOpen` |
+
+23 guards were removed one at a time, and each test then failed: `/tmp/group-setup/people-T7-mutations.log`, `people-T7-mutations-2.log`, `people-T8-mutations.log`.
+
+Not run here, by the task: `-race` and the whole suite. No program ran against a development database.
+
+### Abuse-case walk
+
+| Operation | 1 tamper | 2 repeat | 3 access | 4 foreign id | 5 amount | 6 posted | 7 file/CSV |
+|---|---|---|---|---|---|---|---|
+| add a person | ok, strict body, 422 | ok, exception S11, limit | ok, rights read again | ok, 404 | ok, 100 roles | n/a | n/a |
+| change a person | ok, name of an Employee 409 | ok, version | ok; no limit, P1 | ok, 404 | n/a | n/a | n/a |
+| give and take a Jabatan | ok, nil id 404 | ok, one of 10 | ok, own Account 403 | ok, 404 | n/a | n/a | n/a |
+| give and take the Group role | ok, system role 409 | ok, one of 10 | ok, own Account 403 | n/a, Group data | n/a | n/a | n/a |
+| links, sessions, second factor | ok | ok | ok in a Company; P2 in the Group | ok, 404 | n/a | n/a | n/a |

@@ -6,11 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
@@ -77,7 +75,7 @@ func New(deps Deps) (*App, error) {
 	files := filestore.New(filestore.Deps{Pool: deps.Pool, Storage: deps.FileStorage, Jobs: inserter})
 	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files})
 	organizations := organization.New(organization.Deps{
-		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: noHolderNames,
+		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: auth.HolderNames,
 	})
 	auths := auth.New(auth.Deps{
 		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations,
@@ -97,11 +95,6 @@ func New(deps Deps) (*App, error) {
 		auths:   auths,
 		files:   files,
 	}, nil
-}
-
-// noHolderNames knows no Account. The module auth gives the real function with its operations for people.
-func noHolderNames(context.Context, pgx.Tx, []uuid.UUID) (map[uuid.UUID]organization.Holder, error) {
-	return map[uuid.UUID]organization.Holder{}, nil
 }
 
 func humaConfig() huma.Config {

@@ -15,13 +15,15 @@ import (
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
 
 type companyChoice struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	ID      uuid.UUID `json:"id"`
+	Name    string    `json:"name"`
+	LogoURL *string   `json:"logo_url"`
 }
 
 type hrSession struct {
@@ -91,7 +93,7 @@ func TestTheHRSessionNamesTheCompaniesAndTheKeys(t *testing.T) {
 	require.Equal(t, session.AccountID, without.AccountID)
 	require.Equal(t, "Contoh Operator", without.Name)
 	require.Equal(t, usernameOf(t, a, session.AccountID), without.Username)
-	require.Equal(t, []companyChoice{{alfa, "PT Contoh Alfa"}, {beta, "PT Contoh Beta"}}, without.Companies)
+	require.Equal(t, []companyChoice{{ID: alfa, Name: "PT Contoh Alfa"}, {ID: beta, Name: "PT Contoh Beta"}}, without.Companies)
 	require.Equal(t, []string{string(permission.AccountSetupAccess)}, without.GroupKeys)
 	require.Equal(t, []string{}, without.CompanyKeys)
 	require.NotNil(t, without.ExpiresAt)
@@ -110,7 +112,7 @@ func TestTheSystemRoleSeesEveryActiveCompany(t *testing.T) {
 
 	found := getHRSession(t, a, session.Token, alfa)
 
-	require.Equal(t, []companyChoice{{alfa, "PT Contoh Alfa"}}, found.Companies)
+	require.Equal(t, []companyChoice{{ID: alfa, Name: "PT Contoh Alfa"}}, found.Companies)
 	require.Len(t, found.GroupKeys, len(permission.All(permission.Group)))
 	require.Len(t, found.CompanyKeys, len(permission.All(permission.Company)))
 	require.Equal(t, []string{"company_role"}, found.References)
@@ -164,6 +166,24 @@ func TestTheHRSessionNamesTheGroupAfterTheFirstSave(t *testing.T) {
 	found := getHRSession(t, a, session.Token, uuid.Nil())
 	require.NotNil(t, found.GroupName)
 	require.Equal(t, "Grup Contoh", *found.GroupName)
+}
+
+func TestTheHRSessionHoldsTheLogoOfEachCompany(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t, testkit.WithFileStorage(filestore.NewFake()))
+	with, without := newNamedCompany(t, a, "PT Contoh Alfa", "active"), newNamedCompany(t, a, "PT Contoh Beta", "active")
+	run(t, a.DB, `UPDATE companies SET logo_key = 'logo/contoh' WHERE id = $1`, with)
+	session := a.HR(t, with, permission.AccountAccess)
+	a.GiveCompanyRole(t, session.AccountID, without, permission.AccountAccess)
+
+	res := a.Do(t, testkit.Request{Method: http.MethodGet, Path: hrSessionPath, Token: session.Token})
+
+	require.Contains(t, string(res.Body), `"logo_url":null`, "the field is there without a logo")
+	found := testkit.JSON[hrSession](t, res).Companies
+	require.Len(t, found, 2)
+	require.NotNil(t, found[0].LogoURL)
+	require.Contains(t, *found[0].LogoURL, "logo/contoh")
+	require.Nil(t, found[1].LogoURL)
 }
 
 // The name of the Employee wins over the display name.

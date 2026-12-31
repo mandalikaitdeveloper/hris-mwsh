@@ -51,10 +51,19 @@ func (s *Service) AccessState(ctx context.Context, caller actor.Actor, targetID 
 }
 
 func accountState(account signInAccount) string {
+	status := stateClosed
+	if account.Active {
+		status = accountActive
+	}
+	return stateOf(status, account.Hash != "")
+}
+
+// stateOf is the state for a read that leaves the hash in the database.
+func stateOf(status string, hasPassword bool) string {
 	switch {
-	case !account.Active:
+	case status != accountActive:
 		return stateClosed
-	case account.Hash == "":
+	case !hasPassword:
 		return stateNoPassword
 	default:
 		return stateActive

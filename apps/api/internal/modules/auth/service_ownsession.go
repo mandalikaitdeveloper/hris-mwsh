@@ -51,7 +51,7 @@ func (s *Service) HRSession(ctx context.Context, caller actor.Actor) (HRSessionD
 	}
 	return HRSessionDTO{
 		AccountID: caller.AccountID, Name: name, Username: own.username, SessionEnds: own.ends,
-		GroupName: own.groupName, Companies: toChoices(own.companies),
+		GroupName: own.groupName, Companies: toChoices(own.companies, s.companies.LogoURLs(ctx, own.companies)),
 		GroupKeys: keyNames(own.groupKeys), GroupReferences: permission.OpenReferences(own.groupKeys),
 		CompanyKeys: keyNames(companyKeys), References: permission.OpenReferences(companyKeys),
 		EmployeeAppOpen: employeeAppOpen,

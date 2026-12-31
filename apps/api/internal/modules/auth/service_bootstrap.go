@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"net/mail"
 	"strings"
 	"unicode/utf8"
 	"uuid"
@@ -74,9 +73,7 @@ func holderInput(name, email string) (string, *string, error) {
 	if email == "" {
 		return name, nil, nil
 	}
-	// The parser also takes "Name <a@b>", so the address must be the whole text.
-	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || utf8.RuneCountInString(email) > maxEmailLength {
+	if !isEmail(email) || utf8.RuneCountInString(email) > maxEmailLength {
 		return "", nil, errBadHolderEmail
 	}
 	return name, &email, nil

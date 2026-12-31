@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hris/api/internal/modules/organization/internal/store"
+	"hris/api/internal/platform/permission"
 )
 
 func companyRolesOfAccounts(
@@ -44,4 +45,18 @@ func accountsWithCompanyRole(ctx context.Context, tx pgx.Tx, companyID uuid.UUID
 		return nil, fmt.Errorf("list accounts with a company role: %w", err)
 	}
 	return ids, nil
+}
+
+func setupStateOf(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, known []permission.Key) (SetupState, error) {
+	hasRole, err := store.New(tx).HasCompanyRole(ctx, companyID)
+	if err != nil {
+		return SetupState{}, fmt.Errorf("look for a company role: %w", err)
+	}
+	ids, err := store.New(tx).ListAccountsWithCompanyRight(ctx, store.ListAccountsWithCompanyRightParams{
+		CompanyID: companyID, KnownKeys: keyNames(known),
+	})
+	if err != nil {
+		return SetupState{}, fmt.Errorf("list accounts with a company right: %w", err)
+	}
+	return SetupState{HasRole: hasRole, AccountsWithRight: ids}, nil
 }

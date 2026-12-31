@@ -18,6 +18,8 @@ type signInAccount struct {
 	ID     uuid.UUID
 	Hash   string
 	Active bool
+	// Version is set by lockAccount only.
+	Version int32
 }
 
 const accountActive = "active"
@@ -51,7 +53,9 @@ func lockAccount(ctx context.Context, tx pgx.Tx, id uuid.UUID) (signInAccount, e
 	if err != nil {
 		return signInAccount{}, fmt.Errorf("lock account: %w", err)
 	}
-	return toSignInAccount(id, row.PasswordHash, row.Status), nil
+	account := toSignInAccount(id, row.PasswordHash, row.Status)
+	account.Version = row.Version
+	return account, nil
 }
 
 func toSignInAccount(id uuid.UUID, hash *string, status string) signInAccount {
