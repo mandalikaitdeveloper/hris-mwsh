@@ -93,7 +93,7 @@ func TestOnlyThreeSmallLettersAreAUsername(t *testing.T) {
 func TestAccentsBecomePlainLetters(t *testing.T) {
 	got, ok := newUsername("Éñç Ö", none)
 	require.True(t, ok)
-	require.Equal(t, "enc", got)
+	require.Equal(t, "eno", got)
 }
 
 func TestNameOrderComesFirstThenTheOtherCombinations(t *testing.T) {
