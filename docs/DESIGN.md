@@ -168,7 +168,9 @@ The size of a text is a token, because the two apps are read at a different dist
 - Pages outside the shell (sign-in, code, setup, access link, no access, not found, error, change between the apps) use the brand frame `BrandFrame`
   (owner, 2026-12-31): a band in `bg-band` holds the logo, the page title, and one line below it; a white surface holds the content. On a phone the band
   is at the top and the surface has a rounded top edge. `hr-web` from `lg`: the band is the left panel and stays in place, the form is on the right, at
-  most 420px wide. The title stands in the band once: no icon tile beside it, no second title, no card around the form.
+  most 420px wide. The sign-in page of `hr-web` greets in this panel. Each other page there puts its title and line directly above its content on the right, and the
+  panel shows the logo with the name of the app, so a title is never far from its content. One `h1`, no icon tile beside it, no card around the form. The logo stands
+  on the band without a frame of its own.
 
 - **DS-L01** MUST NOT limit the page width (`max-w-* mx-auto` on the page root). Only dialogs, sheets, popovers, their
   forms, and the form of the brand frame have a limit. `employee-web`: DS-EMP02.
