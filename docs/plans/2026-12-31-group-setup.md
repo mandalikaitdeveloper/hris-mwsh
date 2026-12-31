@@ -146,7 +146,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | fix | T9 | claude:sonnet | d43e711 → c1d7c10 | tests, lint, rules, probe on MinIO | 0 | F1 to F4 fixed; MinIO refuses the second write of one key |
 | launch | T12, T13 | claude:opus | 1ef6157 → | dispatch `ctx_1e2336e69de0` | running | `/tmp/group-setup/spec-fe-a.md` |
 | launch | T10, C1, C2 | claude:opus | b498ab3 → | dispatch `ctx_2596adb02763` | running | `/tmp/group-setup/spec-company2.md` |
-| launch | T11, UI-2-1 | claude:sonnet | 39b58f6 → | dispatch `ctx_f0447e55b4cf` | running | `/tmp/group-setup/spec-ui-fix.md` |
+| fix | T11, UI-2-1 | claude:sonnet | 39b58f6 → e913271 | ui 124/124, lint, check | 0 | Tooltip of the tree; the coordinator reran the tests |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

@@ -181,6 +181,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Help of the holders | "Perubahan langsung berlaku untuk <n> orang." | rights with holders |
 | Right that cannot be given | "Anda tidak memiliki hak ini, jadi Anda tidak dapat memberikannya." | `grantable` is false |
 | Own Jabatan | "Anda tidak dapat mengubah hak akses Anda sendiri." | own Jabatan or Group role |
+| Expand button of a Division | "Buka", "Tutup" | on hover and on focus |
 | Empty structure | "Belum ada Divisi" · "Tambahkan Divisi pertama, atau salin dari Perusahaan lain." | no Division; the second part in the Group mode |
 | Empty positions | "Belum ada Posisi" · "Tambahkan tingkat jabatan, mulai dari yang tertinggi." | no Position |
 | Empty people | "Belum ada Pengguna" · "Tambahkan orang yang mengelola HR." | no person |
