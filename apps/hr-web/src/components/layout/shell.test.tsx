@@ -87,6 +87,16 @@ test("the switcher shows the logo of a Company, and the initials without one (BR
     expect(pictures).toEqual([logo_url, undefined]);
 });
 
+test.each(["/group", `/group/companies/${COMPANY}`])(
+    "D6: %s without a Group role shows no context, and Beranda leads to the start of the person (DS-HR01)",
+    async (path) => {
+        await open(path);
+        expect(breadcrumb()).toBe("");
+        screen.getByRole("button", { name: "Perusahaan: Pilih Perusahaan" });
+        expect(screen.getByRole("link", { name: "Beranda" }).getAttribute("href")).toBe("/");
+    },
+);
+
 test("an unknown Company in the address shows no context, and a choice still opens one (DS-HR01)", async () => {
     const { router } = await open("/c/99999999-9999-4999-8999-999999999999");
     expect(breadcrumb()).toBe("");
