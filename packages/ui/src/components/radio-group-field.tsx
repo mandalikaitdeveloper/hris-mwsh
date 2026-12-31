@@ -31,9 +31,13 @@ export function RadioGroupField<T extends FieldValues>(props: Props<T>) {
     return (
         <div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
             {/* A `<label>` cannot name a group, so the group points at this text. */}
-            <span id={`${id}-label`} className="text-label font-medium text-foreground">
+            <span id={`${id}-label`} className="field-label text-label font-medium text-foreground">
                 {label}
-                {required && <span aria-hidden> *</span>}
+                {required && (
+                    <span aria-hidden className="field-required">
+                        {" *"}
+                    </span>
+                )}
             </span>
             <RadioGroup
                 {...aria}

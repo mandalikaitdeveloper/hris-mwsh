@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Dialog } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
+import { cn } from "../cn";
 import { IconTitle } from "./icon-title";
 import { useReturnFocus } from "./use-return-focus";
 
@@ -22,7 +23,15 @@ export type FormOverlayProps = {
 
 /** Create or edit from the right (DS-F04). Mount it to open it, so the form in it starts with fresh values. */
 export function FormSheet(props: FormOverlayProps) {
-    const { title, icon, description, busy, onClose, onSubmit, footer, children } = props;
+    return <FormPanel {...props} className="inset-y-0 right-0 w-full border-l md:w-lg" />;
+}
+
+/**
+ * The dialog of a form: the header with its icon, a body that scrolls, and a footer that stays. `className` gives the place
+ * and the size. `FormSheet` and `LargeDialog` are its two shapes.
+ */
+export function FormPanel(props: FormOverlayProps & { className: string }) {
+    const { title, icon, description, busy, onClose, onSubmit, footer, children, className } = props;
     const returnFocus = useReturnFocus();
     return (
         <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -32,7 +41,7 @@ export function FormSheet(props: FormOverlayProps) {
                     onOpenAutoFocus={returnFocus.remember}
                     onCloseAutoFocus={returnFocus.onCloseAutoFocus}
                     {...(!description && { "aria-describedby": undefined })}
-                    className="fixed inset-y-0 right-0 flex w-full flex-col border-l border-border bg-card shadow-elevated md:w-lg"
+                    className={cn("fixed flex flex-col border-border bg-card shadow-elevated", className)}
                 >
                     <header className="shrink-0 border-b border-border p-4 md:px-6">
                         <IconTitle icon={icon}>

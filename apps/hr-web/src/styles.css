@@ -1,2 +1,18 @@
 @import "@hris/ui/styles.css";
 @source "./";
+
+/*
+ * The field label of `hr-web` (docs/DESIGN.md → DS-T09). packages/ui marks each label and its star with these classes.
+ * The rules have no layer, so they win over the utilities of the label. `employee-web` does not set them.
+ */
+.field-label {
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+}
+
+.field-required {
+    color: var(--destructive);
+}
