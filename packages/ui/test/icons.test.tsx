@@ -15,6 +15,7 @@ import {
 } from "../src/components/dropdown-menu";
 import { FormAlert } from "../src/components/form-alert";
 import { IconTitle } from "../src/components/icon-title";
+import { offlineIcon } from "../src/components/offline-icon";
 import { PasswordField } from "../src/components/password-field";
 import { SearchChoice } from "../src/components/search-choice";
 import { TextField } from "../src/components/text-field";
@@ -85,6 +86,15 @@ describe("Alert icons", () => {
         );
         expect(icons(screen.getByRole("status"))).toEqual(["wifi-off"]);
         expect(icons(screen.getByRole("alert"))).toEqual(["circle-exclamation-point"]);
+    });
+
+    it("shows the icon of a lost network in a form, from the error or from the form error", () => {
+        render(<FormAlert icon={offlineIcon({ type: "no_connection" })}>Gagal</FormAlert>);
+        expect(icons(screen.getByRole("alert"))).toEqual(["wifi-off"]);
+        expect(offlineIcon({ code: "no_connection" })).toBe(WifiOff);
+        expect(offlineIcon({ type: "no_connection" })).toBe(WifiOff);
+        expect(offlineIcon({ code: "internal" })).toBeUndefined();
+        expect(offlineIcon(undefined)).toBeUndefined();
     });
 });
 

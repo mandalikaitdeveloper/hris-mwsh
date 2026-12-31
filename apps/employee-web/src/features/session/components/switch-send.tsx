@@ -1,8 +1,9 @@
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { IconTitle } from "@hris/ui/icon-title";
 import { AppError, errorText } from "@hris/web-core/app-error";
-import { CircleAlert, House, ShieldX, WifiOff } from "lucide-react";
+import { CircleAlert, House, ShieldX } from "lucide-react";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { readSwitchState } from "@hris/web-core/switch-fragment";
 import { useState } from "react";
@@ -40,11 +41,7 @@ export function SwitchSend() {
                     {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
                 </h1>
             </IconTitle>
-            <Alert
-                icon={failure.cause instanceof AppError && failure.cause.code === "no_connection" ? WifiOff : undefined}
-            >
-                {errorText(failure.cause)}
-            </Alert>
+            <Alert icon={offlineIcon(failure.cause)}>{errorText(failure.cause)}</Alert>
             <Button asChild variant="outline" size="lg">
                 <a href="/">
                     <House aria-hidden />

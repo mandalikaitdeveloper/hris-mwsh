@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CodeField } from "@hris/ui/code-field";
 import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { PasswordField } from "@hris/ui/password-field";
 import { AppError } from "@hris/web-core/app-error";
 import { applyFormError } from "@hris/web-core/form-error";
@@ -111,7 +112,9 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
                         />
                     )}
                     <CodeField control={form.control} name="code" label="Kode Verifikasi" icon={ShieldCheck} />
-                    <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                    <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                        {form.formState.errors.root?.server?.message}
+                    </FormAlert>
                     <Button type="submit" disabled={!hydrated || busy}>
                         {busy ? "Memproses..." : "Lanjut"}
                         <ArrowRight aria-hidden />

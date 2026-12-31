@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { PasswordField } from "@hris/ui/password-field";
 import { TextField } from "@hris/ui/text-field";
 import { AppError } from "@hris/web-core/app-error";
@@ -64,7 +65,9 @@ export function SignInForm({ reason, onNext }: Props) {
                     icon={Lock}
                     autoComplete="current-password"
                 />
-                <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                    {form.formState.errors.root?.server?.message}
+                </FormAlert>
                 <Button type="submit" disabled={!hydrated || busy}>
                     <LogIn aria-hidden />
                     {busy ? "Memproses..." : "Masuk"}

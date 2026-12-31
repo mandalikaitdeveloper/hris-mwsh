@@ -19,6 +19,8 @@ export const createServerFnFetch =
         // 404 is `notFound()` of Start. A raw answer is a file.
         if (response.ok || response.status === 404 || response.headers.has("x-tss-raw")) return response;
         if (outdated) throw webError(400, "app_outdated");
+        // The server entry refuses a large body before the app runs, so no server function can name the reason (S06).
+        if (response.status === 413) throw webError(413, "payload_too_large");
         if (response.status >= 502) throw webError(503, "unavailable");
         throw response.status >= 500 ? webError(500, "internal") : webError(response.status, "unknown");
     };

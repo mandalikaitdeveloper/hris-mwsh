@@ -1,5 +1,5 @@
 import { CircleAlert, House, ShieldX, Smartphone } from "lucide-react";
-import { offlineIcon } from "#/lib/offline-icon";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { IconTitle } from "@hris/ui/icon-title";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";

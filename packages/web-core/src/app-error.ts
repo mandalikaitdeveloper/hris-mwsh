@@ -38,7 +38,7 @@ export const appErrorAdapter = createSerializationAdapter({
 /** An error that the browser itself finds, for example a lost network. */
 export const webError = (
     status: number,
-    code: "no_connection" | "app_outdated" | "unavailable" | "internal" | "unknown",
+    code: "no_connection" | "app_outdated" | "payload_too_large" | "unavailable" | "internal" | "unknown",
 ) => new AppError({ status, code, message: ERROR_TEXT[code], details: [], requestId: "" });
 
 /**
