@@ -15,12 +15,12 @@ hash again. The author assumed that a check at the start of the request still ho
 
 ## Rule
 
-Check a right, a session, or a status again after the lock, in the transaction that writes.
+Check the state that a lock protects again after the lock, in the transaction that writes.
 
 ## Guard
 
 `.agents/skills/backend-dev-flow/references/rules/data.md` (D14) cites L001. The helpers `inHRAccount`, `lockOwnAccount`, and `changeTarget` in
-`apps/api/internal/modules/auth/` lock first and then check. `signin_role_race_test.go` holds the real interleavings.
+`apps/api/internal/modules/auth/` lock the Account first and then check its role, its session, or its rights as a target. `signin_role_race_test.go` holds the real interleavings.
 
 ## Evidence
 

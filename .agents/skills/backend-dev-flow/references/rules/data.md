@@ -205,8 +205,9 @@ FOR UPDATE;
 - `FOR SHARE` keeps a chosen record alive until the commit: `division.Service.RequireActive`.
 - `FOR UPDATE` and `FOR SHARE` need an `UPDATE` grant on at least one column of the table.
 - Never carry a value from one transaction into a write of the next one.
-- Check a right, a session, or a status again after the lock, in the transaction that writes (L001). An early check only saves work.
-  Test it with a second transaction that holds the row while the call waits.
+- Check what the lock protects again after the lock, in the transaction that writes (L001): the status, the hash, the role, or the session of
+  the locked Account. An early check only saves work. Test it with a second transaction that holds the row while the call waits.
+- The keys of the caller are not such a check. The `Authenticator` reads them once per request, so a revoke holds from the next request (ADR 0010).
 
 ## D15: A migration serves two releases
 

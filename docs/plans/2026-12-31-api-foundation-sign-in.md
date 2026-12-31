@@ -93,7 +93,7 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 - Parallel executors: `none`, one track
 - Code reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
 - Review cap: 5; the DESIGN and PLAN stages go on until `APPROVED` (user, 2026-12-31)
-- Finish: local merge; no remote. The user approved it ahead, without another question, once every gate passes (2026-12-31)
+- Finish: local merge; no remote. The owner approved this merge on 2026-12-31, once every gate passes: "lanjut sampai gabung ke main ya tanpa perlu konfirmasi ke saya"
 - GitHub tracking: `no`, no remote
 - UAT: `n/a — no screen; the HTTP tests cover each criterion of this job. AC33 to AC35 belong to the sign-in screens`
 - Team mode: `solo`
@@ -137,6 +137,7 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | fix | code, round 1 | claude:sonnet | 7fc4c58 → 078f9f7 | a failing test first per finding, then the end checks | 0 | f5fc008, 3930f69, 10bbd3e, 078f9f7; read by the coordinator |
 | gate | code, round 2 | codex:gpt-6-luna | 84b6b28 | read-only, the delta | 0 | APPROVED: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r2.md` |
 | gate | full gate | claude:opus-5.6 | 84b6b28 | `backend-verify` steps, one by one | 0 | lint, fmt, vet, sqlc diff, contract, rules, govulncheck; `go test -race ./...` in 18 packages; 245 script tests. `web`: n/a, no web package |
+| gate | code, round 3 | codex:gpt-6-luna | 9825455 | read-only, documents only | 0 | REVISE: F1 accepted (text), F2 rejected: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r3.md` |
 
 ## Record
 

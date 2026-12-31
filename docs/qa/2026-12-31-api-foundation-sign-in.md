@@ -69,5 +69,5 @@ AC33 to AC35 need a browser. They belong to the sign-in screens and are not test
 
 ## Sign-off
 
-QA: filled by the agent, 2026-12-31 · Black box (solo mode): not signed case by case. The user approved the merge ahead, without another question,
-on the condition that every gate passes (2026-12-31)
+QA: filled by the agent, 2026-12-31 · Black box (solo mode): not signed case by case. The owner approved this merge in the
+conversation on 2026-12-31, for the time when every gate has passed: "lanjut sampai gabung ke main ya tanpa perlu konfirmasi ke saya"
