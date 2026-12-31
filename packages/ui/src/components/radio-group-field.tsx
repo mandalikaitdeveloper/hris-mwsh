@@ -22,7 +22,10 @@ type Props<T extends FieldValues> = {
 
 export function RadioGroupField<T extends FieldValues>(props: Props<T>) {
     const { control, name, rules, label, options, help, required, disabled } = props;
-    const { field, fieldState } = useController({ control, name, rules });
+    const {
+        field: { ref, ...field },
+        fieldState,
+    } = useController({ control, name, rules });
     const error = fieldState.error?.message;
     const { id, ...aria } = useFieldAria({ help, error, required });
     return (
@@ -36,7 +39,7 @@ export function RadioGroupField<T extends FieldValues>(props: Props<T>) {
                 {...aria}
                 aria-labelledby={`${id}-label`}
                 // RHF focuses the first wrong field. The group passes the focus to its checked or first radio.
-                ref={field.ref}
+                ref={ref}
                 onBlur={field.onBlur}
                 value={field.value ?? ""}
                 onChange={field.onChange}
