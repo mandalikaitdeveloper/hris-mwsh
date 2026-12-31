@@ -13,3 +13,4 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | ID | Date | Area | Rule | Keywords | Status |
 |---|---|---|---|---|---|
 | L001 | 2026-12-31 | security | Check the state that a lock protects again after the lock, in the transaction that writes. | race, lock, D14, role, session, TOCTOU, hash | active |
+| L002 | 2026-12-31 | process | Start each task whose dependencies are done in its own worktree; let measured memory set the limit. | parallel, worker, worktree, memory, orca, pipeline | active |

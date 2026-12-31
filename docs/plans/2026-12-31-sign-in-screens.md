@@ -61,12 +61,8 @@ Notes:
   Employee of the first; Dewi, a Group role only; Budi, an Employee of PT Contoh Satu without a role. PT Contoh Tiga is inactive. The command prints the usernames
   and the one password. It runs with the owner role, sets `first_held_at`, and gives no second factor, so each HR person sees the setup.
 - N9: **Sources in the browser build.** No server file reaches the browser: the build of Start and `verify-bundle.ts` check it. No source map is public.
-- N10: **Parallel order.** At most two workers at once: this computer has 8 GB. First T0 and T2, alone. T2 ends with the contract lock (flow §6.2).
-  Then the backend (T1, T3) runs beside the frontend (T4, T5). Then the tracks `fe-hr` and `fe-emp` run beside each other. When T3 is not done at that point, it waits for
-  a free place: no frontend task depends on it, only the UAT does.
-- N12: **Environment of a web app.** `API_URL`, `WEB_SERVER_SECRET`, `APP_NAME`, `APP_ICON_DIR` (optional), `APP_ENV` (the badge of DS-HR), `HR_APP_URL`, `EMPLOYEE_APP_URL`, and
-  the port. Each app has an `.env.example`. `turbo.json` passes each one. `src/server/env.ts` checks them, and T6 and T11 prove with a second value of `APP_NAME` that a built
-  app reads them at its start, not at the build (AC57).
+- N10: **Parallel order.** First T0 and T2, alone. T2 ends with the contract lock (flow §6.2). Then T1, T4, and T5 run at once, and T3 follows T1. When T4 and T5 are merged,
+  `fe-hr` and `fe-emp` run beside each other. Each free task starts at once (user, 2026-12-31; L002). The limit is the memory: one Go test run with `-race` at a time.
 - N11: **Shared packages after T5.** `fe-hr` and `fe-emp` do not write in `packages/`. A missing component or helper goes to the coordinator, who gives it to one of them
   and merges it into the other track.
 
@@ -106,8 +102,9 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 |---|---|---|---|---|
 | setup | this session | `feature/sign-in-screens`, T0 first | the paths of T0; each later change of a `package.json` or `bun.lock` | `apps/*/src/`, `packages/*/src/`, `apps/api/` |
 | contract, then be | `claude:sonnet` | `feature/sign-in-screens` | the paths of T2, then of T1 and T3 | `packages/`, the web apps, `docs/` |
-| web | `claude:sonnet` | `feature/sign-in-screens-web` | `packages/*/src/`, `packages/*/test/`, the build scripts of `packages/api-client/` | each `package.json`, `apps/` |
-| fe-hr | `claude:sonnet` | `feature/sign-in-screens` | `apps/hr-web/`, without `package.json` | `apps/employee-web/`, `packages/`, `apps/api/` |
+| web, T5 | `claude:sonnet` | `feature/sign-in-screens-web` | `packages/ui/`, without `package.json` | the other packages, `apps/` |
+| web, T4 | `claude:sonnet` | `feature/sign-in-screens-core` | `packages/api-client/`, `packages/web-core/`, without `package.json` | `packages/ui/`, `apps/` |
+| fe-hr | `claude:sonnet` | `feature/sign-in-screens-hr` | `apps/hr-web/`, without `package.json` | `apps/employee-web/`, `packages/`, `apps/api/` |
 | fe-emp | `claude:sonnet` | `feature/sign-in-screens-emp` | `apps/employee-web/`, without `package.json` | `apps/hr-web/`, `packages/`, `apps/api/` |
 | docs | this session | `feature/sign-in-screens`, after the tracks merge | the paths of T15, the ledger, the review records | `apps/`, `packages/` |
 
@@ -120,7 +117,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 - Doc author: `claude:opus-5.6`
 - Doc reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
 - Main executor: `claude:sonnet` (user)
-- Parallel executors: `claude:sonnet` for each parallel track (user), at most two at once
+- Parallel executors: `claude:sonnet` for each parallel track (user), as many as the memory allows (user, 2026-12-31)
 - Code reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
 - Review cap: 5 for the code; the documents go on until `APPROVED` (user)
 - Finish: local merge after the `ya` of the user, who tries the screens first; no remote
@@ -141,6 +138,8 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 |---|---|---|---|---|---|---|
 | task | T0 | claude:opus-5.6 | c2e79be → e0d4d8a | install, audit, lint, dry run of turbo, 245 script tests | 0 | no vulnerability in 538 packages; the web apps get no secret of the API |
 | task | T2 | claude:sonnet | e0d4d8a → 0e01691 | the Verification of T2 and the end checks | 0 | report-T2.md; read by the coordinator. Contract lock |
+| task | T1 | claude:sonnet | 6f0e7a5 → ff712ce | the Verification of T1 and the end checks | 0 | report-T1.md; read by the coordinator |
+| task | T5 | claude:sonnet | 0b649c4 → 73e5658 | the Verification of T5 and the end checks | 0 | report-T5.md; 45 tests, each guard broken once; read by the coordinator. Visual checks follow with the first screens |
 
 ## Record
 

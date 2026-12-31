@@ -10,7 +10,9 @@ import (
 
 const (
 	recoveryCodeCount = 10 // BR5
-	recoveryCodeHalf  = 5
+	// Three groups of five of the 31 letters are 74 bits (BR39).
+	recoveryCodeGroups = 3
+	recoveryGroupSize  = 5
 	// No 0, O, 1, I, or L: a person copies the code by hand from paper.
 	recoveryAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 )
@@ -20,7 +22,11 @@ func newRecoveryCodes() []string {
 	codes := make([]string, 0, recoveryCodeCount)
 	seen := map[string]bool{}
 	for len(codes) < recoveryCodeCount {
-		code := randomLetters(recoveryCodeHalf) + "-" + randomLetters(recoveryCodeHalf)
+		groups := make([]string, recoveryCodeGroups)
+		for i := range groups {
+			groups[i] = randomLetters(recoveryGroupSize)
+		}
+		code := strings.Join(groups, "-")
 		if !seen[code] {
 			seen[code] = true
 			codes = append(codes, code)

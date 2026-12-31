@@ -275,6 +275,8 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Greeting | "Selamat datang, <nama>" | start pages |
 | Empty start page | "Belum ada menu untuk perusahaan ini" · "Menu akan tampil di sini setelah tersedia untuk akun Anda." Group mode: "Belum ada menu untuk Grup" | HR, until the first module |
 | Buttons | "Buka Aplikasi Karyawan", "Buka Aplikasi HR", "Keluar" | BR35 |
+| Company switcher | label "Perusahaan"; search "Cari perusahaan"; no match "Perusahaan tidak ditemukan"; the entry of the Group mode "Grup" | more than one entry |
+| Close button of the menu on a phone | `aria-label` "Tutup" | below `lg` |
 | Without a role | "Akun Anda belum memiliki akses ke Aplikasi HR" · "Hubungi HR perusahaan Anda jika membutuhkannya." [Keluar] | `/no-access` |
 | Warning, idle | "Anda akan keluar dalam <n menit>" · "Pilih Tetap Masuk agar isian Anda tidak hilang." [Keluar] [Tetap Masuk] | 2 minutes before the idle end |
 | Warning, fixed end | "Anda akan keluar dalam <n menit>" · "Batas waktu masuk 12 jam hampir habis. Simpan pekerjaan Anda, lalu masuk lagi." [Keluar] [Tutup] | 2 minutes before the fixed end |

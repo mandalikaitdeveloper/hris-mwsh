@@ -365,7 +365,7 @@ func factorPlace(accountID uuid.UUID) sealed.Place {
 	return sealed.Place{Table: "second_factors", Column: "secret", ID: accountID.String()}
 }
 
-// isAuthenticatorCode tells a code of the app from a recovery code, which has letters and ten characters.
+// isAuthenticatorCode tells a code of the app from a recovery code, which has letters and is longer.
 func isAuthenticatorCode(code string) bool {
 	if len(code) != codeDigits {
 		return false
