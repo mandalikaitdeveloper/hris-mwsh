@@ -282,7 +282,7 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Empty start page | "Belum ada menu untuk perusahaan ini" · "Menu akan tampil di sini setelah tersedia untuk akun Anda." Group mode: "Belum ada menu untuk Grup" | HR, until the first module |
 | Buttons | "Buka Aplikasi Karyawan", "Buka Aplikasi HR", "Keluar" | BR35 |
 | Error page, not-found page | the texts of `UI_TEXT` with "Coba Lagi" and "Ke Beranda" | a page fails, or does not exist |
-| Company switcher | label "Perusahaan"; search "Cari perusahaan"; no match "Perusahaan tidak ditemukan"; the entry of the Group mode "Grup" | more than one entry |
+| Company switcher | label "Perusahaan"; search "Cari perusahaan"; no match "Perusahaan tidak ditemukan"; the entry of the Group mode "Grup"; an unknown Company in the address "Pilih Perusahaan" | more than one entry |
 | Menu button and menu below `lg` | `aria-label` "Buka menu"; title of the panel "Menu" (`sr-only`) | below `lg` |
 | Button for the width of the sidebar | `aria-label` "Ciutkan menu", "Lebarkan menu"; also Ctrl+B and Cmd+B | from `lg` |
 | Badge of the environment | the value of `APP_ENV` | another value than `production` |
