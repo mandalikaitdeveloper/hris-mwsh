@@ -5,6 +5,7 @@ package company
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/ratelimit"
 )
 
@@ -13,15 +14,18 @@ type Deps struct {
 	Pool *pgxpool.Pool
 	// Limiter counts the calls of the options endpoint and of the uploads (S15).
 	Limiter *ratelimit.Limiter
+	// Files holds the logo and its transfers.
+	Files *filestore.Files
 }
 
 // Service holds the rules of the module and answers other modules about a Company.
 type Service struct {
 	pool    *pgxpool.Pool
 	limiter *ratelimit.Limiter
+	files   *filestore.Files
 }
 
 // New makes the service.
 func New(deps Deps) *Service {
-	return &Service{pool: deps.Pool, limiter: deps.Limiter}
+	return &Service{pool: deps.Pool, limiter: deps.Limiter, files: deps.Files}
 }

@@ -20,7 +20,9 @@ import (
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/httpserver"
+	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
 	"hris/api/internal/platform/sealed"
 )
@@ -35,6 +37,9 @@ type Deps struct {
 	Sealed          *sealed.Box
 	RecoveryCodeKey []byte
 	RateLimitKey    []byte
+
+	// FileStorage is nil when the deployment has none (Config).
+	FileStorage filestore.Storage
 }
 
 // App holds the wired API.
@@ -46,6 +51,7 @@ type App struct {
 	Routes actor.Routes
 
 	auths *auth.Service // cmd/worker runs its jobs
+	files *filestore.Files
 }
 
 // New builds the services in the order of their dependencies and registers their operations. It opens no connection
@@ -63,7 +69,13 @@ func New(deps Deps) (*App, error) {
 
 	// The order follows the dependencies (A06).
 	limiter := ratelimit.New(deps.Redis, deps.RateLimitKey)
-	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter})
+	// The API only inserts jobs (J01).
+	inserter, err := jobs.NewInserter(deps.Pool)
+	if err != nil {
+		return nil, err
+	}
+	files := filestore.New(filestore.Deps{Pool: deps.Pool, Storage: deps.FileStorage, Jobs: inserter})
+	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files})
 	organizations := organization.New(organization.Deps{
 		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: noHolderNames,
 	})
@@ -83,6 +95,7 @@ func New(deps Deps) (*App, error) {
 		Probe:   probe,
 		Routes:  routes,
 		auths:   auths,
+		files:   files,
 	}, nil
 }
 

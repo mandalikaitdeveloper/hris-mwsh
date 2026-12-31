@@ -11,6 +11,7 @@ import (
 
 	"hris/api/internal/app"
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/testkit"
 )
@@ -28,7 +29,7 @@ func TestTheWorkerRunsTheCleanupOfTheSignIn(t *testing.T) {
 	wired, err := app.New(app.Deps{Pool: kit.App})
 	require.NoError(t, err)
 	registrations, schedules := wired.Jobs()
-	require.Len(t, schedules, 1)
+	require.Len(t, schedules, 2)
 
 	var log bytes.Buffer // the handler of slog serializes its writes, and the test reads after the worker ended
 	before := slog.Default()
@@ -60,4 +61,35 @@ func TestTheWorkerRunsTheCleanupOfTheSignIn(t *testing.T) {
 		`"trusted_devices":1,"sign_in_challenges":0`)
 	require.NotContains(t, log.String(), "sri")
 	require.NotContains(t, log.String(), "Laptop")
+}
+
+// The app registers the jobs of the file storage, and its operations get the storage of the deployment.
+func TestTheWorkerRunsTheJobsOfTheFileStorage(t *testing.T) {
+	kit := testkit.NewDB(t)
+	storage := filestore.NewFake()
+	require.NoError(t, storage.Put(t.Context(), "a/replaced", "image/png", []byte("1")))
+	wired, err := app.New(app.Deps{Pool: kit.App, FileStorage: storage})
+	require.NoError(t, err)
+	registrations, schedules := wired.Jobs()
+
+	inserter, err := jobs.NewInserter(kit.App)
+	require.NoError(t, err)
+	_, err = inserter.Insert(t.Context(), filestore.DeleteObjectsArgs{Keys: []string{"a/replaced"}}, nil)
+	require.NoError(t, err)
+	_, err = inserter.Insert(t.Context(), filestore.CleanupArgs{}, nil)
+	require.NoError(t, err)
+
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	ended := make(chan error, 1)
+	go func() { ended <- jobs.Work(ctx, kit.App, registrations, schedules, slog.New(slog.DiscardHandler)) }()
+	require.Eventually(t, func() bool {
+		var completed int
+		err := kit.Owner.QueryRow(t.Context(),
+			`SELECT count(*) FROM river_job WHERE state = 'completed' AND kind LIKE 'filestore.%'`).Scan(&completed)
+		return err == nil && completed == 2
+	}, 20*time.Second, 50*time.Millisecond)
+	stop()
+	require.NoError(t, <-ended)
+	require.Empty(t, storage.Keys())
 }
