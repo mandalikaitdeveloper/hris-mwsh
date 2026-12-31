@@ -38,7 +38,7 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 |---|---|---|---|
 | Security, six records | `docs/reviews/2026-12-31-group-setup-*-security.md` | 0 | PASS |
 | Code review by another model family, each track | `docs/reviews/2026-12-31-group-setup-code-*.md` | 0 | PASS |
-| Code review of the whole branch | `docs/reviews/2026-12-31-group-setup-code-branch-r1.md` | 0 | PASS |
+| Code review of the whole branch | `docs/reviews/2026-12-31-group-setup-code-branch-r1.md`, `-r2.md` | 0 | PASS |
 
 ## Findings
 
