@@ -1,5 +1,5 @@
 import { RotateCcw, ShieldCheck, WifiOff } from "lucide-react";
-import { offlineIcon } from "#/lib/offline-icon";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { Skeleton } from "@hris/ui/skeleton";

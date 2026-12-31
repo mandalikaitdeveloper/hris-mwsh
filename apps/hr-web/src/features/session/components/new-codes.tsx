@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CodeField } from "@hris/ui/code-field";
 import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { applyFormError } from "@hris/web-core/form-error";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
@@ -43,7 +44,9 @@ export function NewCodes({ appName, onDone, onCancel }: Props) {
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
                 <CodeField control={form.control} name="code" label="Kode Verifikasi" icon={ShieldCheck} />
-                <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                    {form.formState.errors.root?.server?.message}
+                </FormAlert>
                 <div className="flex justify-end gap-2">
                     <Button variant="outline" disabled={!hydrated || busy} onClick={onCancel}>
                         <X aria-hidden />

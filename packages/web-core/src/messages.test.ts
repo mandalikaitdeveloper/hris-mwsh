@@ -108,3 +108,10 @@ test("an error that no field shows is not lost beside a field error (FF06)", () 
         ["root.server", ERROR_TEXT.validation_failed],
     ]);
 });
+
+test("the form message keeps the code of the failure, for the icon of its alert", () => {
+    const setError = vi.fn();
+    const form = { getValues: () => ({}), setError } as unknown as Parameters<typeof applyFormError>[0]; // reason: the two used members
+    applyFormError(form, webError(0, "no_connection"));
+    expect(setError).toHaveBeenCalledWith("root.server", { type: "no_connection", message: ERROR_TEXT.no_connection });
+});

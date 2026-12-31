@@ -1,10 +1,11 @@
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { IconTitle } from "@hris/ui/icon-title";
 import { AppError, errorText } from "@hris/web-core/app-error";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { Link, useRouter } from "@tanstack/react-router";
-import { CircleAlert, House, RotateCcw, SearchX, ShieldX, WifiOff } from "lucide-react";
+import { CircleAlert, House, RotateCcw, SearchX, ShieldX } from "lucide-react";
 
 /** Never shows a raw message: `errorText` knows only our own texts (FS06). The buttons are touch targets (DS-EMP03). */
 export function RouteError({ error }: { error: unknown }) {
@@ -17,7 +18,7 @@ export function RouteError({ error }: { error: unknown }) {
                     {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
                 </h1>
             </IconTitle>
-            <Alert icon={error instanceof AppError && error.code === "no_connection" ? WifiOff : undefined}>
+            <Alert icon={offlineIcon(error)}>
                 {errorText(error)}
                 {!refused && (
                     // `invalidate` runs the loader again. `reset` alone does not.

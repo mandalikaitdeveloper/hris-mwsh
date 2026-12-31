@@ -99,7 +99,9 @@ test.each([
     renderForm();
     await fill();
     await userEvent.click(submit());
-    expect((await screen.findByRole("alert")).textContent).toContain(text);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(text);
+    expect(alert.querySelector(".lucide-wifi-off") !== null).toBe(code === "no_connection");
     expect(password().value).toBe("rahasia");
     expect(name().value).toBe("budi");
 });
