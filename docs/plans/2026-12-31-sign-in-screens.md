@@ -1,0 +1,110 @@
+# Plan: Sign-in screens
+
+Date: 2026-12-31 · Branch: `feature/sign-in-screens` · Tier: Full
+Modules: [auth](../modules/auth/README.md) · Apps: both
+
+## Change brief
+
+The API can sign people in, but no person can use it. This job builds both web apps with their shared packages, and the screens of
+[ui.md](../modules/auth/ui.md): sign-in, code, setup, recovery codes, access link, the change between the apps
+([ADR 0023](../architecture/0023-change-between-web-apps.md)), sign-out, the end of a session, a simple start page, and the installable employee app.
+The API gets one field, longer recovery codes, and a command with invented data for a local database.
+
+Rules: BR25 and BR31 to BR41. Criteria: AC33 to AC35 and AC42 to AC58. Abuse cases: AB13 to AB19. Ready: 2026-12-31, user (README → Ready).
+
+Non-goals: the page of the own Account, HR screens for other Accounts, offline work, the navigation of the employee app, a dark theme, error reports of the
+browser (ADR 0020), and a deployment.
+
+ASSUMPTION for the start bundle: a link signs nobody in, so the person signs in with the new password.
+Scope change since Ready: the page "Kode Cadangan" that makes new recovery codes (README → Clarifications, design review).
+
+## Tasks
+
+`E` = `.agents/skills/frontend-dev-flow/templates/example`. `M` = `apps/api/internal/modules/auth`. `H` = `apps/hr-web`. `W` = `apps/employee-web`.
+
+| # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
+|---|---|---|---|---|---|---|---|
+| T0 | setup | workspace | root `package.json`, `bun.lock`, `turbo.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, the `package.json` and `tsconfig.json` of each package and app, `.claude/settings.json`, `scripts/planned-paths.json` | `frontend-dev-flow` | FA11, FS05 | `bun install`, `bun run lint:web`, and `bun audit` run; `bun test scripts ./.agents/skills` | – |
+| T1 | be | service | `M/recovery.go` and its tests | `backend-auth`, `backend-testing` | S15 | AC55 fails first; `go -C apps/api test ./internal/modules/auth/...` | T0 |
+| T2 | be | endpoint, openapi | `M` own session, `apps/api/openapi.json` | `backend-endpoint`, `backend-testing` | H06, H07, S05, T09 | AC49 on the API fails first: with an Employee, without one, an inactive one, an inactive Company; the statement count of the read stays fixed | T1 |
+| T3 | be | command | `cmd/seed` of the API and its tests; its logic beside it or in `M` | `backend-testing`, `backend-database` | S04, S28 | refuses a host that is not local, a name without the prefix `hris_core_`, and a database with an Account that it did not make; a second run changes nothing; each person signs in | T2 |
+| T4 | web | contract client, shared logic | `packages/api-client/`, `packages/web-core/` | `frontend-api-client`, `frontend-auth`, `frontend-testing` | FA02, FA07, FD03, FD10, FD13, FS04, FS06, FU12 | tests fail first: errors, guards, safe redirect (AB13), session ends (AC52, AC53), switch state (AB15), device label, tab channel | T2 |
+| T5 | web | components | `packages/ui/` | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, DS-C01, DS-N05, DS-T01, DS-A01, DS-A02 | contrast test of the tokens; keyboard and name tests of the password field, the box, and the dialog | T0 |
+| T6 | fe-hr | app frame | `H` config, `src/start.ts`, `src/router.tsx`, `src/server/`, `src/lib/`, `src/app/__root.tsx`, `src/app/health.ts`, `src/app/bff.icon.$size.ts`, `src/components/layout/`, `test/` | `frontend-auth`, `frontend-route`, `frontend-testing` | FA07, FA10, FA15, FS02, FS07, FS08, FS13 | headers of each public page (AB19), a cross-site POST is 403, AC57, the cookie attributes from the real `Set-Cookie`; the build stays in the budget | T4, T5 |
+| T7 | fe-hr | server functions, pages | `H/src/features/session/`, `H/src/app/(auth)/login/` | `frontend-auth`, `frontend-forms`, `frontend-design`, `frontend-ui` | FF01, FF05, FF06, FF09, FS01, FS02, FU11 | server tests fail first: sign-in with each `next`, code with each form, dead challenge, 401, 429, no answer, AB18; UI tests: errors, focus; `visual: /login, /login/code` at 390 and 1280 px | T6 |
+| T8 | fe-hr | setup, recovery codes | `H/src/features/session/`, `H/src/app/(auth)/login/setup.tsx`, `H/src/app/(app)/recovery-codes.tsx` | `frontend-forms`, `frontend-ui`, `frontend-testing` | FD02, FF06, FS03, FS14, DS-M02, DS-M07 | AC46, AC58, a lost answer of the setup, codes in no store and no cache; the QR is drawn as an SVG path; `visual: /login/setup, /recovery-codes` | T7 |
+| T9 | fe-hr | signed-in frame, end of a session | `H/src/app/(app)/`, `H/src/app/index.tsx`, `H/src/components/layout/`, `H/src/features/session/` | `frontend-route`, `frontend-ui`, `live-updates`, `frontend-auth` | FA06, FD05, FD10, FS14, DS-HR01, DS-HR02, DS-HR03, DS-HR06, S31 | AC42, AC47, AC48, AC51, AC52, AC53 as tests; a background read never moves the end; the dead cookie makes no loop (AC35); `visual: /c/$companyId, /group, /no-access` | T8 |
+| T10 | fe-hr | change between the apps | `H/src/app/switch*`, `H/src/features/session/` | `frontend-auth`, `frontend-testing` | FS02, FS04, FS07 | AB14, AB15: no state, a foreign state, a used state, a wrong key; an old session ends first (AB16) | T9 |
+| T11 | fe-emp | app frame, session | `W` config, `src/start.ts`, `src/router.tsx`, `src/server/`, `src/lib/`, `src/app/__root.tsx`, `src/app/health.ts`, `src/app/bff.icon.$size.ts`, `src/components/layout/`, `test/` | `frontend-auth`, `frontend-route`, `frontend-testing` | FA07, FA10, FA15, FS02, FS07, FS08, FS13 | as T6; the cookie renews with each session answer | T4, T5 |
+| T12 | fe-emp | sign-in, access link, start page | `W/src/features/session/`, `W/src/features/access/`, `W/src/app/(auth)/`, `W/src/app/(app)/` | `frontend-auth`, `frontend-forms`, `frontend-design`, `frontend-ui` | FF01, FF05, FF06, FF09, FS01, FS11, FS14, DS-EMP01, DS-EMP03, DS-EMP04 | server tests fail first; AC44, AC45, AC49, AC51, AB14, both lost answers of the link; `visual: /login, /access, /` at 360 and 390 px | T11 |
+| T13 | fe-emp | installable app | `W/service-worker.plugin.ts`, `W/src/sw.js`, `W/public/`, `W/src/app/manifest[.]webmanifest.ts`, `W/src/lib/`, `W/src/components/layout/` | `frontend-dev-flow` (`references/pwa.md`), `frontend-testing` | FA13, FA14, FS14, DS-EMP05, DS-EMP06, DS-EMP07 | the PWA checks of `docs/testing/browser-ui.md` on a production build; AC54 | T12 |
+| T14 | fe-emp | change between the apps | `W/src/app/switch*`, `W/src/features/session/` | `frontend-auth`, `frontend-testing` | FS02, FS04, FS07 | as T10 | T13 |
+| T15 | docs | docs | `docs/modules/auth/`, `docs/modules/README.md`, `docs/prd/README.md`, `docs/architecture/`, `docs/product-context.md`, `docs/DESIGN.md`, `docs/conventions/`, `docs/qa/`, `AGENTS.md`, `.agents/skills/`, `scripts/planned-paths.json` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists | T3, T10, T14 |
+
+Notes:
+
+- N1: **Start from the example.** Copy `E` file by file, not as a folder. The names of tests end with `.test.ts`. Remove everything about divisions.
+- N2: **Versions.** T0 takes the versions of the example, checks each one again (`AGENTS.md` → Stack), and pins them. New packages beside the example: `uqr` for the QR
+  drawing, `@fontsource/poppins` and `@fontsource/inter` for the fonts, and the lint tools. A worker never installs a package.
+- N3: **Challenge.** The answer of a started sign-in goes into the cookie `__Host-hris-hr-challenge` as one value with `challenge`, `next`, and
+  `needs_password`. The page gets only `next`, `needs_password`, and whether a device cookie exists. The device token leaves the server only toward the API.
+- N4: **Session ends.** The session answer goes to the page with `expires_at`, `idle_ends_at`, and the clock of the web server at the answer. The page keeps the
+  difference to its own clock and compares on a tick, on `visibilitychange`, and on `pageshow`. Before the warning it asks once with the background mark, because another
+  tab can have moved the end. This changes one line of `frontend-auth`: the answer holds the ends (ADR 0019).
+- N5: **One path at the end.** `endSession(reason)` clears the cache, tells the tabs, and loads `/login?reason=...&redirect=...`. A 401 of a sign-in form is not an end of a
+  session: the query client looks at the code `unauthenticated` only, never at `invalid_credentials`.
+- N6: **Switch.** `packages/web-core` holds the pure parts: make a state, compare it in constant time, build and read the fragment. Each app holds its cookie and its
+  addresses. The receiving page is a client page: it reads `location.hash`, calls `history.replaceState`, and then posts.
+- N7: **Icons and name.** `APP_NAME` and the optional `APP_ICON_DIR` come from the environment. The icon route serves four fixed file names only, else the default icon. The
+  manifest of `employee-web` is a server route for the same reason.
+- N8: **Seed people** (invented): Rudi, system role, no Employee; Sari, a role and an Employee in PT Contoh Satu; Rina, roles in PT Contoh Satu and PT Contoh Dua, an
+  Employee of the first; Dewi, a Group role only; Budi, an Employee of PT Contoh Satu without a role. PT Contoh Tiga is inactive. The command prints the usernames
+  and the one password. It runs with the owner role, sets `first_held_at`, and gives no second factor, so each HR person sees the setup.
+- N9: **Sources in the browser build.** No server file reaches the browser: the build of Start and `verify-bundle.ts` check it. No source map is public.
+- N10: **Parallel order.** At most two workers at once: this computer has 8 GB. T1 and T2 beside T5, then T3 beside T4, then the tracks `fe-hr` and `fe-emp`.
+- N11: **Shared packages after T5.** `fe-hr` and `fe-emp` do not write in `packages/`. A missing component or helper goes to the coordinator, who gives it to one of them
+  and merges it into the other track.
+
+## Ownership
+
+| Track | Owner | Worktree / branch | May write | Must not write |
+|---|---|---|---|---|
+| setup | this session | `feature/sign-in-screens`, T0 first | the paths of T0; each later change of a `package.json` or `bun.lock` | `apps/*/src/`, `packages/*/src/`, `apps/api/` |
+| be | `claude:sonnet` | `feature/sign-in-screens` | the paths of T1 to T3 | `packages/`, the web apps, `docs/` |
+| web | `claude:sonnet` | `feature/sign-in-screens-web` | `packages/*/src/`, `packages/*/test/`, the build scripts of `packages/api-client/` | each `package.json`, `apps/` |
+| fe-hr | `claude:sonnet` | `feature/sign-in-screens` | `apps/hr-web/`, without `package.json` | `apps/employee-web/`, `packages/`, `apps/api/` |
+| fe-emp | `claude:sonnet` | `feature/sign-in-screens-emp` | `apps/employee-web/`, without `package.json` | `apps/hr-web/`, `packages/`, `apps/api/` |
+| docs | this session | `feature/sign-in-screens`, after the tracks merge | the paths of T15, the ledger, the review records | `apps/`, `packages/` |
+
+## Execution Context
+
+- Execution mode: `PENDING`
+- Session environment: `Env: local-dev · Harness: orca 1.4.327 · Session: claude:opus-5.6`
+- Transport: `orca`
+- Orchestrator: this session, `claude:opus-5.6` (user: the same as the first job)
+- Doc author: `claude:opus-5.6`
+- Doc reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
+- Main executor: `claude:sonnet` (user)
+- Parallel executors: `claude:sonnet` for each parallel track (user), at most two at once
+- Code reviewer: `codex:gpt-6-luna`, effort medium, read-only CLI (user)
+- Review cap: 5 for the code; the documents go on until `APPROVED` (user)
+- Finish: local merge after the `ya` of the user, who tries the screens first; no remote
+- GitHub tracking: `no`, no remote
+- UAT: runs, in the live Orca browser with `claude:haiku`, effort high (user rule)
+- Team mode: `solo`
+- Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
+- QA report: docs/qa/2026-12-31-sign-in-screens.md, written by this session in T15
+- Contract SHA: `PENDING` (after T2)
+- Fork SHA: `PENDING` (after T5)
+- Base commit: `PENDING`
+- Environment per track: main checkout `hris_core_dev`, Redis 6, API 3200, web 3201 and 3202. `web` and `fe-emp` run Vitest and a build only, web port 3212. UAT:
+  `hris_core_dev_uat_sign_in`, a free Redis index, API 3220, web 3221 and 3222. Tests of the API: Redis 7, one run at a time
+
+## Ledger
+
+| Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
+|---|---|---|---|---|---|---|
+
+## Record
+
+UAT: PENDING
