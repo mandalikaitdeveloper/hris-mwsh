@@ -3,10 +3,11 @@ import { FormAlert } from "@hris/ui/form-alert";
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { SelectField } from "@hris/ui/select-field";
 import { SubmitButton } from "@hris/ui/submit-button";
+import { applyFormError } from "@hris/web-core/form-error";
 import { SUBMIT_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useUnsaved } from "#/components/layout/use-unsaved";
@@ -28,6 +29,8 @@ type Props = {
     /** What a Group action changes (DS-HR05). */
     scope: string | undefined;
     onBase: (role: RoleRights) => void;
+    /** Reads the role now, past every cache. A newer version also arrives as `newer`. */
+    reread: () => Promise<RoleRights>;
     replace: (body: ReplaceKeysBody) => Promise<RoleRights>;
     refresh: () => void;
     /** The page around the form. `leave` asks first when the form has changes (DS-O05). */
@@ -37,7 +40,7 @@ type Props = {
 const LABELS = { rights: "Hak Akses", reason: "Alasan" };
 const toValues = ({ modules, keys }: RoleRights): RightsForm => ({ rights: toRights(modules, keys), reason: "" });
 
-export function RightsEditor({ base, newer, people, scope, onBase, replace, refresh, frame }: Props) {
+export function RightsEditor({ base, newer, people, scope, onBase, reread, replace, refresh, frame }: Props) {
     const form = useForm<RightsForm>({
         resolver: zodResolver(rightsForm),
         mode: "onTouched",
@@ -68,15 +71,36 @@ export function RightsEditor({ base, newer, people, scope, onBase, replace, refr
     const chosen = heldRights(base.modules, form.getValues("rights"));
     const changed = chosen.length !== base.keys.length || chosen.some((key) => !base.keys.includes(key));
     const removes = base.keys.some((key) => !chosen.includes(key));
-    const [asking, setAsking] = useState(false);
-    const send = form.handleSubmit((values) => save.mutateAsync(values).catch(() => {}));
-    const ask = form.handleSubmit(() => setAsking(true));
+    /** The number of holders that the open question names. */
+    const [asked, setAsked] = useState<number>();
+    const asking = asked !== undefined && !state.busy;
+    // A browser drops the focus from a disabled button. It comes back before the dialog remembers its opener (DS-A07).
+    const opener = useRef<Element | null>(null);
+    useLayoutEffect(() => {
+        if (asking && opener.current instanceof HTMLElement) opener.current.focus();
+    }, [asking]);
+    const send = (values: RightsForm) => save.mutateAsync(values).catch(() => {});
+    /** The page can be a minute old, so somebody may hold the role by now (FF08). */
+    const sendOrAsk = async (values: RightsForm) => {
+        let now: RoleRights;
+        try {
+            now = await reread();
+        } catch (cause) {
+            return applyFormError(form, cause); // nothing was sent, so no answer is lost
+        }
+        if (now.version > base.version) return; // the banner shows (DS-M09)
+        if (now.people_count === 0) return send(values);
+        setAsked(now.people_count);
+    };
     const failed = form.formState.errors.root?.server;
     const fields = (
         <form
             noValidate
             method="post" // a submit before the hydration must not put the values into the URL
-            onSubmit={removes && people > 0 ? ask : send}
+            onSubmit={(event) => {
+                opener.current = document.activeElement;
+                void form.handleSubmit(removes ? sendOrAsk : send)(event);
+            }}
             className="flex flex-col gap-4 rounded-md border border-border bg-card p-4"
         >
             {newer && <ChangedAlert onReload={() => unsaved.askFirst(() => take(newer))} />}
@@ -116,10 +140,10 @@ export function RightsEditor({ base, newer, people, scope, onBase, replace, refr
             <RevokeDialog
                 open={asking}
                 name={base.name}
-                people={people}
+                people={asked ?? 0}
                 scope={scope}
-                onClose={() => setAsking(false)}
-                onConfirm={() => void send()}
+                onClose={() => setAsked(undefined)}
+                onConfirm={() => void form.handleSubmit(send)()}
             />
         </>
     );

@@ -3,7 +3,7 @@ import { Skeleton } from "@hris/ui/skeleton";
 import { group } from "@hris/web-core/active-context";
 import { ERROR_TEXT, type FeatureErrors } from "@hris/web-core/messages";
 import { can } from "@hris/web-core/rights";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -141,6 +141,7 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
     const { mayGrant, mayRemove, back, scope, peopleText, replace, refresh, removal } = props;
     const [base, setBase] = useState(read);
     const [removing, setRemoving] = useState(false);
+    const queryClient = useQueryClient();
     // Nobody changes the own role or the system role (BR8, AB5). The API refuses both too.
     const fixed = base.is_own || base.is_system;
     const editing = mayGrant && !fixed;
@@ -149,6 +150,12 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
     // An assignment changes the people, not the version: with one version, the watch of the open form is the newer read.
     const latest = editing && watched.data.version >= read.version ? watched.data : read;
     const newer = latest.version > base.version ? latest : undefined;
+    const reread = async () => {
+        // An answer that is on its way can be older than the click.
+        await queryClient.cancelQueries({ queryKey: watch.queryKey });
+        // `always`: without a network the read fails and does not wait for one.
+        return queryClient.fetchQuery({ ...watch, staleTime: 0, networkMode: "always" });
+    };
     // Only a form can hold a draft. A text takes the newest record by itself (FD11).
     if (newer && !editing) setBase(newer);
 
@@ -172,6 +179,7 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
                     people={latest.people_count}
                     scope={scope}
                     onBase={setBase}
+                    reread={reread}
                     replace={replace}
                     refresh={refresh}
                     frame={frame}
