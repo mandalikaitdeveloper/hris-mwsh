@@ -23,6 +23,9 @@ const (
 	optionsWindow     = time.Minute
 )
 
+// maxCompanies counts the inactive ones too. The session and the setup summary read every Company (S22).
+const maxCompanies = 100
+
 // List returns one page of all Companies, sorted by name. Errors: validation_failed for a bad cursor.
 func (s *Service) List(ctx context.Context, in CompanyListInput) (pagination.CursorPage[CompanySummaryDTO], error) {
 	var none pagination.CursorPage[CompanySummaryDTO]
@@ -78,10 +81,13 @@ func (s *Service) Profile(ctx context.Context, id uuid.UUID) (CompanyDTO, error)
 	return toDTO(row), err
 }
 
-// Add makes an active Company. Errors: ErrCodeTaken.
+// Add makes an active Company. Errors: ErrLimitReached, ErrCodeTaken.
 func (s *Service) Add(ctx context.Context, a actor.Actor, in CompanyInput) (CompanyDTO, error) {
 	id := uuid.NewV7()
 	return s.write(ctx, id, func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error) {
+		if err := checkRoom(ctx, tx); err != nil {
+			return store.Company{}, nil, err
+		}
 		row, err := insert(ctx, tx, store.InsertCompanyParams{
 			ID: id, Code: in.Code, Name: in.Name,
 			Address: optional(in.Address), Phone: optional(in.Phone), Email: optional(in.Email),

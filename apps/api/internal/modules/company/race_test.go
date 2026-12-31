@@ -31,14 +31,26 @@ func pointer[T any](value T) *T { return &value }
 // tenAtOnce runs ten calls and returns how many succeeded. Each other one must fail with one of the refusals.
 func tenAtOnce(t *testing.T, call func(i int) error, refusals ...error) int {
 	t.Helper()
+	return successes(t, startTen(call), refusals...)
+}
+
+// startTen returns a function that waits for the ten calls.
+func startTen(call func(i int) error) func() []error {
 	errs := make([]error, 10)
 	var wg sync.WaitGroup
 	for i := range errs {
 		wg.Go(func() { errs[i] = call(i) })
 	}
-	wg.Wait()
+	return func() []error {
+		wg.Wait()
+		return errs
+	}
+}
+
+func successes(t *testing.T, wait func() []error, refusals ...error) int {
+	t.Helper()
 	succeeded := 0
-	for _, err := range errs {
+	for _, err := range wait() {
 		if err == nil {
 			succeeded++
 			continue
@@ -107,6 +119,29 @@ func TestTenNewCompaniesWithOneCodeAddOne(t *testing.T) {
 
 	require.Equal(t, 1, added)
 	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM companies`))
+	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM audit_logs`))
+}
+
+// The held table makes the overlap certain: all ten calls wait before the first one can count.
+func TestTenNewCompaniesAtTheLastFreePlaceAddOne(t *testing.T) {
+	kit := testkit.NewDB(t)
+	svc, act := service(kit.App), newActor(t, kit)
+	addCompanies(t, kit, 99)
+	holder, err := kit.Owner.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = holder.Rollback(context.WithoutCancel(t.Context())) }() // an error after the commit
+	_, err = holder.Exec(t.Context(), `LOCK TABLE companies IN ACCESS EXCLUSIVE MODE`)
+	require.NoError(t, err)
+	wait := startTen(func(i int) error {
+		_, err := svc.Add(t.Context(), act, company.CompanyInput{Code: fmt.Sprintf("K%d", i), Name: "PT Baru"})
+		return err
+	})
+	kit.WaitForLockWaiters(t, 10)
+
+	require.NoError(t, holder.Commit(t.Context()))
+
+	require.Equal(t, 1, successes(t, wait, company.ErrLimitReached))
+	require.Equal(t, 100, kit.Count(t, `SELECT count(*) FROM companies`))
 	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM audit_logs`))
 }
 

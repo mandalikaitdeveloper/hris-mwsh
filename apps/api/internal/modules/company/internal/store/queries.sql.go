@@ -49,6 +49,17 @@ func (q *Queries) ChangeCompanyStatus(ctx context.Context, arg ChangeCompanyStat
 	return i, err
 }
 
+const countCompanies = `-- name: CountCompanies :one
+SELECT count(*) FROM companies
+`
+
+func (q *Queries) CountCompanies(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countCompanies)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getCompany = `-- name: GetCompany :one
 SELECT id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key FROM companies WHERE id = $1
 `
@@ -227,6 +238,16 @@ func (q *Queries) LockCompany(ctx context.Context, id uuid.UUID) (Company, error
 		&i.LogoKey,
 	)
 	return i, err
+}
+
+const lockCompanyCount = `-- name: LockCompanyCount :exec
+SELECT pg_advisory_xact_lock(hashtextextended('companies.count', 0))
+`
+
+// Two new Companies wait for each other, so the count stays true until the commit.
+func (q *Queries) LockCompanyCount(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockCompanyCount)
+	return err
 }
 
 const updateActiveCompany = `-- name: UpdateActiveCompany :one

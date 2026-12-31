@@ -38,6 +38,23 @@ func lock(ctx context.Context, tx pgx.Tx, id uuid.UUID) (store.Company, error) {
 	return row, nil
 }
 
+// checkRoom holds the lock of the count until the end of the transaction. The count is a statement of its own, so it sees
+// the commit that the lock waited for (D14).
+func checkRoom(ctx context.Context, tx pgx.Tx) error {
+	queries := store.New(tx)
+	if err := queries.LockCompanyCount(ctx); err != nil {
+		return fmt.Errorf("lock company count: %w", err)
+	}
+	count, err := queries.CountCompanies(ctx)
+	if err != nil {
+		return fmt.Errorf("count companies: %w", err)
+	}
+	if count >= maxCompanies {
+		return ErrLimitReached
+	}
+	return nil
+}
+
 func insert(ctx context.Context, tx pgx.Tx, params store.InsertCompanyParams) (store.Company, error) {
 	row, err := store.New(tx).InsertCompany(ctx, params)
 	if err != nil {

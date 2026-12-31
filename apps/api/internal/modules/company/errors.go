@@ -13,6 +13,8 @@ var (
 	ErrNotFound = errors.New("company not found")
 	// ErrCodeTaken says that another Company has the code, maybe with other capitals.
 	ErrCodeTaken = errors.New("company code is taken")
+	// ErrLimitReached says that the Group holds as many Companies as it may.
+	ErrLimitReached = errors.New("company limit is reached")
 	// ErrStaleVersion says that the record changed after the caller read it.
 	ErrStaleVersion = errors.New("company version is stale")
 	// ErrInactive says that the step needs an active Company.
@@ -30,6 +32,8 @@ func toAPIError(err error) error {
 		const text = "Kode ini sudah dipakai."
 		return apierror.New(http.StatusConflict, apierror.CodeCodeTaken, text,
 			apierror.Detail{Path: "code", Code: "taken", Message: text})
+	case errors.Is(err, ErrLimitReached):
+		return apierror.New(http.StatusConflict, apierror.CodeLimitReached, "Grup ini sudah memiliki 100 Perusahaan, jumlah paling banyak.")
 	case errors.Is(err, ErrStaleVersion):
 		return apierror.StaleVersion()
 	case errors.Is(err, ErrInactive):

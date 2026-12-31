@@ -11,6 +11,13 @@ SELECT id, name FROM companies WHERE status = 'active' ORDER BY name, id;
 -- name: ListActiveCompaniesByIDs :many
 SELECT id, name FROM companies WHERE status = 'active' AND id = ANY(@ids::uuid[]) ORDER BY name, id;
 
+-- name: LockCompanyCount :exec
+-- Two new Companies wait for each other, so the count stays true until the commit.
+SELECT pg_advisory_xact_lock(hashtextextended('companies.count', 0));
+
+-- name: CountCompanies :one
+SELECT count(*) FROM companies;
+
 -- name: InsertCompany :one
 INSERT INTO companies (id, code, name, address, phone, email)
 VALUES (@id, @code, @name, @address, @phone, @email)
