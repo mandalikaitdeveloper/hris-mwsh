@@ -1,12 +1,13 @@
 import { Check, ChevronsUpDown, type LucideIcon, Search } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useId, useState } from "react";
+import { type ComponentProps, useId, useState } from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
 import { FieldBox, fieldPadding } from "./field-box";
 import { Input } from "./input";
 
-type Option = { value: string; label: string; icon?: LucideIcon };
+/** `hint` is the second line of a choice from another module, for example a code. The search finds it too. */
+export type SearchOption = { value: string; label: string; icon?: LucideIcon; hint?: string };
 
 type Props = {
     /** The name of the choice. The button says it with the current value. */
@@ -18,19 +19,25 @@ type Props = {
     emptyText: string;
     value: string;
     onChange: (value: string) => void;
-    options: Option[];
+    options: SearchOption[];
     /** A separate entry above the list. The filter keeps it (DS-HR02). */
-    pinned?: Option;
+    pinned?: SearchOption;
     className?: string;
     /** More classes for the plain text of one entry, for example its color on a dark surface. */
     plainClassName?: string;
+    /**
+     * Makes it the control of a form field (`ComboboxField`): id, ARIA, ref, and blur of the trigger. A field always
+     * offers its options, also when there is one only.
+     */
+    trigger?: ComponentProps<"button">;
 };
 
 const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "nearest" });
 
 /** A searchable choice: the combobox pattern on a popover (DS-A09). It holds no value of its own. */
 export function SearchChoice(props: Props) {
-    const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName } = props;
+    const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName, trigger } =
+        props;
     const { placeholder = "" } = props;
     const id = useId();
     const [open, setOpen] = useState(false);
@@ -40,7 +47,7 @@ export function SearchChoice(props: Props) {
     const all = pinned ? [pinned, ...options] : options;
     const current = all.find((option) => option.value === value)?.label ?? placeholder;
     // With one entry there is nothing to choose. The text keeps the box of the button, so nothing around it jumps.
-    const only = all.length === 1 ? all[0] : undefined;
+    const only = !trigger && all.length === 1 ? all[0] : undefined;
     if (only)
         return (
             <span
@@ -57,7 +64,9 @@ export function SearchChoice(props: Props) {
         );
 
     const matches = (text: string) =>
-        options.filter((option) => option.label.toLowerCase().includes(text.trim().toLowerCase()));
+        options.filter((option) =>
+            `${option.label} ${option.hint ?? ""}`.toLowerCase().includes(text.trim().toLowerCase()),
+        );
     const found = matches(query);
     const shown = pinned ? [pinned, ...found] : found;
 
@@ -76,7 +85,7 @@ export function SearchChoice(props: Props) {
         // Point at the first match, so Enter takes what the person typed for.
         setActive(pinned && matches(text).length > 0 ? 1 : 0);
     };
-    const choose = (option: Option) => {
+    const choose = (option: SearchOption) => {
         toggle(false);
         if (option.value !== value) onChange(option.value);
     };
@@ -84,14 +93,23 @@ export function SearchChoice(props: Props) {
     const optionId = (index: number) => `${id}-${index}`;
 
     return (
-        <Popover.Root open={open} onOpenChange={toggle}>
+        // In a sheet or dialog, only a modal popover lets the wheel scroll its list.
+        <Popover.Root open={open} onOpenChange={toggle} modal={trigger !== undefined}>
             <Popover.Trigger asChild>
                 <Button
                     variant="outline"
+                    // `aria-required` and `aria-invalid` belong to a combobox, not to a button.
+                    {...(trigger && { role: "combobox", ...trigger })}
                     aria-label={`${label}: ${current}`}
-                    className={cn("justify-between", className)}
+                    className={cn(
+                        "justify-between",
+                        trigger && "h-9 min-h-9 w-full px-3 text-field font-normal aria-invalid:border-destructive",
+                        className,
+                    )}
                 >
-                    <span className="truncate">{current}</span>
+                    <span className={cn("truncate", !all.some((o) => o.value === value) && "text-muted-foreground")}>
+                        {current}
+                    </span>
                     <ChevronsUpDown aria-hidden className="size-4 text-muted-foreground" />
                 </Button>
             </Popover.Trigger>
@@ -150,7 +168,20 @@ export function SearchChoice(props: Props) {
                             >
                                 <span className="flex min-w-0 items-center gap-2">
                                     {option.icon && <option.icon aria-hidden className="size-4 shrink-0" />}
-                                    {option.label}
+                                    <span className="min-w-0 wrap-anywhere">
+                                        {option.label}
+                                        {option.hint && (
+                                            <span
+                                                className={cn(
+                                                    "block text-help",
+                                                    // Muted text has less than 4.5:1 on the highlight.
+                                                    index !== active && "text-muted-foreground",
+                                                )}
+                                            >
+                                                {option.hint}
+                                            </span>
+                                        )}
+                                    </span>
                                 </span>
                                 {option.value === value && <Check aria-hidden className="size-4 shrink-0" />}
                             </button>
