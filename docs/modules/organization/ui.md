@@ -205,7 +205,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Fields and choices | "Divisi Induk", "Tanpa divisi induk"; "Pilih divisi", "Cari divisi", "Divisi tidak ditemukan"; "Pilih posisi", "Cari posisi", "Posisi tidak ditemukan"; "Pilih perusahaan"; "Pilih alasan" | forms |
 | Search of the Companies | "Cari perusahaan", "Perusahaan tidak ditemukan" | choice of a Company |
 | Titles of the sheets | "Ubah Divisi", "Pindahkan Divisi", "Ubah Posisi", "Ubah Nama Role Grup"; for a new record the text of its button | sheets |
-| Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …" | forms |
+| Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …", "Perbaiki: …" | forms |
 | Messages of the fields | "Nama wajib diisi.", "Nama maksimal 100 karakter.", "Pilih divisi.", "Pilih posisi.", "Pilih alasan." | the field is empty or wrong |
 | No Position yet | "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Posisi." | in Tambah Jabatan |
 | Scope of a Group action (DS-HR05) | "Berlaku untuk 1 Perusahaan: <nama>."; for a Position "Berlaku untuk semua Perusahaan." | each sheet, dialog, and rights page of the Group mode |
@@ -215,7 +215,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Lost answer | "Status penyimpanan belum pasti. Periksa struktur organisasi dahulu.", and the same with "daftar Posisi", "daftar Role Grup", "hak akses" | no answer |
 | Rights page | "Modul", "Tingkat Akses", "Hak Khusus"; "Pemegang"; "<n> orang memegang Role Grup ini"; "Belum ada orang yang memegangnya."; "dan <n> orang lainnya" | rights |
 | Columns | "Urutan", "Posisi", "Aksi"; "Nama", "Orang", "Hak Akses", "Aksi" | Positions; Group roles |
-| Dialog before rights go away | "Cabut hak akses dari <n> orang?" · "Orang yang memegang <nama> langsung kehilangan hak yang dicabut." · [Batal] [Cabut Hak Akses] | a save removes a right and somebody holds the role (FF08) |
+| Dialog before rights go away | "Cabut hak akses dari <n> orang?" · "Orang yang memegang <nama> langsung kehilangan hak yang dicabut." · [Batal] [Cabut Hak Akses]. In the Group mode it starts with the scope: the line of DS-HR05, or "Hak akses untuk menyiapkan semua Perusahaan." for a Group role | a save removes a right and somebody holds the role (FF08) |
 | Copy wizard | "Memeriksa..."; "Pilih perusahaan."; "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
 
 New terms for `docs/product-context.md`: Division (Divisi), Position (Posisi), Company role (Jabatan), Group role (Role Grup), HR user (Pengguna).
