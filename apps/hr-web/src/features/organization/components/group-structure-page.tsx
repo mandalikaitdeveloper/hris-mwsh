@@ -1,6 +1,11 @@
+import { Button } from "@hris/ui/button";
 import { SearchChoice } from "@hris/ui/search-choice";
+import { group } from "@hris/web-core/active-context";
+import { can } from "@hris/web-core/rights";
 import { useQuery } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Building2, Copy } from "lucide-react";
+import { useRights } from "#/components/layout/use-rights";
 import { COMPANY_TEXT } from "#/features/company/company.labels";
 import { ORGANIZATION_TEXT } from "../organization.labels";
 import { organizationQueries } from "../organization.queries";
@@ -28,6 +33,7 @@ export function GroupStructurePage({ search, onSearch }: Props) {
         : first.data?.[0];
     const companyId = search.company ?? company?.id;
     const choice = useCompanySearch(company);
+    const { rights } = useRights(group);
     if (!companyId)
         return (
             <div className="flex w-full flex-col gap-5">
@@ -53,6 +59,17 @@ export function GroupStructurePage({ search, onSearch }: Props) {
                     onChange={(next) => onSearch({ company: next })}
                     className="md:w-72"
                 />
+            }
+            copy={
+                rights !== undefined &&
+                can(rights, "POST /hr/group/organization/copy/preview") && (
+                    <Button asChild variant="outline">
+                        <Link to="/group/organization/copy" search={{ company: companyId }}>
+                            <Copy aria-hidden />
+                            Salin dari Perusahaan Lain
+                        </Link>
+                    </Button>
+                )
             }
         />
     );

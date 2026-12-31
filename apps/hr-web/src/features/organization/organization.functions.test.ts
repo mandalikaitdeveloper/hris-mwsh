@@ -17,6 +17,7 @@ import {
     GROUP_ROLES,
     ROLE_RIGHTS,
 } from "./fake-api";
+import { copyStructureFn, previewCopyFn } from "./copy.functions";
 import {
     addGroupRoleFn,
     getGroupRoleFn,
@@ -98,6 +99,37 @@ const inBothModes = (calls: typeof own, base: string): Case[] => [
 const OWN = inBothModes(own, "/hr/organization");
 const PREPARED = inBothModes(prepared, GROUP_BASE);
 const named = { name: "HR Pusat", version: 7 };
+const companies = { source_company_id: COMPANY, target_company_id: OTHER_COMPANY };
+const request = {
+    ...companies,
+    fingerprint: "a".repeat(64),
+    include_keys: true,
+    reason: "first_setup" as const,
+};
+const COPY_CASES: Case[] = [
+    [
+        "check a copy",
+        () => previewCopyFn({ data: { ...inGroup, body: companies } }),
+        "POST /hr/group/organization/copy/preview",
+        {
+            status: 200,
+            body: {
+                new_divisions: [],
+                new_roles: [],
+                skipped: { divisions: [], roles: [] },
+                fingerprint: request.fingerprint,
+            },
+        },
+        companies,
+    ],
+    [
+        "copy a structure",
+        () => copyStructureFn({ data: { ...inGroup, body: request } }),
+        "POST /hr/group/organization/copy",
+        { status: 200, body: { divisions_added: 1, roles_added: 0, divisions_skipped: 0, roles_skipped: 0 } },
+        request,
+    ],
+];
 const GROUP_ROLE_CASES: Case[] = [
     [
         "list Group roles",
@@ -178,7 +210,10 @@ const POSITIONS: Case[] = [
 
 const EVERY_FUNCTION: [mode: "company" | "group", ...Case][] = [
     ...OWN.map((one): [mode: "company", ...Case] => ["company", ...one]),
-    ...[...PREPARED, ...POSITIONS, ...GROUP_ROLE_CASES].map((one): [mode: "group", ...Case] => ["group", ...one]),
+    ...[...PREPARED, ...POSITIONS, ...GROUP_ROLE_CASES, ...COPY_CASES].map((one): [mode: "group", ...Case] => [
+        "group",
+        ...one,
+    ]),
 ];
 
 describe.each(EVERY_FUNCTION)("%s mode: %s", (mode, _name, call, operation, answer, body) => {

@@ -372,6 +372,17 @@ test("the server searches the Companies 300 ms after the last key", async () => 
     await waitFor(() => expect(texts()).toEqual(["ptb"]));
 });
 
+test("the copy opens for the shown Company, only with the right to change", async () => {
+    const view = await openGroup();
+    await screen.findByText("Direktur");
+    const link = screen.getByRole("link", { name: "Salin dari Perusahaan Lain" });
+    expect(link.getAttribute("href")).toBe(`/group/organization/copy?company=${COMPANY}`);
+    view.unmount();
+    await openGroup({}, ["organization_setup:read"]);
+    await screen.findByText("Direktur");
+    expect(screen.queryByRole("link", { name: "Salin dari Perusahaan Lain" })).toBeNull();
+});
+
 test("without a Company there is nothing to prepare, and a refused choice says so", async () => {
     server.companyOptionsFn.mockResolvedValue([]);
     const view = await openGroup();
