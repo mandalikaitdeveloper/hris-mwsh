@@ -32,19 +32,19 @@ Assumptions that the approval accepts:
 | T4 | be-org | endpoints | module `organization`: Divisions, Positions, Jabatan | `backend-endpoint`, `backend-database`, `backend-testing` | S01, S02, S09, D11, D12, D13, D14, T07, T09, T10 | `go -C apps/api test ./internal/modules/organization/...` (fails first) | T2 |
 | T5 | be-org | endpoints, rights | the same folder: rights, Group roles, give and take, options | `rbac`, `backend-endpoint`, `backend-testing` | S14, S27, D14, S02, S15, T07, T11 | the same tests, with each path of `flow.md` → Who may give which right (fails first) | T4 |
 | T6 | be-org | endpoints | the same folder: copy | `backend-endpoint`, `backend-database`, `backend-testing` | D03, D09, D14, S14, T07 | the same tests; two copies at once leave one structure (fails first) | T5 |
-| T7 | be-people | endpoints | `apps/api/internal/modules/auth/`: people of both modes, `apps/api/cmd/seed/` | `backend-auth`, `rbac`, `backend-endpoint`, `backend-testing` | S01, S05, S09, S14, S15, S28, D10, T07, T10 | `go -C apps/api test ./internal/modules/auth/... ./cmd/seed/...` (fails first) | T3, T5 |
-| T8 | be-people | endpoint | `apps/api/internal/modules/auth/`: setup summary | `backend-endpoint`, `backend-testing` | S01, D09, T09 | the same tests; a fixed number of statements per Company (fails first) | T7 |
+| T7 | contract | endpoints | `apps/api/internal/modules/auth/`: people of both modes, `apps/api/cmd/seed/` | `backend-auth`, `rbac`, `backend-endpoint`, `backend-testing` | S01, S05, S09, S14, S15, S28, D10, T07, T10 | `go -C apps/api test ./internal/modules/auth/... ./cmd/seed/...` (fails first) | T3, T5 |
+| T8 | contract | endpoint | `apps/api/internal/modules/auth/`: setup summary | `backend-endpoint`, `backend-testing` | S01, D09, T09 | the same tests; a fixed number of statements per Company (fails first) | T7 |
 | T9 | be-files | platform, jobs | the new package `filestore` in `apps/api/internal/platform/`, `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/.env.example` | `file-upload`, `backend-jobs`, `backend-testing` | A07, C04, D16, G15, J02, J03, S04, S19, S23 | the probe of N3 on the real bucket, then `go -C apps/api test ./internal/platform/filestore/...` (fails first) and `govulncheck` | T2 |
-| T10 | be-files | endpoints | `apps/api/internal/modules/company/`: logo | `file-upload`, `backend-endpoint`, `backend-testing` | C01, D03, S02, S06, S09, S15, S19, S22, T07, T11 | `go -C apps/api test ./internal/modules/company/...` (fails first) | T3, T9 |
-| T11 | ui | shared components | `packages/ui/src/`: `DataTable` with pager, select, combobox, radio group, textarea, status badge, stepper, tree rows | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, FU10 | the tests of `packages/ui`, and the type check of both apps | – |
-| T12 | fe-a | shell | `apps/hr-web/src/components/layout/`, `apps/hr-web/src/server/`, `apps/hr-web/src/features/session/` | `frontend-ui`, `frontend-auth`, `rbac`, `frontend-testing` | FS01, FS12, FA06, FT05 | the layout tests: an entry hides without its right, a switch keeps the same list (DS-HR04) (fails first) | T3 |
-| T13 | fe-a | screens | feature `company` of `apps/hr-web` and its routes | `frontend-design`, `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-api-client` | FD04, FD11, FF02, FF06, FS01, FU04, FU11 | the feature tests (fails first); `visual: Companies, detail, profile` | T11, T12 |
-| T14 | fe-b | screens | feature `organization` of `apps/hr-web`: structure, Positions, and their routes | `frontend-design`, `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-api-client` | FD04, FD11, FF06, FF08, FS01, FU04, FU05 | the feature tests (fails first); `visual: structure in both modes, Positions` | T4, T11, T12 |
-| T15 | fe-b | screens | the same feature: rights editor, Group roles | `frontend-forms`, `frontend-ui`, `rbac`, `frontend-testing` | FS09, FS12, FD11, FU05 | the feature tests: levels, ticks, a right that cannot be given (fails first); `visual: rights` | T5, T14 |
-| T16 | fe-b | screens | the same feature: copy wizard | `frontend-forms`, `frontend-ui`, `frontend-testing` | FF06, FF08, FS09 | the feature tests (fails first); `visual: copy` | T6, T15 |
-| T17 | fe-a | screens | feature `account` of `apps/hr-web` and its routes | `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-auth`, `frontend-testing` | FF09, FS01, FS11, FS14, FF08, FU04 | the feature tests: the search is not in the URL, the link shows once (fails first); `visual: people, person` | T7, T13 |
-| T18 | fe-a | screens | feature `company`: logo; `apps/hr-web/src/start.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/.env.example` | `file-upload`, `frontend-security-review`, `frontend-testing` | FS03, FS08, FS13, FA10 | the feature and header tests: a failed transfer keeps the old logo (fails first); `visual: logo` | T10, T17 |
-| T19 | fe-a | screens | the start page of the Group | `frontend-ui`, `frontend-testing` | FU04, FS01, FD06 | the feature tests: each step state (fails first); `visual: Group start` | T8, T18 |
+| T10 | be-company | endpoints | `apps/api/internal/modules/company/`: logo | `file-upload`, `backend-endpoint`, `backend-testing` | C01, D03, S02, S06, S09, S15, S19, S22, T07, T11 | `go -C apps/api test ./internal/modules/company/...` (fails first) | T3, T9 |
+| T11 | ui | shared components | `packages/ui/src/`: `DataTable` with pager, select, combobox, radio group, textarea, status badge, stepper, tree rows | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, FU10 | `bun run --cwd packages/ui test`: keyboard and names of each new part (fails first), then `bun turbo run check --filter=./apps/*-web` | – |
+| T12 | fe-a | shell | `apps/hr-web/src/components/layout/`, `apps/hr-web/src/server/`, `apps/hr-web/src/features/session/` | `frontend-ui`, `frontend-auth`, `rbac`, `frontend-testing` | FS01, FS12, FA06, FT05 | `bun run --cwd apps/hr-web test src/components/layout`: an entry hides without its right, a switch keeps the same list (DS-HR04) (fails first) | T3 |
+| T13 | fe-a | screens | feature `company` of `apps/hr-web` and its routes | `frontend-design`, `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-api-client` | FD04, FD11, FF02, FF06, FS01, FU04, FU11 | `bun run --cwd apps/hr-web test src/features/company`: a taken code shows at its field, the status dialog needs a reason (fails first); `visual: Companies, detail, profile` | T11, T12 |
+| T14 | fe-b | screens | feature `organization` of `apps/hr-web`: structure, Positions, and their routes | `frontend-design`, `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-api-client` | FD04, FD11, FF06, FF08, FS01, FU04, FU05 | `bun run --cwd apps/hr-web test src/features/organization`: each 409 shows its text, a delete asks first (fails first); `visual: structure in both modes, Positions` | T4, T11, T12 |
+| T15 | fe-b | screens | the same feature: rights editor, Group roles | `frontend-forms`, `frontend-ui`, `rbac`, `frontend-testing` | FS09, FS12, FD11, FU05 | `bun run --cwd apps/hr-web test src/features/organization`: levels, ticks, a right that cannot be given, the own Jabatan is text (fails first); `visual: rights` | T5, T14 |
+| T16 | fe-b | screens | the same feature: copy wizard | `frontend-forms`, `frontend-ui`, `frontend-testing` | FF06, FF08, FS09 | `bun run --cwd apps/hr-web test src/features/organization`: the rights box needs its right, a changed source asks for a new check (fails first); `visual: copy` | T6, T15 |
+| T17 | fe-a | screens | feature `account` of `apps/hr-web` and its routes | `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-auth`, `frontend-testing` | FF09, FS01, FS11, FS14, FF08, FU04 | `bun run --cwd apps/hr-web test src/features/account`: the search is not in the URL, the link shows once, a Jabatan is given and taken, ending the access and the reset ask first (fails first); `visual: people, person` | T7, T13 |
+| T18 | fe-a | screens | feature `company`: logo; `apps/hr-web/src/start.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/.env.example` | `file-upload`, `frontend-ui`, `frontend-security-review`, `frontend-testing` | FS03, FS08, FS13, FA10 | `bun run --cwd apps/hr-web test src/features/company src/start.test.ts`: a failed transfer keeps the old logo, the policy allows the storage origin only (fails first); `visual: logo` | T10, T17 |
+| T19 | fe-a | screens | the start page of the Group | `frontend-ui`, `frontend-testing` | FU04, FS01, FD06 | `bun run --cwd apps/hr-web test src/features/company`: each step state (fails first); `visual: Group start` | T8, T18 |
 | T20 | docs | docs | `docs/modules/`, `docs/product-context.md`, `docs/prd/README.md`, `docs/architecture/`, `docs/conventions/privacy.md`, `docs/qa/`, `docs/uat/`, `docs/DESIGN.md`, `AGENTS.md`, `.agents/skills/rbac/`, `.agents/skills/file-upload/`, `scripts/planned-paths.json` | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`, `bun run check:skills`; status `implemented` | T6, T16, T19 |
 
 Notes:
@@ -58,12 +58,18 @@ Notes:
   `apps/api/.env`, made by the user. Without them T9 builds against the fake, the probe stays open, and the merge waits for it.
 - N4: Lock order of `docs/modules/organization/flow.md` → Locks. A review of T5 and T7 checks it first.
 - N5: The names of the holders on the rights page come through a function that `internal/app` passes to `organization`. T2 adds the parameter, T7 the real function.
+- N6: `fe-a` and `fe-b` are two workers of the hr-web work with separate folders, so independent tasks do not wait for each other (flow §6.1, L002). The generated
+  route tree is the only common file: no track commits it, and the coordinator generates it at each merge.
 
 ## Proof of each rule
 
+Each business rule is proved by the criteria that name it in the README. Before its security gate, a track writes the test name of each of its BR, AC,
+and AB rows into `Covered by` of its report, and the coordinator copies it into the README.
+
 | Rule | Task | Proof |
 |---|---|---|
-| company AC1, AC7 | T3, T8, T19 | HTTP tests; UAT from an empty database |
+| company AC1 | T3, T8, T19 | HTTP tests; UAT from an empty database |
+| company AC7 | T3, T4, T19 | HTTP test: a Division in the new Company is saved, and its Company context is 404 for the Group admin; UAT |
 | company AC2 to AC6 | T3, T13 | HTTP tests; component test of the field message |
 | company AC8, AC9 | T10, T18 | HTTP test with a false image; the fake storage fails |
 | company AB1 to AB3 | T10 | HTTP tests with the fake |
@@ -83,11 +89,10 @@ Notes:
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract | `claude:opus` | `feature/group-company-setup` | the paths of T1 and T2 | the web apps, `packages/`, `docs/` |
-| be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` | the other modules, `platform/`, `app/`, migrations |
+| contract, then the people | `claude:opus` | `feature/group-company-setup` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
+| be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session) | the other modules, `platform/`, `app/`, migrations |
 | be-org | `claude:opus` | `feature/group-company-setup-org` | the folder of the module `organization` | the same |
-| be-people | `claude:opus` | `feature/group-company-setup-people`, after T3 and T5 merged | `apps/api/internal/modules/auth/`, `apps/api/cmd/seed/`, the one line of N5 in `apps/api/internal/app/` | the other modules, `platform/`, migrations |
-| be-files | `PENDING` | `feature/group-company-setup-files` | the paths of T9; `apps/api/internal/modules/company/` for T10, after T3 merged | the other modules, `app/`, migrations |
+| be-files | `PENDING` | `feature/group-company-setup-files` | the paths of T9 | the modules, `app/`, the rest of `platform/`, migrations |
 | ui | `PENDING` | `feature/group-company-setup-ui` | `packages/ui/`, without `package.json` | the apps, the other packages |
 | fe-a | `claude:opus` | `feature/group-company-setup-fe-a` | `apps/hr-web/` without the feature `organization` and its routes | `packages/`, `apps/employee-web/`, `apps/api/` |
 | fe-b | `claude:opus` | `feature/group-company-setup-fe-b` | the feature `organization` of `apps/hr-web` and its routes | every other path |
@@ -102,7 +107,7 @@ Notes:
 - Doc author: `claude:opus-5.6`
 - Doc reviewer: `codex:gpt-6-luna`, effort medium (user)
 - Main executor (contract): `claude:opus` (user)
-- Parallel executors: `be-company`, `be-org`, `be-people` = `claude:opus` (user, "both API tracks"); `fe-a`, `fe-b` = `claude:opus` (user, the hr-web track);
+- Parallel executors: `be-company`, `be-org`, the people tasks = `claude:opus` (user, "both API tracks"); `fe-a`, `fe-b` = `claude:opus` (user, the hr-web track);
   `be-files`, `ui` = `PENDING`
 - Code reviewer: `codex:gpt-6-luna`, effort medium (user)
 - Review cap: 5
