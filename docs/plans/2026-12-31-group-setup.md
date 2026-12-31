@@ -194,7 +194,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | fix | T7 | claude:opus | 068e911 → 3a21a78 | P1, P2, the matrix; the whole module auth, lint, `sqlc diff`, rules, 6 broken guards | 0 | P5 medium is new |
 | launch | P5 of T7 | claude:opus | this commit → | track people | running | `/tmp/group-setup/spec-people3.md`; owner: an unused link ends when the person gains a right |
 | review-CODE | T17, T18, T19 | codex:gpt-6-luna | b51e7b4 | five slices | 0 | four APPROVED, one REVISE by one finding, accepted (`docs/reviews/2026-12-31-group-setup-code-fe-a-r2.md`) |
-| launch | 4-F1 and two texts | claude:opus | this commit → | track fe-a | running | `/tmp/group-setup/spec-fe-a4.md` |
+| fix | T17 | claude:opus | 12a2eb0 → 7a9b2f2 | 4-F1, the empty line of a list, two texts; web-core 165, hr-web 204, lint, check, build, greps | 0 | 296 of 300 KB; the text of an ended link gets softer with the UAT fixes |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
