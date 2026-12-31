@@ -35,7 +35,7 @@ Sidebar @sidebar | Beranda Grup
 1 Nama Grup | Selesai | Ubah @muted
 2 Perusahaan | 2 aktif | Buka @muted
 3 Struktur Organisasi | PT B belum diisi | Buka @primary
-4 Pengguna | PT B belum punya pengguna | Buka @muted
+4 Pengguna | PT B belum diisi | Buka @muted
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
@@ -114,6 +114,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | Logo removed | "Logo dihapus" | after the answer |
 | Logo, lost answer | "Status logo belum pasti. Periksa logo di halaman ini, atau coba lagi." · [Coba Lagi] | the answer of the completion is lost (DS-M07) |
 | Logo failed | "Logo belum tersimpan. Data Perusahaan tidak berubah." · [Coba Lagi] | storage or network failure |
+| Name of the Group | field "Nama", button "Ubah"; lost answer "Status penyimpanan belum pasti. Periksa nama Grup dahulu." | sheet |
 | Submit | "Tambah" for a new Company, "Simpan" for a change | forms |
 | Status | "Aktif", "Nonaktif" | badge and filter |
 | Filter row | "Cari" · "Cari nama atau kode"; "Status" · "Semua Status"; "Hapus Filter" | always; the last one with an active filter |

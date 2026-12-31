@@ -218,6 +218,16 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Columns | "Urutan", "Posisi", "Aksi"; "Nama", "Orang", "Hak Akses", "Aksi" | Positions; Group roles |
 | Dialog before rights go away | "Cabut hak akses dari <n> orang?" · "Orang yang memegang <nama> langsung kehilangan hak yang dicabut." · [Batal] [Cabut Hak Akses]. In the Group mode it starts with the scope: the line of DS-HR05, or "Hak akses untuk menyiapkan semua Perusahaan." for a Group role | a save removes a right and somebody holds the role (FF08) |
 | Copy wizard | "Memeriksa..."; "Pilih perusahaan."; "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
+| People, list | "Cari" · "Cari nama atau nama pengguna"; "Semua Perusahaan"; "Status Akses" · "Semua Status"; "Belum Aktif", "Aktif", "Ditutup"; columns "Nama", "Nama Pengguna", "Jabatan" or "Role Grup", "Status Akses"; "Belum ada" | list; an empty cell |
+| People, fields | "Nama", "Email", "Perusahaan", "Jabatan", "Role Grup", "Alasan"; "Pilih jabatan", "Cari jabatan", "Jabatan tidak ditemukan", "Pilih jabatan."; "Tanpa Role Grup", "Pilih role", "Cari role", "Role tidak ditemukan", "Pilih role." | forms |
+| Add in the Group mode | "Pilih minimal satu Perusahaan, atau satu Role Grup."; "Keluarkan"; "Berlaku untuk <n> Perusahaan: <A>, <B>." | sheet |
+| Person, roles | "Beri Jabatan", "Ubah Jabatan", "Beri Role Grup", "Ubah Role Grup"; "Belum ada Jabatan", "Belum ada Role Grup" | page of a person |
+| Dialog Keluarkan of a Group role | "Keluarkan <orang> dari Role Grup <nama>?" · "Orang ini langsung kehilangan akses ke mode Grup." · [Batal] [Keluarkan]; "Mengeluarkan..."; "<orang> dikeluarkan" | before the action; success of both |
+| Access link | "Tautan Akses" · "Tautan baru menggantikan tautan sebelumnya."; "Membuat..."; "Tautan hanya tampil sekali dan berlaku 1 jam." for a reset; "Tautan disalin"; "Tutup" | section and dialog |
+| End all access | "Akhiri semua akses <orang>?" · "Orang ini langsung keluar dari semua perangkat dan harus masuk lagi." · [Batal] [Akhiri Semua Akses]; "Mengakhiri..."; "Semua akses diakhiri" | before the action |
+| Reset of the verification | "Atur ulang verifikasi <orang>?" · "Orang ini langsung keluar dari semua perangkat, lalu memasang verifikasi dua langkah lagi saat masuk." · [Batal] [Atur Ulang Verifikasi]; "Mengatur ulang..."; "Verifikasi diatur ulang" | before the action |
+| Person, notes | "Anda tidak dapat mengubah akses Anda sendiri."; "Nama ini berasal dari data karyawan." | the own page; a name of an Employee |
+| Person, lost answer | "Status penyimpanan belum pasti. Periksa data Pengguna ini dahulu."; for the end of access and the reset "Hasilnya belum pasti. Ulangi tindakan ini untuk memastikan." | no answer |
 
 New terms for `docs/product-context.md`: Division (Divisi), Position (Posisi), Company role (Jabatan), Group role (Role Grup), HR user (Pengguna).
 
