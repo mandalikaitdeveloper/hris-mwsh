@@ -192,7 +192,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | fix | T14 to T16 | claude:opus | 0f7521d → b1f358d | D5, D8, 3-F1; 363, 161, and 147 tests, lint, check, greps | 0 | the focus after "Batal" needs the browser |
 | review-CODE | T7, T8, T21 | codex:gpt-6-luna | 8925ea2 | four slices | 0 | r1: two APPROVED, two REVISE; P1 accepted, one rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-people-r1.md`) |
 | fix | T7 | claude:opus | 068e911 → 3a21a78 | P1, P2, the matrix; the whole module auth, lint, `sqlc diff`, rules, 6 broken guards | 0 | P5 medium is new |
-| launch | P5 of T7 | claude:opus | this commit → | track people | running | `/tmp/group-setup/spec-people3.md`; owner: an unused link ends when the person gains a right |
+| fix | T7 | claude:opus | 1846078 → ba1c36a | P5, the modules auth, migrations, cmd, lint, `sqlc diff`, rules, 12 broken guards | 0 | a link that was redeemed before the give stays possible: the rule covers an unused link |
 | review-CODE | T17, T18, T19 | codex:gpt-6-luna | b51e7b4 | five slices | 0 | four APPROVED, one REVISE by one finding, accepted (`docs/reviews/2026-12-31-group-setup-code-fe-a-r2.md`) |
 | fix | T17 | claude:opus | 12a2eb0 → 7a9b2f2 | 4-F1, the empty line of a list, two texts; web-core 165, hr-web 204, lint, check, build, greps | 0 | 296 of 300 KB; the text of an ended link gets softer with the UAT fixes |
 
