@@ -137,7 +137,8 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
   Account, with a reason and an audit entry (user). The rest risk is accepted: the admin can give rights to the Account of
   somebody else
 
-- Q: how does the structure show → A: a tree list, not a chart (user)
+- Q: how does the structure show → A: first a tree list (user, 2026-12-31); since 2027-01-01 an organization chart, in the Group mode one chart from the Group
+  over every Company to its Jabatan (user)
 - Q: what is on the start page of the Group mode → A: the setup steps with their state (user)
 - Q: the name of the people menu → A: "Pengguna" (user)
 - Q: list mode of Companies and people → A: paged (user)
@@ -155,7 +156,7 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
 | CV4 | Rules and examples | Clear | BR1 to BR19, AC1 to AC19 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR1, BR3, BR4, BR15 |
 | CV6 | States and transitions | N/A | No entity here has a status; an Account keeps the ones of `auth` |
-| CV7 | UX flow and list mode | Clear | The structure is a tree without pages; the list of people is `paged`, the default |
+| CV7 | UX flow and list mode | Clear | The structure is a chart without pages; the list of people is `paged`, the default |
 | CV8 | Edge, failure, and abuse cases | Clear | AB1 to AB8 |
 | CV9 | Integrations and background work | N/A | HR sends the link by hand, as in `auth` |
 | CV10 | Non-functional, privacy, compliance | Clear | Personal data; the retention stays open until the release (`docs/conventions/privacy.md` rule 6) |

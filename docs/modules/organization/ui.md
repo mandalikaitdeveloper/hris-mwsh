@@ -1,6 +1,6 @@
 # Organization — UI
 
-Status of every item: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `organization` of `apps/hr-web`, and the
+Status of every item: implemented, except the chart, the panels, the rights dialog, and the tab of the positions: planned (`docs/plans/2027-01-01-screen-look.md`). Design rules: `docs/DESIGN.md`. Feature code: the feature `organization` of `apps/hr-web`, and the
 feature `account` for the screens "Pengguna".
 
 One set of components serves both modes. The Group mode adds the choice of a Company.
@@ -9,15 +9,18 @@ One set of components serves both modes. The Group mode adds the choice of a Com
 
 ```mermaid
 flowchart LR
-  tree["Structure"] -->|"Tambah Divisi"| div{{"Sheet: Division"}}
-  tree -->|"Tambah Jabatan"| job{{"Sheet: Jabatan"}}
-  tree -->|"Jabatan"| rights["Rights of a Jabatan"]
-  tree -->|"Salin, Group only"| copy["Copy wizard"]
-  tree -->|"Posisi, Group only"| pos["Positions"]
-  groles["Group roles"] -->|"row"| grights["Rights of a Group role"]
+  chart["Structure: chart"] -->|"box of a Company, Group only"| copanel{{"Panel: Company"}}
+  chart -->|"box of a Division"| div{{"Panel: Division"}}
+  chart -->|"Jabatan"| job{{"Panel: Jabatan"}}
+  chart -->|"tab, Group only"| pos["Structure: Posisi dan Urutan"]
+  chart -->|"Salin, Group only"| copy["Copy wizard"]
+  div -->|"Tambah Jabatan"| job
+  job -->|"Atur Hak Akses"| rights{{"Dialog: rights"}}
+  job -->|"holder"| person["Person"]
+  groles["Group roles"] -->|"row"| rights
   people["People"] -->|"Tambah Pengguna"| add{{"Sheet: person"}}
   add -->|"save"| link{{"Dialog: access link"}}
-  people -->|"row"| person["Person"]
+  people -->|"row"| person
   person -->|"Ubah Jabatan"| assign{{"Sheet: Jabatan"}}
 ```
 
@@ -27,62 +30,66 @@ flowchart LR
 
 | Route | App | Mode | Purpose | Floorplan | Permission | Actions (permission) |
 |---|---|---|---|---|---|---|
-| `/group/organization?company=` | hr-web | group: prepares the structure of each Company | Structure of the chosen Company | list, as a tree | `organization_setup:read` | add, change (`…:write`), Hapus (`…:delete`), Salin (`…:write`) |
-| `<co>/organization` | hr-web | company | Own structure | list, as a tree | `organization:read` | add, change (`…:write`), Hapus (`…:delete`) |
-| `/group/organization/roles/$roleId?company=`, `<co>/organization/roles/$roleId` | hr-web | both | Rights and holders of a Jabatan | object page | the read key of the mode | Simpan Hak Akses (`…:grant`), Hapus (`…:delete`) |
+| `/group/organization` | hr-web | group: prepares the structure of each Company | One chart: the Group, each active Company, its Divisions and Jabatan; the tab "Posisi & Urutan" | chart (DS-F08) with tabs | `organization_setup:read` | add, change, order (`…:write`), Hapus (`…:delete`), Salin (`…:write`), rights (`…:grant`) |
+| `<co>/organization` | hr-web | company | Own structure | chart (DS-F08) | `organization:read` | add, change (`…:write`), Hapus (`…:delete`), rights (`…:grant`) |
 | `/group/organization/copy` | hr-web | group: one structure for several Companies | Copy | wizard, 3 steps | `organization_setup:write` | Salin |
-| `/group/positions` | hr-web | group: one ranked list | Positions | list | `organization_setup:read` | add, change, move (`…:write`), Hapus (`…:delete`) |
-| `/group/roles`, `/group/roles/$roleId` | hr-web | group: rights of the setup work | Group roles and their rights | list, object page | `group_role:read` | add, rename (`…:write`), Simpan Hak Akses (`…:grant`), Hapus (`…:delete`) |
+| `/group/roles` | hr-web | group: rights of the setup work | Group roles; the rights in the dialog (DS-F09) | list | `group_role:read` | add, rename (`…:write`), Simpan Hak Akses (`…:grant`), Hapus (`…:delete`) |
 | `/group/accounts`, `/group/accounts/$accountId` | hr-web | group: access in several Companies | People with their Group role and each Jabatan | list, object page | `account_setup:read` | add, change, assign (`…:write`), link, end sessions (`…:access`), Atur Ulang Verifikasi (`…:reset_factor`) |
 | `<co>/accounts`, `<co>/accounts/$accountId` | hr-web | company | People with a Jabatan here | list, object page | `account:read` | add, change, assign (`…:write`), link, end sessions (`…:access`) |
 
-Sidebar, Group: Beranda, Perusahaan, Struktur Organisasi, Posisi, Pengguna, Role Grup. Sidebar, Company: Beranda, Profil Perusahaan, Struktur
-Organisasi, Pengguna. An entry hides without its read right.
+Sidebar, Group: UTAMA (Beranda, Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna, Role Grup). Sidebar, Company: UTAMA (Beranda, Profil
+Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna). An entry hides without its read right, and a group without an entry hides too.
 
 ## Elements
 
 ### Structure
 
 ```wireframe
-Sidebar @sidebar | Struktur Organisasi | Perusahaan: PT A | Tambah Divisi @primary
-Cari divisi atau jabatan | Salin dari Perusahaan Lain @muted
-v Direksi | 1 jabatan | Aksi @muted
-     Direktur | 1 orang | Belum ada hak
-   v HR | 2 jabatan | Aksi @muted
-        Manager | 1 orang | 4 modul
-        Staff | 3 orang | 2 modul
+Sidebar @sidebar | Struktur Organisasi | Salin dari Perusahaan Lain @muted
+Bagan @primary | Posisi dan Urutan @muted
+Semua Perusahaan | Cari | Lipat Semua @muted | Tambah Divisi @primary
+Grup: 3 Perusahaan
+PT A: 3 divisi, 5 jabatan | PT B: 2 divisi, 2 jabatan
+Direksi: Direktur, 1 orang | Direksi: Direktur, 1 orang
+HR: Manager 2 orang, Staff 1 orang | HR: Manager, 1 orang
 ```
 
 | Element | Data shown (names) | Action → endpoint (`…` is the base of the mode) | Permission | AC |
 |---|---|---|---|---|
-| Company | options of active Companies; Group only | sets `company` | `organization_setup:read` | – |
-| Tree | Division `name`, `parent_id`; Jabatan `position_name`, `people_count`, `module_count` | `GET …/organization` | read | AC5 |
-| Cari | – | filters the loaded tree. It is complete, so no request (FU06 has a reason) | – | – |
-| Tambah Divisi, Ubah, Pindahkan | `name`, `parent_id`, `version` | `POST …/divisions`, `PATCH …/divisions/{id}` | write | AC1, AC2 |
-| Tambah Jabatan | Division, Position | `POST …/roles` | write | AC4 |
-| Hapus | – | `DELETE …/divisions/{id}`, `DELETE …/roles/{id}` | delete | AC6, AC15 |
+| Company | options of active Companies and "Semua Perusahaan"; Group only | sets `company` | `organization_setup:read` | – |
+| Chart | Group name; per Company its name, the number of Divisions and Jabatan; Division `name`, the number of its own Jabatan, the sum of their `people_count`; Jabatan `position_name`, `people_count` | `GET …/organization`, one per Company, at most 4 at once | read | AC5 |
+| Cari | – | marks the hits and shows their parents in the loaded structure (FU06 has a reason) | – | – |
+| Lipat Semua, fold of a box, zoom, "Pas Layar" | the hidden number of Divisions | state of the page only | – | – |
+| Panel of a Company | name; Group only | opens Tambah Divisi, the copy wizard, and the page of the Company | write | – |
+| Panel of a Division | `name`, `parent_id`, `version`, its Jabatan | `PATCH …/divisions/{id}` | write | AC1, AC2 |
+| Tambah Divisi, Tambah Sub-divisi | Company (Group without a choice), `name`, `parent_id` | `POST …/divisions` | write | AC1 |
+| Tambah Jabatan | Position | `POST …/roles` | write | AC4 |
+| Panel of a Jabatan | Position, `rank`, `people_count`, a summary of the rights, the first 20 holders | `GET …/roles/{id}` | read | AC5, AC6 |
+| Hapus | the reason when it is not possible | `DELETE …/divisions/{id}`, `DELETE …/roles/{id}` | delete | AC6, AC15 |
 
-### Rights of a Jabatan, and of a Group role
+A Company that fails to load shows the error and "Coba Lagi" in its own box. With more than 10 Companies each starts folded and loads when it opens, or when a
+search starts. A panel takes the focus and gives it back to its box.
+
+### Rights of a Jabatan, and of a Group role (dialog)
 
 ```wireframe
-Sidebar @sidebar | Kembali @muted | HR · Manager | Hapus @danger
-3 orang memegang Jabatan ini
-Modul @table
-Struktur Organisasi | Tidak ada / Lihat / Kelola | [ ] Hapus permanen [ ] Atur hak akses
-Pengguna | Tidak ada / Lihat / Kelola | [ ] Tautan akses
-Alasan
-Batal @muted | Simpan Hak Akses @primary
+Hak Akses HR Manager | Berlaku untuk 1 Perusahaan: PT A
+Cari modul atau hak akses | Salin dari Jabatan Lain @muted
+Semua Modul | Struktur Organisasi: Tidak Ada / Lihat / Kelola
+Pengguna 2/2 | [x] Atur hak akses [ ] Hapus permanen
++1 ditambahkan | 1 dicabut
+Alasan | Batal @muted | Simpan Hak Akses @primary
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
 | Modules | `modules[]`: `label`, `levels`, `actions[]` with `label`, `help`, `grantable` | `GET …/roles/{id}` or `GET /hr/group/roles/{id}` | read | AC5, AC6 |
 | Choices | `keys` as an opaque list, `version` | `PUT …/roles/{id}/keys` or `PUT /hr/group/roles/{id}/keys`, with `reason` | grant | AC8, AC9, AC13, AC18 |
-| Holders | first 20 `name`, `username` | opens the person, with the read right for people | read | – |
+| Salin dari Jabatan Lain | the Jabatan of the same Company, or the other Group roles | the `GET` of the source; changes the draft only | grant | AC8, AC19 |
 
-- A right that the actor may not give is shown and disabled, with the reason below it.
-- "Tidak ada" clears the actions of the module. An action switches the level to "Lihat" at least.
-- The own Jabatan opens as text only.
+- A right that the actor may not give is shown and disabled, with the reason below it. After a copy it keeps the value of the target, and the dialog names it.
+- "Tidak Ada" clears the actions of the module. An action switches the level to "Lihat" at least.
+- The own Jabatan, the own Group role, and the system role are text only, without a copy and a save.
 
 ### Group roles `/group/roles`
 
@@ -94,7 +101,7 @@ HR Pusat | 2 orang | 3 modul | Aksi @muted
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
-| Row | `name`, `people_count`, `module_count`, `is_system` | `GET /hr/group/roles`; opens the rights page | `group_role:read` | AC11 |
+| Row | `name`, `people_count`, `module_count`, `is_system` | `GET /hr/group/roles`; opens the rights dialog | `group_role:read` | AC11 |
 | Tambah Role Grup, Ubah Nama | `name`, `version` | `POST /hr/group/roles`, `PATCH /hr/group/roles/{id}` | `group_role:write` | AC11 |
 | Hapus | – | `DELETE /hr/group/roles/{id}` | `group_role:delete` | AC15 |
 
@@ -131,10 +138,10 @@ Simpan Urutan @primary
 |---|---|---|---|---|
 | Rows | `rank`, `name`, `version` | `GET /hr/group/positions` | `organization_setup:read` | AC3 |
 | Tambah, Ubah | `name` | `POST /hr/group/positions`, `PATCH /hr/group/positions/{id}` | `organization_setup:write` | AC3 |
-| Naik, Turun, Simpan Urutan | each `id` with its `version`, in the new order | `PUT /hr/group/positions/order` | `organization_setup:write` | – |
+| Drag, Naik, Turun, Simpan Urutan | each `id` with its `version`, in the new order | `PUT /hr/group/positions/order` | `organization_setup:write` | – |
 | Hapus | – | `DELETE /hr/group/positions/{id}` | `organization_setup:delete` | AC15 |
 
-"Simpan Urutan" replaces the primary button in the header while the order has changes.
+The positions are the second tab of the structure in the Group mode. "Simpan Urutan" and "Batalkan" stand below the list and wait for a change of the order.
 
 ### People
 
@@ -173,8 +180,15 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 
 | Place | Text | Shows when |
 |---|---|---|
-| Titles | "Struktur Organisasi" · "Divisi dan Jabatan di <Perusahaan>."; "Posisi" · "Tingkat jabatan yang dipakai semua Perusahaan."; "Pengguna" · "Orang yang dapat memakai aplikasi HR."; "Role Grup" · "Hak akses untuk menyiapkan semua Perusahaan." | always |
+| Titles | "Struktur Organisasi" · "Atur divisi, posisi, jabatan, dan hak akses. Klik kotak untuk membuka detailnya."; "Pengguna" · "Orang yang dapat memakai aplikasi HR."; "Role Grup" · "Hak akses untuk menyiapkan semua Perusahaan." | always |
 | Buttons | "Tambah Divisi", "Tambah Jabatan", "Tambah Posisi", "Tambah Pengguna", "Tambah Role Grup", "Simpan Urutan", "Simpan Hak Akses", "Salin dari Perusahaan Lain", "Buat Tautan", "Salin Tautan" | with the right |
+| Chart | tabs "Bagan", "Posisi & Urutan"; "Semua Perusahaan"; "Cari perusahaan, divisi, atau jabatan" (Company mode "Cari divisi atau jabatan"); "Lipat Semua", "Buka Semua"; "Perkecil Bagan", "Perbesar Bagan", "Pas Layar", "Reset"; "<n> Perusahaan"; "<n> divisi · <m> jabatan"; "<n> jabatan · <m> orang"; "Struktur belum diisi"; "Belum ada jabatan"; "<n> sub-divisi dilipat"; "Struktur ini gagal dimuat" · [Coba Lagi] | the chart |
+| Name of the scroll region | "Bagan struktur organisasi. Geser dengan tombol panah atau seret latarnya." | screen reader |
+| Panels | "Profil Divisi", "Jabatan", "Aksi", "Posisi", "Urutan", "Orang", "Hak Akses", "Pemegang"; "Tambah Sub-divisi", "Simpan Perubahan", "Atur Hak Akses", "Salin dari Jabatan Lain", "Hapus Divisi", "Hapus Jabatan", "Buka Halaman Perusahaan" | panels |
+| Not possible to delete | "Hapus butuh divisi tanpa sub-divisi dan tanpa jabatan."; "Pindahkan <n> orang ke jabatan lain sebelum menghapus." | below a disabled "Hapus" |
+| Rights dialog | "Hak Akses · <nama>"; "Perubahan berlaku untuk <n> orang setelah disimpan."; "Cari modul atau hak akses"; "Semua Modul"; "Tidak ada hak akses yang cocok" · "Ubah pencarian, atau pilih Semua Modul."; "Belum ada perubahan", "Perubahan belum disimpan", "<n> ditambahkan", "<n> dicabut" | dialog |
+| Copy into the draft | "Pilihan diganti dengan hak akses <nama>. Periksa, lalu simpan."; "Tidak ikut disalin, karena Anda tidak memilikinya: <hak>." | after a copy; without the second part when nothing stays |
+| Positions | "Urutan 1 adalah posisi tertinggi. Seret baris, atau pakai Naik dan Turun."; "Urutan berubah dan belum disimpan."; "Batalkan" | tab |
 | Levels | "Tidak Ada", "Lihat", "Kelola" | rights |
 | Reasons for a change of rights | "Penyiapan awal", "Tugas bertambah", "Tugas berkurang", "Perbaikan data", "Lainnya" | rights |
 | Row without rights | "Belum ada hak akses" | no right |
@@ -208,7 +222,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Titles of the sheets | "Ubah Divisi", "Pindahkan Divisi", "Ubah Posisi", "Ubah Nama Role Grup"; for a new record the text of its button | sheets |
 | Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …", "Perbaiki: …" | forms |
 | Messages of the fields | "Nama wajib diisi.", "Nama maksimal 100 karakter.", "Pilih divisi.", "Pilih posisi.", "Pilih alasan." | the field is empty or wrong |
-| No Position yet | "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Posisi." | in Tambah Jabatan |
+| No Position yet | "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Struktur Organisasi, tab Posisi & Urutan." | in Tambah Jabatan |
 | Scope of a Group action (DS-HR05) | "Berlaku untuk 1 Perusahaan: <nama>."; for a Position "Berlaku untuk semua Perusahaan." | each sheet, dialog, and rights page of the Group mode |
 | Limit of Divisions | "Struktur divisi sudah mencapai batas tingkat atau jumlah. Pilih divisi induk lain, atau hapus divisi yang tidak dipakai." | 409 `limit_reached` |
 | Group role in use | "Role ini masih dipegang <n> orang." | 409 `in_use` |
@@ -262,7 +276,9 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 
 | URL param | Control | Default |
 |---|---|---|
-| `company` | choice of the Company, Group mode | the first by name |
+| `tab` | "Bagan" or "Posisi & Urutan", Group mode | the chart |
+| `company` | choice of the Company, Group mode | every Company |
+| `division`, `role` | the open panel | – |
 | `access` | filter of the people | all |
 | `cursor` | pager of the people | – |
 

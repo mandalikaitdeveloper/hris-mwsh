@@ -136,7 +136,7 @@ The size of a text is a token, because the two apps are read at a different dist
 
 | Use | Utility | `hr-web` | `employee-web` |
 |---|---|---|---|
-| Page title | `text-2xl font-bold tracking-tight` | 24px | 24px |
+| Page title | `text-2xl font-bold tracking-tight`; `hr-web` adds DS-T09 | 24px | 24px |
 | Dialog, sheet, and card title | `text-title font-bold` | 16px | 18px |
 | Body, button, alert, menu item, choice | `text-body` | 14px | 16px |
 | Text in a field | `text-field` | 14px, 16px below `md` | 16px |
@@ -253,8 +253,8 @@ Shared patterns:
 │ logo  Brand   │ [≡] PT Contoh › Karyawan        [env] [account]  │ 56px
 │ [Company   ▾] ├──────────────────────────────────────────────────┤
 │ [Cari Menu  ] │ h1 Karyawan                   [+ Tambah Karyawan]│
-│ GROUP LABEL   │ filter row                                       │
-│ ▌ Karyawan    │ table                                            │
+│ GROUP LABEL   │ card: filter panel                               │
+│ ▌ Karyawan    │ card: table, pager                               │
 │   Divisi      │                                                  │
 │ ───────────── │                                                  │
 │ (AB) Account ▾│                                                  │
@@ -333,6 +333,16 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-F05** A wizard has 3 to 8 steps and ends with a read-only summary. The user submits only there. An import confirms
   in its check step (`import-pipeline`).
 - **DS-F06** Every page has one `h1`.
+- **DS-F07** `hr-web`: a list is one card: the filter panel (`rounded-md border bg-muted/50 p-4`), a line, the table, and the pager. Tabs stand above the
+  card (owner, 2027-01-01).
+- **DS-F08** `hr-web`: a structure with parents is an organization chart with a panel per box. The chart is a nested `ul` of buttons. It has fold buttons with
+  `aria-expanded`, zoom buttons, and a named scroll region that takes the arrow keys. A drag is never the only way. Below `md` an indented list
+  replaces it (owner, 2027-01-01).
+- **DS-F09** `hr-web`: the rights of a role open in a large dialog (at most 1024px wide, 90dvh high): a search, a module navigation, one row of level buttons
+  per module, the extra rights as cards, and a line with the number of added and removed rights above the footer (owner, 2027-01-01).
+- **DS-T09** `hr-web`: the page title is uppercase by CSS, with a gradient from `primary` to `primary` at 80%. Both ends keep 3:1 on the canvas (large text).
+  A field label is `text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground`. The text in the code stays in title case, so a
+  screen reader reads words. `employee-web` keeps the plain title and label (owner, 2027-01-01).
 
 ### Lists
 
