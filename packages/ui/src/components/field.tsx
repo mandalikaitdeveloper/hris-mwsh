@@ -43,7 +43,7 @@ type Props = { label: string; aria: FieldAria; help?: ReactNode; error?: string;
 /** Label above the control, then help and message. The required mark is for the eye; the control says it too (DS-O01). */
 export function Field({ label, aria, help, error, children }: Props) {
     return (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5 wrap-anywhere">
             <label
                 htmlFor={aria.id}
                 className="text-label font-bold text-muted-foreground [text-transform:var(--label-case)]"

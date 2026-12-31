@@ -10,7 +10,7 @@ export function QrCode({ value, labelledBy }: { value: string; labelledBy: strin
             aria-labelledby={labelledBy}
             viewBox={`0 0 ${size} ${size}`}
             shapeRendering="crispEdges"
-            className="size-48 bg-card"
+            className="h-auto w-48 max-w-full bg-card"
         >
             <path d={path} className="fill-foreground" />
         </svg>

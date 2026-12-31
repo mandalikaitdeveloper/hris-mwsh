@@ -7,7 +7,7 @@ const buttonVariants = cva(
     [
         // A minimum height and wrapping text, so 200% text on a narrow screen does not overflow (WCAG 1.4.4, 1.4.10).
         "inline-flex max-w-full min-w-0 items-center justify-center gap-2 rounded-md border border-transparent",
-        "text-center text-body font-semibold wrap-break-word",
+        "text-center text-body font-semibold wrap-anywhere",
         "focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
         "[&_svg]:size-4 [&_svg]:shrink-0",
         focusRing,
@@ -29,8 +29,8 @@ const buttonVariants = cva(
             size: {
                 xs: "min-h-7 px-2 py-1 text-xs",
                 sm: "min-h-8 px-3 py-1 text-xs",
-                default: "min-h-10 px-4 py-2",
-                lg: "min-h-11 px-6 py-2",
+                default: "min-h-10 px-[min(1rem,4vw)] py-2",
+                lg: "min-h-11 px-[min(1.5rem,5vw)] py-2",
                 icon: "size-8 shrink-0",
             },
         },
