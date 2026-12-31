@@ -32,6 +32,10 @@ Constraints:
     orchestrator runs it in O7.5.
   - Environment: DATABASE_URL database <name>, Redis index <n>, API port <p>, web port <p>.
     Use only these.
+  - Load (L003): one heavy command at a time, never in the background or in shards. Go: `-p 1 -parallel 4` after the packages.
+    Vitest: `--maxWorkers=2`. While you work, run only the test that you change; the whole module once at the end.
+  - Permissions: one plain command per Bash call. `rm -r`, `bunx`, `bun install`, `git checkout`, `git merge`, `psql`, and `go … -o` stop
+    an unattended worker with a prompt. Leave scratch folders in place; the orchestrator removes them.
   - Do not change the plan, the module docs, or the scope. A material gap → stop with
     Outcome: failed and describe the gap.
   - RED evidence against old sources: back the files up under /tmp/<topic>/ and restore them
