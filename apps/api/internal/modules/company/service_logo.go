@@ -19,7 +19,11 @@ import (
 
 const maxLogoBytes = 2 << 20
 
-var logoStartLimit = callLimit{operation: "company-logo-start", perAccount: 20, perClient: 60}
+// A completion that fails can be repeated, and each one costs a read and a decode, so it has a counter of its own (S22).
+var (
+	logoStartLimit    = callLimit{operation: "company-logo-start", perAccount: 20, perClient: 60}
+	logoCompleteLimit = callLimit{operation: "company-logo-complete", perAccount: 20, perClient: 60}
+)
 
 // LogoURLs signs the address of the logo of each Company that has one, for an answer of another module. A Company without
 // an entry shows its initials. It reads no table; call it after the transaction that listed the Companies (D03).
@@ -32,7 +36,7 @@ func (s *Service) LogoURLs(ctx context.Context, companies []Company) map[uuid.UU
 }
 
 // signLogos leaves out an empty key. A logo is never worth a failed answer (BR9), so without a storage the rest has no
-// address either, and the cause is logged once.
+// address either. The storage logs the cause.
 func (s *Service) signLogos(ctx context.Context, keys map[uuid.UUID]string) map[uuid.UUID]string {
 	urls := make(map[uuid.UUID]string, len(keys))
 	for id, key := range keys {
@@ -41,7 +45,6 @@ func (s *Service) signLogos(ctx context.Context, keys map[uuid.UUID]string) map[
 		}
 		url, err := s.files.SignGet(ctx, key)
 		if err != nil {
-			slog.WarnContext(ctx, "logo address not signed", "request_id", apierror.RequestID(ctx), "error", err)
 			return urls
 		}
 		urls[id] = url
@@ -81,9 +84,14 @@ func (s *Service) StartLogo(
 }
 
 // CompleteLogo checks the sent file, rewrites it, and shows the result. No storage call runs inside a transaction (D03).
-// Errors: ErrNotFound, ErrInactive, filestore.ErrUploadNotFound, filestore.ErrUploadCompleted, ErrLogoNotSent,
-// ErrLogoTooLarge, ErrLogoUnreadable, ErrLogoPixels, unavailable.
-func (s *Service) CompleteLogo(ctx context.Context, a actor.Actor, companyID, uploadID uuid.UUID) (CompanyDTO, error) {
+// Errors: rate_limited, unavailable, ErrNotFound, ErrInactive, filestore.ErrUploadNotFound, filestore.ErrUploadCompleted,
+// ErrLogoNotSent, ErrLogoTooLarge, ErrLogoUnreadable, ErrLogoPixels, ErrLogoResultTooLarge.
+func (s *Service) CompleteLogo(
+	ctx context.Context, a actor.Actor, client netip.Addr, companyID, uploadID uuid.UUID,
+) (CompanyDTO, error) {
+	if err := s.countCall(ctx, a, client, logoCompleteLimit); err != nil {
+		return CompanyDTO{}, err
+	}
 	upload, err := s.findUpload(ctx, filestore.UploadRef{
 		ID: uploadID, CompanyID: companyID, AccountID: a.AccountID, Purpose: filestore.PurposeCompanyLogo,
 	})
@@ -156,7 +164,7 @@ func (s *Service) showLogo(ctx context.Context, a actor.Actor, upload filestore.
 		// The client may be gone; the object must go anyway.
 		if failed := s.files.Delete(context.WithoutCancel(ctx), upload.FinalKey); failed != nil {
 			slog.WarnContext(ctx, "logo object not deleted, the clean-up does it",
-				"request_id", apierror.RequestID(ctx), "upload_id", upload.ID, "error", failed)
+				"request_id", apierror.RequestID(ctx), "upload_id", upload.ID)
 		}
 	}
 	return row, err

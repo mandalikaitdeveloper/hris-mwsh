@@ -1,6 +1,9 @@
 package filestore
 
 import (
+	"bytes"
+	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,7 +12,18 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"hris/api/internal/platform/apierror"
 )
+
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var log bytes.Buffer
+	before := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&log, nil)))
+	t.Cleanup(func() { slog.SetDefault(before) })
+	return &log
+}
 
 func testS3(t *testing.T, endpoint string) *S3 {
 	t.Helper()
@@ -110,4 +124,69 @@ func TestAPutIsConditionalAndARefusalMeansCompleted(t *testing.T) {
 	require.ErrorIs(t, err, ErrUploadCompleted)
 	require.NotErrorIs(t, err, ErrUnavailable)
 	require.Equal(t, "*", <-condition)
+}
+
+// A 503 is an answer, so nobody else logs why. An operator must see a wrong key and a storage that is down (OWASP-A09).
+func TestAnUnavailableStorageLogsItsCauseOnceAndNoKey(t *testing.T) {
+	const key = "0197-perusahaan/0197-berkas"
+	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`<Error><Code>InvalidAccessKeyId</Code><Message>kunci-contoh ` + key + `</Message></Error>`))
+	}))
+	t.Cleanup(refusing.Close)
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "5")
+		_, _ = w.Write([]byte("1"))
+	}))
+	t.Cleanup(broken.Close)
+	slow := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	t.Cleanup(slow.Close)
+	down := httptest.NewServer(http.NotFoundHandler())
+	down.Close()
+	get := func(s Storage) error { _, err := s.Get(t.Context(), key, 5); return err }
+	for name, c := range map[string]struct {
+		storage Storage
+		call    func(Storage) error
+		action  string
+		cause   string
+	}{
+		"wrong key":      {testS3(t, refusing.URL), get, "get object", "403 InvalidAccessKeyId"},
+		"half an answer": {testS3(t, broken.URL), get, "read object", "unexpected EOF"},
+		"no answer":      {testS3(t, slow.URL), get, "get object", "deadline exceeded"},
+		"down": {testS3(t, down.URL), func(s Storage) error { return s.Put(t.Context(), key, "image/png", []byte("1")) },
+			"put object", "connection refused"},
+		"delete": {testS3(t, refusing.URL), func(s Storage) error { return s.Delete(t.Context(), key) },
+			"delete object", "403 InvalidAccessKeyId"},
+		"no storage": {Disabled(), func(s Storage) error { _, err := s.SignPut(t.Context(), key, "image/png", 1); return err },
+			"sign put", "not configured"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if storage, ok := c.storage.(*S3); ok {
+				storage.timeout = 2 * time.Second
+			}
+			log := captureLog(t)
+
+			err := c.call(c.storage)
+
+			require.ErrorIs(t, err, ErrUnavailable)
+			var line struct{ Level, Action, Cause string }
+			require.NoError(t, json.Unmarshal(log.Bytes(), &line), "exactly one line: %s", log)
+			require.Equal(t, "ERROR", line.Level)
+			require.Equal(t, c.action, line.Action)
+			require.Contains(t, line.Cause, c.cause)
+			for _, secret := range []string{key, "kunci-contoh", "rahasia-contoh", "X-Amz", "http://"} {
+				require.NotContains(t, log.String(), secret)
+				require.NotContains(t, err.Error(), secret, "a caller can log the error")
+			}
+		})
+	}
+}
+
+func TestTheLogOfTheStorageNamesTheRequest(t *testing.T) {
+	log := captureLog(t)
+
+	_, err := Disabled().SignGet(apierror.WithRequestID(t.Context(), "request-1234"), "a/1")
+
+	require.ErrorIs(t, err, ErrUnavailable)
+	require.Contains(t, log.String(), `"request_id":"request-1234"`)
 }

@@ -61,7 +61,7 @@ func TestTenCompletionsOfOneUploadShowTheLogoOnce(t *testing.T) {
 	upload := f.send(t, 1)
 
 	completed := tenAtOnce(t, func(int) error {
-		_, err := f.svc.CompleteLogo(t.Context(), f.act, f.id, upload)
+		_, err := f.svc.CompleteLogo(t.Context(), f.act, netip.MustParseAddr("203.0.113.7"), f.id, upload)
 		return err
 	}, filestore.ErrUploadCompleted)
 
@@ -84,7 +84,7 @@ func TestTenLogosAtOnceLeaveNoLostObject(t *testing.T) {
 	_, err = holder.Exec(t.Context(), `SELECT 1 FROM companies WHERE id = $1 FOR UPDATE`, f.id)
 	require.NoError(t, err)
 	wait := startTen(func(i int) error {
-		_, err := f.svc.CompleteLogo(t.Context(), f.act, f.id, uploads[i])
+		_, err := f.svc.CompleteLogo(t.Context(), f.act, netip.MustParseAddr("203.0.113.7"), f.id, uploads[i])
 		return err
 	})
 	f.kit.WaitForLockWaiters(t, 10)
@@ -98,7 +98,7 @@ func TestTenLogosAtOnceLeaveNoLostObject(t *testing.T) {
 
 func TestTenRemovalsRemoveTheLogoOnce(t *testing.T) {
 	f := newLogoFixture(t)
-	_, err := f.svc.CompleteLogo(t.Context(), f.act, f.id, f.send(t, 1))
+	_, err := f.svc.CompleteLogo(t.Context(), f.act, netip.MustParseAddr("203.0.113.7"), f.id, f.send(t, 1))
 	require.NoError(t, err)
 	key := f.shownKey(t)
 
@@ -126,11 +126,27 @@ func TestTheStartHasALimitPerClientAddress(t *testing.T) {
 	require.ErrorIs(t, call("203.0.113.8"), company.ErrLogoTooLarge)
 }
 
+// The counter comes first, so an unknown upload is enough.
+func TestTheCompletionHasALimitPerClientAddress(t *testing.T) {
+	f := newLogoFixture(t)
+	call := func(address string) error {
+		_, err := f.svc.CompleteLogo(t.Context(), actor.Actor{AccountID: uuid.NewV7()}, netip.MustParseAddr(address), f.id, uuid.NewV7())
+		return err
+	}
+
+	for range 60 {
+		require.ErrorIs(t, call("203.0.113.7"), filestore.ErrUploadNotFound)
+	}
+
+	require.ErrorContains(t, call("203.0.113.7"), "rate_limited")
+	require.ErrorIs(t, call("203.0.113.8"), filestore.ErrUploadNotFound)
+}
+
 // The session answer holds the logo of each Company of the person.
 func TestLogoURLsNameEachCompanyWithALogoWithoutAQuery(t *testing.T) {
 	f := newLogoFixture(t)
 	f.kit.NewCompany(t) // without a logo
-	_, err := f.svc.CompleteLogo(t.Context(), f.act, f.id, f.send(t, 1))
+	_, err := f.svc.CompleteLogo(t.Context(), f.act, netip.MustParseAddr("203.0.113.7"), f.id, f.send(t, 1))
 	require.NoError(t, err)
 	want := map[uuid.UUID]string{f.id: "fake://get/" + f.shownKey(t)}
 

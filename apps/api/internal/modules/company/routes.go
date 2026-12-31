@@ -115,7 +115,7 @@ func registerLogo(r actor.Routes, h *handlers, tags []string) {
 		Summary:       "Check the sent logo, rewrite it, and show it",
 		Extensions:    map[string]any{"x-permission": permission.CompanySetupWrite},
 		DefaultStatus: http.StatusOK,
-		Errors:        []int{401, 403, 404, 409, 413, 422, 503, 504},
+		Errors:        []int{401, 403, 404, 409, 413, 422, 429, 503, 504},
 	}, h.completeLogo)
 	huma.Register(r.Group, huma.Operation{
 		OperationID: "remove-company-logo", Method: http.MethodDelete, Path: "/companies/{company_id}/logo", Tags: tags,
@@ -139,7 +139,7 @@ func registerOwnLogo(r actor.Routes, h *handlers, tags []string) {
 		Summary:       "Check the sent logo of the active Company, rewrite it, and show it",
 		Extensions:    map[string]any{"x-permission": permission.CompanyWrite},
 		DefaultStatus: http.StatusOK,
-		Errors:        []int{401, 403, 404, 409, 413, 422, 503, 504},
+		Errors:        []int{401, 403, 404, 409, 413, 422, 429, 503, 504},
 	}, h.completeOwnLogo)
 	huma.Register(r.HR, huma.Operation{
 		OperationID: "remove-own-company-logo", Method: http.MethodDelete, Path: "/company/logo", Tags: tags,

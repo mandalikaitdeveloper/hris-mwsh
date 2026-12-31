@@ -28,6 +28,8 @@ var (
 	ErrLogoUnreadable = errors.New("logo is no readable image")
 	// ErrLogoPixels says that the image has too many pixels to rewrite it.
 	ErrLogoPixels = errors.New("logo has too many pixels")
+	// ErrLogoResultTooLarge says that the rewritten image has more bytes than a logo may have.
+	ErrLogoResultTooLarge = errors.New("rewritten logo is too large")
 	// ErrLogoNotSent says that the storage does not hold the file of the upload yet.
 	ErrLogoNotSent = errors.New("logo is not sent yet")
 )
@@ -63,6 +65,8 @@ func toLogoError(err error) error {
 		return wrongFile("File ini bukan gambar JPEG atau PNG yang dapat dibaca.")
 	case errors.Is(err, ErrLogoPixels):
 		return wrongFile("Gambar ini lebih dari 16 juta piksel. Pilih gambar yang lebih kecil.")
+	case errors.Is(err, ErrLogoResultTooLarge):
+		return wrongFile("Gambar ini menjadi lebih besar dari 2 MB setelah diproses. Pilih gambar yang lebih kecil.")
 	case errors.Is(err, ErrLogoNotSent):
 		return apierror.InvalidState("File belum sampai di penyimpanan. Kirim lagi.")
 	case errors.Is(err, filestore.ErrUploadCompleted):

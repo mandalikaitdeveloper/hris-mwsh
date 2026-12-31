@@ -17,7 +17,7 @@ import (
 
 var (
 	// ErrUnavailable means that the storage is not configured or does not answer. It is the answer itself, so a
-	// handler that returns it, also wrapped, answers 503 `unavailable`.
+	// handler that returns it, also wrapped, answers 503 `unavailable`. The storage logged the cause already.
 	ErrUnavailable error = apierror.New(http.StatusServiceUnavailable, apierror.CodeUnavailable,
 		"Penyimpanan berkas sedang tidak tersedia. Coba lagi sebentar lagi.")
 	// ErrNotFound means that the storage holds no object under the key.
@@ -62,10 +62,24 @@ func Disabled() Storage { return disabled{} }
 
 type disabled struct{}
 
-func (disabled) SignPut(context.Context, string, string, int64) (SignedRequest, error) {
-	return SignedRequest{}, ErrUnavailable
+var errNotConfigured = errors.New("the storage is not configured")
+
+func (disabled) SignPut(ctx context.Context, _, _ string, _ int64) (SignedRequest, error) {
+	return SignedRequest{}, fail(ctx, "sign put", errNotConfigured)
 }
-func (disabled) Get(context.Context, string, int64) ([]byte, error) { return nil, ErrUnavailable }
-func (disabled) Put(context.Context, string, string, []byte) error  { return ErrUnavailable }
-func (disabled) Delete(context.Context, string) error               { return ErrUnavailable }
-func (disabled) SignGet(context.Context, string) (string, error)    { return "", ErrUnavailable }
+
+func (disabled) Get(ctx context.Context, _ string, _ int64) ([]byte, error) {
+	return nil, fail(ctx, "get object", errNotConfigured)
+}
+
+func (disabled) Put(ctx context.Context, _, _ string, _ []byte) error {
+	return fail(ctx, "put object", errNotConfigured)
+}
+
+func (disabled) Delete(ctx context.Context, _ string) error {
+	return fail(ctx, "delete object", errNotConfigured)
+}
+
+func (disabled) SignGet(ctx context.Context, _ string) (string, error) {
+	return "", fail(ctx, "sign get", errNotConfigured)
+}

@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"encoding/binary"
 	"hash/crc32"
+	"image"
+	"image/jpeg"
 	"image/png"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -409,6 +412,56 @@ func TestTheStartHasALimitPerAccount(t *testing.T) {
 	testkit.RequireError(t, first.do(t, http.MethodPost, ownLogo+"/uploads", in), http.StatusTooManyRequests, apierror.CodeRateLimited)
 	second.startLogo(t, ownLogo, pngType, 1)
 	require.Equal(t, 21, app.Count(t, `SELECT count(*) FROM file_uploads`))
+}
+
+// L1 of the security review: a completion that fails can be repeated, and each one costs a read and a decode.
+func TestTheCompletionHasALimitPerAccount(t *testing.T) {
+	fake := filestore.NewFake()
+	app := testkit.NewApp(t, testkit.WithFileStorage(fake))
+	mine := app.NewCompany(t)
+	first, second := companyAdmin(t, app, mine), companyAdmin(t, app, mine)
+	broken := first.sendLogo(t, fake, ownLogo, pngType, []byte("ini teks biasa"))
+	good := second.sendLogo(t, fake, ownLogo, pngType, pngOf(t, drawing(1)))
+
+	for range 20 {
+		testkit.RequireError(t, first.completeLogo(t, ownLogo, broken.ID), http.StatusUnprocessableEntity, apierror.CodeValidationFailed)
+	}
+
+	testkit.RequireError(t, first.completeLogo(t, ownLogo, broken.ID), http.StatusTooManyRequests, apierror.CodeRateLimited)
+	first.startLogo(t, ownLogo, pngType, 1) // the start has a counter of its own
+	require.Equal(t, http.StatusOK, second.completeLogo(t, ownLogo, good.ID).Status)
+}
+
+func TestTheCompletionIsClosedWithoutTheLimiter(t *testing.T) {
+	app := testkit.NewApp(t, testkit.WithRedisDown(), testkit.WithFileStorage(filestore.NewFake()))
+	sari := companyAdmin(t, app, app.NewCompany(t))
+
+	res := sari.completeLogo(t, ownLogo, uuid.NewV7())
+
+	testkit.RequireError(t, res, http.StatusServiceUnavailable, apierror.CodeUnavailable)
+}
+
+// L2 of the security review: a noisy photo below 2 MB can become larger than that when it is written again.
+func TestALogoThatGrowsAbove2MBIsRefused(t *testing.T) {
+	fake := filestore.NewFake()
+	app := testkit.NewApp(t, testkit.WithFileStorage(fake))
+	sari := companyAdmin(t, app, app.NewCompany(t))
+	noise := image.NewGray(image.Rect(0, 0, 1900, 1900))
+	source := rand.New(rand.NewPCG(1, 2))
+	for i := range noise.Pix {
+		noise.Pix[i] = uint8(source.Uint32())
+	}
+	var photo bytes.Buffer
+	require.NoError(t, jpeg.Encode(&photo, noise, &jpeg.Options{Quality: 60}))
+	require.Less(t, photo.Len(), maxLogo)
+	upload := sari.sendLogo(t, fake, ownLogo, jpegType, photo.Bytes())
+
+	res := sari.completeLogo(t, ownLogo, upload.ID)
+
+	found := testkit.RequireError(t, res, http.StatusUnprocessableEntity, apierror.CodeValidationFailed)
+	require.Equal(t, "file", found.Details[0].Path)
+	require.Contains(t, found.Details[0].Message, "2 MB")
+	require.NotContains(t, fake.Keys(), uploadKey(t, app.DB, "final_key", upload.ID))
 }
 
 func TestTheStartIsClosedWithoutTheLimiter(t *testing.T) {
