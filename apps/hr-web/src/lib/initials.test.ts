@@ -23,6 +23,14 @@ test.each([
     ["Sejahtera", "SE"],
     ["Fajar Satu", "FS"],
     ["Satu PT Uji", "SP"],
+    ["P.T. Contoh Satu", "CS"],
+    ["C.V. Contoh Satu", "CS"],
+    ["PT Contoh (Persero)", "CO"],
+    ["PT Pertamina (Persero)", "PE"],
+    ["PT Pertamina(Persero)", "PE"],
+    ["PT Contoh Satu (Persero) Tbk", "CS"],
+    ["PT Contoh Satu Tbk (Persero)", "CS"],
+    ["pt contoh satu (PERSERO), TBK.", "CS"],
 ])("the initials of the Company %s are %s, without its legal form (BR8)", (name, expected) => {
     expect(companyInitials(name)).toBe(expected);
 });
@@ -34,8 +42,28 @@ test.each([
     ["Koperasi", "KO"],
     ["PT Tbk", "PT"],
     ["PT. Tbk", "PT"],
+    ["P.T.", "PT"],
+    ["P.T. (Persero)", "PT"],
+    ["(Persero)", "PE"],
 ])("a Company with the name %s, a legal form alone, keeps its letters: %s", (name, expected) => {
     expect(companyInitials(name)).toBe(expected);
+});
+
+test.each([
+    ["PT (Contoh) Satu", "CS"],
+    ["PT(Contoh) Satu", "CS"],
+    ['PT "Contoh"', "CO"],
+    ["PT Contoh & Satu", "CS"],
+    ["PT 3 Contoh", "3C"],
+    ["PT Élan Örn", "ÉÖ"],
+    ["PT E\u0301lan", "ÉL"],
+    ["PT ***", "PT"],
+])("the initials of the Company %s come from letters and digits only: %s", (name, expected) => {
+    expect(companyInitials(name)).toBe(expected);
+});
+
+test.each(["***", "&", "( )", "🙂"])("a Company with the name %s, without a letter, still has a text", (name) => {
+    expect(companyInitials(name).trim()).not.toBe("");
 });
 
 test.each([
