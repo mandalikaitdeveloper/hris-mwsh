@@ -6,7 +6,7 @@ Slices 2 and 4: APPROVED. Slices 1 and 3: REVISE.
 
 | Id | Severity | Rule | Finding | Disposition |
 |---|---|---|---|---|
-| 1-P1 | medium | S15 | A changed email has no rate limit | accepted: the same as P1 of the security review, and as the automated review of the commit |
-| 3-F1 | medium | T02 | The matrix sends the text `{company_id}` in the path, so the cases never reach the access check | rejected: the router matches any segment, and the cases assert 401 and 403, which a missing route would fail. A real id makes the last assertion stronger, so the fix launch adds it |
+| 1-P1 | medium | S15 | A changed email has no rate limit | accepted: the same as P1 of the security review, and as the automated review of the commit: `068814c` |
+| 3-F1 | medium | T02 | The matrix sends the text `{company_id}` in the path, so the cases never reach the access check | rejected: the router matches any segment, and the cases assert 401 and 403, which a missing route would fail. A real id makes the last assertion stronger, so `3b1d0f0` adds it |
 
 The owner decided P2 on 2026-12-31: a link for a person with Company rights needs two rights.
