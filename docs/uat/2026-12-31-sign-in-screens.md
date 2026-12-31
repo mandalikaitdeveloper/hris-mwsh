@@ -37,6 +37,7 @@ The screenshots stay outside the repository: some show a setup key or recovery c
 | AC34, AC35, AC52, AC53 | hr-web | Idle and fixed warnings, tabs, an old cookie gives the sign-in once | passed | 1 |
 | AC58 | hr-web | New recovery codes; an old one is refused | passed | 1 |
 | AC3, AC27 | both | `SAW` in capital and `bus` in small letters; the account menu shows SAW | passed | 4 |
+| AC22, AC59 | employee-web | Six weak passwords are refused with their own reason, a strong one is saved and signs in; the meter in six states at 390 and 360 | passed | 5 |
 | AC56, AC57 | both | Help text, brand in the frame | passed | 1, 3 |
 
 ## PWA checks (employee-web only)
@@ -63,6 +64,8 @@ Findings of all runs:
 - F6 (low): focus ring 2.85:1 → accepted: d93c583, at least 3:1
 - F7 (low): the logo broke without a network; old look of the offline page → accepted: 7b05f8a, 5c8ef54
 - F8 (low): 200% text at 320px gives one word per line in the title; the page of a dead link has no button; the tab title stays during the recovery codes → rejected: readable, and the texts are those of the copy table
+- F9 (owner): the text of the meter dropped below its line, the list of the rules was too big → accepted: b4c1e9b, 587c563
+- F10 (medium): the meter said Kuat beside a refusal of the API → accepted: 179ff32
 
 ## Runs
 
@@ -72,6 +75,7 @@ Findings of all runs:
 | 2 | 55aafad | 3 groups: width, keyboard, change of the person | 3 | 0 | 0 |
 | 3 | 7b05f8a | 10 flows, look of both apps | 9 | 1 (F3) | 0 |
 | 4 | 6a058cf | 2 flows: new usernames, stopped server | 2 | 0 | 0 |
+| 5 | d1237fe | 13 states and refusals of a new password | 13 | 0 | 0 |
 
 ## Evidence check
 

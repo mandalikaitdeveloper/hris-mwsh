@@ -2,7 +2,7 @@
 
 Date: 2026-12-31 · Branch: `feature/sign-in-screens` · Plan: `docs/plans/2026-12-31-sign-in-screens.md`
 Modules: `docs/modules/auth/`
-Tested commit: `6a058cf` · Team mode: solo · QA holder: Owner
+Tested commit: `508cf31` · Team mode: solo · QA holder: Owner
 Result: PENDING · Sign-off: pending
 
 ## Environment
@@ -28,6 +28,8 @@ The cases, their results, and the findings are in `docs/uat/2026-12-31-sign-in-s
 | WB1 | FS01, FS12 | `apps/*/src/features/session/*.functions.ts` | the guard runs before the input | function tests of both apps | PASS | |
 | WB2 | ADR 0023, AB15 | `packages/web-core`, `switch.server.ts` | a wrong or missing state | `switch.functions.test.ts` of both apps | PASS | |
 | WB3 | BR21, AC27 | `apps/api/internal/modules/auth/username.go` | one, two, three words; taken; offensive; short | `username_test.go` | PASS | |
+| WB6 | BR16, AC22 | `apps/api/internal/modules/auth/password.go` | kinds, sequences, keyboard, own name, common letters | `password_test.go`, `password_rules_http_test.go` | PASS | |
+| WB7 | BR43, AC59 | `packages/web-core/src/password-strength.ts`, `access-page.tsx` | each level, each rule, a refusal of the API | `password-strength.test.ts`, `access-page.test.tsx` | PASS | |
 | WB4 | FD13 | `packages/web-core/src/query-client.ts` | only a lost network repeats | `query-client.test.ts` | PASS | |
 | WB5 | W1 | `packages/web-core/src/server-entry.ts` | a body above 64 KB, also chunked | `server-fn-fetch.test.ts`, probe of both built servers | PASS | |
 
@@ -36,7 +38,7 @@ The cases, their results, and the findings are in `docs/uat/2026-12-31-sign-in-s
 | Track | Evidence | High or medium open | Result |
 |---|---|---|---|
 | Security, both checklists | `docs/reviews/2026-12-31-sign-in-screens-security.md` | 0 | PASS |
-| Code review by another model family | `docs/reviews/2026-12-31-sign-in-screens-code-r1.md`, `-r2.md`, `-r3.md` | 0 | PASS, approved in round 3 |
+| Code review by another model family | `docs/reviews/2026-12-31-sign-in-screens-code-r1.md`, `-r2.md` to `-r5.md` | 0 | PASS; the finding of round 5 is an accepted low risk (Q3) |
 
 ## Findings
 
@@ -44,6 +46,9 @@ The cases, their results, and the findings are in `docs/uat/2026-12-31-sign-in-s
 |---|---|---|---|---|---|
 | Q1 | low | review round 2 | Two tabs that open two Companies in the same second can store the older one as the last one | FE | known limit |
 | Q2 | low | gates | Server route tests pass the 5 second limit of Vitest on a busy computer. The gate ran with 30 seconds | FE | open for the CI setup |
+| Q3 | low | review round 5 | A password may hold an own name in Greek letters when only the form of the last sigma differs | BE | accepted risk |
+| Q4 | medium | question of the owner | No load test yet: nobody knows how many people can sign in at once | BE | open, before the release of attendance |
+| Q5 | low | question of the owner | A rate limit exists for sign-in, codes, links, and the password change, not for operations after the sign-in | BE | open, with the first data module |
 
 ## Sign-off
 
