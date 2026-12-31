@@ -197,6 +197,8 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | fix | T17 | claude:opus | 12a2eb0 → 7a9b2f2 | 4-F1, the empty line of a list, two texts; web-core 165, hr-web 204, lint, check, build, greps | 0 | 296 of 300 KB; the text of an ended link gets softer with the UAT fixes |
 | review-CODE | P5 of T7 | codex:gpt-6-luna | 19b23bf | one slice | 0 | REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-people-r2.md`) |
 | docs | T20 | this session | a358628 | refs, workflow, skills, lessons, 251 script tests | 0 | the QA report and the UAT report follow |
+| UAT 7a | all | claude:haiku, effort high | 19b23bf | live Orca browser, `hris_core_dev_uat_group_setup`, API 3220, web 3221 and 3222 | 0 | 17 of 19 pass, two rejected as defects, one observation accepted (`docs/uat/2027-01-01-group-setup.md`) |
+| fix | T17, T18 | claude:opus | d974aad → 4c6dc4b | initials without the legal form, text of an ended link; 382 tests, lint, check, greps | 0 | "PT Pertamina (Persero)" still gives a bracket: known, low |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
