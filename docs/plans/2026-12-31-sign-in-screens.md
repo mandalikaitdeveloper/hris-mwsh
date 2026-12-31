@@ -129,7 +129,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-sign-in-screens.md, written by this session in T15
-- Contract SHA: `PENDING` (after T2)
+- Contract SHA: `0e01691`
 - Fork SHA: `PENDING` (after T5)
 - Base commit: `5ead0a5`
 - Environment per track: main checkout `hris_core_dev`, Redis 6, API 3200, web 3201 and 3202. `web` and `fe-emp` run Vitest and a build only, web port 3212. UAT:
@@ -139,6 +139,8 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
+| task | T0 | claude:opus-5.6 | c2e79be → e0d4d8a | install, audit, lint, dry run of turbo, 245 script tests | 0 | no vulnerability in 538 packages; the web apps get no secret of the API |
+| task | T2 | claude:sonnet | e0d4d8a → 0e01691 | the Verification of T2 and the end checks | 0 | report-T2.md; read by the coordinator. Contract lock |
 
 ## Record
 
