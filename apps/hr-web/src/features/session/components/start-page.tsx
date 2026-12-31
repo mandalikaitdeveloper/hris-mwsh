@@ -18,7 +18,7 @@ export function StartPage({ mode }: { mode: "company" | "group" }) {
                     {UI_TEXT.greeting(session.name)}
                 </h1>
                 {context && (
-                    <span className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+                    <span className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-[0.6875rem] font-bold text-muted-foreground">
                         <ContextIcon aria-hidden className="size-4 shrink-0" />
                         {context}
                     </span>

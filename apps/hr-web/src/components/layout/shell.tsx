@@ -30,7 +30,7 @@ type SidebarProps = Omit<Props, "children" | "collapsed"> & { collapsed?: boolea
 function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
     const { session, appName } = props;
     const navigate = useNavigate();
-    const { active, shown } = context;
+    const { active, unknown, shown } = context;
     // Without a context in the address, `/` chooses it.
     const home = !active ? "/" : active === GROUP ? "/group" : `/c/${active}`;
     const item = (
@@ -44,7 +44,7 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
             inactiveProps={{
                 className: "text-sidebar-muted hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground",
             }}
-            className="flex items-center gap-3 rounded-md px-3 py-2 text-[13px]"
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-[0.8125rem]"
         >
             <House aria-hidden className="size-4 shrink-0" />
             <span className={collapsed ? "sr-only" : undefined}>{SHELL_TEXT.home}</span>
@@ -61,6 +61,7 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
                 searchLabel={SHELL_TEXT.searchCompany}
                 emptyText={SHELL_TEXT.noCompany}
                 value={shown?.value ?? ""}
+                placeholder={unknown ? SHELL_TEXT.pickCompany : undefined}
                 onChange={(value) =>
                     void (value === GROUP
                         ? navigate({ to: "/group" })
@@ -190,7 +191,7 @@ export function Shell({ children, ...props }: Props) {
                         )}
                     </div>
                     {environment !== "production" && (
-                        <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[11px] font-black tracking-widest text-warning">
+                        <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[0.6875rem] font-black tracking-widest text-warning">
                             {environment}
                         </span>
                     )}

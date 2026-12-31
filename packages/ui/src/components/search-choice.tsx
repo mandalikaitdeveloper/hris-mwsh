@@ -1,8 +1,9 @@
-import { Check, ChevronsUpDown, type LucideIcon } from "lucide-react";
+import { Check, ChevronsUpDown, type LucideIcon, Search } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useId, useState } from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
+import { FieldBox, fieldPadding } from "./field-box";
 import { Input } from "./input";
 
 type Option = { value: string; label: string; icon?: LucideIcon };
@@ -10,7 +11,10 @@ type Option = { value: string; label: string; icon?: LucideIcon };
 type Props = {
     /** The name of the choice. The button says it with the current value. */
     label: string;
+    /** The name of the search field, and its placeholder. */
     searchLabel: string;
+    /** The text of the button while `value` names no option. */
+    placeholder?: string;
     emptyText: string;
     value: string;
     onChange: (value: string) => void;
@@ -27,13 +31,14 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 /** A searchable choice: the combobox pattern on a popover (DS-A09). It holds no value of its own. */
 export function SearchChoice(props: Props) {
     const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName } = props;
+    const { placeholder = "" } = props;
     const id = useId();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(0);
 
     const all = pinned ? [pinned, ...options] : options;
-    const current = all.find((option) => option.value === value)?.label ?? "";
+    const current = all.find((option) => option.value === value)?.label ?? placeholder;
     // With one entry there is nothing to choose. The text keeps the box of the button, so nothing around it jumps.
     const only = all.length === 1 ? all[0] : undefined;
     if (only)
@@ -97,28 +102,32 @@ export function SearchChoice(props: Props) {
                     aria-label={label}
                     className="flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-elevated"
                 >
-                    <Input
-                        role="combobox"
-                        aria-label={searchLabel}
-                        aria-expanded
-                        aria-controls={`${id}-list`}
-                        aria-activedescendant={shown.length > 0 ? optionId(active) : undefined}
-                        aria-autocomplete="list"
-                        autoComplete="off"
-                        value={query}
-                        onChange={(event) => search(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                                event.preventDefault();
-                                move(event.key === "ArrowDown" ? 1 : -1);
-                            }
-                            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                                event.preventDefault();
-                                const option = shown[active];
-                                if (option) choose(option);
-                            }
-                        }}
-                    />
+                    <FieldBox icon={Search}>
+                        <Input
+                            role="combobox"
+                            placeholder={searchLabel}
+                            className={fieldPadding(true)}
+                            aria-label={searchLabel}
+                            aria-expanded
+                            aria-controls={`${id}-list`}
+                            aria-activedescendant={shown.length > 0 ? optionId(active) : undefined}
+                            aria-autocomplete="list"
+                            autoComplete="off"
+                            value={query}
+                            onChange={(event) => search(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                                    event.preventDefault();
+                                    move(event.key === "ArrowDown" ? 1 : -1);
+                                }
+                                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                                    event.preventDefault();
+                                    const option = shown[active];
+                                    if (option) choose(option);
+                                }
+                            }}
+                        />
+                    </FieldBox>
                     <div id={`${id}-list`} role="listbox" aria-label={label} className="max-h-60 overflow-y-auto">
                         {shown.map((option, index) => (
                             <button

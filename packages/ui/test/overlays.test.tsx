@@ -157,6 +157,14 @@ describe("SearchChoice (DS-A09, DS-HR02)", () => {
         expect(onChange).toHaveBeenCalledOnce();
     });
 
+    it("shows what the search field is for: the name as placeholder and an icon", async () => {
+        render(<Switcher />);
+        await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }));
+        const search = screen.getByRole<HTMLInputElement>("combobox", { name: "Cari Perusahaan" });
+        expect(search.placeholder).toBe("Cari Perusahaan");
+        expect(search.parentElement?.querySelector("svg.lucide-search")).not.toBeNull();
+    });
+
     it("filters as the person types, keeps Grup, and says when nothing matches", async () => {
         const user = userEvent.setup();
         render(<Switcher />);
