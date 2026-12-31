@@ -37,6 +37,7 @@ Entry points: an employee opens the access link once, then the sign-in of `emplo
 | `/` | hr-web | – | Choose the start context (BR34) and go there | – | session only | – |
 | `/c/$companyId` | hr-web | company | Start page of a Company | overview, without cards | session only | Buka Aplikasi Karyawan, Keluar |
 | `/group` | hr-web | group: entry of the setup work, no data | Start page of the Group mode | overview, without cards | a Group role | Buka Aplikasi Karyawan, Keluar |
+| `/recovery-codes` | hr-web | – | New recovery codes with a code of the authenticator (BR24) | object page, one form | session only | Buat Kode Baru, Salin, Unduh, Lanjut |
 | `/no-access` | hr-web | – | An Account whose roles are all gone | sign-in | session only | Keluar |
 | `/login` | employee-web | – | Prove the password | sign-in | public | Masuk |
 | `/access` | employee-web | – | Set a password with an access link | sign-in | public | Simpan |
@@ -124,7 +125,24 @@ Lanjut @primary
 | Codes | `recovery_codes` of the confirm answer, kept in the page only | copy, or a text file made in the browser | – | AC6, AC46 |
 | Box and Lanjut | – | → `/`. Without the tick a message shows at the box (DS-O04) | – | AC46 |
 
-The browser asks before it closes or reloads this page while the box is not ticked.
+The browser asks before it closes or reloads this page while the box is not ticked. A person who lost the codes anyway makes new ones at `/recovery-codes`.
+
+### New recovery codes `/recovery-codes`
+
+```wireframe
+Sidebar @sidebar | Kode Cadangan
+Kode lama tidak berlaku lagi setelah kode baru dibuat
+Kode Verifikasi
+Batal @muted | Buat Kode Baru @primary
+```
+
+| Element | Data shown (names) | Action → endpoint | Permission | AC |
+|---|---|---|---|---|
+| Kode Verifikasi | a code of the authenticator only | `POST /hr/account/recovery-codes` | session only | AC58 |
+| Codes, box, Lanjut | `recovery_codes`, the same view as after the setup | → `/` | – | AC46, AC58 |
+
+Entry: the account menu. After a lost answer of the setup, the person signs in with the authenticator and opens this page. A lost answer of this page itself is
+harmless: the person asks again with the next code, and the newest set counts.
 
 ### HR start pages `/c/$companyId` and `/group`
 
@@ -140,7 +158,7 @@ Buka Aplikasi Karyawan
 | Company switcher | `companies` of `GET /hr/session`; "Grup" when `group_keys` is not empty | navigation; the choice goes into the cookie of the last Company | session only | AC16, AC47, AC48 |
 | Greeting | `name` | – | session only | – |
 | Buka Aplikasi Karyawan | shows when `employee_app_open` is true | `/switch` of the other app (ADR 0023) | session only | AC11, AC49 |
-| Account menu | `name`, `username` | Keluar → `POST /auth/sign-out` | session only | AC51 |
+| Account menu | `name`, `username` | Kode Cadangan → `/recovery-codes`; Keluar → `POST /auth/sign-out` | session only | AC51 |
 
 The menu search of DS-HR comes with the first module page: a search over one entry helps nobody.
 
@@ -225,7 +243,9 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Title of the HR sign-in | "Masuk ke Aplikasi HR" | always |
 | Title of the employee sign-in | "Masuk" | always |
 | Field labels | "Email atau Nama Pengguna", "Kata Sandi", "Kode Verifikasi" | always |
-| Button beside a password | "Tampilkan", "Sembunyikan"; `aria-label` "Tampilkan kata sandi" | always |
+| Button beside a password | "Tampilkan" with `aria-label` "Tampilkan kata sandi"; after a press "Sembunyikan" with "Sembunyikan kata sandi" | always |
+| Error `rate_limited` | "Terlalu banyak percobaan. Tunggu 15 menit, lalu coba lagi." | 429 of a sign-in, code, setup, access link, or new codes |
+| Error `unavailable`, `no_connection`, 5xx | the shared texts of `ERROR_TEXT` | 503, no answer, defect |
 | Main button | "Masuk"; while it waits "Memproses..." | always |
 | Message of the name | "Isi email atau nama pengguna Anda." | empty |
 | Message of the password | "Isi kata sandi Anda." | empty |
@@ -261,6 +281,11 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Title of the access link | "Buat Kata Sandi" | always |
 | Help of the new password | "Minimal 15 karakter, atau 8 karakter jika akun Anda memakai verifikasi dua langkah. Gabungan beberapa kata lebih mudah diingat." | always |
 | Refused password | the text of the API at the field | 422 |
+| Lost answer of the access link | "Koneksi terputus sebelum kata sandi terkonfirmasi. Coba masuk dengan kata sandi baru Anda. Jika belum bisa, buka lagi tautan dari WhatsApp." [Masuk ke Aplikasi Karyawan] [Masuk ke Aplikasi HR] | no answer to the save |
+| Dead link after a lost answer | "Kata sandi baru Anda mungkin sudah tersimpan. Coba masuk lebih dahulu. Jika belum bisa, minta tautan baru ke HR perusahaan Anda." with the same two buttons | 404 after a lost answer on this page |
+| Lost answer of the setup | "Koneksi terputus sebelum pemasangan terkonfirmasi. Masuk lagi dengan kata sandi Anda. Jika aplikasi meminta kode verifikasi, pemasangan sudah berhasil. Buat kode cadangan dari menu akun." [Masuk dari Awal] | no answer to the first code |
+| New codes | title "Kode Cadangan" · "Buat sepuluh kode baru jika kode lama hilang atau hampir habis. Kode lama tidak berlaku lagi." [Batal] [Buat Kode Baru] | `/recovery-codes` |
+| Error `code.invalid`, new codes | "Kode tidak sesuai atau sudah dipakai. Tunggu kode berikutnya di aplikasi autentikator, lalu coba lagi." | 422 |
 | Dead link | "Tautan ini tidak dapat dipakai lagi" · "Tautan mungkin sudah dipakai atau lewat waktunya. Minta tautan baru ke HR perusahaan Anda." | 404, or no token |
 | After the save | "Kata sandi disimpan" · "Pilih aplikasi yang ingin Anda buka, lalu masuk dengan kata sandi baru." [Masuk ke Aplikasi Karyawan] [Masuk ke Aplikasi HR] · "Aplikasi HR hanya untuk staf HR." | 204 |
 | Change between the apps | "Membuka aplikasi..." | `/switch*` |
@@ -289,10 +314,11 @@ No action of these screens needs a key. Each one is public or reaches the own Ac
 | sign-in, each app | `name`, `password` | 401 and 429 → form message; the password field empties after a 401 |
 | code | `code`, `password`, `trust_device` | 401 and 429 → form message |
 | setup | `code`, `password` | the same |
-| access link | `password` | 422 → `password`; 404 → the text of a dead link |
+| access link | `password` | 422 → `password`; 404 → the text of a dead link, or of a dead link after a lost answer |
+| new recovery codes | `code` | 422 → `code`; 429 → form message |
 
-- No form has an `Idempotency-Key` (README → SOP decisions, S11). A lost answer of the setup or of the access link is uncertain: the setup page says to sign in
-  again, and the access page says "Coba masuk dengan kata sandi baru Anda dahulu."
+- No form has an `Idempotency-Key` (README → SOP decisions, S11). A lost answer of the setup or of the access link is uncertain: the copy table has a
+  text for each. Neither page repeats the request by itself.
 - `autoComplete`: `username`, `current-password`, `new-password`, `one-time-code` (FF09).
 
 ## Cookies of the web servers
@@ -310,6 +336,8 @@ Each one is `__Host-`, HttpOnly, Secure, SameSite=Lax. No server function return
 
 ## States
 
+- Every page of both apps sends `frame-ancestors 'none'` in its CSP, so no other site can show a sign-in page inside its own (FS08, AB19). A test reads the header on
+  each public page.
 - Before the scripts of the page run, each form posts nothing into the address: `method="post"`, and the button waits for the scripts.
 - A second submit is impossible while the first one waits (`isPending`). A repeated code is refused by the API (AC5).
 - A sign-in, a sign-out, and a change between the apps clear the query cache and tell the other tabs, which load again (FD10, AB16).

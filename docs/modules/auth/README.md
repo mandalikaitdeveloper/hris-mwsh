@@ -94,7 +94,7 @@ In scope:
 - A basic Company record and a basic Employee record: number, name, phone, Company, active status.
 
 Out of scope:
-- Screens for the own Account (password change, trusted devices, new recovery codes, other sessions) and for HR (issue a link, end sessions, reset a
+- Screens for the own Account (password change, trusted devices, other sessions) and for HR (issue a link, end sessions, reset a
   factor): later jobs. The second group needs the list of Employees.
 - Operations for Companies, Employees, and roles, the system role included (BR30): their own modules, when the owner names them.
 - Sending email or WhatsApp by the server: HR sends the link from the own WhatsApp.
@@ -208,6 +208,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC55 | BR39 | Given a new set of codes, then each has 15 characters of the 31 letters and digits, which is 74 bits | - | service test |
 | AC56 | BR40 | Given the sign-in page, when the person opens the help, then it names the HR of the own Company and asks for nothing | sign-in | UAT |
 | AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
+| AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
 
 ## Abuse cases
 
@@ -231,6 +232,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AB16 | Another person in the same browser | Budi signs in, or a handoff arrives, while tabs of Sari are open | The old session ends for the browser, each tab loads again, no data of Sari shows | FD05, FS14 | UAT | planned |
 | AB17 | Shared computer | After the sign-out somebody presses Back, or opens the storage of the browser | No page with data, no token, no codes | FS14 | UAT | planned |
 | AB18 | Token in the browser code | A script reads the session, the started sign-in, or the device token | All three sit in HttpOnly cookies; no server function returns one | FS02 | server test | planned |
+| AB19 | Page in a frame | Another site shows the sign-in page in a frame and lays own buttons over it | The browser refuses the frame | FS08 | server test | planned |
 
 ## SOP decisions
 
@@ -273,8 +275,8 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Installable employee app? → A: now, the basics, without offline work (user)
 - Q: Start page without modules? → A: a simple one, without a menu or invented numbers (user)
 - ASSUMPTION: the first sign-in after a link asks for the name and the new password again → BR14 already says that a link signs nobody in
-- ASSUMPTION: a reload of the page with the recovery codes loses them, because the API shows them once → the page warns before it closes; new codes come
-  with the page of the own Account
+- Design review, 2026-12-31: a reload or a lost answer can lose the recovery codes → the job gets one small page more, "Kode Cadangan", that makes new ones. The rest
+  of the page of the own Account stays a later job
 
 ### Session 2026-12-31
 
