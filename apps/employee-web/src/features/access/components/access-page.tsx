@@ -83,6 +83,9 @@ export function AccessPage({ links }: { links: Links }) {
         },
     });
     const dead = token === "" || (send.error instanceof AppError && send.error.status === 404);
+    // The API knows rules that the page cannot, as the own name. Its refusal stays until the text changes, and the
+    // meter never calls that text strong.
+    const level = form.formState.errors.password?.type === "server" ? 1 : strength.level;
 
     if (send.isSuccess)
         return (
@@ -122,11 +125,13 @@ export function AccessPage({ links }: { links: Links }) {
                         help={<span className="block text-xs">{PASSWORD_METER_TEXT.hint}</span>}
                         describedBy={rulesId}
                         enterKeyHint="done"
+                        // An answer belongs to the text that went: a refusal never lands on another one.
+                        readOnly={send.isPending}
                     />
                     <PasswordMeter
                         id={rulesId}
-                        level={strength.level}
-                        label={PASSWORD_METER_TEXT.levels[strength.level]}
+                        level={level}
+                        label={PASSWORD_METER_TEXT.levels[level]}
                         rules={Object.entries(PASSWORD_RULE_TEXT).map(([rule, text]) => ({
                             text,
                             met: strength.rules[rule as keyof PasswordRules],

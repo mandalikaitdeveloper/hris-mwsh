@@ -205,6 +205,30 @@ test("a refused password keeps the token and the field, with the text of the API
     expect(send.mock.calls[1]?.[0]).toEqual({ data: { token: "link-token", password: "passwordpassword" } });
 });
 
+test("AC59: a password that the API refuses is called weak until its text changes", async () => {
+    const refusal = "Password must not contain your name.";
+    send.mockRejectedValue(
+        failure(422, "validation_failed", [{ path: "password", code: "invalid", message: refusal }]),
+    );
+    renderPage();
+    await userEvent.type(password(), "Santoso-sepeda-27");
+    expect(meter()).toBe("Kekuatan: Kuat");
+    await userEvent.click(save());
+    await screen.findByText(refusal);
+    expect(meter()).toBe("Kekuatan: Lemah");
+    expect(ticks()).toEqual(expected(true, true, true, true, true));
+    await userEvent.type(password(), "8");
+    expect(screen.queryByText(refusal)).toBeNull();
+    expect(meter()).toBe("Kekuatan: Kuat");
+});
+
+test("the field cannot change while its text is being checked, so a refusal belongs to the shown text", async () => {
+    send.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    await send_();
+    expect(password().readOnly).toBe(true);
+});
+
 test("429 is a message of the form, and the field stays", async () => {
     send.mockRejectedValue(failure(429, "rate_limited"));
     renderPage();
