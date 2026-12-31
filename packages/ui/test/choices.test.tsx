@@ -224,3 +224,21 @@ describe("RadioGroup (DS-A02)", () => {
         expect(onChange).toHaveBeenLastCalledWith("none");
     });
 });
+
+it("a picture shows in the button, the list, and the plain text, and never changes a name", async () => {
+    const user = userEvent.setup();
+    const picture = <span>PA</span>;
+    const a = { value: "a", label: "PT A", picture };
+    const texts = { label: "Perusahaan", searchLabel: "Cari perusahaan", emptyText: "Perusahaan tidak ditemukan" };
+    const choice = (options: (typeof a | { value: string; label: string })[]) => (
+        <SearchChoice {...texts} value="a" onChange={() => {}} options={options} />
+    );
+    const hidden = () => screen.getAllByText("PA").map((node) => node.closest("[aria-hidden]") !== null);
+    const view = render(choice([a, { value: "b", label: "PT B" }]));
+    await user.click(screen.getByRole("button", { name: "Perusahaan: PT A" }));
+    screen.getByRole("option", { name: "PT A" });
+    expect(hidden()).toEqual([true, true]);
+    view.rerender(choice([a]));
+    expect(hidden()).toEqual([true]);
+    screen.getByText("PT A");
+});

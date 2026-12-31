@@ -231,7 +231,8 @@ const CHECKS: Check[] = [
         id: "6e",
         rule: "FA02 / FS13 fetch, openapi-fetch, or process.env outside server code",
         // server-fn-fetch.ts of web-core is the one `fetch` of all server functions (FA15).
-        where: (source) => isScript(source) && !isServer(source) && !isTest(source) && source.path !== "src/server-fn-fetch.ts",
+        // logo-transfer.ts sends a file to the storage, which is not the API (FA02, ADR 0024).
+        where: (source) => isScript(source) && !isServer(source) && !isTest(source) && source.path !== "src/server-fn-fetch.ts" && show(join(source.target.dir, source.path)) !== "apps/hr-web/src/features/company/logo-transfer.ts",
         find: /(?<![\w.$])(?:(?:window|globalThis)\.)?fetch\(|^(?!\s*import\s+type\b).*['"]openapi-fetch['"]|\bprocess\.env\b/gm,
     },
     {

@@ -6,10 +6,16 @@ import {
     addCompany,
     changeCompany,
     changeOwnCompany,
+    completeLogo,
+    completeOwnLogo,
     deactivateCompany,
     getCompany,
     getOwnCompany,
     listCompanies,
+    removeLogo,
+    removeOwnLogo,
+    startLogo,
+    startOwnLogo,
 } from "./company.server";
 
 export const listCompaniesFn = createServerFn()
@@ -51,3 +57,34 @@ export const changeOwnCompanyFn = createServerFn({ method: "POST" })
     .middleware([operation("PATCH /hr/company")])
     .validator(companyInput.changeOwn)
     .handler(({ data, context }) => changeOwnCompany(context.api, data.context, data.body));
+
+/** The signed address of a start goes to the browser, because only the browser sends the file (ADR 0024). */
+export const startLogoFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/group/companies/{company_id}/logo/uploads")])
+    .validator(companyInput.startLogo)
+    .handler(({ data, context }) => startLogo(context.api, data.id, data.body));
+
+export const completeLogoFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/group/companies/{company_id}/logo/uploads/{upload_id}/complete")])
+    .validator(companyInput.completeLogo)
+    .handler(({ data, context }) => completeLogo(context.api, data.id, data.upload_id));
+
+export const removeLogoFn = createServerFn({ method: "POST" })
+    .middleware([operation("DELETE /hr/group/companies/{company_id}/logo")])
+    .validator(companyInput.removeLogo)
+    .handler(({ data, context }) => removeLogo(context.api, data.id));
+
+export const startOwnLogoFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/company/logo/uploads")])
+    .validator(companyInput.startOwnLogo)
+    .handler(({ data, context }) => startOwnLogo(context.api, data.context, data.body));
+
+export const completeOwnLogoFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/company/logo/uploads/{upload_id}/complete")])
+    .validator(companyInput.completeOwnLogo)
+    .handler(({ data, context }) => completeOwnLogo(context.api, data.context, data.upload_id));
+
+export const removeOwnLogoFn = createServerFn({ method: "POST" })
+    .middleware([operation("DELETE /hr/company/logo")])
+    .validator(companyInput.removeOwnLogo)
+    .handler(({ data, context }) => removeOwnLogo(context.api, data.context));

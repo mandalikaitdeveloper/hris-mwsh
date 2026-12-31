@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
 import { COMPANY_STATUS, STATUS_TONE } from "../company.labels";
 import type { CompanyRecord } from "../company.server";
-import { CompanyInitials } from "./company-initials";
+import { CompanyLogo } from "./company-logo";
 import { statusAction } from "./company-status-dialog";
 
 type Props = {
@@ -37,7 +37,7 @@ export function CompanyFrame({ company, inGroup, onStatus, children }: Props) {
                 )}
                 <div className="flex w-full flex-wrap items-center justify-between gap-4">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <CompanyInitials name={company.name} />
+                        <CompanyLogo name={company.name} url={company.logo_url} />
                         <h1
                             tabIndex={-1}
                             className="text-lg font-bold tracking-tight wrap-anywhere outline-none md:text-2xl"

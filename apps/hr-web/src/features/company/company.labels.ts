@@ -3,6 +3,7 @@ import type { FeatureErrors } from "@hris/web-core/messages";
 
 type Schemas = components["schemas"];
 type Status = Schemas["CompanyDTO"]["status"];
+type LogoKind = Schemas["CompanyLogoUploadInput"]["content_type"];
 
 /** A new value of an enum fails the type check here (FU07). */
 export const COMPANY_STATUS = { active: "Aktif", inactive: "Nonaktif" } satisfies Record<Status, string>;
@@ -23,6 +24,20 @@ export const ACTIVATION_REASONS = {
 
 export const COMPANY_ERRORS = { "code.taken": "Kode ini sudah dipakai." } satisfies FeatureErrors;
 
+/** What stopped a logo before the API could say it, or without its answer. */
+export const LOGO_PROBLEMS = {
+    tooLarge: "File ini lebih besar dari 2 MB. Pilih gambar yang lebih kecil.",
+    refused: "File ini bukan gambar JPEG atau PNG yang dapat dibaca.",
+    failed: "Logo belum tersimpan. Data Perusahaan tidak berubah.",
+    uncertain: "Status logo belum pasti. Periksa logo di halaman ini, atau coba lagi.",
+} as const;
+export const LOGO_ERRORS = {
+    payload_too_large: LOGO_PROBLEMS.tooLarge,
+    validation_failed: LOGO_PROBLEMS.refused,
+} satisfies FeatureErrors;
+/** The kinds that the file chooser offers. */
+export const LOGO_KINDS = "image/jpeg,image/png" satisfies `${LogoKind},${LogoKind}`;
+
 /** The copy table of `docs/modules/company/ui.md`, word by word (DS-W10). */
 export const COMPANY_TEXT = {
     listTitle: "Perusahaan",
@@ -39,6 +54,13 @@ export const COMPANY_TEXT = {
     deactivateEffect: "Semua orang di Perusahaan ini langsung tidak dapat memakai aplikasi. Datanya tetap tersimpan.",
     activate: (name: string) => `Aktifkan ${name}?`,
     activateEffect: "Orang dengan akses dapat memakai aplikasi lagi.",
+    logoHelp: "JPEG atau PNG, paling besar 2 MB.",
+    logoSending: "Mengunggah...",
+    logoSaved: "Logo disimpan",
+    removeLogo: (name: string) => `Hapus logo ${name}?`,
+    removeLogoEffect: "Inisial Perusahaan tampil sebagai gantinya. Tindakan ini tidak dapat dibatalkan.",
+    logoRemoving: "Menghapus...",
+    logoRemoved: "Logo dihapus",
     saved: "Perusahaan disimpan",
     deactivated: "Perusahaan dinonaktifkan",
     activated: "Perusahaan diaktifkan",

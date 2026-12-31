@@ -3,7 +3,7 @@
 Date: 2026-12-31 · Gate: `frontend-security-review` · Author: `claude:opus-5.6`, the building session, so this is a self-review
 Scope: `1ef6157..HEAD` of `feature/group-company-setup-fe-a`: `apps/hr-web/`, `packages/ui/` (three form parts), `packages/web-core/src/messages.ts`. People (T17), the
 logo (T18), and the Group start page (T19) are not in it
-Status: OPEN, one low finding waits for a disposition
+Status: OPEN. W1 is fixed. W2 of the second review, low, waits for a disposition
 
 Entry points reviewed, 9 server functions, no new server route:
 
@@ -22,7 +22,7 @@ Entry points reviewed, 9 server functions, no new server route:
 
 | ID | Severity | Location | Rule | Finding and consequence | Proposed fix | Disposition |
 |---|---|---|---|---|---|---|
-| W1 | low | `apps/hr-web/src/components/layout/use-unsaved.tsx`, `enableBeforeUnload`; `page-session.ts`, `leave` and `end` | FS14, BR25 | A sign-out and the end of a session leave the page with a full load. While a form has a draft, the browser first asks whether to leave. A person who chooses to stay keeps the old page: the session and the query cache are gone, but the values of the form stay on the screen of a shared computer. This track shows data of Companies only, no person. The forms of T17 will hold names and emails | Let the end win over the draft: `createPageSession` tells the page that it leaves, and `useUnsaved` then asks nothing. Test: with a draft, `leave()` and `end()` cause no question | open |
+| W1 | low | `apps/hr-web/src/components/layout/use-unsaved.tsx`, `enableBeforeUnload`; `page-session.ts`, `leave` and `end` | FS14, BR25 | A sign-out and the end of a session leave the page with a full load. While a form has a draft, the browser first asks whether to leave. A person who chooses to stay keeps the old page: the session and the query cache are gone, but the values of the form stay on the screen of a shared computer. This track shows data of Companies only, no person. The forms of T17 will hold names and emails | Let the end win over the draft: `createPageSession` tells the page that it leaves, and `useUnsaved` then asks nothing. Test: with a draft, `leave()` and `end()` cause no question | accepted, fixed in `bb26842`, `e85584c`, and `b5d0ae0` |
 
 No high and no medium finding.
 
@@ -55,3 +55,54 @@ No high and no medium finding.
   refuses it.
 - Destructive action (FF08, S14): a deactivation needs its own right, a reason, and a dialog that names the Company and the effect.
 - Autofill (FF09): off in each field of a Company.
+
+## Second review: T21 mapping, W1, F2, and the logo (T18)
+
+Date: 2026-12-31 · Gate: `frontend-security-review` · Author: `claude:opus-5.6`, the building session, so this is a self-review
+Scope: `a10eeda..b272fa5`: `apps/hr-web/`, `packages/ui/src/components/search-choice.tsx`, `packages/web-core/src/tab-sync.ts`, and grep 6e. No browser and no real storage ran
+
+Entry points reviewed: 6 new server functions, all POST, no new server route.
+
+| Server function | Operation |
+|---|---|
+| `startLogoFn` | `POST /hr/group/companies/{company_id}/logo/uploads` |
+| `completeLogoFn` | `POST /hr/group/companies/{company_id}/logo/uploads/{upload_id}/complete` |
+| `removeLogoFn` | `DELETE /hr/group/companies/{company_id}/logo` |
+| `startOwnLogoFn` | `POST /hr/company/logo/uploads` |
+| `completeOwnLogoFn` | `POST /hr/company/logo/uploads/{upload_id}/complete` |
+| `removeOwnLogoFn` | `DELETE /hr/company/logo` |
+
+### Findings
+
+| ID | Severity | Location | Rule | Finding and consequence | Proposed fix | Disposition |
+|---|---|---|---|---|---|---|
+| W2 | low | `apps/hr-web/src/start.ts`, `connect-src` and `img-src` | FS08 | The API puts the bucket into the path of the address. The policy names the origin only. When the provider serves each customer from one origin, the policy also allows the buckets of strangers. Injected code could then send data there. It needs an injection first, and the nonce stops inline scripts | Let the variable hold the origin with the path of the bucket, for example `https://<host>/<bucket>/`. A policy source can hold a path. Check it against the provider in the probe before the first deploy | open |
+
+No high and no medium finding.
+
+### Coverage (owasp.md)
+
+- Idempotency: not found: the README has an approved row for the start. The completion and the removal have one effect. "Coba Lagi" makes a new start.
+- Race conditions: not found: the API decides. The buttons are disabled while a file is on its way, which is help only.
+- N+1: not found: one API call per server function, besides the read of the session.
+- Checked, not found: OWASP-A01, A04 to A10, API1 to API6, API9
+- OWASP-A02, API8: found: finding W2
+- OWASP-A03: n/a: no dependency changed, so `bun audit` did not run
+- API7, API10: n/a: the web server calls the own API only. The browser sends the file
+
+### Checked, no issue
+
+- Guards (FS01, FS12): the table test runs each new function without a session (401), without the right (403), and with the rights of the other mode (403).
+- References (S27): the references of one mode open no choice of the other mode. A test covers both directions.
+- Input (FF05, FS09): the ids are UUIDs. The kind comes from a list of two. The size is a positive integer. The name of the file goes nowhere.
+- Signed address of the transfer: it goes to the browser in the answer of the start. It stays inside one function. A test searches the query cache and the mutation cache for it. A failed transfer
+  drops its cause, so no error text holds it.
+- Transfer: no cookie, no referrer, no redirect, only the headers of the API answer, and a time limit. An address without https gets no file, except on this machine.
+- The file never passes the web server. The API checks the bytes and rewrites the image (BR8).
+- Address of a logo: it is in the record, because the page shows it. It lives 30 minutes at most. An address without https, or with another scheme, shows the initials (FS03).
+- Policy (FS08): a test compares both policies. Without the variable nothing changes. With it, `img-src` and `connect-src` get one origin. The variable refuses a path, a wildcard, and a `;`.
+- Variable (FS13, FS05): it is in `src/server/env.ts` and `.env.example`. The public files of the build do not hold its name.
+- End of the session (FS14): the page renders nothing and asks nothing, also when another tab signs out. Tests cover the end, the sign-out, and the other tab.
+- Destructive action (FF08): the removal asks first, names the Company, and says that nobody can undo it.
+- Data to the browser (FD02): the start answers three named fields. The session answer got the name and the references of the Group mode.
+- Grep 6e: the exception is one exact path. A test proves that another `fetch` of the feature is still a hit.

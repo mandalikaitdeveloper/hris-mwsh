@@ -1,13 +1,20 @@
 import { Check, ChevronsUpDown, type LucideIcon, Search } from "lucide-react";
 import { Popover } from "radix-ui";
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useEffectEvent, useId, useState } from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
 import { FieldBox, fieldPadding } from "./field-box";
 import { Input } from "./input";
 
 /** `hint` is the second line of a choice from another module, for example a code. The search finds it too. */
-export type SearchOption = { value: string; label: string; icon?: LucideIcon; hint?: string };
+export type SearchOption = {
+    value: string;
+    label: string;
+    icon?: LucideIcon;
+    /** Stands in place of `icon`, for example a logo. It is decoration: the label says the name. Fill a box of 24px. */
+    picture?: ReactNode;
+    hint?: string;
+};
 
 type Props = {
     /** The name of the choice. The button says it with the current value. */
@@ -22,7 +29,7 @@ type Props = {
     options: SearchOption[];
     /**
      * The server searches: it hears each text, and `options` holds the found ones. The caller waits before it asks. A
-     * close with a text ends the search with "".
+     * close with a text ends the search with "", also when the page goes away below the open list, as Back does.
      */
     onSearch?: (text: string) => void;
     /** The answer of `onSearch` is on its way. */
@@ -39,6 +46,17 @@ type Props = {
     trigger?: ComponentProps<"button">;
 };
 
+/** The box has a fixed size, so nothing jumps while an image loads. */
+function Mark({ icon: Icon, picture }: Pick<SearchOption, "icon" | "picture">) {
+    if (picture)
+        return (
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center overflow-hidden">
+                {picture}
+            </span>
+        );
+    return Icon && <Icon aria-hidden className="size-4 shrink-0" />;
+}
+
 const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "nearest" });
 
 /** A searchable choice: the combobox pattern on a popover (DS-A09). It holds no value of its own. */
@@ -52,6 +70,10 @@ export function SearchChoice(props: Props) {
     const [pointed, setActive] = useState(0);
     // An answer of the server may leave the chosen option out. The button still names it.
     const [known, setKnown] = useState<SearchOption>();
+    const endSearch = useEffectEvent(() => {
+        if (query) onSearch?.("");
+    });
+    useEffect(() => () => endSearch(), []);
 
     const all = pinned ? [pinned, ...options] : options;
     const listed = all.find((option) => option.value === value);
@@ -70,7 +92,7 @@ export function SearchChoice(props: Props) {
                     plainClassName,
                 )}
             >
-                {only.icon && <only.icon aria-hidden className="size-4 shrink-0" />}
+                <Mark {...only} />
                 <span>{only.label}</span>
             </span>
         );
@@ -124,7 +146,10 @@ export function SearchChoice(props: Props) {
                         className,
                     )}
                 >
-                    <span className={cn("truncate", !chosen && "text-muted-foreground")}>{current}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                        {chosen?.picture && <Mark picture={chosen.picture} />}
+                        <span className={cn("truncate", !chosen && "text-muted-foreground")}>{current}</span>
+                    </span>
                     <ChevronsUpDown aria-hidden className="size-4 text-muted-foreground" />
                 </Button>
             </Popover.Trigger>
@@ -188,7 +213,7 @@ export function SearchChoice(props: Props) {
                                 )}
                             >
                                 <span className="flex min-w-0 items-center gap-2">
-                                    {option.icon && <option.icon aria-hidden className="size-4 shrink-0" />}
+                                    <Mark {...option} />
                                     <span className="min-w-0 wrap-anywhere">
                                         {option.label}
                                         {option.hint && (

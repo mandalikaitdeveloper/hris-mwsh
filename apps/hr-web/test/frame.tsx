@@ -5,6 +5,7 @@ import {
     createRoute,
     createRouter,
     Outlet,
+    type RouterHistory,
     RouterProvider,
 } from "@tanstack/react-router";
 import { act, render } from "@testing-library/react";
@@ -31,7 +32,13 @@ export const session = (over: Partial<CurrentSession> = {}): CurrentSession => (
 });
 
 /** A small router around a component, so that links and parameters are real. */
-export async function renderAt(path: string, ui: () => ReactNode, queryClient = new QueryClient()) {
+export async function renderAt(
+    path: string,
+    ui: () => ReactNode,
+    queryClient = new QueryClient(),
+    /** Only the history of the browser hears `beforeunload`. */
+    history: RouterHistory = createMemoryHistory({ initialEntries: [path] }),
+) {
     const root = createRootRoute({ component: Outlet });
     const paths = [
         "/",
@@ -54,7 +61,7 @@ export async function renderAt(path: string, ui: () => ReactNode, queryClient = 
     const routes = paths.map((at) => createRoute({ getParentRoute: () => root, path: at, component: ui }));
     const router = createRouter({
         routeTree: root.addChildren(routes),
-        history: createMemoryHistory({ initialEntries: [path] }),
+        history,
     });
     await act(() => router.load());
     const view = render(

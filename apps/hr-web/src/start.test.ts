@@ -65,6 +65,27 @@ test.each(["/login", "/health", "/bff/icon/192"])("AB19: %s refuses a frame too"
     expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
 });
 
+/** The policy of one answer. The nonce is new each time. */
+async function policy(origin?: string) {
+    vi.resetModules();
+    process.env.FILE_STORAGE_ORIGIN = origin ?? "";
+    const { headers } = await serve("/health");
+    return (headers.get("content-security-policy") ?? "").replace(/'nonce-[^']+'/, "'nonce'").split("; ");
+}
+
+test("the policy allows the one origin of the storage, for the transfer and the logo only (FS08, ADR 0024)", async () => {
+    useMockApi();
+    const closed = await policy();
+    expect(closed).toContain("img-src 'self' data:");
+    expect(closed.join()).not.toContain("connect-src");
+    const open = await policy("https://files.example.test");
+    expect(open.filter((directive) => !closed.includes(directive))).toEqual([
+        "img-src 'self' data: https://files.example.test",
+        "connect-src 'self' https://files.example.test",
+    ]);
+    expect(closed.filter((directive) => !open.includes(directive))).toEqual(["img-src 'self' data:"]);
+});
+
 test("a POST of another site is 403 and reaches no API (FS07)", async () => {
     const api = useMockApi();
     const post = (site: string) =>

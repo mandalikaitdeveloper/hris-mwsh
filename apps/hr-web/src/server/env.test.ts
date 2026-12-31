@@ -29,7 +29,22 @@ test.each([
     ["WEB_SERVER_SECRET", "too-short"], // the API needs 32 characters
     ["HR_APP_URL", "javascript:alert(1)"],
     ["PORT", "abc"],
+    ["FILE_STORAGE_ORIGIN", "http://files.example.test"], // no encryption on the way to another machine
+    ["FILE_STORAGE_ORIGIN", "https://files.example.test/bucket"], // the policy names an origin
+    ["FILE_STORAGE_ORIGIN", "https://*.example.test"], // one origin, nothing wider
+    ["FILE_STORAGE_ORIGIN", "https://a.test;script-src"],
+    ["FILE_STORAGE_ORIGIN", "https:"],
 ])("a bad %s stops the server code (FS13)", async (name, value) => {
     process.env[name] = value;
     await expect(load()).rejects.toThrow(name);
+});
+
+test("the storage is optional; https works everywhere, http on this machine only (ADR 0024)", async () => {
+    process.env.FILE_STORAGE_ORIGIN = "";
+    expect((await load()).FILE_STORAGE_ORIGIN).toBeUndefined();
+    for (const origin of ["https://files.example.test", "http://127.0.0.1:9000", "http://localhost:9000"]) {
+        vi.resetModules();
+        process.env.FILE_STORAGE_ORIGIN = origin;
+        expect((await load()).FILE_STORAGE_ORIGIN).toBe(origin);
+    }
 });

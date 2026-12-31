@@ -53,10 +53,11 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
     const { router } = await open(`/c/${COMPANY}`, { session: session({ group_keys: ["account_setup:access"] }) });
     await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }));
     screen.getByRole("combobox", { name: "Cari perusahaan" });
+    // Each Company shows its initials beside its name (BR8). The Group keeps its icon.
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
         "Grup",
-        "PT Contoh Satu",
-        "PT Contoh Dua",
+        "PCPT Contoh Satu",
+        "PCPT Contoh Dua",
     ]);
     await userEvent.click(screen.getByRole("option", { name: "PT Contoh Dua" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}`));
@@ -87,7 +88,7 @@ test("with one Company an unknown address keeps the plain text of that Company (
     await open("/c/99999999-9999-4999-8999-999999999999", {
         session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }),
     });
-    expect(screen.getAllByTestId("only-choice")[0]?.textContent).toBe("PT Contoh Satu");
+    within(screen.getAllByTestId("only-choice")[0] as HTMLElement).getByText("PT Contoh Satu"); // reason: it is there
     expect(breadcrumb()).toBe("");
 });
 
@@ -96,10 +97,14 @@ test("one entry is plain text, without Grup (DS-HR02)", async () => {
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
     // DS-HR01: it stays visible on the dark sidebar, with its icon.
     const [entry] = screen.getAllByTestId("only-choice");
-    expect(entry?.textContent).toBe("PT Contoh Satu");
+    within(entry as HTMLElement).getByText("PT Contoh Satu"); // reason: it is there
     expect(entry?.className).toContain("text-sidebar-foreground");
     expect(entry?.className).not.toContain("text-foreground");
-    expect(entry?.querySelector(".lucide-building-2")).not.toBeNull();
+    expect(
+        within(entry as HTMLElement)
+            .getByText("PC")
+            .closest("[aria-hidden]"),
+    ).not.toBeNull(); // reason: the same
 });
 
 test("the badge of the environment shows its value outside production only", async () => {

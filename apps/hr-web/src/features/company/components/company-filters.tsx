@@ -3,7 +3,7 @@ import { FieldBox, fieldPadding } from "@hris/ui/field-box";
 import { Input } from "@hris/ui/input";
 import { Select } from "@hris/ui/select";
 import { FilterX, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { COMPANY_STATUS, COMPANY_TEXT } from "../company.labels";
 import { type CompanySearch, companySearch } from "../company.schema";
 
@@ -15,39 +15,50 @@ const STATUS_OPTIONS = [
     ...Object.entries(COMPANY_STATUS).map(([value, label]) => ({ value, label })),
 ];
 const WAIT_MS = 300;
+const addressOf = ({ q, status, cursor }: CompanySearch) => JSON.stringify([q, status, cursor]);
 
 /** The filters live in the URL (FD04). Only the text that the person still types lives here. */
 export function CompanyFilters({ search, onSearch }: Props) {
     const q = search.q ?? "";
     const [text, setText] = useState(q);
-    const [seen, setSeen] = useState(q);
-    const [sent, setSent] = useState(q);
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-    useEffect(() => () => clearTimeout(timer.current), []);
+    /** The typed text that the address does not hold yet. A new object starts the wait again. */
+    const [waiting, setWaiting] = useState<{ text: string }>();
+    const address = addressOf(search);
+    const [seen, setSeen] = useState(address);
+    const [sent, setSent] = useState(address);
 
-    // The address changed, and not by this field: Back in the browser, or a link.
-    if (q !== seen) {
-        setSeen(q);
-        if (q !== sent) {
-            setSent(q);
+    // The address changed, and not by these filters: Back in the browser, a link, or the pager. It wins (FD04).
+    if (address !== seen) {
+        setSeen(address);
+        if (address !== sent) {
+            setSent(address);
+            setWaiting(undefined);
             setText(q);
         }
     }
 
+    const write = (next: Partial<CompanySearch>) => {
+        setSent(addressOf({ ...search, ...next }));
+        onSearch(next);
+    };
+    const ask = useEffectEvent((wanted: string) => {
+        setWaiting(undefined);
+        write({ q: wanted || undefined, cursor: undefined });
+    });
+    useEffect(() => {
+        if (!waiting) return;
+        const timer = setTimeout(() => ask(waiting.text.trim()), WAIT_MS);
+        return () => clearTimeout(timer);
+    }, [waiting]);
+
     const type = (next: string) => {
         setText(next);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-            const wanted = next.trim();
-            setSent(wanted);
-            onSearch({ q: wanted || undefined, cursor: undefined });
-        }, WAIT_MS);
+        setWaiting({ text: next });
     };
     const reset = () => {
-        clearTimeout(timer.current);
         setText("");
-        setSent("");
-        onSearch({ q: undefined, status: undefined, cursor: undefined });
+        setWaiting(undefined);
+        write({ q: undefined, status: undefined, cursor: undefined });
     };
     return (
         <div className="flex flex-col gap-4 rounded-md border border-border bg-muted/50 p-4 md:flex-row md:items-center">
@@ -70,7 +81,7 @@ export function CompanyFilters({ search, onSearch }: Props) {
                 value={search.status ?? ALL}
                 onChange={(value) => {
                     // "Semua Status" is no status of the API, so the schema turns it into none.
-                    onSearch({ status: companySearch.parse({ status: value }).status, cursor: undefined });
+                    write({ status: companySearch.parse({ status: value }).status, cursor: undefined });
                 }}
                 options={STATUS_OPTIONS}
                 className="md:w-44"

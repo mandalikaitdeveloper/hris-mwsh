@@ -50,6 +50,34 @@ test("five reads with a 401 lead to one sign-in page that returns here (AC33, BR
     close();
 });
 
+test.each([
+    ["the end of the session", (page: ReturnType<typeof setup>["page"]) => page.end("ended")],
+    ["a sign-out", (page: ReturnType<typeof setup>["page"]) => page.leave()],
+])("%s says that the page leaves before the address changes, so no draft can ask (FS14)", (_name, go) => {
+    const { page, close } = setup();
+    const told = vi.fn();
+    page.onLeft(told);
+    let known = false;
+    assign.mockImplementationOnce(() => {
+        known = page.hasLeft();
+    });
+    expect(page.hasLeft()).toBe(false);
+    go(page);
+    expect(assign).toHaveBeenCalledOnce();
+    expect(known).toBe(true);
+    expect(told).toHaveBeenCalledOnce();
+    close();
+});
+
+test("a dead session on the sign-in page leaves nothing: the next sign-in shows its pages (AC35)", () => {
+    setUrl("http://localhost:3201/login");
+    const { page, close } = setup();
+    page.end("ended");
+    expect(assign).not.toHaveBeenCalled();
+    expect(page.hasLeft()).toBe(false);
+    close();
+});
+
 test("the end of a session reaches the other tabs (AC34, FD10)", async () => {
     const { page, close } = setup();
     page.end("ended");
@@ -77,6 +105,18 @@ test("a tab of the same Account keeps its page; a new or ended sign-in loads it 
     expect(reload).not.toHaveBeenCalled();
     other.postMessage({ account: "another-account", keys: [] });
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    close();
+});
+
+test("a sign-out in another tab wins over a draft of this one (FS14, W1)", async () => {
+    const { page, close } = setup();
+    let known = false;
+    reload.mockImplementationOnce(() => {
+        known = page.hasLeft();
+    });
+    other.postMessage({ account: "", keys: [] });
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(known).toBe(true);
     close();
 });
 
