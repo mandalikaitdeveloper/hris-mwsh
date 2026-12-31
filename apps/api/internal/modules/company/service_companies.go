@@ -81,26 +81,38 @@ func (s *Service) Profile(ctx context.Context, id uuid.UUID) (CompanyDTO, error)
 // Add makes an active Company. Errors: ErrCodeTaken.
 func (s *Service) Add(ctx context.Context, a actor.Actor, in CompanyInput) (CompanyDTO, error) {
 	id := uuid.NewV7()
-	return s.write(ctx, id, func(ctx context.Context, tx pgx.Tx) (store.Company, audit.Entry, error) {
+	return s.write(ctx, id, func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error) {
 		row, err := insert(ctx, tx, store.InsertCompanyParams{
 			ID: id, Code: in.Code, Name: in.Name,
 			Address: optional(in.Address), Phone: optional(in.Phone), Email: optional(in.Email),
 		})
-		return row, audit.Entry{Actor: a, Action: "company.added"}, err
+		return row, &audit.Entry{Actor: a, Action: "company.added"}, err
 	})
 }
 
-// Change writes the fields that were sent, for both modes.
+// Change writes the fields that were sent, for both modes. Without a new value it returns the present record, which keeps
+// its version: another open form does not become stale for nothing.
 // Errors: ErrNotFound, ErrInactive, ErrStaleVersion, ErrCodeTaken.
 func (s *Service) Change(ctx context.Context, a actor.Actor, id uuid.UUID, in CompanyChangeInput) (CompanyDTO, error) {
-	return s.write(ctx, id, func(ctx context.Context, tx pgx.Tx) (store.Company, audit.Entry, error) {
+	return s.write(ctx, id, func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error) {
 		// The lock keeps the old values true for the list of the changed fields.
 		before, err := lock(ctx, tx, id)
 		if err != nil {
-			return store.Company{}, audit.Entry{}, err
+			return store.Company{}, nil, err
 		}
-		after, err := update(ctx, tx, merge(before, in))
-		return after, audit.Entry{Actor: a, Action: "company.changed", Changed: changedFields(before, after)}, err
+		if err := changeable(before, in.Version); err != nil {
+			return store.Company{}, nil, err
+		}
+		next := merge(before, in)
+		changed := changedFields(before, next)
+		if len(changed) == 0 {
+			return before, nil, nil
+		}
+		after, err := update(ctx, tx, store.UpdateActiveCompanyParams{
+			ID: id, Version: in.Version,
+			Code: next.Code, Name: next.Name, Address: next.Address, Phone: next.Phone, Email: next.Email,
+		})
+		return after, &audit.Entry{Actor: a, Action: "company.changed", Changed: changed}, err
 	})
 }
 
@@ -126,9 +138,9 @@ type statusChange struct {
 }
 
 func (s *Service) changeStatus(ctx context.Context, a actor.Actor, change statusChange, params store.ChangeCompanyStatusParams) (CompanyDTO, error) {
-	return s.write(ctx, params.ID, func(ctx context.Context, tx pgx.Tx) (store.Company, audit.Entry, error) {
+	return s.write(ctx, params.ID, func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error) {
 		row, err := changeStatus(ctx, tx, params)
-		return row, audit.Entry{
+		return row, &audit.Entry{
 			Actor: a, Action: change.action, Changed: []string{"status"},
 			Details: map[string]any{"before": params.OldStatus, "after": params.NewStatus, "reason": change.reason},
 		}, err
@@ -136,9 +148,10 @@ func (s *Service) changeStatus(ctx context.Context, a actor.Actor, change status
 }
 
 // write runs one change of a Company and its audit entry in one transaction. The entry belongs to that Company, also when
-// a Group actor makes the change, and the policy of the log takes it only with the Company set.
+// a Group actor makes the change, and the policy of the log takes it only with the Company set. No entry means that
+// nothing changed.
 func (s *Service) write(
-	ctx context.Context, id uuid.UUID, change func(ctx context.Context, tx pgx.Tx) (store.Company, audit.Entry, error),
+	ctx context.Context, id uuid.UUID, change func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error),
 ) (CompanyDTO, error) {
 	var out CompanyDTO
 	err := db.InCompany(ctx, s.pool, id, func(ctx context.Context, tx pgx.Tx) error {
@@ -147,18 +160,18 @@ func (s *Service) write(
 			return err
 		}
 		out = toDTO(row)
+		if entry == nil {
+			return nil
+		}
 		entry.EntityID, entry.Actor.CompanyID = id, id
-		return audit.Record(ctx, tx, entry)
+		return audit.Record(ctx, tx, *entry)
 	})
 	return out, err
 }
 
 // merge puts the sent fields over the present ones. An empty text removes an optional field.
-func merge(before store.Company, in CompanyChangeInput) store.UpdateActiveCompanyParams {
-	next := store.UpdateActiveCompanyParams{
-		ID: before.ID, Version: in.Version, Code: before.Code, Name: before.Name,
-		Address: before.Address, Phone: before.Phone, Email: before.Email,
-	}
+func merge(before store.Company, in CompanyChangeInput) store.Company {
+	next := before
 	if in.Code != nil {
 		next.Code = *in.Code
 	}
@@ -175,6 +188,18 @@ func merge(before store.Company, in CompanyChangeInput) store.UpdateActiveCompan
 		next.Email = optional(*in.Email)
 	}
 	return next
+}
+
+// changeable checks a locked row, for a change that may write nothing. The order is the one of whyUnchanged.
+func changeable(row store.Company, version int32) error {
+	switch {
+	case row.Status != statusActive:
+		return ErrInactive
+	case row.Version != version:
+		return ErrStaleVersion
+	default:
+		return nil
+	}
 }
 
 // changedFields names the fields with another value, never the value (S28).

@@ -89,9 +89,9 @@ func (in *CompanyInput) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
 type CompanyChangeInput struct {
 	Code    *string `json:"code,omitempty" minLength:"1" maxLength:"20" doc:"Unique in the Group, without a difference of capitals"`
 	Name    *string `json:"name,omitempty" minLength:"1" maxLength:"200"`
-	Address *string `json:"address,omitempty" maxLength:"500" doc:"An empty text removes the address"`
-	Phone   *string `json:"phone,omitempty" maxLength:"30" doc:"An empty text removes the phone"`
-	Email   *string `json:"email,omitempty" maxLength:"254" doc:"An empty text removes the email"`
+	Address *string `json:"address,omitempty" maxLength:"500" doc:"An empty text removes the address. null leaves it as it is"`
+	Phone   *string `json:"phone,omitempty" maxLength:"30" doc:"An empty text removes the phone. null leaves it as it is"`
+	Email   *string `json:"email,omitempty" maxLength:"254" doc:"An empty text removes the email. null leaves it as it is"`
 	Version int32   `json:"version" minimum:"1" doc:"The version that the form read"`
 }
 
@@ -105,9 +105,9 @@ func (in *CompanyChangeInput) Resolve(_ huma.Context, path *huma.PathBuffer) []e
 // CompanyProfileInput is the body of a change in the Company mode. It has no code: only a Group right changes it (BR3).
 type CompanyProfileInput struct {
 	Name    *string `json:"name,omitempty" minLength:"1" maxLength:"200"`
-	Address *string `json:"address,omitempty" maxLength:"500" doc:"An empty text removes the address"`
-	Phone   *string `json:"phone,omitempty" maxLength:"30" doc:"An empty text removes the phone"`
-	Email   *string `json:"email,omitempty" maxLength:"254" doc:"An empty text removes the email"`
+	Address *string `json:"address,omitempty" maxLength:"500" doc:"An empty text removes the address. null leaves it as it is"`
+	Phone   *string `json:"phone,omitempty" maxLength:"30" doc:"An empty text removes the phone. null leaves it as it is"`
+	Email   *string `json:"email,omitempty" maxLength:"254" doc:"An empty text removes the email. null leaves it as it is"`
 	Version int32   `json:"version" minimum:"1" doc:"The version that the form read"`
 }
 

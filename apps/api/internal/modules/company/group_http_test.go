@@ -118,6 +118,34 @@ func TestAChangeKeepsMissingFieldsAndAnEmptyTextRemovesOne(t *testing.T) {
 	require.Equal(t, changed, decode[company.CompanyDTO](t, rina.get(t, detail(added.ID)), http.StatusOK))
 }
 
+// A form that is saved without a change must not make another open form stale or fill the log.
+func TestAChangeWithoutANewValueKeepsTheVersionAndWritesNoEntry(t *testing.T) {
+	app := testkit.NewApp(t)
+	rina := groupAdmin(t, app)
+	added := decode[company.CompanyDTO](t, rina.do(t, http.MethodPost, companies, body{
+		"code": "PTA", "name": "PT A", "address": "Jalan Contoh 1",
+	}), http.StatusCreated)
+	sari := companyAdmin(t, app, added.ID)
+	same := body{"name": " PT A ", "address": "Jalan Contoh 1", "phone": "", "version": 1}
+
+	for _, res := range []testkit.Response{
+		rina.do(t, http.MethodPatch, detail(added.ID), body{"code": "PTA", "version": 1}),
+		rina.do(t, http.MethodPatch, detail(added.ID), same),
+		rina.do(t, http.MethodPatch, detail(added.ID), body{"version": 1}),
+		sari.do(t, http.MethodPatch, ownProfile, same),
+	} {
+		require.Equal(t, added, decode[company.CompanyDTO](t, res, http.StatusOK))
+	}
+	testkit.RequireError(t, rina.do(t, http.MethodPatch, detail(added.ID), body{"name": "PT A", "version": 2}),
+		http.StatusConflict, apierror.CodeStaleVersion)
+	require.Equal(t, added, decode[company.CompanyDTO](t, rina.get(t, detail(added.ID)), http.StatusOK))
+	require.Equal(t, []string{"company.added"}, app.AuditActions(t, added.ID))
+
+	require.Equal(t, http.StatusOK, rina.do(t, http.MethodPost, detail(added.ID)+"/deactivate", body{"reason": "other", "version": 1}).Status)
+	testkit.RequireError(t, rina.do(t, http.MethodPatch, detail(added.ID), body{"name": "PT A", "version": 2}),
+		http.StatusConflict, apierror.CodeInvalidState)
+}
+
 func TestAnUnknownCompanyIsNotFound(t *testing.T) {
 	app := testkit.NewApp(t)
 	rina, id := groupAdmin(t, app), uuid.NewV7()
