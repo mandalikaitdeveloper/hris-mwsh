@@ -22,7 +22,7 @@ colors:
   destructive-foreground: "#FFFFFF"
   border: "#CBDAE6"
   input: "#608DAA"
-  ring: "#6F9FBC"
+  ring: "#608DAA"
   sidebar: "#19293B"
   sidebar-foreground: "#EDF4F8"
   sidebar-muted: "#A3ADB6"
@@ -88,7 +88,7 @@ The product is a daily work tool: tables, forms, and status. It is not a landing
 | Quiet surface | `bg-muted`, `text-muted-foreground` | `#E8F0F5`, `#526B7C` |
 | Border | `border-border` | `#CBDAE6` |
 | Control border | `border-input` | `#608DAA` |
-| Focus | `ring-ring`, `border-primary` | `#6F9FBC` |
+| Focus | `ring-ring`, `border-primary` | `#608DAA` |
 | Band of the brand frame | `bg-band`, `text-band-foreground`, `text-band-muted` | `#253E51`, `#FFFFFF`, `#CBDAE6` |
 | Behind a sheet or dialog | `bg-foreground/50` | `#19293B` at 50% |
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground` | `#19293B`, `#EDF4F8` |
@@ -440,8 +440,8 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - **DS-A01** Text contrast is at least 4.5:1 (large text 3:1). The boundary of a control MUST reach 3:1. The `input`
   color has 3.57:1 on a card, 3.34:1 on the page, and 3.09:1 on `muted`. A field still has a visible label, and its
   error never depends on the border.
-- **DS-A02** Every control works with the keyboard and shows a focus ring. The ring color has 2.85:1 on a card, so the
-  focused control also changes its border to `primary`.
+- **DS-A02** Every control works with the keyboard and shows a focus ring. The ring color has 3.57:1 on a card, 3.34:1
+  on the page, and 3.09:1 on `muted`. A focused field also changes its border to `primary`.
 - **DS-A03** An icon button has an `aria-label`. A decorative icon is `aria-hidden`.
 - **DS-A04** A dialog and a sheet have a title. It may be `sr-only`.
 - **DS-A05** Color is never the only sign of a state. There is always a text.

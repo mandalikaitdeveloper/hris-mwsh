@@ -36,7 +36,7 @@ function RootDocument() {
             <head>
                 <HeadContent />
             </head>
-            <body className="bg-background text-foreground">
+            <body className="bg-background text-pretty text-foreground">
                 <UpdateStrip />
                 <AppName value={name}>
                     <Outlet />

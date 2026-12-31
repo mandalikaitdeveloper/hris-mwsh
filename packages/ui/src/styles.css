@@ -159,7 +159,7 @@
     --destructive-foreground: #ffffff;
     --border: #cbdae6;
     --input: #608daa;
-    --ring: #6f9fbc;
+    --ring: #608daa;
     --sidebar: #19293b;
     --sidebar-foreground: #edf4f8;
     --sidebar-muted: #a3adb6;
@@ -259,7 +259,11 @@
         background-color: var(--background);
         /* The faint blue glow at the top of the canvas. */
         background-image:
-            radial-gradient(60rem 24rem at 20% 0%, color-mix(in srgb, var(--ring) 14%, transparent), transparent 70%),
+            radial-gradient(
+                60rem 24rem at 20% 0%,
+                color-mix(in srgb, var(--sidebar-accent) 14%, transparent),
+                transparent 70%
+            ),
             radial-gradient(48rem 20rem at 85% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%);
         background-repeat: no-repeat;
         color: var(--foreground);
