@@ -11,10 +11,13 @@ export function createPageSession(queryClient: QueryClient) {
     let signingOut = false;
     let left = false;
     const told = new Set<() => void>();
-    // Both ways out call this directly before the full load, so no draft can hold the page (FS14).
-    const ended = () => {
+    // Each way out calls this directly before the full load, so no draft can hold the page (FS14).
+    const markLeft = () => {
         left = true;
         for (const tell of told) tell();
+    };
+    const ended = () => {
+        markLeft();
         // A closed channel throws on a message, so nobody keeps it.
         sync?.ended();
         sync = undefined;
@@ -27,7 +30,7 @@ export function createPageSession(queryClient: QueryClient) {
     return {
         /** The signed-in layout opens the tab channel of its Account (FD10). Returns the cleanup. */
         open(accountId: string) {
-            const channel = createTabSync(TAB_APP, accountId, invalidate);
+            const channel = createTabSync(TAB_APP, accountId, invalidate, markLeft);
             sync = channel;
             return () => {
                 channel.close();
@@ -42,7 +45,7 @@ export function createPageSession(queryClient: QueryClient) {
         end(reason: EndReason) {
             if (!signingOut) end(reason);
         },
-        /** The page loads the sign-in page now. It asks nothing and shows nothing of the person any more. */
+        /** The session of this page is over, and a full load runs. It asks nothing and shows nothing of the person any more. */
         hasLeft: () => left,
         onLeft(tell: () => void) {
             told.add(tell);

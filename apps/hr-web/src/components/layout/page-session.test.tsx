@@ -108,6 +108,18 @@ test("a tab of the same Account keeps its page; a new or ended sign-in loads it 
     close();
 });
 
+test("a sign-out in another tab wins over a draft of this one (FS14, W1)", async () => {
+    const { page, close } = setup();
+    let known = false;
+    reload.mockImplementationOnce(() => {
+        known = page.hasLeft();
+    });
+    other.postMessage({ account: "", keys: [] });
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(known).toBe(true);
+    close();
+});
+
 test("a sign-out clears the cache, tells the tabs, and loads the sign-in page without a reason (AC51, FS14)", async () => {
     const { queryClient, page, close } = setup();
     queryClient.setQueryData(["secret"], "data of Sari");
