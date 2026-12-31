@@ -169,6 +169,26 @@ WHERE r.company_id = @company_id
 ORDER BY lower(d.name), p.rank, r.id
 LIMIT @max_rows;
 
+-- The roles of a page of Accounts, for the lists of auth. An Account without a role gives no row.
+
+-- name: ListCompanyRolesOfAccounts :many
+SELECT h.account_id, h.role_id, (d.name || ' · ' || p.name)::text AS name
+FROM account_company_roles h
+JOIN company_roles r ON r.company_id = h.company_id AND r.id = h.role_id
+JOIN divisions d ON d.company_id = r.company_id AND d.id = r.division_id
+JOIN positions p ON p.id = r.position_id
+WHERE h.company_id = @company_id AND h.account_id = ANY(@account_ids::uuid[]);
+
+-- name: ListGroupRolesOfAccounts :many
+SELECT h.account_id, h.role_id, r.name, r.is_system
+FROM account_group_roles h
+JOIN group_roles r ON r.id = h.role_id
+WHERE h.account_id = ANY(@account_ids::uuid[]);
+
+-- name: ListAccountsWithCompanyRole :many
+-- No limit: the form of the username bounds the Accounts of the Group (AccountsWithRole).
+SELECT account_id FROM account_company_roles WHERE company_id = @company_id;
+
 -- The Group roles
 
 -- name: LockGroupRoleList :exec

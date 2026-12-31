@@ -501,6 +501,31 @@ func (q *Queries) ListAccountCompanyIDsWithKey(ctx context.Context, arg ListAcco
 	return items, nil
 }
 
+const listAccountsWithCompanyRole = `-- name: ListAccountsWithCompanyRole :many
+SELECT account_id FROM account_company_roles WHERE company_id = $1
+`
+
+// No limit: the form of the username bounds the Accounts of the Group (AccountsWithRole).
+func (q *Queries) ListAccountsWithCompanyRole(ctx context.Context, companyID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAccountsWithCompanyRole, companyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var account_id uuid.UUID
+		if err := rows.Scan(&account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, account_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCompanyRoleHolders = `-- name: ListCompanyRoleHolders :many
 SELECT account_id FROM account_company_roles
 WHERE company_id = $1 AND role_id = $2
@@ -668,6 +693,48 @@ func (q *Queries) ListCompanyRoles(ctx context.Context, companyID uuid.UUID) ([]
 			&i.PeopleCount,
 			&i.Keys,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCompanyRolesOfAccounts = `-- name: ListCompanyRolesOfAccounts :many
+
+SELECT h.account_id, h.role_id, (d.name || ' · ' || p.name)::text AS name
+FROM account_company_roles h
+JOIN company_roles r ON r.company_id = h.company_id AND r.id = h.role_id
+JOIN divisions d ON d.company_id = r.company_id AND d.id = r.division_id
+JOIN positions p ON p.id = r.position_id
+WHERE h.company_id = $1 AND h.account_id = ANY($2::uuid[])
+`
+
+type ListCompanyRolesOfAccountsParams struct {
+	CompanyID  uuid.UUID
+	AccountIds []uuid.UUID
+}
+
+type ListCompanyRolesOfAccountsRow struct {
+	AccountID uuid.UUID
+	RoleID    uuid.UUID
+	Name      string
+}
+
+// The roles of a page of Accounts, for the lists of auth. An Account without a role gives no row.
+func (q *Queries) ListCompanyRolesOfAccounts(ctx context.Context, arg ListCompanyRolesOfAccountsParams) ([]ListCompanyRolesOfAccountsRow, error) {
+	rows, err := q.db.Query(ctx, listCompanyRolesOfAccounts, arg.CompanyID, arg.AccountIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCompanyRolesOfAccountsRow
+	for rows.Next() {
+		var i ListCompanyRolesOfAccountsRow
+		if err := rows.Scan(&i.AccountID, &i.RoleID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -859,6 +926,45 @@ func (q *Queries) ListGroupRoles(ctx context.Context) ([]ListGroupRolesRow, erro
 			&i.Version,
 			&i.PeopleCount,
 			&i.Keys,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroupRolesOfAccounts = `-- name: ListGroupRolesOfAccounts :many
+SELECT h.account_id, h.role_id, r.name, r.is_system
+FROM account_group_roles h
+JOIN group_roles r ON r.id = h.role_id
+WHERE h.account_id = ANY($1::uuid[])
+`
+
+type ListGroupRolesOfAccountsRow struct {
+	AccountID uuid.UUID
+	RoleID    uuid.UUID
+	Name      string
+	IsSystem  bool
+}
+
+func (q *Queries) ListGroupRolesOfAccounts(ctx context.Context, accountIds []uuid.UUID) ([]ListGroupRolesOfAccountsRow, error) {
+	rows, err := q.db.Query(ctx, listGroupRolesOfAccounts, accountIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGroupRolesOfAccountsRow
+	for rows.Next() {
+		var i ListGroupRolesOfAccountsRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.RoleID,
+			&i.Name,
+			&i.IsSystem,
 		); err != nil {
 			return nil, err
 		}

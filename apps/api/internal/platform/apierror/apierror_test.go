@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -105,6 +106,12 @@ func TestFromMapsOnlyTheSharedTechnicalErrors(t *testing.T) {
 		require.True(t, ok, err)
 		require.Equal(t, http.StatusGatewayTimeout, body.GetStatus())
 	}
+	// The text of PostgreSQL can hold a part of the value, so the answer has a fixed text (S03).
+	refused, ok := errors.AsType[*apierror.ErrorBody](apierror.From(
+		fmt.Errorf("insert division: %w", &pgconn.PgError{Code: "22021", Message: `invalid byte sequence for encoding "UTF8": 0x00`})))
+	require.True(t, ok)
+	require.Equal(t, http.StatusUnprocessableEntity, refused.GetStatus())
+	require.Equal(t, apierror.ValidationFailed(), refused)
 	other := &pgconn.PgError{Code: "23505"}
 	require.Same(t, other, apierror.From(other))
 }
