@@ -27,6 +27,7 @@ attacker, without a sign. Later the victim would clock in for the attacker. The 
 3. The page of the target app removes the fragment from the address and sends both values to its own server. The server compares the state with the cookie in
    constant time, deletes the cookie, and only then uses the key.
 
+- `/switch/send` without a state opens the start page and makes no key.
 - A state that is missing or different → `/login?reason=switch`, and the API never sees the key.
 - The address of the other app is an environment variable. No address comes from the request.
 - A foreign page can start the way. The victim then changes with the own session to the own Account, which does no harm.
