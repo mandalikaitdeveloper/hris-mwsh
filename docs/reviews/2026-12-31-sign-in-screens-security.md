@@ -12,7 +12,7 @@ Entry points reviewed: 33 server functions and server routes (30 public with a t
 
 | ID | Severity | Location | Rule | Finding and consequence | Disposition |
 |---|---|---|---|---|---|
-| W1 | medium | server entry of both web apps | S06, API4 | The web server read a body of any size before the validator. Four POSTs of 60 MB without a session took the process from 48 to 301 MB, so a script could stop the app | accepted, fixed in `FIXSHA`: 64 KB, 413 |
+| W1 | medium | server entry of both web apps | S06, API4 | The web server read a body of any size before the validator. Four POSTs of 60 MB without a session took the process from 48 to 301 MB, so a script could stop the app | accepted, fixed in `442cfa3`: 64 KB, 413 |
 | W2 | medium | tab channel of `hr-web` | FD10, AB16 | Two names of one channel hid a new sign-in from the open tabs of the earlier person. Found by the coordinator at the merge | accepted, fixed in `bdd6e52` with a test over a real channel |
 | W3 | medium | brief of T10 | AB16 | The change to the HR app would have kept an older HR session, so the new person would land in it | accepted, fixed before the commit `919d4d7` |
 | W4 | low | `public/` of both apps | FS08 | A static file (offline page, service worker, icon) has no CSP header | rejected: these files hold no script of a page, no data, and no control that a frame could abuse; the proxy adds the common headers (`docs/conventions/operations.md`) |

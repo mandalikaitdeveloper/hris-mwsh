@@ -163,6 +163,10 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T12 | claude:sonnet | bd71a7c → 92014f8 | the Verification of T12 and the end checks | 0 | report-T12.md; 120 tests, 41 broken forms; read by the coordinator |
 | fix | seams of the HR app | claude:sonnet | 4767192 → bdd6e52 | a failing test first with a real tab channel | 0 | one name of the tab channel; 9 broken seams caught |
 | merge | T6 to T10 | claude:opus-5.6 | → 3f02063 | build, check, lint, 240 tests | 0 | all of hr-web on `feature/sign-in-screens-core` |
+| fix | seams and icons | claude:sonnet | → 10ed0ab, 0b4e412 (hr), ffb89cc, 52894b4 (emp), 837a988 (ui) | tests, build, greps, bundle per app | 0 | the owner asked for icons (DS-N06); 26 broken seams caught |
+| merge | all tracks | claude:opus-5.6 | → ab1b911 | build and check of both apps | 0 | no conflict |
+| task | T15 | claude:opus-5.6 | ab1b911 → 9874e8c | `check:refs`, `check:skills`, `check:workflow`, `check:lessons` | 0 | the QA and UAT reports follow |
+| gate | security | claude:opus-5.6 | c2e79be..9874e8c | both checklists, probes of the running servers | 0 | `docs/reviews/2026-12-31-sign-in-screens-security.md`: W1 fixed |
 
 ## Record
 
