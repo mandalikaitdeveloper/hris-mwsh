@@ -8,8 +8,7 @@ Keep `AGENTS.md` at 32768 bytes or less: some agents drop the rest. `check:workf
 
 This flow does not use the `superpowers` plugin. Each phase has one project skill (§4). Never load
 a `superpowers:*` skill as a replacement or a helper. `.claude/settings.json` turns the plugin off,
-and `check:workflow` fails when it is on. The folder `docs/superpowers/` is read-only history: the
-owner used the plugin once, to set this flow up.
+and `check:workflow` fails when it is on.
 
 <!-- workflow-contract:start -->
 Phases: start-feature -> feature-discovery -> feature-design -> feature-plan -> feature-context-load -> feature-execute -> branch-finish

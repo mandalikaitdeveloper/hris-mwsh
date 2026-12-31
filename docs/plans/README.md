@@ -1,4 +1,4 @@
 # Plans
 
 One plan per change: `YYYY-MM-DD-<topic>.md`, written with `feature-plan`. A plan is history after
-its branch merges; do not rewrite it. The setup of this flow has its plan in `docs/superpowers/plans/`.
+its branch merges; do not rewrite it.

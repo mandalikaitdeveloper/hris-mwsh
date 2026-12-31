@@ -13,8 +13,6 @@ const SKILL_COUNT = 41;
 const ENTRY_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "POLICY.md", "README.md"];
 const ENTRY_DIRS = ["docs", ".agents", "scripts", ".github"];
 const PLANNED = "scripts/planned-paths.json";
-/** History: the setup of the flow. */
-const SKIPPED = ["docs/superpowers/"];
 /** Upstream text of a vendored skill. Its SOURCE.md and its project adapter stay checked. */
 const VENDORED = [".agents/skills/sap-fiori/", ".agents/skills/lessons-learned/", "docs/lessons/lessons.mjs"];
 const LOCAL = /\/(SOURCE|references\/project-adapter)\.md$/;
@@ -86,7 +84,7 @@ export function checkAgentRefs(root: string, options = { skills: SKILL_COUNT }):
   for (const path of files) {
     const file = relative(root, path);
     if (VENDORED.some((v) => file.startsWith(v)) && !LOCAL.test(file)) continue;
-    if (SKIPPED.some((s) => file.startsWith(s)) || file === PLANNED || BINARY.test(file)) continue;
+    if (file === PLANNED || BINARY.test(file)) continue;
     // A review record is history and quotes broken names, so only the forbidden words are checked there.
     const isDoc = file.endsWith(".md") && !file.startsWith("docs/reviews/");
     const seen = new Set<string>();

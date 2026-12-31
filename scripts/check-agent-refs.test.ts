@@ -150,7 +150,4 @@ describe("check-agent-refs", () => {
     expect(check({ "docs/reviews/a.md": "`docs/missing.md`" })).toEqual([]);
     expect(check({ "docs/reviews/a.md": ["klin", "ik"].join("") })).toHaveLength(1);
   });
-  test("docs/superpowers is history and is not checked", () => {
-    expect(check({ "docs/superpowers/a.md": "`docs/missing.md`" })).toEqual([]);
-  });
 });
