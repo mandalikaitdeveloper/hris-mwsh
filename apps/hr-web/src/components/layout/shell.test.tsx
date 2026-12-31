@@ -65,6 +65,12 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
 test("one entry is plain text, without Grup (DS-HR02)", async () => {
     await open(`/c/${COMPANY}`, { session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }) });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
+    // DS-HR01: it stays visible on the dark sidebar, with its icon.
+    const [entry] = screen.getAllByTestId("only-choice");
+    expect(entry?.textContent).toBe("PT Contoh Satu");
+    expect(entry?.className).toContain("text-sidebar-foreground");
+    expect(entry?.className).not.toContain("text-foreground");
+    expect(entry?.querySelector(".lucide-building-2")).not.toBeNull();
 });
 
 test("the badge of the environment shows its value outside production only", async () => {

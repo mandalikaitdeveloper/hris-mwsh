@@ -71,7 +71,8 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
                     session.group_keys.length > 0 ? { value: GROUP, label: SHELL_TEXT.group, icon: Layers } : undefined
                 }
                 // Collapsed, only the arrows show; the button keeps its name for a screen reader.
-                className={cn("w-full text-foreground", collapsed && "px-0 [&>span]:sr-only")}
+                className={cn("w-full text-foreground", collapsed && "justify-center px-0 [&>span]:sr-only")}
+                plainClassName="text-sidebar-foreground"
             />
             <nav className="flex-1 overflow-y-auto">
                 {collapsed ? (
