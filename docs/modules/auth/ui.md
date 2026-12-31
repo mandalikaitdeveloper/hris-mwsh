@@ -277,6 +277,9 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Buttons | "Buka Aplikasi Karyawan", "Buka Aplikasi HR", "Keluar" | BR35 |
 | Error page, not-found page | the texts of `UI_TEXT` with "Coba Lagi" and "Ke Beranda" | a page fails, or does not exist |
 | Company switcher | label "Perusahaan"; search "Cari perusahaan"; no match "Perusahaan tidak ditemukan"; the entry of the Group mode "Grup" | more than one entry |
+| Menu button and menu below `lg` | `aria-label` "Buka menu"; title of the panel "Menu" (`sr-only`) | below `lg` |
+| Button for the width of the sidebar | `aria-label` "Ciutkan menu", "Lebarkan menu"; also Ctrl+B and Cmd+B | from `lg` |
+| Badge of the environment | the value of `APP_ENV` | another value than `production` |
 | Close button of the menu on a phone | `aria-label` "Tutup" | below `lg` |
 | Without a role | "Akun Anda belum memiliki akses ke Aplikasi HR" · "Hubungi HR perusahaan Anda jika membutuhkannya." [Keluar] | `/no-access` |
 | Warning, idle | "Anda akan keluar dalam <n menit>" · "Pilih Tetap Masuk agar isian Anda tidak hilang." [Keluar] [Tetap Masuk] | 2 minutes before the idle end |
@@ -335,6 +338,7 @@ Each one is `__Host-`, HttpOnly, Secure, SameSite=Lax. No server function return
 | `__Host-hris-hr-challenge` | hr-web | challenge, `next`, `needs_password` | after 10 minutes, or with the sign-in |
 | `__Host-hris-hr-device` | hr-web | device token | after 30 days; a sign-out keeps it (BR36) |
 | `__Host-hris-hr-company` | hr-web | id of the last Company, or `group` | after 180 days. The server uses it only when `companies` holds it (AC48) |
+| `__Host-hris-hr-sidebar` | hr-web | whether the sidebar is narrow | after 180 days |
 | `__Host-hris-hr-switch`, `__Host-hris-employee-switch` | each | the random state of ADR 0023 | after 2 minutes, or with its use |
 
 ## States
