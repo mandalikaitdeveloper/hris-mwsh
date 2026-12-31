@@ -30,7 +30,7 @@ const buttonVariants = cva(
                 xs: "min-h-7 px-2 py-1 text-xs",
                 sm: "min-h-8 px-3 py-1 text-xs",
                 default: "min-h-10 px-[min(1rem,4vw)] py-2",
-                lg: "min-h-11 px-[min(1.5rem,5vw)] py-2",
+                lg: "min-h-(--control-touch) px-[min(1.5rem,5vw)] py-2",
                 icon: "size-8 shrink-0",
             },
         },

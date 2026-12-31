@@ -40,7 +40,10 @@ export function PasswordField<T extends FieldValues>(props: Props<T>) {
                     <Button
                         variant="ghost"
                         size="icon"
-                        className={cn("absolute top-0 right-0 text-muted-foreground", touch ? "size-11" : "size-9")}
+                        className={cn(
+                            "absolute top-1/2 right-0 -translate-y-1/2 text-muted-foreground",
+                            touch ? "size-11" : "size-9",
+                        )}
                         aria-label={toggleName}
                         aria-controls={aria.id}
                         onClick={() => setShown(!shown)}
