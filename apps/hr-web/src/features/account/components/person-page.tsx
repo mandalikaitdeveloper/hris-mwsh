@@ -1,5 +1,6 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
+import { CodeBadge } from "@hris/ui/code-badge";
 import { StatusBadge } from "@hris/ui/status-badge";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
@@ -9,6 +10,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
+import { PageTitle } from "#/components/layout/page-title";
 import { RouteError } from "#/components/layout/route-states";
 import { useSession } from "#/components/layout/session-context";
 import { useRights } from "#/components/layout/use-rights";
@@ -75,17 +77,18 @@ function PersonView({ context, read }: { context: ActiveContext; read: Person })
                 </Button>
                 <div className="flex w-full flex-wrap items-center justify-between gap-4">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <h1
-                            tabIndex={-1}
-                            className="text-lg font-bold tracking-tight wrap-anywhere outline-none md:text-2xl"
-                        >
-                            {base.name}
-                        </h1>
-                        <span className="text-body text-muted-foreground uppercase">{read.username}</span>
-                        <StatusBadge tone={ACCESS_TONE[read.access_state]}>
-                            {ACCESS_STATE[read.access_state]}
-                        </StatusBadge>
-                        <ContextBadge />
+                        <PageTitle
+                            title={base.name}
+                            badge={
+                                <>
+                                    <CodeBadge className="uppercase">{read.username}</CodeBadge>
+                                    <StatusBadge tone={ACCESS_TONE[read.access_state]}>
+                                        {ACCESS_STATE[read.access_state]}
+                                    </StatusBadge>
+                                    <ContextBadge />
+                                </>
+                            }
+                        />
                     </div>
                     {open && <PersonMenu context={context} person={latest} />}
                 </div>
@@ -142,7 +145,7 @@ function PersonFacts({ person }: { person: Person }) {
         <dl className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
             {facts.map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-1">
-                    <dt className="text-label font-medium text-muted-foreground">{label}</dt>
+                    <dt className="field-label">{label}</dt>
                     <dd className="text-body wrap-anywhere">{value}</dd>
                 </div>
             ))}

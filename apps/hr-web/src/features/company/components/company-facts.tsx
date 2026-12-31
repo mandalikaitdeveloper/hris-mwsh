@@ -11,7 +11,7 @@ export function CompanyFacts({ company, names }: Props) {
         <dl className="flex flex-col gap-4">
             {names.map((name) => (
                 <div key={name} className="flex flex-col gap-1">
-                    <dt className="text-label font-medium text-muted-foreground">{FIELD_LABELS[name]}</dt>
+                    <dt className="field-label">{FIELD_LABELS[name]}</dt>
                     <dd className="text-body wrap-anywhere whitespace-pre-line text-foreground">
                         {company[name] || COMPANY_TEXT.notFilled}
                     </dd>

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
+import { PageTitle } from "#/components/layout/page-title";
 import { COMPANY_STATUS, STATUS_TONE } from "../company.labels";
 import type { CompanyRecord } from "../company.server";
 import { CompanyLogo } from "./company-logo";
@@ -38,14 +39,17 @@ export function CompanyFrame({ company, inGroup, onStatus, children }: Props) {
                 <div className="flex w-full flex-wrap items-center justify-between gap-4">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <CompanyLogo name={company.name} url={company.logo_url} />
-                        <h1
-                            tabIndex={-1}
-                            className="text-lg font-bold tracking-tight wrap-anywhere outline-none md:text-2xl"
-                        >
-                            {company.name}
-                        </h1>
-                        <StatusBadge tone={STATUS_TONE[company.status]}>{COMPANY_STATUS[company.status]}</StatusBadge>
-                        {inGroup && <ContextBadge />}
+                        <PageTitle
+                            title={company.name}
+                            badge={
+                                <>
+                                    <StatusBadge tone={STATUS_TONE[company.status]}>
+                                        {COMPANY_STATUS[company.status]}
+                                    </StatusBadge>
+                                    {inGroup && <ContextBadge />}
+                                </>
+                            }
+                        />
                     </div>
                     {onStatus && (
                         <Button variant={action.variant} onClick={onStatus}>

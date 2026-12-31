@@ -72,7 +72,7 @@ export function PersonForm({ context, base, newer, onNewer, onSaved }: Props) {
             )}
             {base.name_from_employee && (
                 <div className="flex flex-col gap-1">
-                    <p className="text-label font-medium text-muted-foreground">{LABELS.name}</p>
+                    <p className="field-label">{LABELS.name}</p>
                     <p className="text-body wrap-anywhere">{base.name}</p>
                     <p className="text-help text-muted-foreground">{PEOPLE_TEXT.fromEmployee}</p>
                 </div>

@@ -2,6 +2,7 @@ import { cn, focusRing } from "@hris/ui/cn";
 import { ArrowRight, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
+import { PageTitle } from "#/components/layout/page-title";
 import { useSession } from "#/components/layout/session-context";
 import { SHELL_TEXT } from "../current-session.labels";
 
@@ -15,15 +16,7 @@ export function StartFrame({ title, hint, children }: { title: string; hint?: st
     const { employee_app_url } = useSession();
     return (
         <div className="flex w-full flex-col gap-5">
-            <div className="flex flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                    <h1 tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
-                        {title}
-                    </h1>
-                    <ContextBadge />
-                </div>
-                {hint && <p className="text-body text-muted-foreground">{hint}</p>}
-            </div>
+            <PageTitle title={title} badge={<ContextBadge />} hint={hint} />
             {children}
             {employee_app_url && (
                 <a href={employee_app_url} className={startRow}>
