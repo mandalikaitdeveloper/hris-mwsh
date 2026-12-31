@@ -13,9 +13,26 @@
     "check:skills": "bun scripts/check-skill-descriptions.ts",
     "check:lessons": "bun docs/lessons/lessons.mjs check",
     "check:plan-gate": "bun scripts/check-plan-gate.ts",
-    "check:commit-msg": "bun scripts/check-commit-msg.ts"
+    "check:commit-msg": "bun scripts/check-commit-msg.ts",
+    "lint:web": "eslint --max-warnings 0 apps/hr-web apps/employee-web packages && prettier --check apps/hr-web apps/employee-web packages",
+    "format:web": "prettier --write apps/hr-web apps/employee-web packages"
   },
   "devDependencies": {
-    "turbo": "^2.11.18"
+    "@eslint/js": "10.0.1",
+    "@tanstack/eslint-plugin-query": "5.109.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "turbo": "^2.11.18",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

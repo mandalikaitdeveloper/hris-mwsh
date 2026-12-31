@@ -1,13 +1,10 @@
 {
   "paths": [
-    "apps/hr-web",
-    "apps/employee-web",
-    "packages/ui",
-    "packages/web-core",
-    "packages/api-client",
+    "apps/hr-web/src",
+    "apps/employee-web/src",
+    "packages/ui/src",
+    "packages/web-core/src",
     ".github"
   ],
-  "scripts": [
-    "lint:web"
-  ]
+  "scripts": []
 }
