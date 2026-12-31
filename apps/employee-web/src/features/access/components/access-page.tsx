@@ -22,13 +22,13 @@ function AppButtons({ links }: { links: Links }) {
     // Plain links with a full load: the sign-in page starts without anything of this page.
     return (
         <div className="flex w-full flex-col gap-2">
-            <Button asChild size="lg">
+            <Button asChild size="lg" className="wrap-anywhere">
                 <a href={links.employee}>
                     <Smartphone aria-hidden />
                     Masuk ke Aplikasi Karyawan
                 </a>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="wrap-anywhere">
                 <a href={links.hr}>
                     <Building2 aria-hidden />
                     Masuk ke Aplikasi HR

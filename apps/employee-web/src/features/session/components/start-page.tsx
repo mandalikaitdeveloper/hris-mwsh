@@ -39,8 +39,8 @@ export function StartPage({ session, appName, tabs }: Props) {
     });
     return (
         <>
-            <header className="flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-2">
-                <p className="text-body font-semibold">{appName}</p>
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-[min(1rem,5vw)] py-2">
+                <p className="text-body min-w-0 font-semibold">{appName}</p>
                 <Button
                     variant="ghost"
                     size="lg"
@@ -52,8 +52,8 @@ export function StartPage({ session, appName, tabs }: Props) {
                     Keluar
                 </Button>
             </header>
-            <main className="flex flex-col gap-4 p-4">
-                <section className="rounded-md border border-border bg-card p-4">
+            <main className="flex flex-col gap-4 p-[min(1rem,5vw)]">
+                <section className="rounded-md border border-border bg-card p-[min(1rem,5vw)]">
                     <IconTitle icon={Building2}>
                         <PageTitle>{UI_TEXT.greeting(session.name)}</PageTitle>
                         <p className="text-help text-muted-foreground">{session.company_name}</p>
@@ -62,10 +62,15 @@ export function StartPage({ session, appName, tabs }: Props) {
                 {offline(signOut.error) && <Alert icon={WifiOff}>{errorText(signOut.error)}</Alert>}
                 {session.hr_app_href && (
                     // A full row: the arrow says that it opens another place.
-                    <Button asChild variant="outline" size="lg" className="w-full justify-start p-4">
+                    <Button
+                        asChild
+                        variant="outline"
+                        size="lg"
+                        className="w-full justify-start p-[min(1rem,5vw)] wrap-anywhere"
+                    >
                         <a href={session.hr_app_href}>
                             <Building2 aria-hidden />
-                            <span className="flex-1 text-left">Buka Aplikasi HR</span>
+                            <span className="min-w-0 flex-1 text-left">Buka Aplikasi HR</span>
                             <ArrowRight aria-hidden />
                         </a>
                     </Button>

@@ -47,6 +47,7 @@ test("AB14: send removes the fragment before its one request, and leaves for the
     send.mockImplementation(spy(async () => ({ address: "http://other.test/switch/receive#k.s" })));
     open("/switch/send#state-1", <SwitchSend />);
     expect(screen.getByRole("status").textContent).toBe(UI_TEXT.switching);
+    screen.getByRole("heading", { level: 1, name: UI_TEXT.switching }); // DS-F06
     await leftFor("http://other.test/switch/receive#k.s");
     expect(addresses).toEqual(["/switch/send"]);
     expect(send).toHaveBeenCalledTimes(1);
@@ -90,6 +91,7 @@ test("AB14: receive removes the fragment before its one request, then opens the 
     receive.mockImplementation(spy(async () => ({ signedIn: true })));
     open("/switch/receive#key-1.state-1", <SwitchReceive />);
     expect(screen.getByRole("status").textContent).toBe(UI_TEXT.switching);
+    screen.getByRole("heading", { level: 1, name: UI_TEXT.switching }); // DS-F06
     await leftFor("/");
     expect(addresses).toEqual(["/switch/receive"]);
     expect(receive).toHaveBeenCalledTimes(1);

@@ -30,6 +30,19 @@ function standalone() {
     );
 }
 
+test("an Android phone that names itself a Mac is not iOS", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile Safari/537.36",
+    );
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+    render(<InstallInvitation />);
+    expect(screen.queryByText(STEPS)).toBeNull();
+    offerInstall();
+    screen.getByRole("button", { name: "Pasang" });
+    Reflect.deleteProperty(navigator, "maxTouchPoints");
+});
+
 test("AC54: without an offer of the browser there is no invitation", () => {
     render(<InstallInvitation />);
     expect(screen.queryByText(INVITE)).toBeNull();

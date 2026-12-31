@@ -25,6 +25,8 @@ export function SignInForm({ reason, onSignedIn }: Props) {
     const queryClient = useQueryClient();
     const helpId = useId();
     const [help, setHelp] = useState(false);
+    // The reason of the visit is old news once a try has its own answer.
+    const [answered, setAnswered] = useState(false);
     const form = useForm({ resolver: zodResolver(signInForm), defaultValues: { name: "", password: "" } });
     const send = useMutation({
         mutationFn: (data: SignInValues) => signInFn({ data }),
@@ -35,6 +37,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
             onSignedIn();
         },
         onError: (cause) => {
+            setAnswered(true);
             applyFormError(form, cause);
             // Only a refusal empties the password. After 429 or a lost answer the person sends it again.
             if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
@@ -43,7 +46,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
     const busy = send.isPending || send.isSuccess;
     return (
         <>
-            {reason && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
+            {reason && !answered && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
             {/* `post`: a submit before the scripts run must put no value into the address. */}
             <form
                 noValidate
