@@ -1,6 +1,6 @@
 import { Check, ChevronsUpDown, type LucideIcon, Search } from "lucide-react";
 import { Popover } from "radix-ui";
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, useEffect, useEffectEvent, useId, useState } from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
 import { FieldBox, fieldPadding } from "./field-box";
@@ -22,7 +22,7 @@ type Props = {
     options: SearchOption[];
     /**
      * The server searches: it hears each text, and `options` holds the found ones. The caller waits before it asks. A
-     * close with a text ends the search with "".
+     * close with a text ends the search with "", also when the page goes away below the open list, as Back does.
      */
     onSearch?: (text: string) => void;
     /** The answer of `onSearch` is on its way. */
@@ -52,6 +52,10 @@ export function SearchChoice(props: Props) {
     const [pointed, setActive] = useState(0);
     // An answer of the server may leave the chosen option out. The button still names it.
     const [known, setKnown] = useState<SearchOption>();
+    const endSearch = useEffectEvent(() => {
+        if (query) onSearch?.("");
+    });
+    useEffect(() => () => endSearch(), []);
 
     const all = pinned ? [pinned, ...options] : options;
     const listed = all.find((option) => option.value === value);

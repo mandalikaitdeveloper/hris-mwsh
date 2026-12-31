@@ -48,6 +48,19 @@ it("a choice keeps its label when the next answer does not hold it, and a close 
     trigger("Perusahaan: PT B");
 });
 
+it("a choice that goes away with a text ends its search, so the next one starts without it", async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn();
+    const view = render(<Choice key="first" options={[A, B]} onSearch={onSearch} />);
+    await user.click(trigger("Perusahaan: Pilih perusahaan"));
+    await user.type(field(), "b");
+    // Back in the browser: the page of another record takes the place of this one.
+    view.rerender(<Choice key="second" options={[A, B]} onSearch={onSearch} />);
+    expect(onSearch.mock.calls).toEqual([["b"], [""]]);
+    view.unmount();
+    expect(onSearch).toHaveBeenCalledTimes(2);
+});
+
 it("one found option stays a choice, so the person can search again", () => {
     render(<Choice options={[A]} onSearch={() => {}} />);
     trigger("Perusahaan: Pilih perusahaan");
