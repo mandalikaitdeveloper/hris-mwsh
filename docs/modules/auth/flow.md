@@ -45,9 +45,12 @@ sequenceDiagram
     participant A as apps/api
     participant Y as other app
     P->>X: open the other app
+    X->>Y: open /switch of the other app
+    Y-->>X: redirect to /switch/send with a random state
     X->>A: POST /hr/session/handoff or /me/session/handoff
     A-->>X: one-time key, 1 minute
-    X->>Y: redirect with the key in the fragment
+    X->>Y: /switch/receive with the key and the state in the fragment
+    Y->>Y: compare the state with the cookie
     alt to the employee app
         Y->>A: POST /auth/employee/handoff
         A-->>Y: employee session
@@ -60,6 +63,7 @@ sequenceDiagram
     end
 ```
 
+- The state proves that the target app itself started the change (ADR 0023, planned with the sign-in screens).
 - A key works once, for one target audience, and only while the session that made it is live.
 - With a live device token, the password alone also finishes the challenge. The key alone never does (BR24).
 - The new session copies `password_at`. When the password was typed again, it gets the new time.

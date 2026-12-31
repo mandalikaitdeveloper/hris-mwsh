@@ -23,6 +23,6 @@ One writer: the session that talks to the user. Workers and track subagents neve
 | Area | Feature | Module | Status |
 |---|---|---|---|
 | Platform | API foundation, sign-in for both apps, access links, second factor | [auth](../modules/auth/README.md) | implemented |
-| Platform | Sign-in screens of both apps, with the web foundation | [auth](../modules/auth/README.md) | ready |
+| Platform | Sign-in screens of both apps, with the web foundation | [auth](../modules/auth/README.md) | designed |
 
 The owner names each module. An agent never adds a row on its own.

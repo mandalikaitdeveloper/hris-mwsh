@@ -57,6 +57,12 @@ sign-out has none, so a person can always sign out, also when Redis is down.
 
 A wrong password at the code step counts as a wrong code (BR18).
 
+## Planned with the sign-in screens
+
+- `GET /hr/session` gets `employee_app_open`: whether the Account has an active Employee in an active Company (BR35). Additive (H06).
+- The recovery codes get three groups of five characters (BR39). The fields and limits of the contract stay.
+- `cmd/seed` fills a local database with invented people. It is no operation.
+
 ## Contract changes
 
 | Date | Change | Breaking (H06) | Plan |

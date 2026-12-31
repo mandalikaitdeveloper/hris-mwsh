@@ -227,7 +227,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AB9 | Handoff theft | The one-time key of BR8 is used twice, or after one minute | Refused | BR8 | HTTP test | implemented |
 | AB13 | Redirect to a foreign site | A link opens the sign-in page with a target on another site | The start page opens after the sign-in | FS04 | server test | planned |
 | AB14 | Token in an address | A link or handoff token shows in the address bar, the history, a log, or the Referer | It sits in the fragment, and the page removes it at once | FS11, S03 | browser test | planned |
-| AB15 | Sign-in from a foreign site | Another site posts the sign-in form or the handoff to sign a person in to the Account of an attacker | 403 by the origin check | FS07 | server test | planned |
+| AB15 | Sign-in as the attacker | Another site posts the sign-in form, or an attacker sends a link with a handoff key of the own Account | 403 by the origin check; the key is refused without the state of this browser (ADR 0023) | FS07 | server test | planned |
 | AB16 | Another person in the same browser | Budi signs in, or a handoff arrives, while tabs of Sari are open | The old session ends for the browser, each tab loads again, no data of Sari shows | FD05, FS14 | UAT | planned |
 | AB17 | Shared computer | After the sign-out somebody presses Back, or opens the storage of the browser | No page with data, no token, no codes | FS14 | UAT | planned |
 | AB18 | Token in the browser code | A script reads the session, the started sign-in, or the device token | All three sit in HttpOnly cookies; no server function returns one | FS02 | server test | planned |
