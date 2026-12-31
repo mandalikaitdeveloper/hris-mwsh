@@ -1272,6 +1272,20 @@
             },
             "type": "array"
           },
+          "group_name": {
+            "description": "Name of the Group, or null before the first save",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group_references": {
+            "description": "Choices of other modules that the keys of the Group mode open",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "idle_ends_at": {
             "description": "End without use. A read without X-Background-Read moves it",
             "format": "date-time",
@@ -1281,6 +1295,13 @@
             "description": "Name to show",
             "type": "string"
           },
+          "references": {
+            "description": "Choices of other modules that the keys in the Company of X-Company-Id open. Empty without it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "username": {
             "type": "string"
           }
@@ -1289,9 +1310,12 @@
           "account_id",
           "name",
           "username",
+          "group_name",
           "companies",
           "group_keys",
+          "group_references",
           "company_keys",
+          "references",
           "employee_app_open",
           "expires_at",
           "idle_ends_at"
