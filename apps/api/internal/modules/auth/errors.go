@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"hris/api/internal/platform/apierror"
 )
@@ -36,14 +37,15 @@ var (
 type passwordError struct {
 	reason  passwordReason
 	factors factors
+	missing []string // the kinds of character that the password does not hold
 }
 
 func (e *passwordError) Error() string { return "password refused: " + string(e.reason) }
 
 // newPasswordError returns nil for a password that BR16 accepts.
-func newPasswordError(password string, has factors) error {
-	if reason := checkPassword(password, has); reason != "" {
-		return &passwordError{reason: reason, factors: has}
+func newPasswordError(password string, has factors, names []string) error {
+	if reason := checkPassword(password, has, names); reason != "" {
+		return &passwordError{reason: reason, factors: has, missing: missingKinds(normalize(password))}
 	}
 	return nil
 }
@@ -58,9 +60,27 @@ func (e *passwordError) message() string {
 		return fmt.Sprintf("Pakai minimal %d karakter.", shortest)
 	case passwordTooLong:
 		return fmt.Sprintf("Pakai paling banyak %d karakter.", maxPasswordLength)
+	case passwordMissingKind:
+		return "Tambahkan " + listed(e.missing) + "."
+	case passwordTooSimple:
+		return "Hindari karakter berulang atau berurutan, misalnya 1111 atau 1234."
+	case passwordHasName:
+		return "Jangan pakai nama atau nama pengguna Anda."
 	default:
 		return "Kata sandi ini terlalu umum. Pilih yang lain."
 	}
+}
+
+// listed joins words the Indonesian way: "a", "a dan b", "a, b, dan c".
+func listed(words []string) string {
+	last := len(words) - 1
+	switch {
+	case last < 1:
+		return strings.Join(words, "")
+	case last == 1:
+		return words[0] + " dan " + words[1]
+	}
+	return strings.Join(words[:last], ", ") + ", dan " + words[last]
 }
 
 const refusalText = "Data masuk tidak sesuai. Periksa lalu coba lagi."

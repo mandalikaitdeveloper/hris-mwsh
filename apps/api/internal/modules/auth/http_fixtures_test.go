@@ -20,7 +20,7 @@ const (
 	hrSessionPath      = "/hr/session"
 	mySessionPath      = "/me/session"
 
-	goodPassword  = "kata sandi yang panjang 1"
+	goodPassword  = "Kata sandi yang panjang 1"
 	wrongPassword = "kata sandi yang keliru 2"
 
 	// refusalText is one text for every wrong name, password, or missing right (BR17).

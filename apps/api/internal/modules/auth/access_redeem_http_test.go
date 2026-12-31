@@ -16,7 +16,7 @@ import (
 	"hris/api/internal/platform/testkit"
 )
 
-const newPassword = "sandi baru yang panjang 1"
+const newPassword = "Sandi baru yang panjang 1"
 
 // linkFor issues a link for a new person through the API.
 func linkFor(t *testing.T, a *testkit.App) (person, string) {
@@ -113,11 +113,11 @@ func TestARefusedPasswordLeavesTheLinkUsable(t *testing.T) {
 		password, reason string
 		accepted         string
 	}{
-		"14 without a factor": {password: strings.Repeat("k", 14), reason: "too_short", accepted: strings.Repeat("k", 15)},
-		"common":              {password: "passwordpassword", reason: "too_common", accepted: newPassword},
+		"14 without a factor": {password: "Kuda-laut-bir1", reason: "too_short", accepted: "Kuda-laut-biru1"},
+		"common":              {password: "Passwordpassword1!", reason: "too_common", accepted: newPassword},
 		"too long":            {password: strings.Repeat("k", 129), reason: "too_long", accepted: newPassword},
-		"7 with a factor":     {factor: true, password: "k9 lm2q", reason: "too_short", accepted: "k9 lm2qz"},
-		"unconfirmed is none": {password: "k9 lm2qz", reason: "too_short", accepted: newPassword},
+		"7 with a factor":     {factor: true, password: "K9 lm2q", reason: "too_short", accepted: "K9 lm2qz"},
+		"unconfirmed is none": {password: "K9 lm2qz", reason: "too_short", accepted: newPassword},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p, token := linkFor(t, a)
@@ -198,7 +198,7 @@ func TestAFactorThatGoesAwayDuringARedeemRefusesAShortPassword(t *testing.T) {
 	_, err = holder.Exec(t.Context(), `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`, p.accountID)
 	require.NoError(t, err)
 	answer := make(chan testkit.Response, 1)
-	go func() { answer <- redeem(t, a, token, "k9 lm2qz") }()
+	go func() { answer <- redeem(t, a, token, "K9 lm2qz") }()
 
 	a.WaitForLockWaiters(t, 1)
 	_, err = holder.Exec(t.Context(), `DELETE FROM second_factors WHERE account_id = $1`, p.accountID)

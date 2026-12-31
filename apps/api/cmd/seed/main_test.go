@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"hris/api/internal/modules/auth"
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
@@ -324,4 +325,11 @@ func TestResetAccessGivesTheSeedPeopleTheFirstPasswordAndNothingElse(t *testing.
 		Body: map[string]any{"name": "saw", "password": firstPassword},
 	})
 	require.Equal(t, http.StatusOK, res.Status, "body: %s", res.Body)
+}
+
+// Each seed person can sign in with a password that BR16 accepts.
+func TestThePasswordRuleAcceptsTheSeedPassword(t *testing.T) {
+	for _, p := range seedPeople {
+		require.True(t, auth.PasswordAccepted(firstPassword, p.username(), p.name), p.name)
+	}
 }
