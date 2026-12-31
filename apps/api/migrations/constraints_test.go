@@ -1,6 +1,7 @@
 package migrations_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"uuid"
@@ -68,6 +69,32 @@ func TestAnAccountHasOneOpenLink(t *testing.T) {
 	must(t, kit, insert, second, account, hash32())
 	must(t, kit, `UPDATE access_links SET used_at = now() WHERE id = $1`, second)
 	must(t, kit, insert, uuid.NewV7(), account, hash32())
+}
+
+// D01: a link of the time before the snapshot gets the empty one, so it ends when its person holds a right.
+func TestALinkOfTheOldFormGetsAnEmptySnapshotOfRights(t *testing.T) {
+	kit := testkit.NewDB(t)
+	provider := newProvider(t, kit)
+	const beforeTheSnapshot = 20261231050005
+	latest := catalog(t, kit)
+	_, err := provider.DownTo(context.WithoutCancel(t.Context()), beforeTheSnapshot)
+	require.NoError(t, err)
+	require.NotEqual(t, latest, catalog(t, kit))
+	link := uuid.NewV7()
+	must(t, kit, `INSERT INTO access_links (id, account_id, token_hash, purpose, expires_at)
+		VALUES ($1, $2, $3, 'activate', now() + interval '1 day')`, link, newAccount(t, kit, "sri"), hash32())
+
+	_, err = provider.Up(t.Context())
+	require.NoError(t, err)
+
+	require.Equal(t, latest, catalog(t, kit))
+	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM access_links WHERE id = $1 AND rights = '{}' AND voided_at IS NULL`, link))
+	for _, wrong := range []string{`[]`, `"x"`, `null`} {
+		requireViolation(t, run(t, kit, `UPDATE access_links SET rights = $2::jsonb WHERE id = $1`, link, wrong), "access_links_rights_ck")
+	}
+	// The application never changes a snapshot.
+	_, err = kit.App.Exec(t.Context(), `UPDATE access_links SET rights = '{}' WHERE id = $1`, link)
+	requireCode(t, err, codeDenied)
 }
 
 func TestOnlyAnEmployeeSessionHasNoFixedEnd(t *testing.T) {

@@ -2,7 +2,7 @@
 
 Date: 2026-12-31 · Gate: `backend-security-review` · Author: `claude:opus-5.6`, the session that built the code
 Scope: `a10eeda..9f7eaaa` for T7 and T8, `050f135` for T21: the module `auth`, `SetupState` of `organization`, `cmd/seed`, and the wiring of the holder names
-Status: OPEN for P5, which waits for the owner. P1 and P2 are fixed, P3 and P4 are accepted risks. See "Dispositions"
+Status: closed. P1, P2, and P5 are fixed, P3 and P4 are accepted risks. See "Dispositions"
 
 Operations reviewed: 16. 6 for people in the Company mode, 8 in the Group mode, `GET /hr/group/setup`, and `GET /hr/session`. Also the 9 existing operations for
 links, sessions, and the second factor, because the check of their target changed.
@@ -17,7 +17,7 @@ No high finding.
 | P2 (fixed, `881b0e9`; owner, 2026-12-31: a link for a person with Company rights also needs `organization_setup:grant`) | medium, older than this job | `service_target.go`, `mayTouch`, Group branch | S14, BR18 | For a Group actor the check compares the Group keys only. A holder of `account_setup:access` without `organization_setup:grant` can issue a reset link for a person with strong rights in a Company, open the link, and set the password. If the person has no second factor yet, the actor also sets that up and works with those Company rights. `flow.md` of `auth` allows the link on purpose, and `TestAGroupActorServesEveryAccountWithinTheGroupKeys` fixes it. BR18 is newer and asks for its own right to give Company rights | The owner decides. Either accept the rest risk in `flow.md`, or ask for `organization_setup:grant` when the target holds a Company right |
 | P3 (accepted risk: it names no Company) | low | `dto_people.go`, `AccountProfile.Version` in the Company mode | BR17 | Each change of a Jabatan or the Group role raises the one version of the Account. HR of PT A sees it rise without a change in PT A, and can conclude that the person has access elsewhere. It names no Company | Accept it, or give the Company mode an opaque version, for example a keyed hash of the Account, the Company, and the number |
 | P4 (accepted risk: 74 random bits) | low | `repository_people.go`, `placeOf` | S09 | A made-up cursor with the id of an Account of another Company gives a page, and an unknown id gives 422. So the answer confirms an id, and the page shows about where the name sorts. An id is a UUID v7 with 74 random bits, so nobody guesses one **[Likely]** no real use | In the Company mode, sign the cursor, or answer an unknown id with an empty page |
-| P5 (owner, 2027-01-01: an unused link ends when the person gains a right) | medium | `service_people_roles.go`, `GiveAccountRole`; `service_access.go`, `usePasswordLink` | S14, AB7 | The rights are checked when the link is issued, not when it is opened. A Group actor with the link right alone issues a link for a person without a right and keeps it. The person then gets a Jabatan with rights, and the old link still sets the password: an activation link for 24 hours, a reset link for 1 hour. A right that is added to a Jabatan the person already holds has the same effect. The automated review of `881b0e9` found it | Void the open links when a person gains a right, or check the issuer again when the link is opened. Both also end the honest activation link of a new person. Neither stops an actor who opens the link at once and waits with the password |
+| P5 (fixed, `08b7e5d`; owner, 2027-01-01: an unused link ends when the person gains a right) | medium | `service_people_roles.go`, `GiveAccountRole`; `service_access.go`, `usePasswordLink` | S14, AB7 | The rights are checked when the link is issued, not when it is opened. A Group actor with the link right alone issues a link for a person without a right and keeps it. The person then gets a Jabatan with rights, and the old link still sets the password: an activation link for 24 hours, a reset link for 1 hour. A right that is added to a Jabatan the person already holds has the same effect. The automated review of `881b0e9` found it | Void the open links when a person gains a right, or check the issuer again when the link is opened. Both also end the honest activation link of a new person. Neither stops an actor who opens the link at once and waits with the password |
 
 ### Dispositions
 
@@ -29,9 +29,18 @@ No high finding.
   `TestAB7ALinkForAPersonWithCompanyRightsNeedsTheRightToGive`, `TestALinkThatWaitedReadsBothRightsAgain`. The activation link of a new person already
   followed the rule: `TestTheActivationLinkOfAnAddFollowsTheRuleOfALink`. `TestAGroupActorServesEveryAccountWithinTheGroupKeys` now states the new rule.
 - **P3 and P4**: accepted risks, no change.
-- **P5**: open. It needs a business rule, so this launch does not choose one.
+- **P5, fixed in `08b7e5d`.** The link stores the rights of the person at its issue: the keys per Company, the keys of the Group role, and the mark of
+  the system role. The redemption compares them with the present rights, before the check of the password and again under the lock of the Account (L001).
+  One added right gives the 404 of an unknown link, one conditional void with an audit entry of the system, and no password change. The state for HR shows
+  no link then. The link of an add holds the roles of the add. Tests: `TestAB8ALinkEndsWhenThePersonGainsARight`,
+  `TestAB8AKeptLinkOpensNothingAfterAGive`, `TestTheLinkOfAnAddHoldsTheRolesOfTheAdd`, `TestARedeemThatWaitedReadsTheRightsAgain`,
+  `TestTenRedeemsWhileARightIsGivenNeverSetThePasswordAfterIt`, `TestTenRedeemsThatWaitForAGiveAllFindADeadLink`,
+  `TestTheStatementsOfALinkDoNotGrowWithTheCompanies`, `TestALinkOfTheOldFormGetsAnEmptySnapshotOfRights`. Twelve guards were removed one at a time, and a
+  test failed each time: `/tmp/group-setup/people3-mutations.log`, `people3-mutations2.log`.
+  - Rest risk: a redemption that commits before the right is given keeps its password. The rule covers an unused link only.
+  - Rest risk, low: HR of PT A sees a link disappear when the person gains a right elsewhere. It names no Company, as in P3.
 
-Six guards of these fixes were removed one at a time, and a test failed each time: `/tmp/group-setup/people2-mutations.log`.
+Six guards of the fixes of P1 and P2 were removed one at a time, and a test failed each time: `/tmp/group-setup/people2-mutations.log`.
 
 ## Preconditions of the module organization (N4)
 
@@ -82,4 +91,4 @@ Not run here, by the task: `-race` and the whole suite. No program ran against a
 | change a person | ok, name of an Employee 409 | ok, version | ok; limit since `068814c`, P1 | ok, 404 | n/a | n/a | n/a |
 | give and take a Jabatan | ok, nil id 404 | ok, one of 10 | ok, own Account 403 | ok, 404 | n/a | n/a | n/a |
 | give and take the Group role | ok, system role 409 | ok, one of 10 | ok, own Account 403 | n/a, Group data | n/a | n/a | n/a |
-| links, sessions, second factor | ok | ok | ok in a Company; in the Group since `881b0e9`, P2; P5 open | ok, 404 | n/a | n/a | n/a |
+| links, sessions, second factor | ok | ok | ok in a Company; in the Group since `881b0e9`, P2, and `08b7e5d`, P5 | ok, 404 | n/a | n/a | n/a |

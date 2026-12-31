@@ -406,19 +406,20 @@ func (q *Queries) GetLiveSession(ctx context.Context, arg GetLiveSessionParams) 
 }
 
 const getOpenAccessLink = `-- name: GetOpenAccessLink :one
-SELECT purpose, expires_at FROM access_links
+SELECT purpose, rights, expires_at FROM access_links
 WHERE account_id = $1 AND used_at IS NULL AND voided_at IS NULL AND expires_at > now()
 `
 
 type GetOpenAccessLinkRow struct {
 	Purpose   string
+	Rights    []byte
 	ExpiresAt time.Time
 }
 
 func (q *Queries) GetOpenAccessLink(ctx context.Context, accountID uuid.UUID) (GetOpenAccessLinkRow, error) {
 	row := q.db.QueryRow(ctx, getOpenAccessLink, accountID)
 	var i GetOpenAccessLinkRow
-	err := row.Scan(&i.Purpose, &i.ExpiresAt)
+	err := row.Scan(&i.Purpose, &i.Rights, &i.ExpiresAt)
 	return i, err
 }
 
@@ -434,7 +435,7 @@ func (q *Queries) GetPasswordHash(ctx context.Context, id uuid.UUID) (*string, e
 }
 
 const getRedeemableAccessLink = `-- name: GetRedeemableAccessLink :one
-SELECT l.id, l.account_id,
+SELECT l.id, l.account_id, l.rights,
     EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
 FROM access_links l
 JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
@@ -444,6 +445,7 @@ WHERE l.token_hash = $1 AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expi
 type GetRedeemableAccessLinkRow struct {
 	ID        uuid.UUID
 	AccountID uuid.UUID
+	Rights    []byte
 	HasFactor bool
 }
 
@@ -451,7 +453,12 @@ type GetRedeemableAccessLinkRow struct {
 func (q *Queries) GetRedeemableAccessLink(ctx context.Context, tokenHash []byte) (GetRedeemableAccessLinkRow, error) {
 	row := q.db.QueryRow(ctx, getRedeemableAccessLink, tokenHash)
 	var i GetRedeemableAccessLinkRow
-	err := row.Scan(&i.ID, &i.AccountID, &i.HasFactor)
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.Rights,
+		&i.HasFactor,
+	)
 	return i, err
 }
 
@@ -551,8 +558,8 @@ func (q *Queries) GetSignInAccount(ctx context.Context, arg GetSignInAccountPara
 }
 
 const insertAccessLink = `-- name: InsertAccessLink :one
-INSERT INTO access_links (id, account_id, token_hash, purpose, expires_at)
-VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5::int))
+INSERT INTO access_links (id, account_id, token_hash, purpose, rights, expires_at)
+VALUES ($1, $2, $3, $4, $5, now() + make_interval(mins => $6::int))
 RETURNING expires_at
 `
 
@@ -561,6 +568,7 @@ type InsertAccessLinkParams struct {
 	AccountID       uuid.UUID
 	TokenHash       []byte
 	Purpose         string
+	Rights          []byte
 	LifetimeMinutes int32
 }
 
@@ -570,6 +578,7 @@ func (q *Queries) InsertAccessLink(ctx context.Context, arg InsertAccessLinkPara
 		arg.AccountID,
 		arg.TokenHash,
 		arg.Purpose,
+		arg.Rights,
 		arg.LifetimeMinutes,
 	)
 	var expires_at time.Time
@@ -1133,6 +1142,20 @@ type UseTrustedDeviceParams struct {
 // The token opens only the Account that it belongs to, and a use never moves the end (AB10).
 func (q *Queries) UseTrustedDevice(ctx context.Context, arg UseTrustedDeviceParams) (int64, error) {
 	result, err := q.db.Exec(ctx, useTrustedDevice, arg.TokenHash, arg.AccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const voidAccessLink = `-- name: VoidAccessLink :execrows
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE id = $1 AND used_at IS NULL AND voided_at IS NULL
+`
+
+// The end of one link whose person gained a right. One winner (D12).
+func (q *Queries) VoidAccessLink(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, voidAccessLink, id)
 	if err != nil {
 		return 0, err
 	}

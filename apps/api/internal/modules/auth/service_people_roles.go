@@ -12,6 +12,7 @@ import (
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/audit"
 	"hris/api/internal/platform/db"
+	"hris/api/internal/platform/permission"
 )
 
 const (
@@ -42,6 +43,8 @@ func (s *Service) AddAccount(ctx context.Context, caller actor.Actor, in newPers
 	id := uuid.NewV7()
 	var out NewAccountDTO
 	err := db.InCompanies(ctx, s.pool, func(ctx context.Context, tx pgx.Tx, companies *db.Companies) error {
+		// The link comes after the roles, so it holds the rights that they give. Each give keeps its role locked.
+		held := linkRights{Companies: map[uuid.UUID][]permission.Key{}}
 		// The first lock of each give (N4). It also puts the adds in order.
 		if err := s.lockSystemRole(ctx, tx); err != nil {
 			return err
@@ -54,9 +57,17 @@ func (s *Service) AddAccount(ctx context.Context, caller actor.Actor, in newPers
 				return organization.ErrCompanyNotFound
 			}
 			err := companies.In(ctx, role.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
-				return s.giveCompanyRole(ctx, tx, caller, organization.CompanyRoleGrant{
+				err := s.giveCompanyRole(ctx, tx, caller, organization.CompanyRoleGrant{
 					CompanyID: role.CompanyID, AccountID: id, RoleID: role.RoleID, Reason: in.reason,
 				})
+				if err != nil {
+					return err
+				}
+				given, err := s.rights.CompanyRights(ctx, tx, role.CompanyID, id)
+				if len(given.Keys) > 0 {
+					held.Companies[role.CompanyID] = given.Keys
+				}
+				return err
 			})
 			if err != nil {
 				return err
@@ -67,9 +78,14 @@ func (s *Service) AddAccount(ctx context.Context, caller actor.Actor, in newPers
 			if err := s.giveGroupRole(ctx, tx, caller, grant); err != nil {
 				return err
 			}
+			given, err := s.rights.GroupRights(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			held.Group = given.Keys // nobody gives the system role here (AB5)
 		}
 		finish := func(ctx context.Context, tx pgx.Tx) (err error) {
-			out, err = finishAdd(ctx, tx, caller, id)
+			out, err = finishAdd(ctx, tx, caller, id, held)
 			return err
 		}
 		if caller.CompanyID == uuid.Nil() {
@@ -111,12 +127,12 @@ func createAccount(ctx context.Context, tx pgx.Tx, id uuid.UUID, in newPerson) e
 	}
 }
 
-func finishAdd(ctx context.Context, tx pgx.Tx, caller actor.Actor, id uuid.UUID) (NewAccountDTO, error) {
+func finishAdd(ctx context.Context, tx pgx.Tx, caller actor.Actor, id uuid.UUID, held linkRights) (NewAccountDTO, error) {
 	err := audit.Record(ctx, tx, audit.Entry{Actor: caller, Action: actionAccountAdded, EntityID: id})
 	if err != nil {
 		return NewAccountDTO{}, err
 	}
-	link, err := newAccessLink(ctx, tx, caller, id, signInAccount{ID: id, Active: true})
+	link, err := newAccessLink(ctx, tx, caller, signInAccount{ID: id, Active: true}, held)
 	if err != nil {
 		return NewAccountDTO{}, err
 	}

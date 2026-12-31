@@ -23,14 +23,14 @@ type targetRights struct {
 	// Employee of another Company would open the employee app of that Company.
 	otherCompany           bool
 	groupKeys, companyKeys []permission.Key
-	// inSomeCompany is a right in any Company, also an inactive one: it works again after the activation. It is read
-	// for a Group caller only.
+	// inSomeCompany is a right in any Company, also an inactive one: it works again after the activation.
 	inSomeCompany bool
 }
 
 // accessTarget is the locked Account of a check, and its Employee when it has one.
 type accessTarget struct {
 	account   signInAccount
+	held      linkRights // every right, for the snapshot of a link
 	employee  *store.GetBoundEmployeeRow
 	rights    targetRights
 	companies []uuid.UUID // each Company with a Jabatan, also an inactive one
@@ -150,11 +150,16 @@ func (s *Service) readTarget(ctx context.Context, tx pgx.Tx, companyID, id uuid.
 	if target.companies, err = s.rights.CompaniesWithRole(ctx, tx, id); err != nil {
 		return accessTarget{}, err
 	}
-	if companyID == uuid.Nil() {
-		withRight, err := s.rights.CompaniesWithRight(ctx, tx, id)
-		target.rights.inSomeCompany = len(withRight) > 0
-		return target, err
+	keys, err := s.rights.KeysPerCompany(ctx, tx, id)
+	if err != nil {
+		return accessTarget{}, err
 	}
+	target.held = newLinkRights(group, keys)
+	target.rights.inSomeCompany = len(keys) > 0
+	if companyID == uuid.Nil() {
+		return target, nil
+	}
+	target.rights.companyKeys = keys[companyID]
 	for _, one := range target.reach() {
 		if one == companyID {
 			target.here = true
@@ -162,9 +167,7 @@ func (s *Service) readTarget(ctx context.Context, tx pgx.Tx, companyID, id uuid.
 		}
 		target.rights.otherCompany = true
 	}
-	found, err := s.rights.CompanyRights(ctx, tx, companyID, id)
-	target.rights.companyKeys = found.Keys
-	return target, err
+	return target, nil
 }
 
 // reach names each Company that the Account can work in, in one of the two apps.
