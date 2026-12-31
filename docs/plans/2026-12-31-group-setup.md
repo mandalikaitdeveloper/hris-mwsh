@@ -200,6 +200,11 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | UAT 7a | all | claude:haiku, effort high | 19b23bf | live Orca browser, `hris_core_dev_uat_group_setup`, API 3220, web 3221 and 3222 | 0 | 17 of 19 pass, two rejected as defects, one observation accepted (`docs/uat/2027-01-01-group-setup.md`) |
 | fix | T17, T18 | claude:opus | d974aad → 4c6dc4b | initials without the legal form, text of an ended link; 382 tests, lint, check, greps | 0 | "PT Pertamina (Persero)" still gives a bracket: known, low |
 | review-CODE | branch | codex:gpt-6-luna | 95179a3 | four slices over the seams | 0 | r1: three APPROVED; two doc findings, one fixed, one rejected (`docs/reviews/2026-12-31-group-setup-code-branch-r1.md`) |
+| UAT 7b | all | claude:haiku, effort high | 19b23bf | exploratory run, `/tmp/group-setup` environment | 0 | no access opened; X0 and X2 accepted, X1 and X3 rejected; Group mode not reached (`docs/uat/2027-01-01-group-setup.md`) |
+| fix | UAT 7b X0 | claude:opus | 2399788 → 0f278a3 | Group mode first in a new browser (BR34, AC60, owner 2027-01-01); RED 3, GREEN | 0 | 1175 web tests, lint, checks, greps |
+| fix | UAT 7b X2 | claude:opus | 0f278a3 → bf37f34 | arrow keys open a searchable choice in a form; RED 2, GREEN 29 | 0 | the same run |
+| gate | backend | claude:opus-5.6 | d86ac32 | `go test -race ./...` 22 packages, golangci-lint, fmt, `sqlc diff`, `govulncheck`, openapi without a diff | 0 | the tests ran on 2399788 with the same tree `apps/api` d206987 |
+| gate | frontend | claude:opus-5.6 | d86ac32 | `lint:web`, type checks, build, greps, bundle, `bun audit`; tests: hr-web 857, employee-web 218, web-core 168, ui 150 | 0 | in the parallel run two hr-web tests passed the 5 second limit (known Q2 of the sign-in QA); alone at the normal limit all pass |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

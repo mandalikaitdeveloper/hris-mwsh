@@ -49,6 +49,18 @@ Defects that the runner reported:
 
 ## 7b: exploratory run
 
+Runner: claude:haiku, effort high, a new session without the code, the plan, or the reviews. Commit 19b23bf.
+
+- Held: the message of a name with 101 characters after Tab (closes X-U16); the other tab goes to the sign-in page within a second without a click;
+  the banner of a changed record without a save; AC9; AB1, AB3, AB5, and AB6 on the paths tried; a name with accents.
+- X0 (high): the system administrator landed in a Company and found no Group mode → accepted: the owner changed BR34 on 2027-01-01. Fixed in `0f278a3`.
+- X1 (low): the page of a foreign Company gives no reason → rejected: the 404 rule (S09) must not tell that the Company exists.
+- X2 (medium): a searchable choice in a form does not open with the arrow keys → accepted: fixed in `bf37f34`.
+- X3 (low): the code field keeps a refused code, and the message does not tell a used code from a wrong one → rejected: one answer for each refusal, and a typing error can be corrected.
+- Not reached: the Group mode. The retest below covers it.
+
+## Retest of the Group mode
+
 Running.
 
 ## Runs
