@@ -188,9 +188,14 @@ func profileOf(ctx context.Context, tx pgx.Tx, caller actor.Actor, target access
 }
 
 // ChangeAccount writes the name and the email that were sent, for both modes. Without a new value it writes nothing and
-// keeps the version. Errors: errAccountNotFound, permission_denied, errAccountClosed, errStaleVersion,
-// errNameFromEmployee, errEmailTaken.
+// keeps the version. A sent email counts with the adds (S15). Errors: rate_limited, unavailable, errAccountNotFound,
+// permission_denied, errAccountClosed, errStaleVersion, errNameFromEmployee, errEmailTaken.
 func (s *Service) ChangeAccount(ctx context.Context, caller actor.Actor, id uuid.UUID, in AccountChange) (AccountProfile, error) {
+	if in.Email != nil {
+		if err := s.countEmail(ctx, caller); err != nil {
+			return AccountProfile{}, err
+		}
+	}
 	var out AccountProfile
 	err := s.changeTarget(ctx, caller, id, func(ctx context.Context, tx pgx.Tx, target accessTarget) error {
 		if err := changeable(target.account, in.Version); err != nil {

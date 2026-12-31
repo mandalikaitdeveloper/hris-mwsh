@@ -280,7 +280,7 @@ func registerPeople(r actor.Routes, h *handlers, tags []string) {
 		OperationID: "change-account", Method: http.MethodPatch, Path: "/accounts/{id}", Tags: tags,
 		Summary:    "Change the name and the email of a person",
 		Extensions: map[string]any{"x-permission": permission.AccountWrite},
-		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
 	}, h.changeAccount)
 	huma.Register(r.HR, huma.Operation{
 		OperationID: "give-account-role", Method: http.MethodPut, Path: "/accounts/{id}/role", Tags: tags,
@@ -323,7 +323,7 @@ func registerGroupPeople(r actor.Routes, h *handlers, tags []string) {
 		OperationID: "change-group-account", Method: http.MethodPatch, Path: "/accounts/{id}", Tags: tags,
 		Summary:    "Change the name and the email of a person for the Group",
 		Extensions: map[string]any{"x-permission": permission.AccountSetupWrite},
-		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
 	}, h.changeGroupAccount)
 	huma.Register(r.Group, huma.Operation{
 		OperationID: "give-group-account-role", Method: http.MethodPut, Path: "/accounts/{id}/companies/{company_id}/role", Tags: tags,
