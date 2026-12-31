@@ -1,14 +1,20 @@
 import { AppError } from "@hris/web-core/app-error";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { expect, test, vi } from "vitest";
-import { RouteError } from "./route-states";
+import { NotFoundPage, RouteError } from "./route-states";
 
 const invalidate = vi.fn();
 // Only the router context is missing in a component test: everything else of the package stays real.
 vi.mock("@tanstack/react-router", async (original) => ({
     ...(await original<typeof import("@tanstack/react-router")>()),
     useRouter: () => ({ invalidate }),
+    Link: ({ children, ...props }: ComponentProps<"a">) => (
+        <a href="/" {...props}>
+            {children}
+        </a>
+    ),
 }));
 
 const failure = (status: number, code: string) =>
@@ -43,4 +49,11 @@ test("outside the shell the page stands in the brand frame", () => {
     render(<RouteError error={failure(500, "internal")} />);
     expect(screen.getByRole("main").querySelector("h1")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+});
+
+test("in its own frame the one action is large and as wide as its text", () => {
+    render(<NotFoundPage />);
+    const link = screen.getByRole("link", { name: "Ke Beranda" });
+    expect(link.className).toContain("min-h-(--control-touch)");
+    expect(link.className).toContain("self-start");
 });

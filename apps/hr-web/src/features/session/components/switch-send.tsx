@@ -36,7 +36,7 @@ export function SwitchSend() {
     return (
         <Frame title={refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}>
             <Alert icon={offlineIcon(failure.cause)}>{errorText(failure.cause)}</Alert>
-            <Button asChild variant="outline" size="lg">
+            <Button asChild variant="outline" size="lg" className="self-start">
                 <a href="/">
                     <House aria-hidden />
                     Ke Beranda

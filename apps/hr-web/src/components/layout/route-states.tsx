@@ -11,9 +11,12 @@ import { type ReactNode, use } from "react";
 import { Frame } from "./frame";
 import { SessionContext } from "./session-context";
 
+/** Outside the shell there is no session context: the page stands in the brand frame. */
+const useFramed = () => !use(SessionContext);
+
 /** Inside the shell the title stands beside an icon. Outside it there is no shell, so the brand frame holds it. */
 function StatePage({ icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
-    if (!use(SessionContext)) return <Frame title={title}>{children}</Frame>;
+    if (useFramed()) return <Frame title={title}>{children}</Frame>;
     return (
         <section className="flex flex-col gap-4 p-6">
             <IconTitle icon={icon}>
@@ -27,6 +30,7 @@ function StatePage({ icon, title, children }: { icon: LucideIcon; title: string;
 /** Never shows a raw message: `errorText` knows only our own texts (FS06). */
 export function RouteError({ error }: { error: unknown }) {
     const router = useRouter();
+    const framed = useFramed();
     const refused = error instanceof AppError && error.status === 403;
     return (
         <StatePage icon={refused ? ShieldX : CircleAlert} title={refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}>
@@ -34,7 +38,7 @@ export function RouteError({ error }: { error: unknown }) {
                 {errorText(error)}
                 {!refused && (
                     // `invalidate` runs the loader again. `reset` alone does not.
-                    <Button variant="outline" onClick={() => void router.invalidate()}>
+                    <Button variant="outline" size={framed ? "lg" : "default"} onClick={() => void router.invalidate()}>
                         <RotateCcw aria-hidden />
                         Coba Lagi
                     </Button>
@@ -45,9 +49,10 @@ export function RouteError({ error }: { error: unknown }) {
 }
 
 export function NotFoundPage() {
+    const framed = useFramed();
     return (
         <StatePage icon={SearchX} title={UI_TEXT.pageMissing}>
-            <Button asChild variant="outline" className="self-start">
+            <Button asChild variant="outline" size={framed ? "lg" : "default"} className="self-start">
                 <Link to="/">
                     <House aria-hidden />
                     Ke Beranda
