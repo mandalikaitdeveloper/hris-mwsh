@@ -75,6 +75,15 @@ func update(ctx context.Context, tx pgx.Tx, params store.UpdateActiveCompanyPara
 	return row, nil
 }
 
+// setLogo shows another logo, or none for an empty key. The caller holds the lock of the row and checked its status.
+func setLogo(ctx context.Context, tx pgx.Tx, id uuid.UUID, key string) (store.Company, error) {
+	row, err := store.New(tx).SetActiveCompanyLogo(ctx, store.SetActiveCompanyLogoParams{ID: id, LogoKey: optional(key)})
+	if err != nil {
+		return store.Company{}, fmt.Errorf("set company logo: %w", err)
+	}
+	return row, nil
+}
+
 // changeStatus is one statement, so of two parallel calls one finds no row in the old status (D12).
 func changeStatus(ctx context.Context, tx pgx.Tx, params store.ChangeCompanyStatusParams) (store.Company, error) {
 	row, err := store.New(tx).ChangeCompanyStatus(ctx, params)
@@ -145,7 +154,7 @@ func listActive(ctx context.Context, tx pgx.Tx) ([]Company, error) {
 	}
 	found := make([]Company, len(rows))
 	for i, row := range rows {
-		found[i] = Company{ID: row.ID, Name: row.Name, Active: true}
+		found[i] = Company{ID: row.ID, Name: row.Name, Active: true, logoKey: text(row.LogoKey)}
 	}
 	return found, nil
 }
@@ -157,7 +166,7 @@ func listActiveOf(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) ([]Company, e
 	}
 	found := make([]Company, len(rows))
 	for i, row := range rows {
-		found[i] = Company{ID: row.ID, Name: row.Name, Active: true}
+		found[i] = Company{ID: row.ID, Name: row.Name, Active: true, logoKey: text(row.LogoKey)}
 	}
 	return found, nil
 }

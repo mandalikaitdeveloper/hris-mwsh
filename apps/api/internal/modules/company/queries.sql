@@ -6,10 +6,10 @@ SELECT * FROM companies WHERE id = @id;
 SELECT * FROM companies WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: ListActiveCompanies :many
-SELECT id, name FROM companies WHERE status = 'active' ORDER BY name, id;
+SELECT id, name, logo_key FROM companies WHERE status = 'active' ORDER BY name, id;
 
 -- name: ListActiveCompaniesByIDs :many
-SELECT id, name FROM companies WHERE status = 'active' AND id = ANY(@ids::uuid[]) ORDER BY name, id;
+SELECT id, name, logo_key FROM companies WHERE status = 'active' AND id = ANY(@ids::uuid[]) ORDER BY name, id;
 
 -- name: LockCompanyCount :exec
 -- Two new Companies wait for each other, so the count stays true until the commit.
@@ -34,6 +34,12 @@ RETURNING *;
 UPDATE companies
 SET status = @new_status, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version AND status = @old_status
+RETURNING *;
+
+-- name: SetActiveCompanyLogo :one
+-- The version stays: the logo is no field of the form, so an open form must not become stale.
+UPDATE companies SET logo_key = sqlc.narg(logo_key), updated_at = now()
+WHERE id = @id AND status = 'active'
 RETURNING *;
 
 -- name: GetGroupProfile :one

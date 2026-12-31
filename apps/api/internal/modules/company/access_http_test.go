@@ -3,6 +3,7 @@ package company_test
 import (
 	"net/http"
 	"testing"
+	"uuid"
 
 	"github.com/stretchr/testify/require"
 
@@ -18,6 +19,7 @@ func TestEachOperationChecksSessionAudienceAndKey(t *testing.T) {
 	app := testkit.NewApp(t)
 	companyID := app.NewCompany(t)
 	employee := app.Employee(t, companyID, app.NewEmployee(t, companyID)).Token
+	upload := uuid.NewV7().String()
 	operations := []struct {
 		method, path string
 		key          permission.Key
@@ -33,6 +35,12 @@ func TestEachOperationChecksSessionAudienceAndKey(t *testing.T) {
 		{http.MethodPost, detail(companyID) + "/activate", permission.CompanySetupChangeStatus, permission.Group},
 		{http.MethodGet, ownProfile, permission.CompanyRead, permission.Company},
 		{http.MethodPatch, ownProfile, permission.CompanyWrite, permission.Company},
+		{http.MethodPost, logoOf(companyID) + "/uploads", permission.CompanySetupWrite, permission.Group},
+		{http.MethodPost, logoOf(companyID) + "/uploads/" + upload + "/complete", permission.CompanySetupWrite, permission.Group},
+		{http.MethodDelete, logoOf(companyID), permission.CompanySetupWrite, permission.Group},
+		{http.MethodPost, ownLogo + "/uploads", permission.CompanyWrite, permission.Company},
+		{http.MethodPost, ownLogo + "/uploads/" + upload + "/complete", permission.CompanyWrite, permission.Company},
+		{http.MethodDelete, ownLogo, permission.CompanyWrite, permission.Company},
 	}
 	for _, op := range operations {
 		t.Run(op.method+" "+op.path, func(t *testing.T) {

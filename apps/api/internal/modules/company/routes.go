@@ -17,6 +17,8 @@ func Register(r actor.Routes, svc *Service) {
 	registerCompanies(r, h, tags)
 	registerStatus(r, h, tags)
 	registerOwnProfile(r, h, tags)
+	registerLogo(r, h, tags)
+	registerOwnLogo(r, h, tags)
 }
 
 func registerGroupProfile(r actor.Routes, h *handlers, tags []string) {
@@ -98,4 +100,52 @@ func registerOwnProfile(r actor.Routes, h *handlers, tags []string) {
 		Extensions: map[string]any{"x-permission": permission.CompanyWrite},
 		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
 	}, h.changeOwnProfile)
+}
+
+func registerLogo(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "start-company-logo-upload", Method: http.MethodPost, Path: "/companies/{company_id}/logo/uploads", Tags: tags,
+		Summary:       "Sign the transfer of a logo from the browser to the storage",
+		Extensions:    map[string]any{"x-permission": permission.CompanySetupWrite},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{400, 401, 403, 404, 409, 413, 422, 429, 503, 504},
+	}, h.startLogo)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "complete-company-logo-upload", Method: http.MethodPost, Path: "/companies/{company_id}/logo/uploads/{upload_id}/complete", Tags: tags,
+		Summary:       "Check the sent logo, rewrite it, and show it",
+		Extensions:    map[string]any{"x-permission": permission.CompanySetupWrite},
+		DefaultStatus: http.StatusOK,
+		Errors:        []int{401, 403, 404, 409, 413, 422, 503, 504},
+	}, h.completeLogo)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "remove-company-logo", Method: http.MethodDelete, Path: "/companies/{company_id}/logo", Tags: tags,
+		Summary:       "Remove the logo of a Company",
+		Extensions:    map[string]any{"x-permission": permission.CompanySetupWrite},
+		DefaultStatus: http.StatusNoContent,
+		Errors:        []int{401, 403, 404, 409, 422, 504},
+	}, h.removeLogo)
+}
+
+func registerOwnLogo(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "start-own-company-logo-upload", Method: http.MethodPost, Path: "/company/logo/uploads", Tags: tags,
+		Summary:       "Sign the transfer of a logo of the active Company to the storage",
+		Extensions:    map[string]any{"x-permission": permission.CompanyWrite},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{400, 401, 403, 404, 409, 413, 422, 429, 503, 504},
+	}, h.startOwnLogo)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "complete-own-company-logo-upload", Method: http.MethodPost, Path: "/company/logo/uploads/{upload_id}/complete", Tags: tags,
+		Summary:       "Check the sent logo of the active Company, rewrite it, and show it",
+		Extensions:    map[string]any{"x-permission": permission.CompanyWrite},
+		DefaultStatus: http.StatusOK,
+		Errors:        []int{401, 403, 404, 409, 413, 422, 503, 504},
+	}, h.completeOwnLogo)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "remove-own-company-logo", Method: http.MethodDelete, Path: "/company/logo", Tags: tags,
+		Summary:       "Remove the logo of the active Company",
+		Extensions:    map[string]any{"x-permission": permission.CompanyWrite},
+		DefaultStatus: http.StatusNoContent,
+		Errors:        []int{401, 403, 404, 409, 422, 504},
+	}, h.removeOwnLogo)
 }

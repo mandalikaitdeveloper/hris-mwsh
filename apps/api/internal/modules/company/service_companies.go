@@ -16,12 +16,14 @@ import (
 	"hris/api/internal/platform/ratelimit"
 )
 
-// The limits of the options endpoint (S15). A whole office can share one address, so its limit is higher.
-const (
-	optionsPerAccount = 120
-	optionsPerClient  = 600
-	optionsWindow     = time.Minute
-)
+// callLimit bounds the calls of one operation per minute (S15). A whole office can share one address, so that limit is
+// higher.
+type callLimit struct {
+	operation             string
+	perAccount, perClient int64
+}
+
+var optionsLimit = callLimit{operation: "company-options", perAccount: 120, perClient: 600}
 
 // maxCompanies counts the inactive ones too. The session and the setup summary read every Company (S22).
 const maxCompanies = 100
@@ -41,18 +43,20 @@ func (s *Service) List(ctx context.Context, in CompanyListInput) (pagination.Cur
 	if err != nil {
 		return none, err
 	}
-	return pagination.Page(rows, in.Limit, byName, position, toSummary)
+	keys := make(map[uuid.UUID]string, len(rows))
+	for _, row := range rows {
+		keys[row.ID] = text(row.LogoKey)
+	}
+	logos := s.signLogos(ctx, keys)
+	return pagination.Page(rows, in.Limit, byName, position, func(row listRow) CompanySummaryDTO {
+		return toSummary(row, optional(logos[row.ID]))
+	})
 }
 
 // Options returns at most 20 active Companies for a form of another module.
 // Errors: rate_limited, and unavailable without Redis.
 func (s *Service) Options(ctx context.Context, a actor.Actor, client netip.Addr, in CompanyOptionsInput) (CompanyOptions, error) {
-	account := s.limiter.NewKey("company-options", a.AccountID.String())
-	if err := s.limiter.Allow(ctx, account, optionsPerAccount, optionsWindow); err != nil {
-		return CompanyOptions{}, err
-	}
-	address := s.limiter.NewKey("company-options-client", ratelimit.ClientBucket(client))
-	if err := s.limiter.Allow(ctx, address, optionsPerClient, optionsWindow); err != nil {
+	if err := s.countCall(ctx, a, client, optionsLimit); err != nil {
 		return CompanyOptions{}, err
 	}
 	var rows []listRow
@@ -70,6 +74,16 @@ func (s *Service) Options(ctx context.Context, a actor.Actor, client netip.Addr,
 	return out, nil
 }
 
+// countCall counts one call of the Account and of its address. Errors: rate_limited, and unavailable without Redis.
+func (s *Service) countCall(ctx context.Context, a actor.Actor, client netip.Addr, limit callLimit) error {
+	account := s.limiter.NewKey(limit.operation, a.AccountID.String())
+	if err := s.limiter.Allow(ctx, account, limit.perAccount, time.Minute); err != nil {
+		return err
+	}
+	address := s.limiter.NewKey(limit.operation+"-client", ratelimit.ClientBucket(client))
+	return s.limiter.Allow(ctx, address, limit.perClient, time.Minute)
+}
+
 // Profile returns one Company, also an inactive one. In the Company mode the id is the Company of the actor.
 // Errors: ErrNotFound.
 func (s *Service) Profile(ctx context.Context, id uuid.UUID) (CompanyDTO, error) {
@@ -78,7 +92,16 @@ func (s *Service) Profile(ctx context.Context, id uuid.UUID) (CompanyDTO, error)
 		row, err = find(ctx, tx, id)
 		return err
 	})
-	return toDTO(row), err
+	if err != nil {
+		return CompanyDTO{}, err
+	}
+	return s.show(ctx, row), nil
+}
+
+// show signs the address of the logo, so it runs after the transaction (D03).
+func (s *Service) show(ctx context.Context, row store.Company) CompanyDTO {
+	logos := s.signLogos(ctx, map[uuid.UUID]string{row.ID: text(row.LogoKey)})
+	return toDTO(row, optional(logos[row.ID]))
 }
 
 // Add makes an active Company. Errors: ErrLimitReached, ErrCodeTaken.
@@ -153,19 +176,28 @@ func (s *Service) changeStatus(ctx context.Context, a actor.Actor, change status
 	})
 }
 
-// write runs one change of a Company and its audit entry in one transaction. The entry belongs to that Company, also when
-// a Group actor makes the change, and the policy of the log takes it only with the Company set. No entry means that
-// nothing changed.
-func (s *Service) write(
-	ctx context.Context, id uuid.UUID, change func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error),
-) (CompanyDTO, error) {
-	var out CompanyDTO
+// companyChange is one step on a Company. No entry means that nothing changed.
+type companyChange func(ctx context.Context, tx pgx.Tx) (store.Company, *audit.Entry, error)
+
+// write runs a change and returns the Company after it.
+func (s *Service) write(ctx context.Context, id uuid.UUID, change companyChange) (CompanyDTO, error) {
+	row, err := s.commit(ctx, id, change)
+	if err != nil {
+		return CompanyDTO{}, err
+	}
+	return s.show(ctx, row), nil
+}
+
+// commit runs one change of a Company and its audit entry in one transaction. The entry belongs to that Company, also when
+// a Group actor makes the change, and the policy of the log takes it only with the Company set.
+func (s *Service) commit(ctx context.Context, id uuid.UUID, change companyChange) (store.Company, error) {
+	var out store.Company
 	err := db.InCompany(ctx, s.pool, id, func(ctx context.Context, tx pgx.Tx) error {
 		row, entry, err := change(ctx, tx)
 		if err != nil {
 			return err
 		}
-		out = toDTO(row)
+		out = row
 		if entry == nil {
 			return nil
 		}

@@ -159,12 +159,13 @@ func (q *Queries) InsertGroupProfile(ctx context.Context, name string) (InsertGr
 }
 
 const listActiveCompanies = `-- name: ListActiveCompanies :many
-SELECT id, name FROM companies WHERE status = 'active' ORDER BY name, id
+SELECT id, name, logo_key FROM companies WHERE status = 'active' ORDER BY name, id
 `
 
 type ListActiveCompaniesRow struct {
-	ID   uuid.UUID
-	Name string
+	ID      uuid.UUID
+	Name    string
+	LogoKey *string
 }
 
 func (q *Queries) ListActiveCompanies(ctx context.Context) ([]ListActiveCompaniesRow, error) {
@@ -176,7 +177,7 @@ func (q *Queries) ListActiveCompanies(ctx context.Context) ([]ListActiveCompanie
 	var items []ListActiveCompaniesRow
 	for rows.Next() {
 		var i ListActiveCompaniesRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.LogoKey); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -188,12 +189,13 @@ func (q *Queries) ListActiveCompanies(ctx context.Context) ([]ListActiveCompanie
 }
 
 const listActiveCompaniesByIDs = `-- name: ListActiveCompaniesByIDs :many
-SELECT id, name FROM companies WHERE status = 'active' AND id = ANY($1::uuid[]) ORDER BY name, id
+SELECT id, name, logo_key FROM companies WHERE status = 'active' AND id = ANY($1::uuid[]) ORDER BY name, id
 `
 
 type ListActiveCompaniesByIDsRow struct {
-	ID   uuid.UUID
-	Name string
+	ID      uuid.UUID
+	Name    string
+	LogoKey *string
 }
 
 func (q *Queries) ListActiveCompaniesByIDs(ctx context.Context, ids []uuid.UUID) ([]ListActiveCompaniesByIDsRow, error) {
@@ -205,7 +207,7 @@ func (q *Queries) ListActiveCompaniesByIDs(ctx context.Context, ids []uuid.UUID)
 	var items []ListActiveCompaniesByIDsRow
 	for rows.Next() {
 		var i ListActiveCompaniesByIDsRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.LogoKey); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -248,6 +250,37 @@ SELECT pg_advisory_xact_lock(hashtextextended('companies.count', 0))
 func (q *Queries) LockCompanyCount(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, lockCompanyCount)
 	return err
+}
+
+const setActiveCompanyLogo = `-- name: SetActiveCompanyLogo :one
+UPDATE companies SET logo_key = $1, updated_at = now()
+WHERE id = $2 AND status = 'active'
+RETURNING id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key
+`
+
+type SetActiveCompanyLogoParams struct {
+	LogoKey *string
+	ID      uuid.UUID
+}
+
+// The version stays: the logo is no field of the form, so an open form must not become stale.
+func (q *Queries) SetActiveCompanyLogo(ctx context.Context, arg SetActiveCompanyLogoParams) (Company, error) {
+	row := q.db.QueryRow(ctx, setActiveCompanyLogo, arg.LogoKey, arg.ID)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Address,
+		&i.Phone,
+		&i.Email,
+		&i.LogoKey,
+	)
+	return i, err
 }
 
 const updateActiveCompany = `-- name: UpdateActiveCompany :one

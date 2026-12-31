@@ -20,17 +20,18 @@ const (
 )
 
 type listRow struct {
-	ID     uuid.UUID
-	Code   string
-	Name   string
-	Status string
+	ID      uuid.UUID
+	Code    string
+	Name    string
+	Status  string
+	LogoKey *string
 }
 
 func position(row listRow) (any, uuid.UUID) { return row.Name, row.ID }
 
 // list uses pgx directly: sqlc cannot check a query with optional filters.
 func list(ctx context.Context, tx pgx.Tx, in CompanyListInput, seek pagination.Seek) ([]listRow, error) {
-	sql, args := `SELECT id, code, name, status FROM companies WHERE true`, pgx.NamedArgs{}
+	sql, args := `SELECT id, code, name, status, logo_key FROM companies WHERE true`, pgx.NamedArgs{}
 	if in.Status != "" {
 		sql += ` AND status = @status`
 		args["status"] = in.Status
@@ -44,7 +45,7 @@ func list(ctx context.Context, tx pgx.Tx, in CompanyListInput, seek pagination.S
 
 // listOptions returns active Companies only: nobody can work in another one.
 func listOptions(ctx context.Context, tx pgx.Tx, in CompanyOptionsInput) ([]listRow, error) {
-	sql, args := `SELECT id, code, name, status FROM companies WHERE status = 'active'`, pgx.NamedArgs{"limit": maxOptions}
+	sql, args := `SELECT id, code, name, status, logo_key FROM companies WHERE status = 'active'`, pgx.NamedArgs{"limit": maxOptions}
 	if len(in.IDs) > 0 {
 		sql += ` AND id = ANY(@ids)`
 		args["ids"] = in.IDs

@@ -6,6 +6,7 @@ import (
 
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/db"
+	"hris/api/internal/platform/filestore"
 )
 
 var (
@@ -21,6 +22,14 @@ var (
 	ErrInactive = errors.New("company is inactive")
 	// ErrActive says that the step needs an inactive Company.
 	ErrActive = errors.New("company is active")
+	// ErrLogoTooLarge says that the file has more bytes than allowed or announced.
+	ErrLogoTooLarge = errors.New("logo is too large")
+	// ErrLogoUnreadable says that the bytes are no JPEG and no PNG that can be read.
+	ErrLogoUnreadable = errors.New("logo is no readable image")
+	// ErrLogoPixels says that the image has too many pixels to rewrite it.
+	ErrLogoPixels = errors.New("logo has too many pixels")
+	// ErrLogoNotSent says that the storage does not hold the file of the upload yet.
+	ErrLogoNotSent = errors.New("logo is not sent yet")
 )
 
 // toAPIError is the only place where this module chooses a status and a text (E01).
@@ -41,8 +50,32 @@ func toAPIError(err error) error {
 	case errors.Is(err, ErrActive):
 		return apierror.InvalidState("Perusahaan ini sudah aktif.")
 	default:
+		return toLogoError(err)
+	}
+}
+
+func toLogoError(err error) error {
+	switch {
+	case errors.Is(err, ErrLogoTooLarge):
+		return apierror.New(http.StatusRequestEntityTooLarge, apierror.CodePayloadTooLarge,
+			"File ini lebih besar dari 2 MB. Pilih gambar yang lebih kecil.")
+	case errors.Is(err, ErrLogoUnreadable):
+		return wrongFile("File ini bukan gambar JPEG atau PNG yang dapat dibaca.")
+	case errors.Is(err, ErrLogoPixels):
+		return wrongFile("Gambar ini lebih dari 16 juta piksel. Pilih gambar yang lebih kecil.")
+	case errors.Is(err, ErrLogoNotSent):
+		return apierror.InvalidState("File belum sampai di penyimpanan. Kirim lagi.")
+	case errors.Is(err, filestore.ErrUploadCompleted):
+		return apierror.InvalidState("Unggahan ini sudah selesai.")
+	case errors.Is(err, filestore.ErrUploadNotFound):
+		return apierror.NotFound("Unggahan tidak ditemukan atau sudah berakhir.")
+	default:
 		return apierror.From(err)
 	}
+}
+
+func wrongFile(message string) error {
+	return apierror.ValidationFailed(apierror.Detail{Path: "file", Code: "invalid", Message: message})
 }
 
 // mapWriteError turns a violated constraint into a business error (E03).
