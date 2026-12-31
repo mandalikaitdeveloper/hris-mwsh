@@ -11,7 +11,15 @@ const CODES = Array.from({ length: 10 }, (_, i) => `AAAAA-BBBBB-CCC${String(i).p
 
 export type Seen = { operation: string; search: string; headers: Headers; body: unknown };
 type Reply = { status: number; code: ErrorBody["code"]; details?: ErrorBody["details"] };
-type Options = { companyKeys?: string[]; groupKeys?: string[]; next?: Schemas["HRSignInStep"]["next"] };
+type Options = {
+    companyKeys?: string[];
+    groupKeys?: string[];
+    /** The choices of other modules that these keys open (S27). */
+    companyReferences?: string[];
+    groupReferences?: string[];
+    groupName?: string | null;
+    next?: Schemas["HRSignInStep"]["next"];
+};
 
 /** A Company as the API answers it. The tests of the screens use it too. */
 export const RECORD: Schemas["CompanyDTO"] = {
@@ -21,6 +29,7 @@ export const RECORD: Schemas["CompanyDTO"] = {
     address: "Jalan Contoh 1",
     phone: null,
     email: "halo@contoh.test",
+    logo_url: null,
     status: "active",
     version: 3,
     created_at: "2027-01-01T00:00:00Z",
@@ -30,7 +39,9 @@ export const RECORD: Schemas["CompanyDTO"] = {
 const reply = <T>(body: T, status = 200) => Response.json(body, { status });
 
 /** A stand-in for the operations of the modules auth and company behind a fake `fetch`: the only boundary that a test mocks (FQ03). */
-export function mockApi({ companyKeys = [], groupKeys = [], next = "code" }: Options = {}) {
+export function mockApi(options: Options = {}) {
+    const { companyKeys = [], groupKeys = [], companyReferences = [], groupReferences = [] } = options;
+    const { groupName = null, next = "code" } = options;
     const seen: Seen[] = [];
     /** The next call of an operation fails like this. `throw` means a lost answer. */
     const failures = new Map<Operation, Reply | "throw">();
@@ -74,7 +85,10 @@ export function mockApi({ companyKeys = [], groupKeys = [], next = "code" }: Opt
                     username: "sari",
                     companies: [{ id: COMPANY, name: "PT Contoh Satu" }],
                     company_keys: company ? companyKeys : [],
+                    references: company ? companyReferences : [],
                     group_keys: groupKeys,
+                    group_references: groupReferences,
+                    group_name: groupName,
                     employee_app_open: true,
                     ...ENDS,
                 });
@@ -83,9 +97,9 @@ export function mockApi({ companyKeys = [], groupKeys = [], next = "code" }: Opt
             case "POST /hr/account/recovery-codes":
                 return reply<Schemas["RecoveryCodesDTO"]>({ recovery_codes: CODES });
             case "GET /hr/group/companies": {
-                const { id, code, name, status } = RECORD;
+                const { id, code, name, logo_url, status } = RECORD;
                 return reply<Schemas["CursorPageCompanySummaryDTO"]>({
-                    items: [{ id, code, name, status }],
+                    items: [{ id, code, name, logo_url, status }],
                     next_cursor: "next",
                 });
             }

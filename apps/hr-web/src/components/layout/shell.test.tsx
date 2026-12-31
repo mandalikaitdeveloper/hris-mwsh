@@ -66,6 +66,13 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
     expect(breadcrumb()).toBe("Grup›Beranda");
 });
 
+test("AC1: the switcher and the breadcrumb show the name of the Group (BR1, DS-HR01)", async () => {
+    await open("/group", { session: session({ group_keys: ["account_setup:access"], group_name: "Grup Contoh" }) });
+    await userEvent.click(screen.getByRole("button", { name: "Perusahaan: Grup Contoh" }));
+    expect(screen.getAllByRole("option")[0]?.textContent).toBe("Grup Contoh");
+    expect(breadcrumb()).toBe("Grup Contoh›Beranda");
+});
+
 test("an unknown Company in the address shows no context, and a choice still opens one (DS-HR01)", async () => {
     const { router } = await open("/c/99999999-9999-4999-8999-999999999999");
     expect(breadcrumb()).toBe("");

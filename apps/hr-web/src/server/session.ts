@@ -75,11 +75,13 @@ export const apiFor = (requestId: string, context?: ActiveContext, background = 
 /** Who calls, with the rights for this active context. The API reads the session on each request (ADR 0010). */
 export async function readActor(requestId: string, context?: ActiveContext, background = false) {
     const session = unwrap(await apiFor(requestId, context, background).GET("/hr/session"));
-    const keys = { company: session.company_keys, group: session.group_keys };
+    const rights = {
+        company: { permissions: session.company_keys, references: session.references },
+        group: { permissions: session.group_keys, references: session.group_references },
+    };
     return {
         account: { id: session.account_id, name: session.name },
-        permissions: context ? keys[context.kind] : [],
-        references: [], // no operation of this module is a reference
+        ...(context ? rights[context.kind] : { permissions: [], references: [] }),
     };
 }
 

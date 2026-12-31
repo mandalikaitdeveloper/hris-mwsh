@@ -72,26 +72,37 @@ test("the last Company stays 180 days; another value is no choice (AC48)", async
     expect((await read("../evil")).value).toBeUndefined();
 });
 
-test("the rights of a Company context are company_keys, without references", async () => {
-    const api = useMockApi({ companyKeys: ["account:access"], groupKeys: ["account_setup:access"] });
+const RIGHTS = {
+    companyKeys: ["account:access"],
+    companyReferences: ["company_role"],
+    groupKeys: ["account_setup:access"],
+    groupReferences: ["company", "group_role"],
+};
+
+test("the rights of a Company context are its keys and its open references (S27)", async () => {
+    const api = useMockApi(RIGHTS);
     const { value } = await inRequest(() => readActor("request-1", company(COMPANY)));
     expect(value).toEqual({
         account: { id: ACCOUNT, name: "Sari Wulandari" },
         permissions: ["account:access"],
-        references: [],
+        references: ["company_role"],
     });
     expect(api.seen[0]?.headers.get("x-company-id")).toBe(COMPANY);
     expect(api.seen[0]?.headers.get("authorization")).toBe("Bearer token-1");
 });
 
-test("the rights of the Group mode are group_keys, and no Company header is sent", async () => {
-    const api = useMockApi({ companyKeys: ["account:access"], groupKeys: ["account_setup:access"] });
+test("the rights of the Group mode are its own, and no Company header is sent", async () => {
+    const api = useMockApi(RIGHTS);
     const { value } = await inRequest(() => readActor("request-1", group));
-    expect(value).toMatchObject({ permissions: ["account_setup:access"] });
+    expect(value).toMatchObject({
+        permissions: ["account_setup:access"],
+        references: ["company", "group_role"],
+    });
     expect(api.seen[0]?.headers.has("x-company-id")).toBe(false);
 });
 
-test("without a context there is no key", async () => {
-    useMockApi({ companyKeys: ["account:access"], groupKeys: ["account_setup:access"] });
-    expect((await inRequest(() => readActor("request-1"))).value).toMatchObject({ permissions: [] });
+test("without a context there is no key and no reference", async () => {
+    useMockApi(RIGHTS);
+    const { value } = await inRequest(() => readActor("request-1"));
+    expect(value).toMatchObject({ permissions: [], references: [] });
 });

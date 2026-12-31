@@ -7,15 +7,26 @@ import { contextRightsFn } from "./context-rights.functions";
 afterEach(() => vi.unstubAllGlobals());
 
 const read = (context: ReturnType<typeof company>) => () => contextRightsFn({ data: { context } });
-const KEYS = { companyKeys: ["company:read"], groupKeys: ["company_setup:read"] };
+const KEYS = {
+    companyKeys: ["company:read"],
+    companyReferences: ["company_role"],
+    groupKeys: ["company_setup:read"],
+    groupReferences: ["company"],
+};
 
 test("the rights belong to the asked context, with one call that names the Company (FS01, FQ07)", async () => {
     const api = useMockApi(KEYS);
-    expect((await inRequest(read(company(COMPANY)))).value).toEqual({ permissions: ["company:read"], references: [] });
+    expect((await inRequest(read(company(COMPANY)))).value).toEqual({
+        permissions: ["company:read"],
+        references: ["company_role"],
+    });
     expect(api.seen.map(({ operation, headers }) => [operation, headers.get("x-company-id")])).toEqual([
         ["GET /hr/session", COMPANY],
     ]);
-    expect((await inRequest(read(group))).value).toEqual({ permissions: ["company_setup:read"], references: [] });
+    expect((await inRequest(read(group))).value).toEqual({
+        permissions: ["company_setup:read"],
+        references: ["company"],
+    });
 });
 
 test("a Company of somebody else is 404, without a word about it (DS-HR06)", async () => {

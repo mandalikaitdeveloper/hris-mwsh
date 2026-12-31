@@ -1,4 +1,4 @@
-import { company } from "@hris/web-core/active-context";
+import { company, group } from "@hris/web-core/active-context";
 import { afterEach, expect, test, vi } from "vitest";
 import { COMPANY, OTHER_COMPANY } from "../../test/mock-api";
 import { inRequest, useMockApi } from "../../test/request";
@@ -24,6 +24,23 @@ test("the key of the Company context passes, and the client sends that Company",
     useMockApi({ companyKeys: ["account:access"] });
     const { value } = await inRequest(call);
     expect(value).toMatchObject({ actor: { permissions: ["account:access"] }, token: "token-1" });
+});
+
+const IN_GROUP = { groupReferences: ["company"] };
+const IN_COMPANY = { companyReferences: ["company_role"] };
+/** The same references of the other mode open nothing (ADR 0008). */
+const NOT_IN_GROUP = { companyReferences: ["company"] };
+const NOT_IN_COMPANY = { groupReferences: ["company_role"] };
+
+test.each([
+    ["GET /hr/group/companies/options", group, IN_GROUP, NOT_IN_GROUP],
+    ["GET /hr/organization/roles/options", company(COMPANY), IN_COMPANY, NOT_IN_COMPANY],
+] as const)("an open reference opens its choice, only in its own mode: %s (S27)", async (name, context, own, other) => {
+    const choose = () => requireOperation(name, context);
+    useMockApi(own);
+    expect((await inRequest(choose)).error).toBeUndefined();
+    useMockApi(other);
+    expect((await inRequest(choose)).error).toMatchObject({ status: 403 });
 });
 
 test("a Company that the Account may not use is 404", async () => {

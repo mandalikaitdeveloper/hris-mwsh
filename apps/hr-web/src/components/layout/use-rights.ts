@@ -6,7 +6,10 @@ import type { CurrentSession } from "#/features/session/current-session.function
 import { useSession } from "./session-context";
 
 /** The session answer holds the rights of the Group mode already. */
-export const groupRights = (session: CurrentSession): Rights => ({ permissions: session.group_keys, references: [] });
+export const groupRights = ({ group_keys, group_references }: CurrentSession): Rights => ({
+    permissions: group_keys,
+    references: group_references,
+});
 
 /** The rights in one context. `rights` is undefined until they are known, and for a Company that is not allowed. */
 export function useRights(context: ActiveContext | undefined): { rights?: Rights; error: unknown } {
