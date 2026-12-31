@@ -47,8 +47,16 @@ Most operations have two addresses with one service behind them:
 | POST | `/hr/accounts`, `/hr/group/accounts` | Add a person; the answer holds the link token once | `account:write`, `account_setup:write` | 201 | 401, 403, 404, 409, 422, 429 |
 | GET | `/hr/accounts/{id}`, `/hr/group/accounts/{id}` | One person | read | 200 | 401, 403, 404 |
 | PATCH | the same | Change name and email | write | 200 | 401, 403, 404, 409, 422 |
-| PUT, DELETE | `/hr/accounts/{id}/role`, `/hr/group/accounts/{id}/companies/{company_id}/role` | Give, replace, or take a Jabatan | write | 200, 204 | 401, 403, 404, 409, 422 |
+| PUT, DELETE | `/hr/accounts/{id}/role`, `/hr/group/accounts/{id}/companies/{company_id}/role` | Give, replace, or take a Jabatan | write; a Jabatan with rights also needs the check below | 200, 204 | 401, 403, 404, 409, 422 |
 | PUT, DELETE | `/hr/group/accounts/{id}/group-role` | Give, replace, or take the Group role | `account_setup:write` | 200, 204 | 401, 403, 404, 409, 422 |
+
+**Second check for a Jabatan with rights** (S14, `flow.md` → Who may give which right). It covers `PUT` and `DELETE` of a Jabatan and `POST …/accounts`:
+
+- Company mode: the actor holds each right that is given or taken.
+- Group mode: the actor holds `organization_setup:grant`. `account_setup:write` alone gives only a Jabatan without rights.
+- A refusal is 403 `permission_denied`, and nothing changes. The options list offers only what the actor may give.
+
+The body of a `PUT` or `DELETE` that gives or takes rights in the Group mode holds a reason code (BR18).
 
 The operations for links, sessions, and the second factor exist (`../auth/api.md`).
 

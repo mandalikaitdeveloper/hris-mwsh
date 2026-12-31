@@ -22,7 +22,8 @@ Technical part:
      key. Only the result is ever shown.
 - `PUT`, not a signed `POST`: not every S3 provider offers `POST` with a size range. The completion checks the size again.
 - A read uses a signed `GET`. Its start time is rounded to 15 minutes and it lives 30 minutes, so the browser can reuse an image.
-- The client library is `aws-sdk-go-v2`, behind `internal/platform/filestore` with a real and a fake variant (A07).
+- The client library is `aws-sdk-go-v2`, behind `internal/platform/filestore` with a real and a fake variant (A07). Its port has five calls: `SignPut`, `Get` with a size limit, `Put`,
+  `Delete`, and `SignGet`. The fake keeps objects in memory and refuses another size or type than the signed one.
 - No storage call runs inside a transaction (D03). A job deletes the temporary, the replaced, and the abandoned objects.
 - Production, development, and tests never share a bucket. Tests use the fake.
 

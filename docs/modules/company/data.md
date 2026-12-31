@@ -52,6 +52,8 @@ Example: Group "Grup Contoh" · PT A, code PTA, active, with a logo.
 
 ## Data rules
 
+- `file_uploads` has `company_id NOT NULL`, forced row level security with the policy of ADR 0009, and is reached only through `db.InCompany`
+  (D16). Its cleanup job loops over the Companies, one transaction each. A Group operation sets the Company of its path.
 - `logo_key` changes only in the completion and in the removal. The browser never sends a key.
 - Grants of `hris_app`: `INSERT`, `UPDATE` on `companies` and `group_profile`; no `DELETE` on both.
 - `companies` has no policy, because it is the Company itself. So each Company operation filters by the checked Company (S09).

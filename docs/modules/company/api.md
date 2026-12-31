@@ -14,18 +14,18 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 | POST | `/hr/group/companies/{company_id}/deactivate`, `/activate` | group | Change the status, with a reason code | `company_setup:change_status` | 200 | 401, 403, 404, 409, 422 |
 | GET | `/hr/company` | company | Own profile | `company:read` | 200 | 401, 403, 404 |
 | PATCH | `/hr/company` | company | Change the own profile, without the code | `company:write` | 200 | 401, 403, 404, 409, 422 |
-| POST | `/hr/group/companies/{company_id}/logo/uploads`, `/hr/company/logo/uploads` | group, company | Sign a transfer: size and type in, address and headers out | the write key of the mode | 201 | 401, 403, 404, 422, 429, 503 |
-| POST | the path above with `/{upload_id}/complete` | group, company | Check, rewrite, and show the logo | the write key of the mode | 200 | 401, 403, 404, 409, 422, 503 |
+| POST | `/hr/group/companies/{company_id}/logo/uploads`, `/hr/company/logo/uploads` | group, company | Sign a transfer: size and type in, address and headers out | the write key of the mode | 201 | 401, 403, 404, 413, 422, 429, 503 |
+| POST | the path above with `/{upload_id}/complete` | group, company | Check, rewrite, and show the logo | the write key of the mode | 200 | 401, 403, 404, 409, 413, 422, 503 |
 | DELETE | `/hr/group/companies/{company_id}/logo`, `/hr/company/logo` | group, company | Remove the logo | the write key of the mode | 204 | 401, 403, 404 |
 
-The summary holds counts and names of Companies only, no person.
+The summary holds counts and names of Companies only, no person. `ui.md` → Group start defines when each of the four steps is done.
 
 ## Error codes
 
 - A taken code is 409 `code_taken` at the path `code`.
 - A completion of an upload that is unknown, expired, of another Account, or of another Company is 404. A second completion is 409
   `invalid_state`.
-- A file that is no readable JPEG or PNG, or is too large, is 422 at the path `file`.
+- A file above 2 MB is 413, at the start by its announced size and at the completion by its bytes. A file that is no readable JPEG or PNG is 422 at the path `file`.
 - A storage that does not answer is 503 `unavailable`.
 
 ## List query

@@ -45,6 +45,20 @@ sequenceDiagram
 - A late `PUT` to the temporary key changes nothing: nobody reads that key again, and the job deletes it.
 - At most 2 images are rewritten at once per process (C01), with at most 16 million pixels.
 
+## Audit (S02)
+
+Each mutation writes one entry in its transaction. An entry holds ids, field names, status names, and a reason code.
+
+| Action | When | Company of the entry |
+|---|---|---|
+| `company.group_renamed` | the name of the Group changes | none, a Group change |
+| `company.added` | a Company is added | the new Company |
+| `company.changed` with the field names | the profile changes, in both modes | that Company |
+| `company.deactivated`, `company.activated` with the reason code | the status changes | that Company |
+| `company.logo_changed`, `company.logo_removed` | the completion, the removal | that Company |
+
+The start of an upload changes no business data. It writes a log line only.
+
 ## Jobs and cross-module calls
 
 | Name | Trigger | Idempotent by (J03) | Retry |

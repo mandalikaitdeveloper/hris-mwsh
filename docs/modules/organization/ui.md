@@ -84,6 +84,22 @@ Batal @muted | Simpan Hak Akses @primary
 - "Tidak ada" clears the actions of the module. An action switches the level to "Lihat" at least.
 - The own Jabatan opens as text only.
 
+### Group roles `/group/roles`
+
+```wireframe
+Sidebar @sidebar | Role Grup | Tambah Role Grup @primary
+Administrator Sistem | 1 orang | Semua hak
+HR Pusat | 2 orang | 3 modul | Aksi @muted
+```
+
+| Element | Data shown (names) | Action → endpoint | Permission | AC |
+|---|---|---|---|---|
+| Row | `name`, `people_count`, `module_count`, `is_system` | `GET /hr/group/roles`; opens the rights page | `group_role:read` | AC11 |
+| Tambah Role Grup, Ubah Nama | `name`, `version` | `POST /hr/group/roles`, `PATCH /hr/group/roles/{id}` | `group_role:write` | AC11 |
+| Hapus | – | `DELETE /hr/group/roles/{id}` | `group_role:delete` | AC15 |
+
+The system role has no action.
+
 ### Copy
 
 ```wireframe
@@ -168,7 +184,9 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Empty structure | "Belum ada Divisi" · "Tambahkan Divisi pertama, atau salin dari Perusahaan lain." | no Division; the second part in the Group mode |
 | Empty positions | "Belum ada Posisi" · "Tambahkan tingkat jabatan, mulai dari yang tertinggi." | no Position |
 | Empty people | "Belum ada Pengguna" · "Tambahkan orang yang mengelola HR." | no person |
-| No match | "Data tidak ditemukan" · "Ubah pencarian atau filter." | no match |
+| No match | "Pengguna tidak ditemukan" · "Ubah pencarian atau filter."; "Divisi atau jabatan tidak ditemukan" · "Ubah pencarian." | people; structure |
+| Empty Group roles | "Belum ada Role Grup lain" · "Tambahkan role untuk orang yang menyiapkan semua Perusahaan." | only the system role exists |
+| Dialog Hapus Role Grup, Posisi | "Hapus role <nama>?", "Hapus posisi <nama>?" · "Tindakan ini tidak dapat dibatalkan." · [Batal] [Hapus] | before the action |
 | Dialog Hapus Divisi | "Hapus divisi <nama>?" · "Tindakan ini tidak dapat dibatalkan." · [Batal] [Hapus] | before the action |
 | Dialog Hapus Jabatan | "Hapus jabatan <nama>?" · "Hak akses jabatan ini ikut terhapus. Tindakan ini tidak dapat dibatalkan." · [Batal] [Hapus] | before the action |
 | Dialog Keluarkan | "Keluarkan <orang> dari <Perusahaan>?" · "Orang ini langsung kehilangan akses ke Perusahaan tersebut." · [Batal] [Keluarkan] | before the action |
@@ -176,8 +194,8 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Name taken | "Nama ini sudah dipakai di tempat yang sama." | 409 `name_taken` |
 | Cycle | "Divisi tidak dapat dipindahkan ke bawah dirinya sendiri." | 409 `division_cycle` |
 | Jabatan exists | "Jabatan ini sudah ada di divisi tersebut." | 409 `role_exists` |
-| Email taken | "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi Admin Grup." | 409 `email_taken` |
-| Managed by the Group | "Akses orang ini diatur oleh Admin Grup." | 403 on a person of the own Company |
+| Email taken | "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi HR Grup." | 409 `email_taken` |
+| Managed by the Group | "Akses orang ini diatur oleh HR Grup." | 403 on a person of the own Company |
 | Link dialog | "Kirim tautan ini ke <nama>" · "Tautan hanya tampil sekali dan berlaku 24 jam." | after the save |
 | Copy changed | "Struktur asal sudah berubah. Periksa kembali sebelum menyalin." | 409 `stale_version` |
 | Success | "Divisi disimpan", "Jabatan disimpan", "Hak akses disimpan", "Pengguna disimpan", "Struktur disalin" | after the answer |
@@ -200,6 +218,9 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | Group roles (`group_role:read`, `:write`, `:delete`, `:grant`) | allow | deny | deny |
 | people of every Company (`account_setup:read`, `:write`) | allow | deny | allow |
 | people of the own Company (`account:read`, `:write`) | deny | allow | deny |
+| links and sessions of every person (`account_setup:access`) | allow | deny | allow |
+| reset of the second factor (`account_setup:reset_factor`) | allow | deny | allow |
+| links and sessions in the own Company (`account:access`) | deny | allow | deny |
 
 ## List loading mode (user decision, FD04)
 

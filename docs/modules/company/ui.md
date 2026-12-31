@@ -46,6 +46,13 @@ Sidebar @sidebar | Beranda Grup
 
 Without `company_setup:read` the page shows the menu entries of the person as links, without a state. The first open step has the one primary button. After the setup, each step shows its counts.
 
+| Step | Done when |
+|---|---|
+| Nama Grup | the Group has a name |
+| Perusahaan | at least one active Company exists |
+| Struktur Organisasi | each active Company has at least one Jabatan |
+| Pengguna | each active Company has at least one person with a right there. The system role does not count |
+
 ### Companies `/group/companies`
 
 ```wireframe
@@ -100,6 +107,8 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | Reasons to deactivate | "Kegiatan berhenti", "Berhenti sementara", "Salah data", "Lainnya" | in the dialog |
 | Reasons to activate | "Kegiatan dimulai lagi", "Salah dinonaktifkan", "Lainnya" | in the dialog |
 | Help of the logo | "JPEG atau PNG, paling besar 2 MB." | always |
+| Dialog Hapus Logo | "Hapus logo <nama>?" · "Inisial Perusahaan tampil sebagai gantinya. Tindakan ini tidak dapat dibatalkan." · [Batal] [Hapus] | before the action |
+| Logo too large | "File ini lebih besar dari 2 MB. Pilih gambar yang lebih kecil." | 413 |
 | Logo refused | "File ini bukan gambar JPEG atau PNG yang dapat dibaca." | 422 |
 | Logo failed | "Logo belum tersimpan. Data Perusahaan tidak berubah." · [Coba Lagi] | storage or network failure |
 | Success | "Perusahaan disimpan", "Nama Grup disimpan", "Logo disimpan" | after the answer |
