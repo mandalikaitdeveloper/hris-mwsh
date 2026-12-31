@@ -110,6 +110,9 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | Dialog Hapus Logo | "Hapus logo <nama>?" · "Inisial Perusahaan tampil sebagai gantinya. Tindakan ini tidak dapat dibatalkan." · [Batal] [Hapus] | before the action |
 | Logo too large | "File ini lebih besar dari 2 MB. Pilih gambar yang lebih kecil." | 413 |
 | Logo refused | "File ini bukan gambar JPEG atau PNG yang dapat dibaca." | 422 |
+| Logo, while it runs | "Mengunggah...", "Menghapus..." | the transfer, the removal |
+| Logo removed | "Logo dihapus" | after the answer |
+| Logo, lost answer | "Status logo belum pasti. Periksa logo di halaman ini, atau coba lagi." · [Coba Lagi] | the answer of the completion is lost (DS-M07) |
 | Logo failed | "Logo belum tersimpan. Data Perusahaan tidak berubah." · [Coba Lagi] | storage or network failure |
 | Status | "Aktif", "Nonaktif" | badge and filter |
 | Filter row | "Cari" · "Cari nama atau kode"; "Status" · "Semua Status"; "Hapus Filter" | always; the last one with an active filter |
