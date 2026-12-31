@@ -139,7 +139,7 @@ Out of scope:
 | BR31 | Each app has its own sign-in page with one name field and a password. A person who is signed in and opens it goes to the start page | both web apps | implemented |
 | BR32 | Every access link opens one page in the employee app. After the new password, the page offers the sign-in of both apps. It signs nobody in | employee-web | implemented |
 | BR33 | The recovery codes show once, with a copy and a download. The person goes on only after ticking that the codes are saved | hr-web | implemented |
-| BR34 | After an HR sign-in, the app opens the Company that this browser used last. Without one, or when the Account may no longer use it, the first one by name opens. An Account with a Group role only opens the Group mode. An Account without any role sees a page without access | hr-web | implemented |
+| BR34 | After an HR sign-in, the app opens the context that this browser used last: a Company or the Group mode. Without one, or when the Account may no longer use it, an Account with a Group right opens the Group mode. Every other Account opens its first Company by name. An Account without any role sees a page without access | hr-web | implemented |
 | BR35 | A button opens the other app (BR8, BR9). It shows only when the other app is open to this Account | both web apps, service | implemented |
 | BR36 | A sign-out ends the session of one app in all its tabs. The other app and the trust of the device stay | both web apps | implemented |
 | BR37 | The HR app warns 2 minutes before a session ends. "Tetap Masuk" moves the idle end. The fixed end of 12 hours cannot move, and the warning says so | hr-web | implemented |
@@ -215,6 +215,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
 | AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
 | AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule other than the length never shows more than Lemah; one of 8 to 14 characters shows at most Cukup, because the page does not know whether the Account has a second factor | access link | UI test, UAT |
+| AC60 | BR34 | Given the system administrator with rights in the Group and in PT A, when that person signs in with a new browser, then the Group mode opens. After a visit of PT A, the next sign-in in this browser opens PT A | start | server test, UAT |
 
 ## Abuse cases
 
@@ -275,6 +276,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Scope? → A: the sign-in of both apps first; the page of the own Account is the next job (user)
 - Q: Where does the WhatsApp link open? → A: one page in the employee app, then two buttons (user)
 - Q: What opens after an HR sign-in with several Companies? → A: the last one of this browser (user)
+- Q: What opens in a new browser for an Account with Company and Group rights? → A: the Group mode (user, 2027-01-01)
 - Q: Invented data in `hris_core_dev`? → A: yes, with a command that refuses a database that is not local (user)
 - Q: Recovery codes? → A: the person must tick that they are saved (user)
 - Q: Name of the apps? → A: "HRIS" and "HRIS Karyawan", changeable by a setting (user)
