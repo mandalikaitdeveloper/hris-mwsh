@@ -52,8 +52,9 @@ network, the offline page, and the manifest.
 ### HR sign-in `/login`
 
 ```wireframe
-Logo | HRIS
-Masuk ke Aplikasi HR
+Logo
+Selamat datang
+Masuk ke HRIS
 Email atau Nama Pengguna
 Kata Sandi | (mata) @muted
 Masuk @primary
@@ -179,8 +180,9 @@ Keluar @muted | Tetap Masuk @primary
 ### Employee sign-in `/login`
 
 ```wireframe
-Logo | HRIS Karyawan
-Masuk
+Logo
+Selamat datang
+Masuk ke HRIS Karyawan
 Email atau Nama Pengguna
 Kata Sandi | (mata) @muted
 Masuk @primary
@@ -228,7 +230,7 @@ Pasang aplikasi ini | Pasang @muted
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
-| Greeting | `name`, `company_name` of `GET /me/session` | – | session only | – |
+| Greeting | `name`, `company_name` of `GET /me/session`, in the band of the brand frame with "Keluar" at its top right | – | session only | – |
 | Buka Aplikasi HR | shows when `hr_app_open` is true | `/switch` of the other app | session only | AC49, AC50 |
 | Pasang | shows after a sign-in, until it is installed or dismissed (DS-EMP07) | the prompt of the browser, or the steps for iOS | – | AC54 |
 | Keluar | – | `POST /auth/sign-out` | session only | AC51 |
@@ -241,8 +243,9 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 
 | Place | Text | Shows when |
 |---|---|---|
-| Title of the HR sign-in | "Masuk ke Aplikasi HR" | always |
-| Title of the employee sign-in | "Masuk" | always |
+| Title of both sign-in pages | "Selamat datang" · below it "Masuk ke <nama aplikasi>" with `APP_NAME` | always |
+| Line below each other title in the band | the name of the app (`APP_NAME`) | always |
+| Placeholder of the name | "nama@perusahaan.com" | the field is empty |
 | Field labels | "Email atau Nama Pengguna", "Kata Sandi", "Kode Verifikasi" | always |
 | Button in the password field | an eye icon with the name "Tampilkan kata sandi"; after a press a crossed eye with "Sembunyikan kata sandi" | always |
 | Error `rate_limited` | "Terlalu banyak percobaan. Tunggu paling lama 15 menit, lalu coba lagi." | 429 of a sign-in, code, setup, access link, or new codes |
@@ -250,7 +253,7 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Main button | "Masuk"; while it waits "Memproses..." | always |
 | Message of the name | "Isi email atau nama pengguna Anda." | empty |
 | Message of the password | "Isi kata sandi Anda." | empty |
-| Error `invalid_credentials`, sign-in | "Email, nama pengguna, atau kata sandi tidak sesuai. Periksa, lalu coba lagi." | 401 |
+| Error `invalid_credentials`, sign-in | "Nama pengguna atau kata sandi salah. Coba lagi." Below the password; both fields get the border of an error | 401 |
 | Lupa kata sandi? | "Hubungi HR perusahaan Anda. HR akan mengirim tautan lewat WhatsApp untuk membuat kata sandi baru." | the link is open |
 | Alert `ended` | "Waktu masuk Anda sudah berakhir. Masuk lagi untuk melanjutkan." | after the end of a session |
 | Alert `restart` | "Waktu verifikasi sudah habis. Masukkan kata sandi Anda lagi." | the started sign-in is over |
@@ -312,8 +315,8 @@ One action has one icon in both apps. The names are those of Lucide.
 |---|---|
 | Field: name, password, code | `User`, `Lock`, `ShieldCheck` |
 | Show and hide the password | `Eye`, `EyeOff` |
-| Masuk, Lanjut, Simpan | `LogIn`, `ArrowRight` after the text, `Save` |
-| Lupa kata sandi?, lost phone | `CircleHelp` |
+| Masuk, Lanjut, Simpan | `ArrowRight` after the text for the first two, `Save` |
+| Lost phone | `CircleHelp`. "Lupa kata sandi?" is a quiet text button without an icon |
 | Pakai kode cadangan, Kode Cadangan, Buat Kode Baru | `KeyRound` |
 | Pakai kode verifikasi | `ShieldCheck` |
 | Masuk dari Awal, Coba Lagi, Muat Ulang | `RotateCcw` |
@@ -324,7 +327,7 @@ One action has one icon in both apps. The names are those of Lucide.
 | Beranda, Ke Beranda | `House` |
 | Keluar | `LogOut` |
 | Alert: error, information, success, no network | `CircleAlert`, `Info`, `CircleCheck`, `WifiOff` |
-| Title of the card: sign-in, two steps, recovery codes, new password, saved, dead link, no access, not found, error | `LogIn`, `ShieldCheck`, `KeyRound`, `Lock`, `CircleCheck`, `Unlink`, `ShieldX`, `SearchX`, `CircleAlert` |
+| Title in the shell of `hr-web`: recovery codes, not found, no permission, error | `KeyRound`, `SearchX`, `ShieldX`, `CircleAlert`. The brand frame shows the logo in this place |
 | Warning before the end | `Clock` |
 | Empty start page | `LayoutGrid` |
 

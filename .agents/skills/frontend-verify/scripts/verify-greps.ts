@@ -8,7 +8,7 @@
 // scratch folder. It is a flag, not an environment variable, so the environment cannot redirect a gate.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootFlag = process.argv.indexOf("--root");
@@ -104,8 +104,8 @@ const indexes = (text: string, pattern: RegExp, accept: (match: RegExpExecArray)
 
 /** DS-T04: a text size below 11px, on a phone below 12px. An `em` size depends on its parent, so it is always a hit. */
 const PX_PER: Record<string, number> = { px: 1, rem: 16, pt: 4 / 3 };
-const smallText = ({ path, text }: Source) => {
-    const least = path.startsWith("apps/employee-web/") ? 12 : 11;
+const smallText = ({ text, target }: Source) => {
+    const least = basename(target.dir) === "employee-web" ? 12 : 11;
     return indexes(text, /text-\[(?:length:)?([0-9.]+)(px|rem|em|pt)\]/g, ([, size, unit]) => {
         const factor = PX_PER[unit ?? ""];
         return factor === undefined || Number(size) * factor < least;

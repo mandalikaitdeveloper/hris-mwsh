@@ -56,6 +56,15 @@ test.each([
     expect(screen.getByRole("status").textContent).toBe(text);
 });
 
+test("the alert of the reason goes away when a new error shows", async () => {
+    send.mockRejectedValue(failure(401, "invalid_credentials"));
+    renderForm("ended");
+    await fill();
+    await userEvent.click(submit());
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("status")).toBeNull();
+});
+
 test("empty fields show their messages and send nothing (FF01)", async () => {
     renderForm();
     await userEvent.click(submit());

@@ -38,7 +38,7 @@ function RootDocument() {
             </head>
             <body className="bg-background text-foreground">
                 {/* One column of at most 640px (DS-EMP02), inside the safe areas of the phone (DS-EMP04). */}
-                <div className="mx-auto flex min-h-dvh w-full max-w-160 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+                <div className="text-body mx-auto flex min-h-dvh w-full max-w-160 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wrap-anywhere">
                     <NetworkStrip />
                     <UpdateStrip />
                     <Outlet />
