@@ -15,10 +15,10 @@ type Props<T extends FieldValues> = Omit<FieldInputProps<T>, "type" | "autoCompl
 };
 
 export function PasswordField<T extends FieldValues>(props: Props<T>) {
-    const { control, name, label, help, required, size = "default", icon, className, ...input } = props;
+    const { control, name, label, help, required, size = "default", icon, className, describedBy, ...input } = props;
     const { field, fieldState } = useController({ control, name });
     const error = fieldState.error?.message;
-    const aria = useFieldAria({ help, error, required });
+    const aria = useFieldAria({ help, error, required, describedBy });
     const [shown, setShown] = useState(false);
     const touch = size === "touch";
     const toggleName = shown ? "Sembunyikan kata sandi" : "Tampilkan kata sandi";
