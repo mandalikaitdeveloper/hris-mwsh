@@ -1,6 +1,7 @@
 import { group } from "@hris/web-core/active-context";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { COMPANY, RECORD } from "../../../../test/mock-api";
 import { failure, renderScreen } from "../../../../test/screen";
@@ -70,6 +71,59 @@ test("Hapus Filter shows only with a filter, and a search that still waits is dr
     expect((await field("Cari")).value).toBe("");
     await new Promise((done) => setTimeout(done, 350));
     expect(onSearch).toHaveBeenCalledExactlyOnceWith({ q: undefined, status: undefined, cursor: undefined });
+});
+
+/** The list with an address that the test moves, as Back or an own navigation does. */
+async function openAt(search: CompanySearch) {
+    const onSearch = vi.fn();
+    let go: (next: CompanySearch) => void = () => {};
+    function Address() {
+        const [at, setAt] = useState(search);
+        go = setAt;
+        return <CompanyList search={at} onSearch={onSearch} />;
+    }
+    const view = await renderScreen("/group/companies", () => <Address />, WRITE);
+    const input = await field("Cari");
+    const type = (value: string) => fireEvent.change(input, { target: { value } });
+    return { ...view, onSearch, type, go: (next: CompanySearch) => act(() => go(next)) };
+}
+const pastTheWait = () => act(() => new Promise((done) => setTimeout(done, 350)));
+
+test.each<[string, CompanySearch, CompanySearch]>([
+    ["another search", { q: "pt" }, { q: "cv" }],
+    ["another page of the same search", { q: "pt", cursor: "c1" }, { q: "pt" }],
+])("F2: Back to %s ends a search that still waits, and the field shows the address (FD04)", async (_name, from, to) => {
+    const { onSearch, type, go } = await openAt(from);
+    type("ptx");
+    go(to);
+    expect((await field("Cari")).value).toBe(to.q);
+    await pastTheWait();
+    expect(onSearch).not.toHaveBeenCalled();
+});
+
+test("F2: an answer to an own search keeps the text that the person typed since", async () => {
+    const { onSearch, type, go } = await openAt({});
+    type("p");
+    await pastTheWait();
+    expect(onSearch).toHaveBeenLastCalledWith({ q: "p", cursor: undefined });
+    type("pt");
+    go({ q: "p" });
+    expect((await field("Cari")).value).toBe("pt");
+    await pastTheWait();
+    expect(onSearch).toHaveBeenLastCalledWith({ q: "pt", cursor: undefined });
+});
+
+test("F2: a choice of the status keeps the search that still waits", async () => {
+    const { onSearch, type, go } = await openAt({ cursor: "c1" });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    const option = await screen.findByRole("option", { name: "Nonaktif" });
+    type("pt");
+    fireEvent.keyDown(option, { key: "Enter" });
+    expect(onSearch).toHaveBeenLastCalledWith({ status: "inactive", cursor: undefined });
+    go({ status: "inactive" });
+    await pastTheWait();
+    expect(onSearch).toHaveBeenLastCalledWith({ q: "pt", cursor: undefined });
 });
 
 test("without a filter there is no Hapus Filter", async () => {
