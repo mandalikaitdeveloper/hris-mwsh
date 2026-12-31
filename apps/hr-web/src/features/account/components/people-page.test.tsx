@@ -75,8 +75,8 @@ test("a row of a Company shows the name as a link, the username, the Jabatan, an
     screen.getByRole("heading", { level: 1, name: "Pengguna" });
     screen.getByText("Orang yang dapat memakai aplikasi HR.");
     expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-        "Nama",
         "Nama Pengguna",
+        "Nama",
         "Jabatan",
         "Status Akses",
     ]);
@@ -84,6 +84,17 @@ test("a row of a Company shows the name as a link, the username, the Jabatan, an
     screen.getByRole("cell", { name: "HR · Manager" });
     screen.getByRole("cell", { name: "Aktif" });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
+});
+
+test("the filters and the table are one card, with one filter panel and one title (DS-F07, DS-F06)", async () => {
+    await open();
+    await screen.findByRole("link", { name: "Budi Santoso" });
+    const panels = [...document.querySelectorAll("div")].filter((part) => part.classList.contains("bg-muted/50"));
+    expect(panels).toHaveLength(1);
+    const card = screen.getByRole("separator").parentElement as HTMLElement; // reason: the card holds the line
+    expect(card.contains(screen.getByRole("textbox", { name: "Cari" }))).toBe(true);
+    expect(card.contains(screen.getByRole("table"))).toBe(true);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });
 
 test("the Group mode shows the Group role, an empty one in words, and says Grup (DS-HR05)", async () => {

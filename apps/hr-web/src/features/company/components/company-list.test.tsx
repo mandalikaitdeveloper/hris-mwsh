@@ -45,6 +45,18 @@ test("a row shows initials, name as a link, code, and status (DS-G02)", async ()
     screen.getByText("Grup"); // DS-HR05
 });
 
+test("the code comes first, and the filters and the table are one card (DS-F07, DS-G02)", async () => {
+    await open();
+    await screen.findByRole("link", { name: "PT Contoh Satu" });
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Kode", "Nama", "Status"]);
+    const panels = [...document.querySelectorAll("div")].filter((part) => part.classList.contains("bg-muted/50"));
+    expect(panels).toHaveLength(1);
+    const card = screen.getByRole("separator").parentElement as HTMLElement; // reason: the card holds the line
+    expect(card.contains(screen.getByRole("textbox", { name: "Cari" }))).toBe(true);
+    expect(card.contains(screen.getByRole("table"))).toBe(true);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+});
+
 test("a row shows its logo instead of the initials, and the link keeps the name (BR8)", async () => {
     const logo_url = "https://files.test/bucket/logo?signature=1";
     server.listCompaniesFn.mockResolvedValue({ items: [{ ...row, logo_url }], next_cursor: null });

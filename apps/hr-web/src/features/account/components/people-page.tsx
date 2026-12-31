@@ -1,5 +1,6 @@
 import { Button } from "@hris/ui/button";
 import { cn, focusRing } from "@hris/ui/cn";
+import { CodeBadge } from "@hris/ui/code-badge";
 import { columnHelper, DataTable } from "@hris/ui/data-table";
 import { StatusBadge } from "@hris/ui/status-badge";
 import { type ActiveContext, company, group } from "@hris/web-core/active-context";
@@ -9,8 +10,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus, SearchX, Users } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { ContextBadge } from "#/components/layout/context-badge";
+import { ListCard } from "#/components/layout/list-card";
+import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
-import { PageHeader } from "#/features/organization/components/page-header";
 import { ACCESS_STATE, ACCESS_TONE, PEOPLE_TEXT } from "../account.labels";
 import { operationsOf, personLink } from "../account.mode";
 import { accountQueries } from "../account.queries";
@@ -39,6 +42,10 @@ type Props = {
 const column = columnHelper<PersonRow>();
 const columnsOf = (context: ActiveContext) =>
     column.columns([
+        column.accessor("username", {
+            header: "Nama Pengguna",
+            cell: ({ getValue }) => <CodeBadge className="uppercase">{getValue()}</CodeBadge>,
+        }),
         column.accessor("name", {
             header: "Nama",
             cell: ({ row: { original }, getValue }) => (
@@ -52,10 +59,6 @@ const columnsOf = (context: ActiveContext) =>
                     {getValue()}
                 </Link>
             ),
-        }),
-        column.accessor("username", {
-            header: "Nama Pengguna",
-            cell: ({ getValue }) => <span className="uppercase">{getValue()}</span>,
         }),
         column.accessor("role_name", {
             header: context.kind === "group" ? "Role Grup" : "Jabatan",
@@ -99,32 +102,41 @@ export function PeoplePage({ context, search, onSearch }: Props) {
     const AddSheet = inGroup ? GroupPersonAddSheet : PersonAddSheet;
     return (
         <div className="flex w-full flex-col gap-5">
-            <PageHeader title={PEOPLE_TEXT.title} hint={PEOPLE_TEXT.hint} titleRef={titleRef}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <PageTitle
+                    title={PEOPLE_TEXT.title}
+                    titleRef={titleRef}
+                    badge={<ContextBadge />}
+                    hint={PEOPLE_TEXT.hint}
+                />
                 {mayAdd && (
                     <Button onClick={() => setAdding(true)}>
                         <Plus aria-hidden />
                         Tambah Pengguna
                     </Button>
                 )}
-            </PageHeader>
-            <PeopleFilters inGroup={inGroup} search={search} onSearch={onSearch} onText={ask} />
-            <DataTable
-                label={PEOPLE_TEXT.title}
-                columns={columns}
-                rows={people.data?.items}
-                getRowId={(row) => row.id}
-                pager={{
-                    hasPrevious: cursor !== undefined,
-                    nextCursor: people.data?.next_cursor,
-                    onFirst: () => onSearch({ cursor: undefined }),
-                    onNext: (next) => onSearch({ cursor: next }),
-                }}
-                busy={people.isPlaceholderData}
-                error={
-                    people.error ? { text: errorText(people.error), onRetry: () => void people.refetch() } : undefined
-                }
-                empty={<Empty filtered={filtered} mayAdd={mayAdd} />}
-            />
+            </div>
+            <ListCard filters={<PeopleFilters inGroup={inGroup} search={search} onSearch={onSearch} onText={ask} />}>
+                <DataTable
+                    label={PEOPLE_TEXT.title}
+                    columns={columns}
+                    rows={people.data?.items}
+                    getRowId={(row) => row.id}
+                    pager={{
+                        hasPrevious: cursor !== undefined,
+                        nextCursor: people.data?.next_cursor,
+                        onFirst: () => onSearch({ cursor: undefined }),
+                        onNext: (next) => onSearch({ cursor: next }),
+                    }}
+                    busy={people.isPlaceholderData}
+                    error={
+                        people.error
+                            ? { text: errorText(people.error), onRetry: () => void people.refetch() }
+                            : undefined
+                    }
+                    empty={<Empty filtered={filtered} mayAdd={mayAdd} />}
+                />
+            </ListCard>
             <Suspense>
                 {adding && <AddSheet context={context} onLink={setLink} onClose={() => setAdding(false)} />}
                 {link && (
