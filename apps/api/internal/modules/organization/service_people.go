@@ -5,6 +5,8 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+
+	"hris/api/internal/platform/permission"
 )
 
 // The methods of this file serve the lists of people of auth, which may not read these tables (A02). Each one reads in
@@ -44,4 +46,17 @@ func (s *Service) GroupRolesOf(ctx context.Context, tx pgx.Tx, accountIDs []uuid
 // at most 26³ = 17 576 Accounts, and the ids take at most 280 KB. When the username gets longer, page here by account_id.
 func (s *Service) AccountsWithRole(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) ([]uuid.UUID, error) {
 	return accountsWithCompanyRole(ctx, tx, companyID)
+}
+
+// SetupState is what the setup summary of auth asks about one Company.
+type SetupState struct {
+	HasRole bool // at least one Jabatan exists
+	// AccountsWithRight hold a Jabatan with at least one right that the registry knows. auth knows which are active.
+	AccountsWithRight []uuid.UUID
+}
+
+// SetupState returns the facts of one Company with two statements. The transaction shows that Company. The list has the
+// bound of AccountsWithRole.
+func (s *Service) SetupState(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (SetupState, error) {
+	return setupStateOf(ctx, tx, companyID, permission.All(permission.Company))
 }

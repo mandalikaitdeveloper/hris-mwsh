@@ -230,6 +230,17 @@ func (q *Queries) GetHeldCompanyRole(ctx context.Context, arg GetHeldCompanyRole
 	return role_id, err
 }
 
+const hasCompanyRole = `-- name: HasCompanyRole :one
+SELECT EXISTS (SELECT 1 FROM company_roles WHERE company_id = $1)
+`
+
+func (q *Queries) HasCompanyRole(ctx context.Context, companyID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasCompanyRole, companyID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertCompanyRole = `-- name: InsertCompanyRole :one
 WITH added AS (
     INSERT INTO company_roles (id, company_id, division_id, position_id)
@@ -494,6 +505,39 @@ func (q *Queries) ListAccountCompanyIDsWithKey(ctx context.Context, arg ListAcco
 			return nil, err
 		}
 		items = append(items, company_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAccountsWithCompanyRight = `-- name: ListAccountsWithCompanyRight :many
+SELECT h.account_id FROM account_company_roles h
+WHERE h.company_id = $1 AND EXISTS (
+    SELECT 1 FROM company_role_keys k
+    WHERE k.company_id = h.company_id AND k.role_id = h.role_id AND k.key = ANY($2::text[]))
+`
+
+type ListAccountsWithCompanyRightParams struct {
+	CompanyID uuid.UUID
+	KnownKeys []string
+}
+
+// The bound is the one of ListAccountsWithCompanyRole. A key that the registry does not know is no right (BR12).
+func (q *Queries) ListAccountsWithCompanyRight(ctx context.Context, arg ListAccountsWithCompanyRightParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAccountsWithCompanyRight, arg.CompanyID, arg.KnownKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var account_id uuid.UUID
+		if err := rows.Scan(&account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, account_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
