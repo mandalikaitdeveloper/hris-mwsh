@@ -2,7 +2,9 @@ package filestore
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"strings"
 	"uuid"
 
 	"github.com/riverqueue/river"
@@ -29,8 +31,15 @@ type deleteObjectsWorker struct {
 	files *Files
 }
 
-// Work is safe to repeat: a missing object is a success (J03). River repeats a failed run (J05).
+// Work is safe to repeat: a missing object is a success (J03). River repeats a failed run (J05). A key outside the
+// Company of the arguments cancels the job before any delete (J04, S09).
 func (w *deleteObjectsWorker) Work(ctx context.Context, job *river.Job[DeleteObjectsArgs]) error {
+	prefix := job.Args.CompanyID.String() + "/"
+	for _, key := range job.Args.Keys {
+		if !strings.HasPrefix(key, prefix) {
+			return river.JobCancel(errors.New("filestore: a key is outside the company of the job"))
+		}
+	}
 	for _, key := range job.Args.Keys {
 		if err := w.files.Delete(ctx, key); err != nil {
 			return err

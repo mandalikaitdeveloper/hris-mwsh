@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/stretchr/testify/require"
 
@@ -67,14 +68,16 @@ func TestTheWorkerRunsTheCleanupOfTheSignIn(t *testing.T) {
 func TestTheWorkerRunsTheJobsOfTheFileStorage(t *testing.T) {
 	kit := testkit.NewDB(t)
 	storage := filestore.NewFake()
-	require.NoError(t, storage.Put(t.Context(), "a/replaced", "image/png", []byte("1")))
+	company := uuid.New()
+	replaced := company.String() + "/replaced"
+	require.NoError(t, storage.Put(t.Context(), replaced, "image/png", []byte("1")))
 	wired, err := app.New(app.Deps{Pool: kit.App, FileStorage: storage})
 	require.NoError(t, err)
 	registrations, schedules := wired.Jobs()
 
 	inserter, err := jobs.NewInserter(kit.App)
 	require.NoError(t, err)
-	_, err = inserter.Insert(t.Context(), filestore.DeleteObjectsArgs{Keys: []string{"a/replaced"}}, nil)
+	_, err = inserter.Insert(t.Context(), filestore.DeleteObjectsArgs{CompanyID: company, Keys: []string{replaced}}, nil)
 	require.NoError(t, err)
 	_, err = inserter.Insert(t.Context(), filestore.CleanupArgs{}, nil)
 	require.NoError(t, err)
