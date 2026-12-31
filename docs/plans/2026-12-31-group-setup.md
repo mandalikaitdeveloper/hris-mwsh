@@ -127,6 +127,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 6cda19f → r3 | read-only CLI | 0 | r1 to r3; the last medium finding rejected with evidence (`docs/reviews/2026-12-31-group-setup-design-r1.md`, `-r2.md`, `-r3.md`) |
+| review-PLAN | – | codex:gpt-6-luna | ea4b3b3 | read-only CLI | 0 | r1 to r2 APPROVED (`docs/reviews/2026-12-31-group-setup-plan-r1.md`, `-r2.md`) |
 
 ## Record
 
