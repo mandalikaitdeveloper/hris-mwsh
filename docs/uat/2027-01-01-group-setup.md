@@ -82,6 +82,17 @@ Runner: claude:haiku, effort high, a new session. Commit d86ac32, database `hris
 - F3 (low): the link button is hidden without a reason → rejected: an action without its right is hidden.
 - F4 (low): "Halaman tidak ditemukan" against "Anda tidak memiliki akses" → rejected: AGS lost the last right in the Company, so the Company is unknown to that person (S09).
 
+## Run 4: the fixes of the QA findings
+
+Runner: claude:haiku, effort high, a new session. Commit 2ac1642, ports 3230 and 3231, database `hris_core_dev_uat_retest`.
+
+- Passed: AB7, a link for a person with Company rights is refused with its reason; the own Group role is text; each sheet and dialog that loads later opens on
+  the first click with the focus inside and back; the copy steps; the toast after the first save; "PT Eks (Persero)" is "EK"; eight pages after a reload without an error.
+- F5 (high): the upload of a logo failed → rejected as a defect: the local storage allows the origins of the ports 3201 and 3221 only, and this run used 3231. A
+  preflight from each port proves it. The upload of this build is therefore not verified in the browser; the next run on 3221 MUST cover it.
+- F6 (medium): no choices and no reason in a Group role → rejected: the person lacked "Atur hak akses", so the page is text. AC19 stays with its HTTP test.
+- F7 (low): the first opening of "Tambah Jabatan" took 1.7 s once, then 0.5 s → accepted as known: the part loads on the first click.
+
 ## Runs
 
 | Run | Commit | Cases | Passed | Failed | Untraced |
@@ -89,9 +100,10 @@ Runner: claude:haiku, effort high, a new session. Commit d86ac32, database `hris
 | 1 (7a) | 19b23bf | 19 | 17 | 2, both rejected as defects | 0 |
 | 2 (7b) | 19b23bf | exploratory | - | 2 findings fixed | - |
 | 3 (retest) | d86ac32 | 12 | 10 | 0 | 2, HTTP tests only |
+| 4 (QA fixes) | 2ac1642 | 16 | 14 | 0 | 2: the logo upload, AC19 |
 
 ## Evidence check
 
 - [x] Each PNG was checked: no password, token, cookie, reset link, or real person is visible. The link in the dialog was hidden before the picture.
 - [x] No trace, HTML report, or JSON file was committed or uploaded.
-- Not verified in the browser: a storage that is down (company AC9), an answer that is lost, the refusals of AC19 and AB7 (HTTP tests exist), a phone, the provider IDCloudHost.
+- Not verified in the browser: a storage that is down (company AC9), an answer that is lost, the refusal of AC19 (HTTP test exists), a phone, the provider IDCloudHost.

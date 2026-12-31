@@ -21,7 +21,9 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 | BB2 | organization AC1, AC2, AC4 to AC12, AC14 to AC17 | main and refused | structure, rights, copy, people, links | as the criteria | as expected | PASS | UAT 7a |
 | BB3 | organization AB1, AB3, AB5, AB6, AB8 | abuse | other Company, own rights, system role, kept link | refused | refused | PASS | UAT 7a, 7b |
 | BB4 | auth AC60; organization AC7, AC13, AC14, AC18, AB5 | main and abuse in the Group mode | as the criteria | as the criteria | as expected | PASS | UAT, retest |
-| BB5 | organization AC19, AB7 | refused | as the criteria | refused | not reached in the browser | HTTP tests only | UAT, retest |
+| BB5 | organization AB7 | refused | as the criteria | refused | refused with its reason | PASS | UAT, run 4 |
+| BB6 | organization AC19 | refused | as the criteria | refused | not reached in the browser | HTTP test only | UAT |
+| BB7 | company AC8 on the build of the QA fixes | main | upload of a logo | the logo shows | not verified, wrong port of the test server | PENDING | UAT, run 4 |
 
 ## White box
 
