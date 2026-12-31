@@ -1,7 +1,8 @@
 # File upload: API
 
 The Huma behavior was checked on 2026-12-30 with Go 1.27 and Huma 2.41. The snippets are parts of a module, not a
-full file. The paths are planned.
+full file. The multipart paths are planned. The built
+example of a direct transfer is `apps/api/internal/platform/filestore/` with `service_logo.go` and `logo_image.go` of the module `company`.
 
 ## Multipart operation
 
