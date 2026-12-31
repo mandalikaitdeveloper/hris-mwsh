@@ -18,7 +18,7 @@ import {
 import type { CodeRequest, SignInValues } from "./sign-in.schema";
 
 /** An older session of this browser ends at the API first, so none stays behind (AB16). */
-async function startSession(requestId: string, token: string, expiresAt: string | null) {
+export async function startSession(requestId: string, token: string, expiresAt: string | null) {
     if (readToken()) {
         try {
             unwrap(await apiFor(requestId).POST("/auth/sign-out"));
