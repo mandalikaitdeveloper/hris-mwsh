@@ -210,6 +210,11 @@ The size of a text is a token, because the two apps are read at a different dist
 | Decision | `AlertDialog` |
 | Row menu | `DropdownMenu` |
 | Data table | the shared `DataTable`; a small fixed table: the `Table` parts |
+| Tabs | `Tabs`: an arrow key selects at once |
+| Level of access | `LevelButtons`: one row, one Tab stop |
+| Large form | `LargeDialog` (DS-F09) |
+| Username, code | `CodeBadge`, `rounded-sm`: the exception to DS-S01 |
+| Page title, list card | `PageTitle` (DS-T09), `ListCard` (DS-F07), both in the layout of `hr-web` |
 | Status | `StatusBadge` |
 | Key facts | `Card`, `InfoField` |
 | Expand, steps, measured progress | `Collapsible`, `Stepper`, `Progress` |

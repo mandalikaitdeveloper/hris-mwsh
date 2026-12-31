@@ -79,6 +79,9 @@ Notes:
 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
+| review-DESIGN+PLAN | – | codex:gpt-6-luna | – | r1, r2 | 0 | REVISE twice, each finding closed (`docs/reviews/2027-01-01-screen-look-designplan-r1.md`, `-r2.md`) |
+| build | T1 | claude:opus-5.6 | d0ca733 → 497c074 | docs checks | 0 | `DESIGN.md`, README and `ui.md` of `organization` |
+| build | T2 | claude:sonnet | 497c074 → d8ad8c9 | tests, lint, checks, builds, bundle | 0 | ui 167, hr-web 892, employee-web 218 tests. The wide sheet was not needed |
 
 ## Record
 
