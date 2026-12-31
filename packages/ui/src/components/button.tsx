@@ -19,6 +19,8 @@ const buttonVariants = cva(
                 outline: "border-input bg-card text-foreground hover:bg-muted",
                 secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
                 ghost: "hover:bg-muted",
+                // A quiet action on `bg-band`: no surface of its own, and a ring that shows on the dark band.
+                band: "text-band-foreground hover:bg-band-foreground/10 focus-visible:ring-band-foreground focus-visible:ring-offset-band active:bg-band-foreground/20",
                 link: "text-primary underline-offset-4 hover:underline",
                 success: "bg-success text-success-foreground hover:bg-success/90",
                 info: "bg-info text-info-foreground hover:bg-info/90",

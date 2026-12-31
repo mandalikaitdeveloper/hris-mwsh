@@ -28,10 +28,16 @@ function build(bundle: string[] = BUNDLE) {
 }
 const keysOf = (names: string[]) => Object.fromEntries(names.map((name) => [name, {}]));
 
-test("AC54: the build writes /sw.js with the hashed files and the offline page only (FA13)", () => {
+test("AC54: the build writes /sw.js with the hashed files, the offline page, and the public icon (FA13)", () => {
     const { fileName, list, source: written } = build();
     expect(fileName).toBe("sw.js");
-    expect(list).toEqual(["/offline.html", "/assets/index-a1.js", "/assets/poppins-c3.woff2", "/assets/styles-b2.css"]);
+    expect(list).toEqual([
+        "/offline.html",
+        "/bff/icon/192",
+        "/assets/index-a1.js",
+        "/assets/poppins-c3.woff2",
+        "/assets/styles-b2.css",
+    ]);
     expect(written.endsWith(source)).toBe(true);
 });
 
@@ -66,7 +72,7 @@ function run(names: string[] = [], offline = false) {
         if (offline) throw new TypeError("offline");
         return `network ${new URL(request.url).pathname}`;
     });
-    const PRECACHE = ["/offline.html", "/assets/index-a1.js"];
+    const PRECACHE = ["/offline.html", "/bff/icon/192", "/assets/index-a1.js"];
     runInNewContext(source, { self, caches, fetch, URL, VERSION: "v2", PRECACHE });
     const waitFor = async (type: string) => {
         let done: unknown;
@@ -85,7 +91,7 @@ function run(names: string[] = [], offline = false) {
 test("AC54: the install stores the list and waits; only Muat Ulang starts the new version (FA14, DS-EMP06)", async () => {
     const worker = run();
     await worker.waitFor("install");
-    expect(worker.stored.get("hris-static-v2")).toEqual(["/offline.html", "/assets/index-a1.js"]);
+    expect(worker.stored.get("hris-static-v2")).toEqual(["/offline.html", "/bff/icon/192", "/assets/index-a1.js"]);
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
     worker.listeners.message?.({ data: "something else" });
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
@@ -114,9 +120,19 @@ test("AC54, AB17: only files of the list go through the worker (FA13, FS14)", as
     await worker.waitFor("install");
     await expect(worker.request("/assets/index-a1.js")).resolves.toBe("cached /assets/index-a1.js");
     expect(worker.request("/_serverFn/abc")).toBeUndefined();
-    expect(worker.request("/bff/icon/192")).toBeUndefined();
+    expect(worker.request("/bff/icon/512")).toBeUndefined();
     expect(worker.request("/assets/index-a1.js", { method: "POST" })).toBeUndefined();
     expect(worker.request("/assets/index-a1.js", { origin: "http://other.test" })).toBeUndefined();
+});
+
+test("the icon of the frame comes from the network, and from the cache without one", async () => {
+    const online = run();
+    await online.waitFor("install");
+    await expect(online.request("/bff/icon/192")).resolves.toBe("network /bff/icon/192");
+
+    const offline = run([], true);
+    await offline.waitFor("install");
+    await expect(offline.request("/bff/icon/192")).resolves.toBe("cached /bff/icon/192");
 });
 
 test("AC54: the offline page has no script and no data, and holds the words of the copy table", () => {

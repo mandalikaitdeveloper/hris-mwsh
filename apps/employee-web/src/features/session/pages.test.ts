@@ -13,6 +13,9 @@ async function serve(path: string, cookie = "") {
 }
 const location = (response: Response) => response.headers.get("location");
 
+/** The text of a page without its tags: the name stands in an element of its own inside the title. */
+const textOf = (html: string) => html.replace(/<!--.*?-->|<[^>]+>/g, "");
+
 test("the start page without a session goes to the sign-in page, and asks nothing", async () => {
     const api = useMockApi();
     const response = await serve("/");
@@ -73,7 +76,7 @@ test("AB16: a change from the HR app ends at the start page of the person of the
     });
     const cookie = cookies.find((line) => line.startsWith(`${SESSION}=`))?.split(";")[0] ?? "";
     const page = await (await serve("/", cookie)).text();
-    expect(page).toContain("Selamat datang, Sari Wulandari");
+    expect(textOf(page)).toContain("Selamat datang, Sari Wulandari");
     expect(page).not.toContain("Budi Santoso");
 });
 
@@ -97,7 +100,7 @@ test("the start page with a session holds the person and no token (AB18)", async
     const response = await serve("/", `${SESSION}=token-1`);
     expect(response.status).toBe(200);
     const page = await response.text();
-    expect(page).toContain("Selamat datang, Budi Santoso");
+    expect(textOf(page)).toContain("Selamat datang, Budi Santoso");
     expect(page).toContain("PT Contoh Satu");
     expect(page).not.toContain("token-1");
 });

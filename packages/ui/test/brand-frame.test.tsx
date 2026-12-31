@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 import { BrandFrame } from "../src/components/brand-frame";
@@ -20,6 +20,36 @@ describe("BrandFrame (DESIGN.md → Layout)", () => {
         expect(logo?.getAttribute("src")).toBe("/logo.png");
         expect(logo?.getAttribute("alt")).toBe("");
         expect(screen.getByRole("main").textContent).toBe("isi");
+    });
+
+    it("keeps a line below the title from lg when it says more than the name", () => {
+        render(
+            <BrandFrame logo="/logo.png" title="Judul" text="PT Contoh" appName="HRIS" split>
+                isi
+            </BrandFrame>,
+        );
+        expect(screen.getByRole("heading").nextElementSibling?.className).not.toContain("lg:hidden");
+    });
+
+    it("puts the end of the title on its own line, with one name and a normal space", () => {
+        render(
+            <BrandFrame logo="/logo.png" title="Selamat datang, Budi Santoso" titleEnd="Budi Santoso" text="PT">
+                isi
+            </BrandFrame>,
+        );
+        const heading = screen.getByRole("heading", { level: 1 });
+        expect(heading.textContent).toBe("Selamat datang, Budi Santoso");
+        expect(heading.querySelector("span.block")?.textContent).toBe("Budi Santoso");
+    });
+
+    it("shows nothing in place of a picture that cannot load", () => {
+        const { container } = render(
+            <BrandFrame logo="/logo.png" title="Judul" text="HRIS">
+                isi
+            </BrandFrame>,
+        );
+        fireEvent.error(container.querySelector("img") as HTMLImageElement);
+        expect(container.querySelector("img")).toBeNull();
     });
 
     it("puts the action in the band, not in the content", () => {
@@ -69,8 +99,9 @@ describe("BrandFrame (DESIGN.md → Layout)", () => {
         );
         const panel = screen.getByRole("banner");
         expect(panel.contains(screen.getByRole("heading"))).toBe(false);
-        // It repeats the line below the title, so a screen reader reads it once.
-        expect(panel.querySelector('[aria-hidden="true"]')?.textContent).toBe("HRIS");
+        expect(panel.textContent).toContain("HRIS");
+        // From lg the panel holds the name, so the line below the title goes when it only repeats it.
+        expect(screen.getByRole("heading").nextElementSibling?.className).toContain("lg:hidden");
         expect(container.querySelector("img")?.parentElement?.className).not.toContain("bg-card");
     });
 });

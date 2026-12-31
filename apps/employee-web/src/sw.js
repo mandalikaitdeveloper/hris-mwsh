@@ -2,6 +2,8 @@
 /* global VERSION, PRECACHE */
 const CACHE = `hris-static-${VERSION}`;
 const OFFLINE = "/offline.html";
+// The public picture of the deployment that each frame shows. No API answer and no personal data.
+const ICON = "/bff/icon/192";
 
 self.addEventListener("install", (event) => {
     // No skipWaiting here: the new version waits until the user presses "Muat Ulang".
@@ -27,6 +29,11 @@ self.addEventListener("fetch", (event) => {
     // A page always comes from the network. Nothing that the server answers here is stored.
     if (request.mode === "navigate") {
         event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
+        return;
+    }
+    // A deployment can change its picture without a new build, so the network comes first.
+    if (url.pathname === ICON) {
+        event.respondWith(fetch(request).catch(() => caches.match(ICON)));
         return;
     }
     // Only a file of the list. A server function, a stream, and a photo go past the service worker.

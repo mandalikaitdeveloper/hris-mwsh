@@ -39,7 +39,8 @@ agrees, and without `runtimeCaching`.
 |---|---|---|
 | A page (`mode: "navigate"`) | the network; `offline.html` when it fails | no |
 | A hashed file of the list | the cache, then the network | in the install step only |
-| Everything else: server function, `/bff/*`, photo, signed URL, stream | the browser handles it, without the service worker | no |
+| `/bff/icon/192`, the public icon that each frame shows | the network, then the cache | in the install step only |
+| Everything else: server function, other `/bff/*`, photo, signed URL, stream | the browser handles it, without the service worker | no |
 
 - `cache.put` does not exist in this file. So no signed-in page and no answer can enter a cache, also by mistake.
 - Each version has its own cache. The `activate` step removes the old ones.
