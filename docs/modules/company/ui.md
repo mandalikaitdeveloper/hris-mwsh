@@ -111,6 +111,11 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | Logo too large | "File ini lebih besar dari 2 MB. Pilih gambar yang lebih kecil." | 413 |
 | Logo refused | "File ini bukan gambar JPEG atau PNG yang dapat dibaca." | 422 |
 | Logo failed | "Logo belum tersimpan. Data Perusahaan tidak berubah." · [Coba Lagi] | storage or network failure |
+| Status | "Aktif", "Nonaktif" | badge and filter |
+| Filter row | "Cari" · "Cari nama atau kode"; "Status" · "Semua Status"; "Hapus Filter" | always; the last one with an active filter |
+| Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Alamat maksimal 500 karakter.", "Telepon maksimal 30 karakter.", "Email maksimal 254 karakter.", "Isi email seperti nama@perusahaan.co.id.", "Pilih alasan." | the field is empty or wrong |
+| Empty value | "Belum diisi" | a field without a value, shown as text |
+| Success of the status | "Perusahaan dinonaktifkan", "Perusahaan diaktifkan" | after the answer |
 | Success | "Perusahaan disimpan", "Nama Grup disimpan", "Logo disimpan" | after the answer |
 | Lost answer of Tambah | "Status penyimpanan belum pasti. Periksa daftar Perusahaan dahulu." | no answer |
 

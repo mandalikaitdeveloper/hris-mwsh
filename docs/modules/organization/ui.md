@@ -195,6 +195,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Name taken | "Nama ini sudah dipakai di tempat yang sama." | 409 `name_taken` |
 | Cycle | "Divisi tidak dapat dipindahkan ke bawah dirinya sendiri." | 409 `division_cycle` |
 | Jabatan exists | "Jabatan ini sudah ada di divisi tersebut." | 409 `role_exists` |
+| General texts of new codes, in `ERROR_TEXT` | `code_taken`: "Kode ini sudah dipakai." · `in_use`: "Data ini masih dipakai oleh data lain. Lepaskan dahulu, lalu coba lagi." · `limit_reached`: "Jumlah data sudah mencapai batas. Hapus yang tidak dipakai, lalu coba lagi." · `system_role`: "Administrator Sistem tidak dapat diubah." The other new codes use the texts of this table | no feature text replaces it |
 | Email taken | "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi HR Grup." | 409 `email_taken` |
 | Managed by the Group | "Akses orang ini diatur oleh HR Grup." | 403 on a person of the own Company |
 | Link dialog | "Kirim tautan ini ke <nama>" · "Tautan hanya tampil sekali dan berlaku 24 jam." | after the save |
