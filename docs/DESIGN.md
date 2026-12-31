@@ -139,7 +139,7 @@ The size of a text is a token, because the two apps are read at a different dist
 | Dialog, sheet, and card title | `text-title font-bold` | 16px | 18px |
 | Body, button, alert, menu item, choice | `text-body` | 14px | 16px |
 | Text in a field | `text-field` | 14px, 16px below `md` | 16px |
-| Form label | `text-label font-bold text-muted-foreground` | 12px, uppercase | 14px, as written |
+| Form label | `text-label font-medium text-foreground` | 13px, as written | 14px, as written |
 | Help and message of a field, secondary line | `text-help` | 12px | 14px |
 
 | Use in a table or an overview (`hr-web`) | Class |
@@ -164,10 +164,13 @@ The size of a text is a token, because the two apps are read at a different dist
 - Main region: `flex-1 overflow-auto p-4 md:p-6`.
 - Filter row: `flex flex-col gap-4 rounded-md border border-border bg-muted/50 p-4 md:flex-row md:items-center
   md:justify-between`. Controls: `h-9 text-xs bg-card`. The reset button shows only while a filter is active.
-- Sign-in pages: one centered card with the logo above the form, at most 420px wide.
+- Pages outside the shell (sign-in, code, setup, access link, no access, not found, error, change between the apps) use the brand frame `BrandFrame`
+  (owner, 2026-12-31): a band in `bg-band` holds the logo, the page title, and one line below it; a white surface holds the content. On a phone the band
+  is at the top and the surface has a rounded top edge. `hr-web` from `lg`: the band is the left panel and stays in place, the form is on the right, at
+  most 420px wide. The title stands in the band once: no icon tile beside it, no second title, no card around the form.
 
 - **DS-L01** MUST NOT limit the page width (`max-w-* mx-auto` on the page root). Only dialogs, sheets, popovers, their
-  forms, and the sign-in card have a limit. `employee-web`: DS-EMP02.
+  forms, and the form of the brand frame have a limit. `employee-web`: DS-EMP02.
 - **DS-L02** Mobile-first: base style for a small screen, then `sm`, `md`, `lg`, `xl`.
 - **DS-L03** The mobile sidebar MUST be a `Sheet` with an `sr-only` title.
 - **DS-L04** A top bar element that is not essential hides on a small screen. The active Company is essential.
@@ -185,8 +188,8 @@ The size of a text is a token, because the two apps are read at a different dist
 - **DS-E03** Layers follow the primitives. MUST NOT raise a z-index by hand.
 - **DS-E04** Elevation follows the container. Page content and tables are flat. A card that must lift uses
   `shadow-card`. Menus, popovers, toasts, dialogs, and sheets use `shadow-elevated` inside their primitive.
-- **DS-S01 [GATED]** Radius comes from `--radius` (6px): `rounded-md` for cards, inputs, and buttons, `rounded-full` for
-  a badge. MUST NOT use `rounded-xl` and up, or an arbitrary radius.
+- **DS-S01 [GATED]** Radius comes from `--radius` (`hr-web` 6px, `employee-web` 12px): `rounded-md` for cards, inputs, and buttons, `rounded-full` for
+  a badge, `rounded-t-sheet` (28px) only for the surface of the brand frame on a phone. MUST NOT use `rounded-xl` and up, or an arbitrary radius.
 
 ## Components
 
@@ -224,7 +227,7 @@ The size of a text is a token, because the two apps are read at a different dist
   through `cn()`, and holds no business logic.
 - **DS-N06** Icons help the eye to find things (owner, 2026-12-31). They come from Lucide only, 16px in a control, 20px in a tile, with the color of the text beside
   them. Use one in: a sign-in or access field (at its start), each main and each secondary button (before the text; an arrow for "Lanjut" after it), a menu item, an `Alert`
-  (by its tone), the title of a card, sheet, or dialog (in a tile of `bg-primary/10 text-primary`), and an empty state. One action has one icon in both apps. An icon beside a
+  (by its tone), the title of a card, sheet, or dialog (in a tile of `bg-primary/10 text-primary`; not in the brand frame, where the logo has this place), and an empty state. One action has one icon in both apps. An icon beside a
   text is `aria-hidden`. A button has only an icon when the action is well known (DS-B05), for example the eye of a password. MUST NOT use an icon as the only sign of a state.
 
 Shared patterns:
@@ -294,7 +297,7 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-EMP01** Design at 360 × 800px first, then 390px, then wider. The main task of a screen MUST be reachable with one
   thumb and without sideways scroll.
 - **DS-EMP02** The content column is at most 640px wide and centered on a larger screen. This is the exception to DS-L01.
-- **DS-EMP03** A touch target is at least 44 × 44px, with 8px between two targets. Text is at least 12px, body text and
+- **DS-EMP03** A field and a main or secondary button are 52px high (`--control-touch`). Any other touch target is at least 44 × 44px, with 8px between two targets. Text is at least 12px, body text and
   fields 16px. A list uses cards or rows, not a `DataTable`.
 - **DS-EMP04** The page sets `viewport-fit=cover`. A fixed header, bar, or button adds `env(safe-area-inset-*)`. Use
   `dvh`, not `vh`. The keyboard MUST NOT hide the field in use or the save button.
