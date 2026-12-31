@@ -14,7 +14,7 @@ export function TextField<T extends FieldValues>({ control, name, label, require
     const error = fieldState.error?.message;
     return (
         <div className="flex flex-col gap-1.5">
-            <label htmlFor={id} className="text-[10px] font-extrabold text-muted-foreground uppercase">
+            <label htmlFor={id} className="text-[11px] font-extrabold text-muted-foreground uppercase">
                 {label}
                 {required && <span aria-hidden> *</span>}
             </label>

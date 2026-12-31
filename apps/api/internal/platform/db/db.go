@@ -96,8 +96,8 @@ func ListRead(ctx context.Context, pool *pgxpool.Pool, companyID uuid.UUID, fn f
 }
 
 // InAccount runs fn in one read-only transaction that sees the rows of one Account in every Company (ADR 0022).
-// Only the module auth calls it, for an Account that proved itself: by a live session, or at a sign-in by the
-// password.
+// Only the module auth calls it, for an Account that proved itself: by a live session, at a sign-in by the
+// password, or by a working access link.
 func InAccount(ctx context.Context, pool *pgxpool.Pool, accountID uuid.UUID, fn func(ctx context.Context, tx pgx.Tx) error) error {
 	options := pgx.TxOptions{AccessMode: pgx.ReadOnly}
 	return run(ctx, pool, options, uuid.Nil(), 0, func(ctx context.Context, tx pgx.Tx) error {

@@ -38,7 +38,7 @@ func TestTheFirstHolderGetsAnAccountTheRoleAndAnActivationLink(t *testing.T) {
 	holder, err := bootstrap(t, kit, "  Rudi Hartono ", " Rudi@Contoh.ID ")
 
 	require.NoError(t, err)
-	require.Equal(t, "rud", holder.Username)
+	require.Equal(t, "ruh", holder.Username)
 	require.NotEmpty(t, holder.Token)
 	require.Equal(t, [4]int{1, 1, 1, 2}, bootstrapRows(t, kit))
 	require.Equal(t, 1, kit.Count(t, `
@@ -47,7 +47,7 @@ func TestTheFirstHolderGetsAnAccountTheRoleAndAnActivationLink(t *testing.T) {
 		JOIN roles r ON r.id = g.role_id AND r.is_system AND r.first_held_at IS NOT NULL
 		JOIN access_links l ON l.account_id = a.id AND l.purpose = 'activate'
 			AND l.expires_at - l.created_at = interval '24 hours'
-		WHERE a.username = 'rud' AND a.email = 'rudi@contoh.id' AND a.display_name = 'Rudi Hartono'
+		WHERE a.username = 'ruh' AND a.email = 'rudi@contoh.id' AND a.display_name = 'Rudi Hartono'
 			AND a.password_hash IS NULL AND a.status = 'active'`))
 	// Both entries come from the system: no Account and no session acted.
 	require.Equal(t, 1, kit.Count(t, `
@@ -80,12 +80,12 @@ func TestANameWithoutLettersGetsAFreeUsername(t *testing.T) {
 // BR21: the username of another Account is not given twice.
 func TestTheFirstHolderGetsAUsernameThatNobodyHas(t *testing.T) {
 	kit := testkit.NewDB(t)
-	newAccount(t, kit, "rud")
+	newAccount(t, kit, "ruh")
 
 	holder, err := bootstrap(t, kit, "Rudi Hartono", "")
 
 	require.NoError(t, err)
-	require.NotEqual(t, "rud", holder.Username)
+	require.NotEqual(t, "ruh", holder.Username)
 }
 
 func TestABadNameOrEmailWritesNothing(t *testing.T) {

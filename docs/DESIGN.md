@@ -22,7 +22,7 @@ colors:
   destructive-foreground: "#FFFFFF"
   border: "#CBDAE6"
   input: "#608DAA"
-  ring: "#6F9FBC"
+  ring: "#608DAA"
   sidebar: "#19293B"
   sidebar-foreground: "#EDF4F8"
   sidebar-muted: "#A3ADB6"
@@ -52,9 +52,8 @@ spacing:
 
 # HRIS Design System
 
-This file owns every UI rule and visual token of the web apps. Nothing here is built yet: `packages/ui`,
-`apps/hr-web`, and `apps/employee-web` are planned (ADR 0005). `packages/ui/src/styles.css` owns the token values
-after it exists; the front matter mirrors it. Change both in one commit.
+This file owns every UI rule and visual token of the web apps. `packages/ui`, `apps/hr-web`, and
+`apps/employee-web` hold the parts that a screen needed so far. `packages/ui/src/styles.css` owns the token values; the front matter mirrors it. Change both in one commit.
 
 Each rule has a stable ID (`DS-xxx`) that plans and reviews cite. **MUST** blocks a review. **SHOULD** needs a reason
 to deviate. **[GATED]** marks a rule that `verify-greps.ts` checks. The skill `frontend-design` explains how to apply
@@ -63,7 +62,7 @@ the screen rules. The skill `frontend-ui` explains how to build them.
 | Part | Applies to |
 |---|---|
 | Colors to Writing, Themes, Accessibility, Print | both apps, through `packages/ui` |
-| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, desktop first in use, usable on a phone |
+| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, for the desktop. The narrow layout stays simple and gets no QA run (owner, 2026-12-31) |
 | Shell of `employee-web` (DS-EMP) | `apps/employee-web`: mobile-first PWA |
 
 ## Overview
@@ -89,7 +88,8 @@ The product is a daily work tool: tables, forms, and status. It is not a landing
 | Quiet surface | `bg-muted`, `text-muted-foreground` | `#E8F0F5`, `#526B7C` |
 | Border | `border-border` | `#CBDAE6` |
 | Control border | `border-input` | `#608DAA` |
-| Focus | `ring-ring`, `border-primary` | `#6F9FBC` |
+| Focus | `ring-ring`, `border-primary` | `#608DAA` |
+| Band of the brand frame | `bg-band`, `text-band-foreground`, `text-band-muted` | `#253E51`, `#FFFFFF`, `#CBDAE6` |
 | Behind a sheet or dialog | `bg-foreground/50` | `#19293B` at 50% |
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground` | `#19293B`, `#EDF4F8` |
 | Sidebar, idle item and group label | `text-sidebar-muted` | `#A3ADB6` |
@@ -131,27 +131,34 @@ Poppins is the font of all text, served from the app itself as WOFF2 with `font-
 text. Poppins has no digits of one width, so `tabular-nums` changes nothing in it. `font-mono` therefore maps to **Inter for the ten
 digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
 
-| Use | Class |
+The size of a text is a token, because the two apps are read at a different distance: a desk and a hand (owner, 2026-12-31). `packages/ui` uses the utility; the
+`styles.css` of `employee-web` sets the larger values.
+
+| Use | Utility | `hr-web` | `employee-web` |
+|---|---|---|---|
+| Page title | `text-2xl font-bold tracking-tight` | 24px | 24px |
+| Dialog, sheet, and card title | `text-title font-bold` | 16px | 18px |
+| Body, button, alert, menu item, choice | `text-body` | 14px | 16px |
+| Text in a field | `text-field` | 14px, 16px below `md` | 16px |
+| Form label | `text-label font-medium text-foreground` | 13px, as written | 14px, as written |
+| Help and message of a field, secondary line | `text-help` | 12px | 14px |
+| List of the password rules under its field (owner, 2026-12-31) | `text-xs text-muted-foreground` | 12px | 12px |
+
+| Use in a table or an overview (`hr-web`) | Class |
 |---|---|
-| Page title | `text-2xl font-bold tracking-tight` |
 | Object page title | `text-lg font-bold md:text-2xl` |
-| Dialog and sheet title | `text-base font-bold text-foreground` |
-| Body, secondary text | `text-sm`, `text-sm text-muted-foreground` |
-| Main cell of a table | `text-sm font-bold text-foreground` |
-| Other table cell | `text-[11px]` |
-| Table metadata | `text-[10px] text-muted-foreground` |
-| Form label | `text-[10px] font-extrabold uppercase text-muted-foreground` |
-| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
-| Status badge | `text-[10px] font-black uppercase tracking-widest` |
-| Table header | `text-[10px] font-black uppercase tracking-wider` |
-| Sidebar item, group label | `text-[13px]`, `text-[10px] font-bold uppercase tracking-[0.2em]` |
+| Main cell, other cell | `text-sm font-bold text-foreground`, `text-xs` |
+| Table metadata | `text-[0.6875rem] text-muted-foreground` |
+| KPI label, value | `text-[0.6875rem] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
+| Status badge, table header | `text-[0.6875rem] font-black uppercase tracking-wider` |
+| Sidebar item, group label | `text-[0.8125rem]`, `text-[0.6875rem] font-bold uppercase tracking-[0.2em]` |
 | Number, code, money | `font-mono tabular-nums` |
 
 - **DS-T01** MUST NOT use another font than Poppins for text and Inter for digits in a column (ADR 0021).
 - **DS-T02** Numbers that the user compares in a column MUST be `font-mono tabular-nums` and right-aligned.
 - **DS-T03** Dates, times, numbers, and money use the shared formatters of `packages/web-core` (FD08). A time of record shows its
   zone: "08.30 WITA".
-- **DS-T04 [GATED]** MUST NOT set text below 10px, and MUST NOT use an `em` text size.
+- **DS-T04 [GATED]** MUST NOT set text below 11px in `hr-web` and `packages/ui`, or below 12px in `employee-web`, and MUST NOT use an `em` text size.
 
 ## Layout
 
@@ -159,10 +166,15 @@ digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
 - Main region: `flex-1 overflow-auto p-4 md:p-6`.
 - Filter row: `flex flex-col gap-4 rounded-md border border-border bg-muted/50 p-4 md:flex-row md:items-center
   md:justify-between`. Controls: `h-9 text-xs bg-card`. The reset button shows only while a filter is active.
-- Sign-in pages: one centered card with the logo above the form, at most 420px wide.
+- Pages outside the shell (sign-in, code, setup, access link, no access, not found, error, change between the apps) use the brand frame `BrandFrame`
+  (owner, 2026-12-31): a band in `bg-band` holds the logo, the page title, and one line below it; a white surface holds the content. On a phone the band
+  is at the top and the surface has a rounded top edge. `hr-web` from `lg`: the band is the left panel and stays in place, the form is on the right, at
+  most 420px wide. The sign-in page of `hr-web` greets in this panel. Each other page there puts its title and line directly above its content on the right, and the
+  panel shows the logo with the name of the app, so a title is never far from its content. One `h1`, no icon tile beside it, no card around the form. The logo stands
+  on the band without a frame of its own.
 
 - **DS-L01** MUST NOT limit the page width (`max-w-* mx-auto` on the page root). Only dialogs, sheets, popovers, their
-  forms, and the sign-in card have a limit. `employee-web`: DS-EMP02.
+  forms, and the form of the brand frame have a limit. `employee-web`: DS-EMP02.
 - **DS-L02** Mobile-first: base style for a small screen, then `sm`, `md`, `lg`, `xl`.
 - **DS-L03** The mobile sidebar MUST be a `Sheet` with an `sr-only` title.
 - **DS-L04** A top bar element that is not essential hides on a small screen. The active Company is essential.
@@ -180,8 +192,8 @@ digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
 - **DS-E03** Layers follow the primitives. MUST NOT raise a z-index by hand.
 - **DS-E04** Elevation follows the container. Page content and tables are flat. A card that must lift uses
   `shadow-card`. Menus, popovers, toasts, dialogs, and sheets use `shadow-elevated` inside their primitive.
-- **DS-S01 [GATED]** Radius comes from `--radius` (6px): `rounded-md` for cards, inputs, and buttons, `rounded-full` for
-  a badge. MUST NOT use `rounded-xl` and up, or an arbitrary radius.
+- **DS-S01 [GATED]** Radius comes from `--radius` (`hr-web` 6px, `employee-web` 12px): `rounded-md` for cards, inputs, and buttons, `rounded-full` for
+  a badge, `rounded-t-sheet` (28px) only for the surface of the brand frame on a phone. MUST NOT use `rounded-xl` and up, or an arbitrary radius.
 
 ## Components
 
@@ -217,6 +229,10 @@ digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
   tokens, then compose it from existing primitives. MUST NOT add another UI kit.
 - **DS-N05** A new primitive uses semantic tokens, works with the keyboard, shows a focus ring, passes `className`
   through `cn()`, and holds no business logic.
+- **DS-N06** Icons help the eye to find things (owner, 2026-12-31). They come from Lucide only, 16px in a control, 20px in a tile, with the color of the text beside
+  them. Use one in: a sign-in or access field (at its start), each main and each secondary button (before the text; an arrow for "Lanjut" after it), a menu item, an `Alert`
+  (by its tone), the title of a card, sheet, or dialog (in a tile of `bg-primary/10 text-primary`; not in the brand frame, where the logo has this place), and an empty state. One action has one icon in both apps. An icon beside a
+  text is `aria-hidden`. A button has only an icon when the action is well known (DS-B05), for example the eye of a password. MUST NOT use an icon as the only sign of a state.
 
 Shared patterns:
 
@@ -285,7 +301,7 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-EMP01** Design at 360 × 800px first, then 390px, then wider. The main task of a screen MUST be reachable with one
   thumb and without sideways scroll.
 - **DS-EMP02** The content column is at most 640px wide and centered on a larger screen. This is the exception to DS-L01.
-- **DS-EMP03** A touch target is at least 44 × 44px, with 8px between two targets. Text is at least 12px, body text and
+- **DS-EMP03** A field and a main or secondary button are 52px high (`--control-touch`). Any other touch target is at least 44 × 44px, with 8px between two targets. Text is at least 12px, body text and
   fields 16px. A list uses cards or rows, not a `DataTable`.
 - **DS-EMP04** The page sets `viewport-fit=cover`. A fixed header, bar, or button adds `env(safe-area-inset-*)`. Use
   `dvh`, not `vh`. The keyboard MUST NOT hide the field in use or the save button.
@@ -425,8 +441,8 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - **DS-A01** Text contrast is at least 4.5:1 (large text 3:1). The boundary of a control MUST reach 3:1. The `input`
   color has 3.57:1 on a card, 3.34:1 on the page, and 3.09:1 on `muted`. A field still has a visible label, and its
   error never depends on the border.
-- **DS-A02** Every control works with the keyboard and shows a focus ring. The ring color has 2.85:1 on a card, so the
-  focused control also changes its border to `primary`.
+- **DS-A02** Every control works with the keyboard and shows a focus ring. The ring color has at least 3:1 on each surface (3.57 on a
+  card, 3.09 on `muted`, 4.14 on the sidebar, 3.12 on the band). A focused field also changes its border to `primary`.
 - **DS-A03** An icon button has an `aria-label`. A decorative icon is `aria-hidden`.
 - **DS-A04** A dialog and a sheet have a title. It may be `sr-only`.
 - **DS-A05** Color is never the only sign of a state. There is always a text.
@@ -452,7 +468,7 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - [ ] Only semantic tokens; no native control.
 - [ ] Loading, empty, error, and no-permission states exist.
 - [ ] The copy table of `ui.md` is reviewed and equals the screen (DS-W10).
-- [ ] `hr-web`: checked at 390px and 1280px, with the keyboard.
+- [ ] `hr-web`: checked on a desktop only, at 1280px and 1440px, with the keyboard (owner, 2026-12-31).
 - [ ] `employee-web`: checked at 360px and 390px, with touch, without a network, and with large text.
 
 ## Change a rule

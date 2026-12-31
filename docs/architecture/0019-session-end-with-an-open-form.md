@@ -1,6 +1,6 @@
 # 0019 Session end while a form has changes
 
-Status: Accepted 2026-12-31 (owner). Not built yet.
+Status: Accepted 2026-12-31 (owner). Built 2026-12-31 in `packages/web-core`; the first form with a draft proves it.
 
 ## Context
 

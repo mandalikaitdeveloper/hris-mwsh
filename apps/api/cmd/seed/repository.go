@@ -1,0 +1,174 @@
+package main
+
+// The seed writes tables of several modules, which no service offers: a Company, an Employee, and a role come
+// with their own modules later. Only the owner role may write them.
+
+import (
+	"context"
+	"fmt"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+
+	"hris/api/internal/platform/permission"
+)
+
+func apply(ctx context.Context, tx pgx.Tx, sql string, args ...any) error {
+	if _, err := tx.Exec(ctx, sql, args...); err != nil {
+		return fmt.Errorf("seed: %w", err)
+	}
+	return nil
+}
+
+func exists(ctx context.Context, tx pgx.Tx, sql string, args ...any) (bool, error) {
+	var found bool
+	if err := tx.QueryRow(ctx, sql, args...).Scan(&found); err != nil {
+		return false, fmt.Errorf("seed: %w", err)
+	}
+	return found, nil
+}
+
+// setCompany shows the policies one Company. An owner that is no superuser needs it (ADR 0009).
+func setCompany(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	value := ""
+	if id != uuid.Nil() {
+		value = id.String()
+	}
+	return apply(ctx, tx, `SELECT set_config('app.company_id', $1, true)`, value)
+}
+
+func lockSystemRole(ctx context.Context, tx pgx.Tx) error {
+	return apply(ctx, tx, `SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE`)
+}
+
+// refuseForeignData fails for an Account, a Company, or an Employee that the seed did not make. A foreign
+// Employee of a foreign Company is found by its Company.
+func refuseForeignData(ctx context.Context, tx pgx.Tx) error {
+	companyIDs := []uuid.UUID{companySatu.id, companyDua.id, companyTiga.id}
+	var employeeIDs []uuid.UUID
+	for _, person := range seedPeople {
+		if person.employee != nil {
+			employeeIDs = append(employeeIDs, person.employee.id)
+		}
+	}
+	found, err := exists(ctx, tx, `
+		SELECT EXISTS (SELECT 1 FROM accounts WHERE id <> ALL($1))
+			OR EXISTS (SELECT 1 FROM companies WHERE id <> ALL($2))`, accountIDs(), companyIDs)
+	for i := 0; err == nil && !found && i < len(companyIDs); i++ {
+		if err = setCompany(ctx, tx, companyIDs[i]); err == nil {
+			found, err = exists(ctx, tx, `SELECT EXISTS (SELECT 1 FROM employees WHERE id <> ALL($1))`, employeeIDs)
+		}
+	}
+	if err == nil && found {
+		return errForeignData
+	}
+	return err
+}
+
+// isSeeded tells whether an earlier run made the people. A run is one transaction, so one Account means all.
+func isSeeded(ctx context.Context, tx pgx.Tx) (bool, error) {
+	return exists(ctx, tx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ANY($1))`, accountIDs())
+}
+
+func insertCompany(ctx context.Context, tx pgx.Tx, c seedCompany) error {
+	return apply(ctx, tx, `
+		INSERT INTO companies (id, code, name, status) VALUES ($1, $2, $3, coalesce(nullif($4, ''), 'active'))`,
+		c.id, c.code, c.name, c.inactive)
+
+}
+
+func insertRole(ctx context.Context, tx pgx.Tx, role seedRole, scope string) error {
+	return apply(ctx, tx, `INSERT INTO roles (id, scope, name) VALUES ($1, $2, $3)`, role.id, scope, role.name)
+}
+
+func insertRoleKeys(ctx context.Context, tx pgx.Tx, roleID uuid.UUID, keys []permission.Key) (bool, error) {
+	names := make([]string, len(keys))
+	for i, key := range keys {
+		names[i] = string(key)
+	}
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO role_keys (role_id, key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, roleID, names)
+	if err != nil {
+		return false, fmt.Errorf("seed role keys: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+// insertPerson writes the Account, its Employee, and its roles. It sets no second factor, so each HR person
+// sees the setup.
+func insertPerson(ctx context.Context, tx pgx.Tx, p seedPerson, hash string) error {
+	err := apply(ctx, tx, `
+		INSERT INTO accounts (id, username, email, display_name, password_hash) VALUES ($1, $2, $3, $4, $5)`,
+		p.accountID, p.username(), p.email(), p.name, hash)
+	if err == nil && p.employee != nil {
+		err = insertEmployee(ctx, tx, p)
+	}
+	for i := 0; err == nil && i < len(p.roleIn); i++ {
+		if err = setCompany(ctx, tx, p.roleIn[i].id); err == nil {
+			err = apply(ctx, tx, `
+				INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`,
+				p.roleIn[i].id, p.accountID, companyRole.id)
+
+		}
+	}
+	switch {
+	case err != nil:
+		return err
+	case p.system:
+		return apply(ctx, tx, `
+			INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, p.accountID)
+
+	case p.group:
+		return apply(ctx, tx, `
+			INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`, p.accountID, groupRole.id)
+
+	}
+	return nil
+}
+
+func insertEmployee(ctx context.Context, tx pgx.Tx, p seedPerson) error {
+	companyID := p.employee.company.id
+	if err := setCompany(ctx, tx, companyID); err != nil {
+		return err
+	}
+	err := apply(ctx, tx, `INSERT INTO employees (id, company_id, number, name) VALUES ($1, $2, $3, $4)`,
+		p.employee.id, companyID, p.employee.number, p.name)
+
+	if err != nil {
+		return err
+	}
+	return apply(ctx, tx, `
+		INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
+		p.accountID, companyID, p.employee.id)
+
+}
+
+// markSystemRoleHeld makes cmd/bootstrap refuse from now on (BR29). The trigger allows this change only once.
+func markSystemRoleHeld(ctx context.Context, tx pgx.Tx) error {
+	return apply(ctx, tx, `
+		UPDATE roles SET first_held_at = now(), updated_at = now() WHERE is_system AND first_held_at IS NULL`)
+
+}
+
+// deleteAccess removes the sessions, the second factor, and every key of a sign-in of the Accounts.
+func deleteAccess(ctx context.Context, tx pgx.Tx, accounts []uuid.UUID) error {
+	for _, sql := range []string{
+		// A handoff key names a session, so it goes first.
+		`DELETE FROM handoff_keys WHERE session_id IN (SELECT id FROM sessions WHERE account_id = ANY($1))`,
+		`DELETE FROM sessions WHERE account_id = ANY($1)`,
+		`DELETE FROM sign_in_challenges WHERE account_id = ANY($1)`,
+		`DELETE FROM second_factors WHERE account_id = ANY($1)`,
+		`DELETE FROM recovery_codes WHERE account_id = ANY($1)`,
+		`DELETE FROM trusted_devices WHERE account_id = ANY($1)`,
+		`DELETE FROM access_links WHERE account_id = ANY($1)`,
+	} {
+		if err := apply(ctx, tx, sql, accounts); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func setPassword(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, hash string) error {
+	return apply(ctx, tx, `UPDATE accounts SET password_hash = $2, updated_at = now() WHERE id = $1`, accountID, hash)
+}

@@ -1,7 +1,6 @@
 # Frontend SOP — Rule Index
 
-Binding rules for `apps/hr-web`, `apps/employee-web`, `packages/ui`, `packages/web-core`, and `packages/api-client` (all
-planned). Skills, plans, and reviews cite the ID. Backend IDs are in `backend-dev-flow/references/rules.md`; every frontend
+Binding rules for `apps/hr-web`, `apps/employee-web`, `packages/ui`, `packages/web-core`, and `packages/api-client`. Skills, plans, and reviews cite the ID. Backend IDs are in `backend-dev-flow/references/rules.md`; every frontend
 ID starts with `F`.
 
 - **MUST** / **MUST NOT**: hard rule. A violation is a Critical finding.

@@ -1,6 +1,6 @@
 # 0021 A second font for digits
 
-Status: Accepted 2026-12-31 (owner). Not built yet.
+Status: Accepted 2026-12-31 (owner). Built 2026-12-31.
 
 ## Context
 

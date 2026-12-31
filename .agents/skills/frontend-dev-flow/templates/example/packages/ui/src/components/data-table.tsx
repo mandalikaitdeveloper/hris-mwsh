@@ -68,7 +68,7 @@ function Grid<T extends RowData>({ label, columns, rows, getRowId, sort, onSort,
     return (
         <div className="overflow-x-auto rounded-md border border-border bg-card" aria-busy={busy}>
             <table aria-label={label} className={cn("w-full text-sm", busy && "opacity-60")}>
-                <thead className="border-b border-border bg-muted text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted text-[11px] font-black tracking-wider text-muted-foreground uppercase">
                     {table.getHeaderGroups().map((group) => (
                         <tr key={group.id}>
                             {group.headers.map(({ id, column, isPlaceholder }, index) => {
@@ -84,7 +84,7 @@ function Grid<T extends RowData>({ label, columns, rows, getRowId, sort, onSort,
                                         {column.getCanSort() ? (
                                             <Button
                                                 variant="ghost"
-                                                className="min-h-0 px-0 text-[10px] font-black tracking-wider uppercase"
+                                                className="min-h-0 px-0 text-[11px] font-black tracking-wider uppercase"
                                                 onClick={() =>
                                                     onSort({ sort: id, dir: sorted === "asc" ? "desc" : "asc" })
                                                 }

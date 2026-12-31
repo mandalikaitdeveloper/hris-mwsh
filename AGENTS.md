@@ -23,8 +23,8 @@ server code calls the API: `apps/hr-web` for HR management and `apps/employee-we
 attendance first; native Android, then iOS, come later) (ADR 0005). The contract flows one way:
 Go DTO → `apps/api/openapi.json` → `packages/api-client` (generated TS) → the web apps.
 
-**State on 2026-12-31.** Built: `apps/api` with the platform and the module `auth` (`docs/modules/auth/`). Not built: the web apps and
-`packages/`; their paths are the agreed layout, so copy a pattern from the skill. `scripts/planned-paths.json` lists the planned paths.
+**State on 2026-12-31.** Built: `apps/api` with the platform and the module `auth` (`docs/modules/auth/`), the shared packages, and both
+web apps with their frame and the feature `session`. For a layer that no feature shows yet, copy the pattern of the skill. `scripts/planned-paths.json` lists planned paths.
 
 ## Communication rules
 
@@ -317,7 +317,7 @@ If a step cannot run (tool missing, PostgreSQL down), say which step and why. Do
 
 ```bash
 bun turbo run build --filter=@hris/api-client     # when openapi.json changed
-bun run lint:web                                  # planned with the first web app: Prettier and ESLint
+bun run lint:web                                  # Prettier and ESLint
 bun turbo run check test build --filter=./packages/* --filter=./apps/*-web
 bun .agents/skills/frontend-verify/scripts/verify-greps.ts
 bun .agents/skills/frontend-verify/scripts/verify-bundle.ts   # after the build: secrets and size
@@ -353,6 +353,10 @@ cd apps/api && set -a && . ./.env && set +a        # each program and the tests 
 go run ./cmd/migrate && go run ./cmd/api           # the worker: go run ./cmd/worker
 ```
 
+The web apps: `cp apps/<app>/.env.example apps/<app>/.env`, fill `WEB_SERVER_SECRET` with the value of the API, then `bun install` and
+`bun turbo run dev --filter=@hris/<app>`. `go run ./cmd/seed` fills the local database with invented people and prints how to sign in; `-reset-access` gives them the
+first password again.
+
 `cmd/bootstrap -name "<full name>"` makes the first Account, once per database. Only the owner of the product runs it. Read the data of
 `hris_core_dev` with `bun scripts/dev-sql.ts "SELECT …"`.
 
@@ -384,6 +388,7 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | Decision | Blocks |
 |---|---|
 | The list of modules and their order | `docs/prd/README.md` and every module design |
+| The initial setup of a new installation: who makes the Group, the Companies, the roles, and the first people, in which order (the owner explains it first; ADR 0008 and 0009 hold) | The module that sets up Companies and roles |
 | Who gives and takes the system role, and the recovery of a locked holder (BR30, `docs/modules/auth/README.md`) | The first release |
 | Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
 | Native technology, and the test that the PWA succeeded | The native Android app |

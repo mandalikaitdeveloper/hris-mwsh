@@ -166,6 +166,9 @@
               "taken",
               "too_short",
               "too_long",
+              "missing_kind",
+              "too_simple",
+              "has_name",
               "too_common"
             ],
             "type": "string"
@@ -375,6 +378,10 @@
             },
             "type": "array"
           },
+          "employee_app_open": {
+            "description": "Whether the Account has an active Employee in an active Company, so the employee app is open to this person",
+            "type": "boolean"
+          },
           "expires_at": {
             "description": "Absolute end. Nothing extends it. null in the employee app, whose session has none",
             "format": "date-time",
@@ -410,6 +417,7 @@
           "companies",
           "group_keys",
           "company_keys",
+          "employee_app_open",
           "expires_at",
           "idle_ends_at"
         ],
@@ -545,6 +553,10 @@
       "MySessionDTO": {
         "additionalProperties": false,
         "properties": {
+          "account_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "company_name": {
             "type": "string"
           },
@@ -571,6 +583,7 @@
           }
         },
         "required": [
+          "account_id",
           "name",
           "company_name",
           "hr_app_open",

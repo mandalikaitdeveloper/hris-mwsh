@@ -2,7 +2,7 @@
 
 Use this recipe for a change to a route, component, form, table, dialog, permission visibility, or responsive behavior.
 The rules come from `docs/DESIGN.md` and the skills `frontend-design` and `frontend-ui`. `<app>` is `hr-web` or
-`employee-web`; both are planned (ADR 0005).
+`employee-web` (ADR 0005).
 
 ## Browser runs (FQ06)
 
@@ -77,7 +77,15 @@ orca browser console --page <page> --limit 50                                   
 - Prove a result with the page text, `result.effects`, or `eval`. A click that returned `ok` is not a pass.
 - Keep the last command and its output for each case. For an absence ("no toast"), wait for the end state first.
 - Run axe through `eval` after the page loaded a local copy of it. Without one, record the axe check as `pending`.
-- At the end, close each tab and delete each test profile.
+- Close a tab when its case ends. A tester has at most two tabs open. At the end, close each tab and delete each test profile.
+
+**Speed (owner rule, 2026-12-31).** A browser command takes 0.15 seconds. One command per step of the agent takes 20 seconds and more. Put these rules into each brief:
+
+- One shell script per flow: open, wait, fill, click, wait, measure with `eval`, screenshot. Run it in one call, with all widths.
+- Wait with `--text`, `--url`, or `--selector`. MUST NOT use a fixed sleep.
+- Read the pictures of a flow together, in one step.
+- Split the case table between two or three testers. Each has its own persona, because a wrong password counts per Account.
+- Start each server and check its health before the testers start.
 
 ## Setup
 
@@ -93,7 +101,7 @@ Under the harness `orca`, Orca starts the servers (flow §2.0a).
 
 | Area | `hr-web` | `employee-web` |
 |---|---|---|
-| Viewport | 390, 820, and 1440px wide | 360 × 800 and 390 × 844 with touch; 320px as the minimum; one wide check |
+| Viewport | desktop only: 1280 and 1440px wide (owner, 2026-12-31) | 360 × 800 and 390 × 844 with touch; 320px as the minimum; one wide check |
 | Navigation | direct URL, back, refresh, active sidebar item, list state in the URL | direct URL, back gesture, refresh, start from the installed icon |
 | Context | the Company in URL, sidebar, and breadcrumb agree; a switch drops the object id; two tabs with two Companies | no Company in the URL and no switcher |
 | States | pending, empty, validation error, API error, no permission | the same, plus slow network, no network, new version |
@@ -133,7 +141,7 @@ isolated profile (Orca) or browser context (Playwright) per case. Playwright sup
 ```text
 App: hr-web · Route: /c/<companyId>/employees?status=active
 Account: fixture "hr-staff", Company A; employee:read (no employee:write)
-Viewports: 390x844, 820x1180, 1440x900
+Viewports: hr-web 1280x800, 1440x900; employee-web 390x844, 360x800
 Browser: Orca <version> | Playwright Chromium <version>
 States: pending, empty, populated, write actions hidden, direct call → 403
 Evidence: screenshot <path> | browser unavailable (<reason>)

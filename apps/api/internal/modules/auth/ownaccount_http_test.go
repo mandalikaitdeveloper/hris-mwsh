@@ -18,7 +18,7 @@ const (
 	hrEndOthersPath = "/hr/account/sessions/end-others"
 	myEndOthersPath = "/me/account/sessions/end-others"
 
-	nextPassword = "kata sandi pengganti 3"
+	nextPassword = "Kata sandi pengganti 3"
 )
 
 func passwordBody(current, next string) map[string]any {
@@ -112,8 +112,8 @@ func TestARefusedPasswordChangeChangesNothing(t *testing.T) {
 		"wrong current password": {passwordBody(wrongPassword, nextPassword), "current_password", "invalid"},
 		// The current password is checked first, so the new one says nothing to a guesser.
 		"wrong current and short new": {passwordBody(wrongPassword, "pendek"), "current_password", "invalid"},
-		"short without a factor":      {passwordBody(goodPassword, "kata sandi 14c"), "password", "too_short"},
-		"common":                      {passwordBody(goodPassword, "passwordpassword"), "password", "too_common"},
+		"short without a factor":      {passwordBody(goodPassword, "Kata sandi 14c"), "password", "too_short"},
+		"common":                      {passwordBody(goodPassword, "Passwordpassword1!"), "password", "too_common"},
 		"the same as before":          {passwordBody(goodPassword, goodPassword), "password", "same_password"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -132,7 +132,7 @@ func TestAPasswordWithASecondFactorMayHaveEightCharacters(t *testing.T) {
 	p := newHRPerson(t, a)
 	token := enroll(t, a, p).session.Token
 
-	requireDone(t, changePassword(t, a, hrPasswordPath, token, passwordBody(goodPassword, "sandi 88")))
+	requireDone(t, changePassword(t, a, hrPasswordPath, token, passwordBody(goodPassword, "Sandi 88")))
 }
 
 // BR18: ten wrong current passwords of one Account make the next call wait, also with the right one.
@@ -354,7 +354,7 @@ func TestAFactorThatGoesAwayDuringAPasswordChangeRefusesAShortPassword(t *testin
 	require.NoError(t, err)
 	answer := make(chan testkit.Response, 1)
 	go func() {
-		answer <- changePassword(t, a, hrPasswordPath, token, passwordBody(goodPassword, "sandi 88"))
+		answer <- changePassword(t, a, hrPasswordPath, token, passwordBody(goodPassword, "Sandi 88"))
 	}()
 	a.WaitForLockWaiters(t, 1)
 	_, err = holder.Exec(t.Context(), `DELETE FROM second_factors WHERE account_id = $1`, p.accountID)

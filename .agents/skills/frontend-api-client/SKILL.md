@@ -7,7 +7,7 @@ description: 'Frontend contract and BFF layer: regenerate api-client from openap
 
 Rules: FA02, FA04, FA10, FA12, FD01–FD03, FD06, FF05, FS01, FS06, FS09–FS13. Read `frontend-dev-flow` first.
 Working code: `../frontend-dev-flow/templates/example/` → `packages/web-core/src/` and
-`apps/hr-web/src/features/division/`.
+`apps/hr-web` in it, folder `src/features/division/`.
 
 ## 1. Regenerate the contract
 

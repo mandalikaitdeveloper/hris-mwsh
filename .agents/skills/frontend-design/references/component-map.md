@@ -1,6 +1,6 @@
 # Component map
 
-From a design concept to its component. All parts are planned; the first screen that needs one builds it
+From a design concept to its component. A part that is missing is built with the first screen that needs it
 (`frontend-ui`). Shared parts live in `packages/ui/src/components/`. The shell lives in `src/components/layout/` of each
 app.
 

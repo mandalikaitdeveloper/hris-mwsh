@@ -1,6 +1,6 @@
 # Auth — Flows
 
-Status of every flow: implemented in the API. The web server steps are planned (the sign-in screens).
+Status of every flow: implemented.
 
 ## Sign-in to the HR app
 
@@ -45,9 +45,12 @@ sequenceDiagram
     participant A as apps/api
     participant Y as other app
     P->>X: open the other app
+    X->>Y: open /switch of the other app
+    Y-->>X: redirect to /switch/send with a random state
     X->>A: POST /hr/session/handoff or /me/session/handoff
     A-->>X: one-time key, 1 minute
-    X->>Y: redirect with the key in the fragment
+    X->>Y: /switch/receive with the key and the state in the fragment
+    Y->>Y: compare the state with the cookie
     alt to the employee app
         Y->>A: POST /auth/employee/handoff
         A-->>Y: employee session
@@ -60,6 +63,7 @@ sequenceDiagram
     end
 ```
 
+- The state proves that the target app itself started the change (ADR 0023).
 - A key works once, for one target audience, and only while the session that made it is live.
 - With a live device token, the password alone also finishes the challenge. The key alone never does (BR24).
 - The new session copies `password_at`. When the password was typed again, it gets the new time.
@@ -104,6 +108,7 @@ or phone.
 | `auth.password_changed`, `auth.link_redeemed` | with the count of ended sessions |
 | `auth.link_issued`, `auth.link_voided`, `auth.sessions_ended`, `auth.second_factor_reset`, `auth.account_closed` | by HR or the system; actor and target |
 | `auth.system_role_given` | by `cmd/bootstrap`; the actor is the system |
+| `company.seeded`, `employee.seeded`, `auth.seed_role_made`, `auth.seed_role_keys`, `auth.seed_account`, `auth.seed_access_reset` | by `cmd/seed` on a local database only |
 
 A challenge, a wrong attempt, and the issue of a handoff key are no change of the business data. They go to the log with their outcome (S30).
 
@@ -164,7 +169,7 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
    way in.
 3. Set `first_held_at`, make the Account without a password, give it the role, make an activation link, and write the audit entries. Steps 1 to 3
    are one transaction.
-4. Print the username and the link token once.
+4. Print the username, in capital letters, and the link token once.
 
 The API has no operation for this. The person then sets the password with the link and the second factor at the first sign-in.
 

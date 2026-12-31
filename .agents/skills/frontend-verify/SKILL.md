@@ -23,7 +23,7 @@ Run it from the repo root. Stop at the first failure and fix it.
 # 0. Contract, when openapi.json changed (FD01)
 bun turbo run build --filter=@hris/api-client
 
-# 1. Lint and format, one run from the root (planned with the first web app)
+# 1. Lint and format, one run from the root 
 bun run lint:web
 
 # 2. Build, types, tests of the packages and both web apps
@@ -66,7 +66,7 @@ TypeScript 7 (`AGENTS.md` → Stack).
 | 6d | deprecated TanStack Query methods | FD05 |
 | 6e | `fetch`, `openapi-fetch`, `process.env` outside server code | FA02, FS13 |
 | 6f | a token in browser storage, `document.cookie` | FS02 |
-| 6g, 6h | radius, px sizes, `bg-black`; text below 10px | DS-S01, DS-C06, DS-T04 |
+| 6g, 6h | radius, px sizes, `bg-black`; text below 11px, in `employee-web` 12px | DS-S01, DS-C06, DS-T04 |
 | 6i, 6j | a component outside `components/`; an import cycle between features | FA01, FA03 |
 | 6l | an effect that reads data | FT05 |
 | 6m | raw HTML | FS03 |

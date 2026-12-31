@@ -58,6 +58,12 @@ func (s *Service) GiveFirstSystemRole(ctx context.Context, owner *pgxpool.Pool, 
 	return holder, nil
 }
 
+// HashSeedPassword gives cmd/seed the stored form of the password of its invented people, so they sign in as
+// every other Account does. No operation of the API calls it. Errors: the context ended.
+func (s *Service) HashSeedPassword(ctx context.Context, password string) (string, error) {
+	return s.passwords.hash(ctx, password)
+}
+
 // holderInput returns the trimmed name and the email in small letters (BR3), or nil without one.
 func holderInput(name, email string) (string, *string, error) {
 	name = strings.TrimSpace(name)

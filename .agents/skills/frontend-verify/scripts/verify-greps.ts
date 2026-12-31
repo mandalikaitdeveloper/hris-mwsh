@@ -8,7 +8,7 @@
 // scratch folder. It is a flag, not an environment variable, so the environment cannot redirect a gate.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootFlag = process.argv.indexOf("--root");
@@ -102,13 +102,15 @@ const COLOR_PREFIXES =
 const indexes = (text: string, pattern: RegExp, accept: (match: RegExpExecArray) => boolean = () => true) =>
     [...text.matchAll(pattern)].filter(accept).map((match) => match.index);
 
-/** DS-T04: a text size below 10px. An `em` size depends on its parent, so it is always a hit. */
+/** DS-T04: a text size below 11px, on a phone below 12px. An `em` size depends on its parent, so it is always a hit. */
 const PX_PER: Record<string, number> = { px: 1, rem: 16, pt: 4 / 3 };
-const smallText = ({ text }: Source) =>
-    indexes(text, /text-\[(?:length:)?([0-9.]+)(px|rem|em|pt)\]/g, ([, size, unit]) => {
+const smallText = ({ text, target }: Source) => {
+    const least = basename(target.dir) === "employee-web" ? 12 : 11;
+    return indexes(text, /text-\[(?:length:)?([0-9.]+)(px|rem|em|pt)\]/g, ([, size, unit]) => {
         const factor = PX_PER[unit ?? ""];
-        return factor === undefined || Number(size) * factor < 10;
+        return factor === undefined || Number(size) * factor < least;
     });
+};
 
 /** The text of a call from its opening to its closing parenthesis. */
 function callText(text: string, start: number): string {
@@ -244,7 +246,7 @@ const CHECKS: Check[] = [
         where: isScreen,
         find: /\brounded(?:-[a-z]{1,2})?-(?:xl|2xl|3xl|4xl)\b|\brounded(?:-[a-z]{1,2})?-\[|\bbg-black\b|\b(?:h|w|size|min-w|min-h|max-w|max-h|ring)-\[[0-9.]+px\]/g,
     },
-    { id: "6h", rule: "DS-T04 a text below 10px, or an em text size", where: isScreen, find: smallText },
+    { id: "6h", rule: "DS-T04 a text below 11px (employee-web 12px), or an em text size", where: isScreen, find: smallText },
     {
         id: "6i",
         rule: "FA01 a feature component outside a components/ folder",

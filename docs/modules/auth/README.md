@@ -1,9 +1,9 @@
 # Auth
 
-Status: implemented (API). The screens of BR25 are planned (the sign-in screens)
+Status: implemented
 Code: `apps/api/internal/modules/auth/`
-Apps: both. This job builds the API only. The screens follow in later jobs
-Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md)
+Apps: both
+Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md), [2026-12-31-sign-in-screens](../../plans/2026-12-31-sign-in-screens.md)
 
 ## Purpose
 
@@ -46,6 +46,18 @@ Company, and with which rights. Every later module depends on it.
   Authentication). It is below AAL2 of NIST, which wants two factors at each authentication. The owner chose it with this known.
 - Weak point 3: a WhatsApp link can be forwarded. BR12 to BR14 limit the damage. HR sees the state of the link.
 
+- Practice: a sign-in accepts a paste and a password manager in each field, the 6-digit code in one field included.
+  <https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html> (WCAG 2.2, 3.3.8, read 2026-12-31).
+- Practice: `current-password`, `new-password`, and `one-time-code` as `autocomplete`, one password field with a button that shows it.
+  <https://web.dev/articles/sign-in-form-best-practices> (read 2026-12-31).
+- Practice: a saved recovery code has at least 64 random bits. NIST SP 800-63B-4 §4.2, <https://pages.nist.gov/800-63-4/sp800-63b.html>, and the OWASP
+  Multifactor Authentication cheat sheet (read 2026-12-31). The codes of the first job have 10 characters, about 50 bits
+  (`apps/api/internal/modules/auth/recovery.go`). Nobody holds one yet, so BR39 changes them now [Certain].
+- Practice: NIST also asks for a notice after the use of a recovery code. No channel to the person exists yet: the audit log holds the event. Revisit with
+  the first message channel.
+- Exists for the screens: every operation of `api.md`; the example app in `.agents/skills/frontend-dev-flow/templates/example/`; the PWA files in
+  `templates/pwa/` [Certain]. Missing: `GET /hr/session` does not say whether the employee app is open to the Account, which BR35 needs [Certain].
+
 ## Actors and permissions
 
 | Actor | App | Mode | Can | Permission key | References (S27, `rbac`) | Row scope (S05) | Status |
@@ -77,10 +89,13 @@ In scope:
 - Sign-in for both apps, second factor, the change between the apps, sign-out, own sessions, password change.
 - Access links for activation and reset.
 - Roles per Company and Group roles as data, with the check on each request. The first administrator comes from `cmd/bootstrap`.
+- Sign-in screens (2026-12-31, second job): both web apps with their shared packages, sign-in, setup of the second factor, recovery codes, access link,
+  change between the apps, sign-out, end of a session, a simple start page, the installable employee app, and invented data for a local database.
 - A basic Company record and a basic Employee record: number, name, phone, Company, active status.
 
 Out of scope:
-- Screens of both apps: the next jobs.
+- Screens for the own Account (password change, trusted devices, other sessions) and for HR (issue a link, end sessions, reset a
+  factor): later jobs. The second group needs the list of Employees.
 - Operations for Companies, Employees, and roles, the system role included (BR30): their own modules, when the owner names them.
 - Sending email or WhatsApp by the server: HR sends the link from the own WhatsApp.
 
@@ -91,7 +106,7 @@ Out of scope:
 | BR1 | One person has one Account with one password for both apps | DB constraint | implemented |
 | BR2 | An Account belongs to at most one Employee, and an Employee to one Company | DB constraint | implemented |
 | BR3 | The sign-in field takes an email or a username. Both are unique in the Group, without a difference between capital and small letters. The email is optional | service, DB constraint | implemented |
-| BR21 | Each Account has a username of exactly three letters `a` to `z`. The system makes it from the name; when each form of the name is taken, it takes a free one | service, DB constraint | implemented |
+| BR21 | Each Account has a username of exactly three letters. The system makes it from the name: one word gives its first three letters (Budi: BUD), two words give two letters of the first and one of the second (Budi Santo: BUS), three or more words give the first letter of the first three (Budi Santo Wijaya: BSW). When it is taken or offensive, the next one comes from other letters of the same name, letters of each word first; when each form of the name is taken, it is a free one. A name of one or two letters keeps them at the start and counts up from a (Al: ALA, then ALB). The database stores small letters; every screen and print shows capital letters | service, DB constraint | implemented |
 | BR22 | Only a person with a Group role and the right for it resets the second factor of another Account. The reset ends every session of that Account, is in the audit log, and the next HR sign-in sets the factor up again | service | implemented |
 | BR4 | A sign-in to the HR app needs the password and a 6-digit code of an authenticator app. On a trusted device (BR23) the password is enough | service | implemented |
 | BR5 | The first sign-in to the HR app sets up the second factor before anything else opens, and shows ten recovery codes once | service | implemented |
@@ -101,7 +116,7 @@ Out of scope:
 | BR9 | From a live employee session, the HR app opens with the 6-digit code when the password was typed at most 8 hours ago; else with the password and the code. On a trusted device, the password alone also opens it | service | implemented |
 | BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | implemented |
 | BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | implemented |
-| BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | planned (the sign-in screens) |
+| BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | implemented |
 | BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | implemented |
 | BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
 | BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | implemented |
@@ -113,11 +128,24 @@ Out of scope:
 | BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | implemented |
 | BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | implemented |
 | BR15 | Nobody except the person ever knows the password. HR sees the link once, at its creation | service | implemented |
-| BR16 | A password has at least 15 characters for an Account without a second factor and at least 8 with one, at most 128, and is not on the list of common passwords. There is no rule about character kinds | service, form | implemented |
+| BR16 | A new password has at least 15 characters for an Account without a second factor and at least 8 with one, at most 128. It holds a small letter, a capital letter, a digit, and a symbol; a space counts as a symbol. It is refused when it is common (also when only its letters are a common password), when it is easy to guess (4 equal characters in a row, 4 letters or digits that count up or down, 5 neighbours of a keyboard row), or when it holds the own username or a word of the own name, in any script and without a difference of capitals, accents, or apostrophes (a word of 4 characters and more anywhere, one of 3 only as a whole run of letters, a shorter one never; a word with a letter outside the Latin script from 2 characters anywhere). A password that was set before stays valid | service, DB of common passwords in the binary | implemented |
 | BR17 | A failed sign-in gives one answer, also for an unknown name, a closed Account, or an Account without a password | service | implemented |
 | BR18 | After 10 failed attempts for one name and client in 15 minutes, the next ones wait. The same holds after 100 failed attempts of one client address over all names, and after 10 wrong codes for one Account and client. The Account is never locked for its owner on other clients | service | implemented |
 | BR19 | When an Employee becomes inactive, the Account closes: every session of both apps ends at once, and no new one starts | service | implemented |
 | BR20 | A password change ends all other sessions of the Account | service | implemented |
+| BR31 | Each app has its own sign-in page with one name field and a password. A person who is signed in and opens it goes to the start page | both web apps | implemented |
+| BR32 | Every access link opens one page in the employee app. After the new password, the page offers the sign-in of both apps. It signs nobody in | employee-web | implemented |
+| BR33 | The recovery codes show once, with a copy and a download. The person goes on only after ticking that the codes are saved | hr-web | implemented |
+| BR34 | After an HR sign-in, the app opens the Company that this browser used last. Without one, or when the Account may no longer use it, the first one by name opens. An Account with a Group role only opens the Group mode. An Account without any role sees a page without access | hr-web | implemented |
+| BR35 | A button opens the other app (BR8, BR9). It shows only when the other app is open to this Account | both web apps, service | implemented |
+| BR36 | A sign-out ends the session of one app in all its tabs. The other app and the trust of the device stay | both web apps | implemented |
+| BR37 | The HR app warns 2 minutes before a session ends. "Tetap Masuk" moves the idle end. The fixed end of 12 hours cannot move, and the warning says so | hr-web | implemented |
+| BR38 | The employee app can be installed on a phone. The invitation comes after the first sign-in. Without a network it says so, and it stores no personal data on the phone | employee-web | implemented |
+| BR39 | A recovery code holds at least 64 random bits | service | implemented |
+| BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | implemented |
+| BR42 | A person changes the own username, and a holder of the right for accounts changes the one of another. The form stays three letters, and a taken one is refused at the field. The change is in the audit log | service, DB constraint | planned (next job: own account, list of Accounts) |
+| BR43 | A page that sets a password shows a meter with four levels (Lemah, Cukup, Kuat, Sangat kuat) and the list of the rules, each one ticked while the person types. The meter helps; the API decides: it alone knows the name and the common passwords, and after its refusal the meter shows Lemah until the text changes | employee-web; later pages use the same component | implemented |
+| BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | implemented |
 
 ## Acceptance criteria
 
@@ -159,13 +187,31 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC19 | BR13 | Given a link, when HR makes a new one, then the first is refused | - | HTTP test |
 | AC20 | BR14 | Given Budi with two sessions, when he redeems a reset link, then both sessions end, and the answer holds no session | - | HTTP test |
 | AC21 | BR15 | Given HR made a link, when HR reads the Account again, then the state of the link shows, not the link | - | HTTP test |
-| AC22 | BR16 | Given Budi without a second factor, then 14 characters are refused, 15 are accepted, and `passwordpassword` is refused | - | HTTP test |
+| AC22 | BR16 | Given Budi without a second factor, then 14 characters are refused and 15 are accepted; refused with their own reason are: no capital letter, no digit, no symbol, `Passwordpassword1!`, `Aaaaa-bbbb-cccc-1`, `Sepeda-12345-biru`, and a password with `santoso` or `BUS` as a word | - | HTTP test, service test |
 | AC23 | BR17 | Given an unknown name and a known name with a wrong password, then status, code, and text are equal | - | HTTP test |
 | AC24 | BR18 | Given 10 failed attempts for `bds` from one client, then the next is refused with "wait", also with the right password; from another client Budi signs in | - | HTTP test |
 | AC25 | BR19 | Given Sari with a live session in each app, when her Employee becomes inactive, then the next request of both is refused, and so is a new sign-in | - | HTTP test |
-| AC27 | BR21 | Given the name Budi Santoso, then the username has three letters of that name; given a second Budi Santoso, then he gets another one; `bd1`, `bdss`, and `b s` are refused | - | service test |
+| AC27 | BR21 | Given the names Budi, Budi Santoso, and Budi Santoso Wijaya, then the usernames are `bud`, `bus`, and `bsw`; given a second Budi Santoso, then he gets another one from his name; `bd1`, `bdss`, and `b s` are refused | - | service test |
 | AC28 | BR22 | Given Sari lost her phone, when a holder of the Group right resets her factor, then her sessions end and her next HR sign-in opens the setup; the same reset on the own Account is refused, and HR of PT A without a Group role is refused | - | HTTP test |
 | AC26 | BR20 | Given Sari with three sessions, when she changes her password, then the session in use stays and two end | - | HTTP test |
+| AC42 | BR31 | Given Sari with a live HR session, when she opens the sign-in page of the HR app, then the start page opens | sign-in | UAT |
+| AC43 | BR31 | Given Budi (PT A, no role) on the sign-in page of the HR app with his right password, then he reads the same text as for a wrong password | sign-in | UAT, server test |
+| AC44 | BR32 | Given Budi's activation link, when he sets 15 characters, then the page says that the password is saved and shows two buttons, and he is signed in nowhere | access link | UAT |
+| AC45 | BR32 | Given a link that was used, when it opens and he sends a password, then the page says to ask HR of his Company for a new link | access link | UAT |
+| AC46 | BR33 | Given Sari just confirmed her first code, when she has not ticked the box, then "Lanjut" says what is missing and stays; after the tick the start page opens | recovery codes | UI test, UAT |
+| AC47 | BR34 | Given Rina with roles in PT A and PT B who last used PT B in this browser, when she signs in, then PT B opens. In another browser PT A opens | start | server test, UAT |
+| AC48 | BR34 | Given Rina last used PT B and her role there is gone, when she signs in, then PT A opens and nothing names PT B | start | server test |
+| AC49 | BR35 | Given Budi without a role, then the employee app shows no button for the HR app. Given Rudi without an Employee, then the HR app shows no button for the employee app | start | HTTP and UI test |
+| AC50 | BR35 | Given Sari typed her password 9 hours ago in the employee app, when she presses the button, then the HR app asks for password and code; 2 hours ago, for the code only | code step | UAT |
+| AC51 | BR36 | Given Sari signed in to both apps, when she signs out of the HR app, then its second tab shows the sign-in page and the employee app still works | sign-in | UAT |
+| AC52 | BR37 | Given an HR session of 08.00 without use since 10.00, then the warning shows at 10.28; after "Tetap Masuk" at 10.29 the idle end is 10.59 | warning | UI test |
+| AC53 | BR37 | Given the same session in use at 19.58, then the warning says that she must sign in again at 20.00 and offers no way to stay | warning | UI test |
+| AC54 | BR38 | Given a phone without a network, when the employee app opens, then a page says so without a name or data; after a sign-out the storage of the browser holds build files only | offline page | UAT |
+| AC55 | BR39 | Given a new set of codes, then each has 15 characters of the 31 letters and digits, which is 74 bits | - | service test |
+| AC56 | BR40 | Given the sign-in page, when the person opens the help, then it names the HR of the own Company and asks for nothing | sign-in | UAT |
+| AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
+| AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
+| AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule other than the length never shows more than Lemah; one of 8 to 14 characters shows at most Cukup, because the page does not know whether the Account has a second factor | access link | UI test, UAT |
 
 ## Abuse cases
 
@@ -183,6 +229,13 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AB8 | Link in a log | The token shows up in a log or an audit row | It is in neither | S03 | log test | implemented |
 | AB10 | Copied trust | The device token of Sari is sent with the name and password of Rina, or after it ended | The code is asked; the answer does not say why | BR23 | HTTP test | implemented |
 | AB9 | Handoff theft | The one-time key of BR8 is used twice, or after one minute | Refused | BR8 | HTTP test | implemented |
+| AB13 | Redirect to a foreign site | A link opens the sign-in page with a target on another site | The start page opens after the sign-in | FS04 | server test | implemented |
+| AB14 | Token in an address | A link or handoff token shows in the address bar, the history, a log, or the Referer | It sits in the fragment, and the page removes it at once | FS11, S03 | browser test | implemented |
+| AB15 | Sign-in as the attacker | Another site posts the sign-in form, or an attacker sends a link with a handoff key of the own Account | 403 by the origin check; the key is refused without the state of this browser (ADR 0023) | FS07 | server test | implemented |
+| AB16 | Another person in the same browser | Budi signs in, or a handoff arrives, while tabs of Sari are open | The old session ends for the browser, each tab loads again, no data of Sari shows | FD05, FS14 | UAT | implemented |
+| AB17 | Shared computer | After the sign-out somebody presses Back, or opens the storage of the browser | No page with data, no token, no codes | FS14 | UAT | implemented |
+| AB18 | Token in the browser code | A script reads the session, the started sign-in, or the device token | All three sit in HttpOnly cookies; no server function returns one | FS02 | server test | implemented |
+| AB19 | Page in a frame | Another site shows the sign-in page in a frame and lays own buttons over it | The browser refuses the frame | FS08 | server test | implemented |
 
 ## SOP decisions
 
@@ -204,7 +257,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | CV4 | Rules and examples | Clear | user, 2026-12-31 |
 | CV5 | Data, lifecycle, delete strategy | Clear | design sets D11 per table; retention after employment stays an open decision |
 | CV6 | States and transitions | Clear | BR5, BR12 to BR14, BR19 |
-| CV7 | UX flow and list mode | N/A | no screen in this job |
+| CV7 | UX flow and list mode | Clear | BR25, BR31 to BR41; the design writes `ui.md`. No list |
 | CV8 | Edge, failure, and abuse cases | Clear | table above |
 | CV9 | Integrations and background work | Clear | no outside service; a cleanup job for ended sessions and links |
 | CV10 | Non-functional, privacy, compliance | Clear | table above; no legal rule is implemented |
@@ -213,6 +266,20 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | CV13 | Completion signal | Clear | AC and AB rows |
 
 ## Clarifications
+
+### Session 2026-12-31, sign-in screens
+
+- Q: Scope? → A: the sign-in of both apps first; the page of the own Account is the next job (user)
+- Q: Where does the WhatsApp link open? → A: one page in the employee app, then two buttons (user)
+- Q: What opens after an HR sign-in with several Companies? → A: the last one of this browser (user)
+- Q: Invented data in `hris_core_dev`? → A: yes, with a command that refuses a database that is not local (user)
+- Q: Recovery codes? → A: the person must tick that they are saved (user)
+- Q: Name of the apps? → A: "HRIS" and "HRIS Karyawan", changeable by a setting (user)
+- Q: Installable employee app? → A: now, the basics, without offline work (user)
+- Q: Start page without modules? → A: a simple one, without a menu or invented numbers (user)
+- ASSUMPTION: the first sign-in after a link asks for the name and the new password again → BR14 already says that a link signs nobody in
+- Design review, 2026-12-31: a reload or a lost answer can lose the recovery codes → the job gets one small page more, "Kode Cadangan", that makes new ones. The rest
+  of the page of the own Account stays a later job
 
 ### Session 2026-12-31
 
@@ -232,6 +299,9 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Access after the employment ends? → A: closed at once (user)
 - Q: Password again on the way to the HR app? → A: when it was typed more than 8 hours ago (user)
 - Q: Form of the username? → A: exactly three letters (user)
+- Q: How does the name become the username? → A: Budi = BUD, Budi Santo = BUS; when taken, other letters of the name (user, 2026-12-31). Three or more words = first letters (proposal, accepted)
+- Q: Rules of a password? → A: length, plus a capital letter, a digit, and a symbol, plus nothing easy to guess, and a meter (user, 2026-12-31). NIST SP 800-63B-4 advises against rules about character kinds; the owner chose them with this known
+- Q: May it change? → A: yes, by the person and by an admin, still exactly three letters, unique; in the next job (user, 2026-12-31)
 - Q: Who resets a lost second factor? → A: a person with a Group role, never for the own Account, with an audit entry (user)
 - Q: A code at each HR sign-in on the same device? → A: no; a trusted device skips the code for 30 days (user, after the first Ready)
 - Q: A role with all rights (`is_system`)? → A: yes, in the Group and in all Companies (user, 2026-12-31)
@@ -246,7 +316,9 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 
 ## Ready
 
-Ready: 2026-12-31, user; confirmed again the same day with BR23 and BR24 — the Definition of Ready holds (`feature-discovery` step 7).
+Sign-in screens (BR25, BR31 to BR41): Ready 2026-12-31, user.
+
+Sign-in API: Ready 2026-12-31, user; confirmed again the same day with BR23 and BR24 — the Definition of Ready holds (`feature-discovery` step 7).
 
 ## Open questions
 

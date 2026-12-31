@@ -16,8 +16,8 @@ sign-out has none, so a person can always sign out, also when Redis is down.
 | POST | `/auth/hr/sign-in/setup/confirm` | hr-web | Confirm the first code | public | 200 session and recovery codes | 401, 422 |
 | POST | `/auth/links/redeem` | both | Set a password with an access link | public | 204 | 404, 422 |
 | POST | `/auth/sign-out` | both | End the session of the token. A dead token is fine | public | 204 | – |
-| GET | `/hr/session` | hr-web | Own Account, both ends, Companies, Group rights, and the keys of the claimed Company | session | 200 | 401, 404 |
-| GET | `/me/session` | employee-web | Own name, Company name, both ends, and whether the HR app is open to this person | session | 200 | 401 |
+| GET | `/hr/session` | hr-web | Own Account, both ends, Companies, Group rights, the keys of the claimed Company, and whether the employee app is open (`employee_app_open`) | session | 200 | 401, 404 |
+| GET | `/me/session` | employee-web | Own Account id, name, Company name, both ends, and whether the HR app is open to this person | session | 200 | 401 |
 | POST | `/hr/session/handoff` | hr-web | Make a key for the employee app | session | 201 | 401, 403 |
 | POST | `/me/session/handoff` | employee-web | Make a key for the HR app | session | 201 | 401, 403 |
 | PUT | `/hr/account/password`, `/me/account/password` | each | Change the own password with the current one | session | 204 | 401, 422, 429, 503 |
@@ -41,7 +41,7 @@ sign-out has none, so a person can always sign out, also when Redis is down.
   in the web app.
 - A code that is needed for new recovery codes and is wrong is 422 at the path `code`.
 - An access link for a closed Account, or a void without an open link, is 409 `invalid_state`.
-- A refused password is 422 with the reason at the path `password`: `too_short`, `too_long`, or `too_common`, and `same_password` in a
+- A refused password is 422 with the reason at the path `password`: `too_short`, `too_long`, `missing_kind`, `too_simple`, `has_name`, or `too_common`, and `same_password` in a
   password change.
 - A `/hr/*` operation answers 404 for an unknown, inactive, or foreign Company in `X-Company-Id`, and 422 when a Company operation gets none.
 
@@ -62,3 +62,4 @@ A wrong password at the code step counts as a wrong code (BR18).
 | Date | Change | Breaking (H06) | Plan |
 |---|---|---|---|
 | 2026-12-31 | First contract | no | [plan](../../plans/2026-12-31-api-foundation-sign-in.md) |
+| 2026-12-31 | `employee_app_open` in `GET /hr/session`, `account_id` in `GET /me/session` | no | [plan](../../plans/2026-12-31-sign-in-screens.md) |

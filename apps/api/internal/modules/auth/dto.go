@@ -69,15 +69,17 @@ type HRSessionDTO struct {
 	Name      string    `json:"name" doc:"Name to show"`
 	Username  string    `json:"username"`
 	SessionEnds
-	Companies   []CompanyChoice `json:"companies" nullable:"false" doc:"Active Companies that the Account may work in"`
-	GroupKeys   []string        `json:"group_keys" nullable:"false" doc:"Permission keys of the Group mode"`
-	CompanyKeys []string        `json:"company_keys" nullable:"false" doc:"Permission keys in the Company of X-Company-Id. Empty without it"`
+	Companies       []CompanyChoice `json:"companies" nullable:"false" doc:"Active Companies that the Account may work in"`
+	GroupKeys       []string        `json:"group_keys" nullable:"false" doc:"Permission keys of the Group mode"`
+	CompanyKeys     []string        `json:"company_keys" nullable:"false" doc:"Permission keys in the Company of X-Company-Id. Empty without it"`
+	EmployeeAppOpen bool            `json:"employee_app_open" doc:"Whether the Account has an active Employee in an active Company, so the employee app is open to this person"`
 }
 
 // MySessionDTO is the own session in the employee app.
 type MySessionDTO struct {
-	Name        string `json:"name" doc:"Name of the Employee"`
-	CompanyName string `json:"company_name"`
+	AccountID   uuid.UUID `json:"account_id"`
+	Name        string    `json:"name" doc:"Name of the Employee"`
+	CompanyName string    `json:"company_name"`
 	SessionEnds
 	HRAppOpen bool `json:"hr_app_open" doc:"Whether the Account has a role, so the HR app is open to this person"`
 }
