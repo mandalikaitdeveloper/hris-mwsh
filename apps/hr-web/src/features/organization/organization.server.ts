@@ -1,6 +1,8 @@
 import type { components } from "@hris/api-client";
 import { type Api, unwrap } from "@hris/web-core/server";
 import type { ChangedDivision, CompanyContext, CompanyOptions, NewDivision, RoleForm } from "./organization.schema";
+import { roleName } from "./organization.tree";
+import type { ReplaceKeysBody } from "./rights.schema";
 
 type Schemas = components["schemas"];
 
@@ -16,6 +18,41 @@ const toStructure = ({ divisions, roles, positions }: Schemas["OrganizationDTO"]
     roles: roles.map(toRole),
     positions: positions.map(toPosition),
 });
+const toRight = ({ key, label, help, requires, grantable }: Schemas["RightDTO"]) => ({
+    key,
+    label,
+    help,
+    requires,
+    grantable,
+});
+export const toModule = ({ label, levels, actions }: Schemas["RightsModuleDTO"]) => ({
+    label,
+    levels: levels.map(toRight),
+    actions: actions.map(toRight),
+});
+export const toHolder = ({ account_id, name, username }: Schemas["RoleHolderDTO"]) => ({ account_id, name, username });
+export type RightsModule = ReturnType<typeof toModule>;
+
+/** One shape for a Jabatan and for a Group role, so one editor serves both. */
+export type RoleRights = {
+    id: string;
+    name: string;
+    /** Nobody changes the system role (AB5). */
+    is_system: boolean;
+    is_own: boolean;
+    modules: RightsModule[];
+    keys: string[];
+    people_count: number;
+    /** At most 20. */
+    holders: ReturnType<typeof toHolder>[];
+    version: number;
+};
+const toRoleRights = (role: Schemas["CompanyRoleRightsDTO"]): RoleRights => {
+    const { id, is_own, keys, people_count, version } = role;
+    const [modules, holders] = [role.modules.map(toModule), role.holders.map(toHolder)];
+    const name = roleName(role.division_name, role.position_name);
+    return { id, name, is_system: false, is_own, modules, keys, people_count, holders, version };
+};
 export type Division = ReturnType<typeof toDivision>;
 export type CompanyRole = ReturnType<typeof toRole>;
 export type Position = ReturnType<typeof toPosition>;
@@ -40,6 +77,10 @@ export function ownStructure(api: Api, { companyId }: CompanyContext) {
         removeRole: async (id: string) => {
             unwrap(await api.DELETE("/hr/organization/roles/{id}", { params: at(id) }));
         },
+        readRole: async (id: string) =>
+            toRoleRights(unwrap(await api.GET("/hr/organization/roles/{id}", { params: at(id) }))),
+        replaceKeys: async (id: string, body: ReplaceKeysBody) =>
+            toRoleRights(unwrap(await api.PUT("/hr/organization/roles/{id}/keys", { params: at(id), body }))),
     };
 }
 
@@ -73,6 +114,19 @@ export function preparedStructure(api: Api, company_id: string): ReturnType<type
         removeRole: async (id) => {
             unwrap(await api.DELETE("/hr/group/companies/{company_id}/organization/roles/{id}", { params: at(id) }));
         },
+        readRole: async (id) =>
+            toRoleRights(
+                unwrap(await api.GET("/hr/group/companies/{company_id}/organization/roles/{id}", { params: at(id) })),
+            ),
+        replaceKeys: async (id, body) =>
+            toRoleRights(
+                unwrap(
+                    await api.PUT("/hr/group/companies/{company_id}/organization/roles/{id}/keys", {
+                        params: at(id),
+                        body,
+                    }),
+                ),
+            ),
     };
 }
 

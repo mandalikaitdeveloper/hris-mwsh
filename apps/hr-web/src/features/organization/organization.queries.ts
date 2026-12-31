@@ -1,5 +1,6 @@
 import { type ActiveContext, company, group } from "@hris/web-core/active-context";
 import { queryOptions } from "@tanstack/react-query";
+import { getGroupRoleFn, listGroupRolesFn } from "./group-roles.functions";
 import { companyOptionsFn } from "./organization.functions";
 import { contextOf, type Place, structureCalls } from "./organization.mode";
 import { listPositionsFn } from "./positions.functions";
@@ -15,6 +16,7 @@ export const structureKeys = (companyId: string) => [
 ];
 /** The name of a Position is a part of each Jabatan of every Company. */
 export const EVERY_STRUCTURE = ["organization"] as const;
+export const GROUP_ROLES = [...all(group), "group-roles"] as const;
 
 /**
  * Every key starts with the feature and the active context (FA06). A `watch…` read serves an open form. Nobody asked for
@@ -30,6 +32,42 @@ export const organizationQueries = {
         queryOptions({
             queryKey: [...structureKey(place), "watch"],
             queryFn: ({ signal }) => structureCalls(place).read({ signal, background: true }),
+            refetchInterval: WATCH_MS,
+        }),
+    /** The rights of one Jabatan. Its key is below the structure, so one refresh reaches both. */
+    role: (place: Place, id: string) =>
+        queryOptions({
+            queryKey: [...structureKey(place), "role", id],
+            queryFn: ({ signal }) => structureCalls(place).readRole(id, { signal }),
+        }),
+    watchRole: (place: Place, id: string) =>
+        queryOptions({
+            queryKey: [...structureKey(place), "role", id, "watch"],
+            queryFn: ({ signal }) => structureCalls(place).readRole(id, { signal, background: true }),
+            refetchInterval: WATCH_MS,
+        }),
+    groupRoles: () =>
+        queryOptions({
+            queryKey: [...GROUP_ROLES, "list"],
+            queryFn: ({ signal }) => listGroupRolesFn({ data: { context: { kind: "group" } }, signal }),
+        }),
+    watchGroupRoles: () =>
+        queryOptions({
+            queryKey: [...GROUP_ROLES, "list", "watch"],
+            queryFn: ({ signal }) =>
+                listGroupRolesFn({ data: { context: { kind: "group" }, background: true }, signal }),
+            refetchInterval: WATCH_MS,
+        }),
+    groupRole: (id: string) =>
+        queryOptions({
+            queryKey: [...GROUP_ROLES, "detail", id],
+            queryFn: ({ signal }) => getGroupRoleFn({ data: { context: { kind: "group" }, id }, signal }),
+        }),
+    watchGroupRole: (id: string) =>
+        queryOptions({
+            queryKey: [...GROUP_ROLES, "detail", id, "watch"],
+            queryFn: ({ signal }) =>
+                getGroupRoleFn({ data: { context: { kind: "group" }, id, background: true }, signal }),
             refetchInterval: WATCH_MS,
         }),
     positions: () =>

@@ -2,7 +2,7 @@ import { company, group } from "@hris/web-core/active-context";
 import { expect, test } from "vitest";
 import { entriesOf } from "#/components/layout/navigation";
 import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
-import { DIREKSI, HR, STRUCTURE } from "./fake-api";
+import { STRUCTURE } from "./fake-api";
 import { organizationQueries, structureKeys } from "./organization.queries";
 import { companySearch, divisionForm, nameForm, roleForm } from "./organization.schema";
 import { buildTree, type DivisionNode, filterTree } from "./organization.tree";
@@ -76,6 +76,6 @@ test("the menu of each mode holds the structure as one screen, and only with its
     expect(entries(company(COMPANY), ["organization:read"])).toEqual([
         ["organization", "Struktur Organisasi", "/c/$companyId/organization"],
     ]);
+    expect(entries(group, ["group_role:read"])).toEqual([["group-roles", "Role Grup", "/group/roles"]]);
     expect(entries(group, [])).toEqual([]);
-    expect([DIREKSI, HR]).toHaveLength(2);
 });

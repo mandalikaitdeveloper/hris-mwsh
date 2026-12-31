@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { operation } from "#/server/operation";
 import { companyOptionsInput, groupStructureInput, structureInput } from "./organization.schema";
 import { listCompanyOptions, ownStructure, preparedStructure } from "./organization.server";
+import { replaceKeysInput } from "./rights.schema";
 
 export const getStructureFn = createServerFn()
     .middleware([operation("GET /hr/organization")])
@@ -63,6 +64,26 @@ export const removeGroupCompanyRoleFn = createServerFn({ method: "POST" })
     .middleware([operation("DELETE /hr/group/companies/{company_id}/organization/roles/{id}")])
     .validator(groupStructureInput.one)
     .handler(({ data, context }) => preparedStructure(context.api, data.companyId).removeRole(data.id));
+
+export const getRoleFn = createServerFn()
+    .middleware([operation("GET /hr/organization/roles/{id}")])
+    .validator(structureInput.one)
+    .handler(({ data, context }) => ownStructure(context.api, data.context).readRole(data.id));
+
+export const getGroupCompanyRoleFn = createServerFn()
+    .middleware([operation("GET /hr/group/companies/{company_id}/organization/roles/{id}")])
+    .validator(groupStructureInput.one)
+    .handler(({ data, context }) => preparedStructure(context.api, data.companyId).readRole(data.id));
+
+export const replaceRoleKeysFn = createServerFn({ method: "POST" })
+    .middleware([operation("PUT /hr/organization/roles/{id}/keys")])
+    .validator(replaceKeysInput.company)
+    .handler(({ data, context }) => ownStructure(context.api, data.context).replaceKeys(data.id, data.body));
+
+export const replaceGroupCompanyRoleKeysFn = createServerFn({ method: "POST" })
+    .middleware([operation("PUT /hr/group/companies/{company_id}/organization/roles/{id}/keys")])
+    .validator(replaceKeysInput.prepared)
+    .handler(({ data, context }) => preparedStructure(context.api, data.companyId).replaceKeys(data.id, data.body));
 
 export const companyOptionsFn = createServerFn()
     .middleware([operation("GET /hr/group/companies/options")])

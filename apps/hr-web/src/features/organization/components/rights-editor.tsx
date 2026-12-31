@@ -1,0 +1,111 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
+import { SelectField } from "@hris/ui/select-field";
+import { SubmitButton } from "@hris/ui/submit-button";
+import { SUBMIT_TEXT } from "@hris/web-core/messages";
+import { useSubmitState } from "@hris/web-core/submit-state";
+import { useMutation } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { useUnsaved } from "#/components/layout/use-unsaved";
+import type { RoleRights } from "../organization.server";
+import { heldRights, toRights } from "../rights";
+import { REASON_OPTIONS, RIGHTS_TEXT } from "../rights.labels";
+import { changeReason, type ReplaceKeysBody, type RightsForm, rightsForm } from "../rights.schema";
+import { applySaveError } from "../save-error";
+import { ChangedAlert } from "./edit-sheet";
+import { RightsFields } from "./rights-table";
+
+type Props = {
+    /** The record that the form opened with. Its version goes with each save (FD11). */
+    base: RoleRights;
+    newer: RoleRights | undefined;
+    onBase: (role: RoleRights) => void;
+    replace: (body: ReplaceKeysBody) => Promise<RoleRights>;
+    refresh: () => void;
+    /** The page around the form. `leave` asks first when the form has changes (DS-O05). */
+    frame: (form: ReactNode, leave: (run: () => void) => void) => ReactNode;
+};
+
+const LABELS = { rights: "Hak Akses", reason: "Alasan" };
+const toValues = ({ modules, keys }: RoleRights): RightsForm => ({ rights: toRights(modules, keys), reason: "" });
+
+export function RightsEditor({ base, newer, onBase, replace, refresh, frame }: Props) {
+    const form = useForm<RightsForm>({
+        resolver: zodResolver(rightsForm),
+        mode: "onTouched",
+        defaultValues: toValues(base),
+    });
+    const unsaved = useUnsaved(form.formState.isDirty);
+    const take = (role: RoleRights) => {
+        onBase(role);
+        form.reset(toValues(role));
+    };
+    const save = useMutation({
+        mutationFn: ({ rights, reason }: RightsForm) =>
+            replace({
+                keys: heldRights(base.modules, rights),
+                reason: changeReason.parse(reason),
+                version: base.version,
+            }),
+        onSuccess: (saved) => {
+            toast.success(RIGHTS_TEXT.saved);
+            take(saved);
+        },
+        onError: (cause) => applySaveError(form, cause, RIGHTS_TEXT),
+        // Also after a failure: an old version or a lost answer shows as the banner (FD11).
+        onSettled: refresh,
+    });
+    const state = useSubmitState({ form, mutation: save, schema: rightsForm, labels: LABELS, edit: true });
+    // A reason alone is no change, and without a change nothing is missing (DS-O04).
+    const chosen = heldRights(base.modules, form.getValues("rights"));
+    const changed = chosen.length !== base.keys.length || chosen.some((key) => !base.keys.includes(key));
+    const failed = form.formState.errors.root?.server;
+    const fields = (
+        <form
+            noValidate
+            method="post" // a submit before the hydration must not put the values into the URL
+            onSubmit={form.handleSubmit((values) => save.mutateAsync(values).catch(() => {}))}
+            className="flex flex-col gap-4 rounded-md border border-border bg-card p-4"
+        >
+            {newer && <ChangedAlert onReload={() => unsaved.askFirst(() => take(newer))} />}
+            <RightsFields modules={base.modules} form={form} busy={state.busy} />
+            <div className="md:w-72">
+                <SelectField
+                    control={form.control}
+                    name="reason"
+                    label={LABELS.reason}
+                    placeholder="Pilih alasan"
+                    options={REASON_OPTIONS}
+                    disabled={state.busy}
+                    required
+                />
+            </div>
+            {base.people_count > 0 && (
+                <p className="text-body text-muted-foreground">{RIGHTS_TEXT.atOnce(base.people_count)}</p>
+            )}
+            <FormAlert icon={offlineIcon(failed)}>{failed?.message}</FormAlert>
+            <SubmitButton
+                {...state}
+                blocked={state.blocked || !changed}
+                open={changed ? state.open : []}
+                texts={SUBMIT_TEXT}
+            >
+                Simpan Hak Akses
+            </SubmitButton>
+        </form>
+    );
+    const leave = (run: () => void) =>
+        unsaved.askFirst(() => {
+            form.reset();
+            run();
+        });
+    return (
+        <>
+            {frame(fields, leave)}
+            {unsaved.dialog}
+        </>
+    );
+}

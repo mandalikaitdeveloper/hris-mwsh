@@ -1,8 +1,11 @@
 import { Button } from "@hris/ui/button";
+import { cn, focusRing } from "@hris/ui/cn";
 import { TreeItem, TreeList } from "@hris/ui/tree-list";
+import { Link } from "@tanstack/react-router";
 import { FolderTree, IdCard, MoveRight, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { count, ORGANIZATION_TEXT } from "../organization.labels";
+import { type Place, roleLink } from "../organization.mode";
 import type { CompanyRole, Division } from "../organization.server";
 import { type DivisionNode, roleName } from "../organization.tree";
 import { type RowAction, RowMenu } from "./row-menu";
@@ -15,14 +18,14 @@ export type TreeActions = {
     onRemoveDivision?: (division: Division) => void;
     onRemoveRole?: (role: CompanyRole, name: string) => void;
 };
-type Props = { nodes: DivisionNode[]; actions: TreeActions };
+type Props = { place: Place; nodes: DivisionNode[]; actions: TreeActions };
 
 /** Above this number of rows a Division starts closed, so a large Company opens fast. */
 const OPEN_ROWS = 200;
 const rowsOf = (nodes: DivisionNode[]): number =>
     nodes.reduce((sum, { roles, children }) => sum + 1 + roles.length + rowsOf(children), 0);
 
-export function StructureTree({ nodes, actions }: Props) {
+export function StructureTree({ place, nodes, actions }: Props) {
     const [toggled, setToggled] = useState<Record<string, boolean>>({});
     const [startsOpen] = useState(() => rowsOf(nodes) <= OPEN_ROWS);
     // A search leaves a few rows, and each of them must show.
@@ -47,7 +50,13 @@ export function StructureTree({ nodes, actions }: Props) {
         >
             {[
                 ...roles.map((role) => (
-                    <RoleRow key={role.id} role={role} division={division} onRemove={actions.onRemoveRole} />
+                    <RoleRow
+                        key={role.id}
+                        place={place}
+                        role={role}
+                        division={division}
+                        onRemove={actions.onRemoveRole}
+                    />
                 )),
                 ...children.map(divisionRow),
             ]}
@@ -73,9 +82,9 @@ function divisionActions(division: Division, actions: TreeActions): RowAction[] 
     ];
 }
 
-type RoleRowProps = { role: CompanyRole; division: Division; onRemove: TreeActions["onRemoveRole"] };
+type RoleRowProps = { place: Place; role: CompanyRole; division: Division; onRemove: TreeActions["onRemoveRole"] };
 
-function RoleRow({ role, division, onRemove }: RoleRowProps) {
+function RoleRow({ place, role, division, onRemove }: RoleRowProps) {
     const name = roleName(division.name, role.position_name);
     return (
         <TreeItem
@@ -83,7 +92,15 @@ function RoleRow({ role, division, onRemove }: RoleRowProps) {
             toggleTexts={ORGANIZATION_TEXT.toggle}
             row={
                 <>
-                    <span>{role.position_name}</span>
+                    <Link
+                        {...roleLink(place, role.id)}
+                        className={cn(
+                            "inline-flex min-h-6 items-center rounded-md border border-transparent underline-offset-4 hover:underline",
+                            focusRing,
+                        )}
+                    >
+                        {role.position_name}
+                    </Link>
                     <span className="text-help text-muted-foreground">{count.people(role.people_count)}</span>
                     <span className="text-help text-muted-foreground">{count.modules(role.module_count)}</span>
                     {onRemove && (

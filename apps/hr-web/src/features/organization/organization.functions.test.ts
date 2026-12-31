@@ -3,7 +3,28 @@ import { createApi } from "@hris/web-core/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
 import { inRequest, useMockApi } from "../../../test/request";
-import { answerWith, DIREKSI, groupBase, HR, JABATAN, MANAGER, refusal, STRUCTURE } from "./fake-api";
+import {
+    answerWith,
+    DIREKSI,
+    groupBase,
+    HR,
+    JABATAN,
+    MANAGER,
+    refusal,
+    STRUCTURE,
+    GROUP_ROLE,
+    GROUP_ROLE_RIGHTS,
+    GROUP_ROLES,
+    ROLE_RIGHTS,
+} from "./fake-api";
+import {
+    addGroupRoleFn,
+    getGroupRoleFn,
+    listGroupRolesFn,
+    removeGroupRoleFn,
+    renameGroupRoleFn,
+    replaceGroupRoleKeysFn,
+} from "./group-roles.functions";
 import { companyOptionsFn } from "./organization.functions";
 import { structureCalls } from "./organization.mode";
 import { listCompanyOptions } from "./organization.server";
@@ -26,8 +47,11 @@ const inGroup = { context: { kind: "group" } } as const;
 const position = { id: MANAGER, name: "Manajer", version: 3 };
 
 const GROUP_BASE = groupBase(COMPANY);
-const COMPANY_KEYS = ["organization:read", "organization:write", "organization:delete"];
-const GROUP_KEYS = ["organization_setup:read", "organization_setup:write", "organization_setup:delete"];
+const COMPANY_KEYS = ["organization:read", "organization:write", "organization:delete", "organization:grant"];
+const GROUP_KEYS = [
+    ...["read", "write", "delete", "grant"].map((action) => `organization_setup:${action}`),
+    ...["read", "write", "delete", "grant"].map((action) => `group_role:${action}`),
+];
 const ROLE_ANSWER = STRUCTURE.roles[1];
 
 type Case = [
@@ -37,6 +61,7 @@ type Case = [
     answer: { status: number; body?: unknown },
     body?: unknown,
 ];
+const keysBody = { keys: ["tree:see"], reason: "duty_added" as const, version: 5 };
 const inBothModes = (calls: typeof own, base: string): Case[] => [
     ["read", () => calls.read(), `GET ${base}`, { status: 200, body: STRUCTURE }],
     [
@@ -56,9 +81,64 @@ const inBothModes = (calls: typeof own, base: string): Case[] => [
     ["remove a Division", () => calls.removeDivision(HR), `DELETE ${base}/divisions/${HR}`, { status: 204 }],
     ["add a Jabatan", () => calls.addRole(role), `POST ${base}/roles`, { status: 201, body: ROLE_ANSWER }, role],
     ["remove a Jabatan", () => calls.removeRole(JABATAN), `DELETE ${base}/roles/${JABATAN}`, { status: 204 }],
+    [
+        "read the rights of a Jabatan",
+        () => calls.readRole(JABATAN),
+        `GET ${base}/roles/${JABATAN}`,
+        { status: 200, body: ROLE_RIGHTS },
+    ],
+    [
+        "replace the rights of a Jabatan",
+        () => calls.replaceKeys(JABATAN, keysBody),
+        `PUT ${base}/roles/${JABATAN}/keys`,
+        { status: 200, body: ROLE_RIGHTS },
+        keysBody,
+    ],
 ];
 const OWN = inBothModes(own, "/hr/organization");
 const PREPARED = inBothModes(prepared, GROUP_BASE);
+const named = { name: "HR Pusat", version: 7 };
+const GROUP_ROLE_CASES: Case[] = [
+    [
+        "list Group roles",
+        () => listGroupRolesFn({ data: inGroup }),
+        "GET /hr/group/roles",
+        { status: 200, body: { items: GROUP_ROLES } },
+    ],
+    [
+        "read a Group role",
+        () => getGroupRoleFn({ data: { ...inGroup, id: GROUP_ROLE } }),
+        `GET /hr/group/roles/${GROUP_ROLE}`,
+        { status: 200, body: GROUP_ROLE_RIGHTS },
+    ],
+    [
+        "add a Group role",
+        () => addGroupRoleFn({ data: { ...inGroup, body: { name: "HR Pusat" } } }),
+        "POST /hr/group/roles",
+        { status: 201, body: GROUP_ROLES[1] },
+        { name: "HR Pusat" },
+    ],
+    [
+        "rename a Group role",
+        () => renameGroupRoleFn({ data: { ...inGroup, id: GROUP_ROLE, body: named } }),
+        `PATCH /hr/group/roles/${GROUP_ROLE}`,
+        { status: 200, body: GROUP_ROLES[1] },
+        named,
+    ],
+    [
+        "replace the rights of a Group role",
+        () => replaceGroupRoleKeysFn({ data: { ...inGroup, id: GROUP_ROLE, body: keysBody } }),
+        `PUT /hr/group/roles/${GROUP_ROLE}/keys`,
+        { status: 200, body: GROUP_ROLE_RIGHTS },
+        keysBody,
+    ],
+    [
+        "remove a Group role",
+        () => removeGroupRoleFn({ data: { ...inGroup, id: GROUP_ROLE } }),
+        `DELETE /hr/group/roles/${GROUP_ROLE}`,
+        { status: 204 },
+    ],
+];
 const order = { positions: STRUCTURE.positions.map(({ id, version }) => ({ id, version })) };
 const POSITIONS: Case[] = [
     [
@@ -98,7 +178,7 @@ const POSITIONS: Case[] = [
 
 const EVERY_FUNCTION: [mode: "company" | "group", ...Case][] = [
     ...OWN.map((one): [mode: "company", ...Case] => ["company", ...one]),
-    ...[...PREPARED, ...POSITIONS].map((one): [mode: "group", ...Case] => ["group", ...one]),
+    ...[...PREPARED, ...POSITIONS, ...GROUP_ROLE_CASES].map((one): [mode: "group", ...Case] => ["group", ...one]),
 ];
 
 describe.each(EVERY_FUNCTION)("%s mode: %s", (mode, _name, call, operation, answer, body) => {
@@ -124,6 +204,27 @@ describe.each(EVERY_FUNCTION)("%s mode: %s", (mode, _name, call, operation, answ
         expect(error).toBeUndefined();
         expect(calls).toEqual([{ operation, companyId: mode === "company" ? COMPANY : null, body }]);
     });
+});
+
+test("a Jabatan and a Group role have one shape for the editor, with named fields only (FD02)", async () => {
+    answerWith(useMockApi({ companyKeys: COMPANY_KEYS, groupKeys: GROUP_KEYS }), {
+        [`GET /hr/organization/roles/${JABATAN}`]: { status: 200, body: { ...ROLE_RIGHTS, secret: "x" } },
+        [`GET /hr/group/roles/${GROUP_ROLE}`]: { status: 200, body: { ...GROUP_ROLE_RIGHTS, secret: "x" } },
+    });
+    const { modules, keys, holders } = ROLE_RIGHTS;
+    expect((await inRequest(() => own.readRole(JABATAN))).value).toEqual({
+        id: JABATAN,
+        name: "HR · Manager",
+        is_system: false,
+        is_own: false,
+        modules,
+        keys,
+        people_count: 3,
+        holders,
+        version: 5,
+    });
+    const read = () => getGroupRoleFn({ data: { ...inGroup, id: GROUP_ROLE } });
+    expect((await inRequest(read)).value).toEqual(GROUP_ROLE_RIGHTS);
 });
 
 test("the structure holds the named fields only (FD02)", async () => {

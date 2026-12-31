@@ -41,8 +41,10 @@ export function StructurePage({ place, companyName, choice, copy }: Props) {
     const structure = useQuery(organizationQueries.structure(place));
     const { titleRef, onDeleted } = useDeletedFocus(idsOf(structure.data));
     const operations = operationsOf(place);
-    const may = (name: keyof typeof operations) => rights !== undefined && can(rights, operations[name]);
     const inGroup = place.mode === "group";
+    // A Group action names its Company before it runs, so without the name there is none (DS-HR05).
+    const named = !inGroup || companyName !== undefined;
+    const may = (name: keyof typeof operations) => named && rights !== undefined && can(rights, operations[name]);
 
     const actions = {
         onAddRole: may("addRole") ? (divisionId: string) => setPanel({ kind: "role", divisionId }) : undefined,
@@ -102,7 +104,7 @@ export function StructurePage({ place, companyName, choice, copy }: Props) {
             <DataStates read={structure}>
                 {(data) => {
                     const nodes = filterTree(buildTree(data), text);
-                    if (nodes.length > 0) return <StructureTree nodes={nodes} actions={actions} />;
+                    if (nodes.length > 0) return <StructureTree place={place} nodes={nodes} actions={actions} />;
                     if (hasDivision)
                         return (
                             <EmptyState

@@ -340,6 +340,13 @@ test("the Group mode opens the first Company, names it, and uses its operations 
     expect(server.getStructureFn).not.toHaveBeenCalled();
 });
 
+test("without the name of its Company, the Group mode offers no action (DS-HR05)", async () => {
+    server.companyOptionsFn.mockRejectedValue(failure({ status: 503, code: "unavailable", message: "Belum dapat." }));
+    await openGroup({ company: COMPANY });
+    await screen.findByText("Direktur");
+    for (const action of ["Tambah Divisi", "Tambah Jabatan", /^Aksi/, /^Hapus/]) missing(action);
+});
+
 test("a delete of the Group mode names its Company before it runs (DS-HR05)", async () => {
     const { user } = await openGroup();
     await user.click(await button("Hapus HR · Manager"));
