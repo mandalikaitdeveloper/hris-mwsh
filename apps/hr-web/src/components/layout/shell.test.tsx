@@ -1,4 +1,5 @@
 import { company } from "@hris/web-core/active-context";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
@@ -178,7 +179,6 @@ test("an own Company shows its page and writes the cookie of the last one (AC47)
     screen.getByText("isi perusahaan");
     expect(rememberContextFn).toHaveBeenCalledWith({
         data: { context: { kind: "company", companyId: COMPANY } },
-        signal: expect.any(AbortSignal),
     });
 });
 
@@ -208,18 +208,28 @@ test("on a page without a context, a choice of the switcher opens that context (
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}`));
 });
 
-test("a later visit cancels the earlier write of the last context, so it cannot win (BR34)", async () => {
+test("the writes of the last context run in the order of the visits, so the later one wins (BR34)", async () => {
     const { rememberContextFn } = await import("#/features/session/start.functions");
-    vi.mocked(rememberContextFn).mockClear();
+    const write = vi.mocked(rememberContextFn);
+    write.mockClear();
+    const answer: { first?: () => void } = {};
+    write.mockImplementationOnce(() => new Promise<void>((resolve) => (answer.first = resolve)));
+    const queries = new QueryClient();
     const visit = (companyId: string) => (
-        <SessionContext value={session()}>
-            <CompanyGate companyId={companyId}>
-                <p>isi</p>
-            </CompanyGate>
-        </SessionContext>
+        <QueryClientProvider client={queries}>
+            <SessionContext value={session()}>
+                <CompanyGate companyId={companyId}>
+                    <p>isi</p>
+                </CompanyGate>
+            </SessionContext>
+        </QueryClientProvider>
     );
     const view = render(visit(COMPANY));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
     view.rerender(visit(OTHER_COMPANY));
-    const signals = vi.mocked(rememberContextFn).mock.calls.map(([call]) => (call as { signal?: AbortSignal }).signal);
-    expect(signals.map((signal) => signal?.aborted)).toEqual([true, false]);
+    await act(async () => {});
+    expect(write).toHaveBeenCalledTimes(1); // the second one waits
+    await act(async () => answer.first?.());
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    expect(write).toHaveBeenLastCalledWith({ data: { context: { kind: "company", companyId: OTHER_COMPANY } } });
 });
