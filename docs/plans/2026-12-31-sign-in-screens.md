@@ -104,7 +104,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | contract, then be | `claude:sonnet` | `feature/sign-in-screens` | the paths of T2, then of T1 and T3 | `packages/`, the web apps, `docs/` |
 | web, T5 | `claude:sonnet` | `feature/sign-in-screens-web` | `packages/ui/`, without `package.json` | the other packages, `apps/` |
 | web, T4 | `claude:sonnet` | `feature/sign-in-screens-core` | `packages/api-client/`, `packages/web-core/`, without `package.json` | `packages/ui/`, `apps/` |
-| fe-hr | `claude:sonnet` | `feature/sign-in-screens` | `apps/hr-web/`, without `package.json` | `apps/employee-web/`, `packages/`, `apps/api/` |
+| fe-hr | `claude:sonnet` | `feature/sign-in-screens-hr` | `apps/hr-web/`, without `package.json` | `apps/employee-web/`, `packages/`, `apps/api/` |
 | fe-emp | `claude:sonnet` | `feature/sign-in-screens-emp` | `apps/employee-web/`, without `package.json` | `apps/hr-web/`, `packages/`, `apps/api/` |
 | docs | this session | `feature/sign-in-screens`, after the tracks merge | the paths of T15, the ledger, the review records | `apps/`, `packages/` |
 
@@ -139,6 +139,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T0 | claude:opus-5.6 | c2e79be → e0d4d8a | install, audit, lint, dry run of turbo, 245 script tests | 0 | no vulnerability in 538 packages; the web apps get no secret of the API |
 | task | T2 | claude:sonnet | e0d4d8a → 0e01691 | the Verification of T2 and the end checks | 0 | report-T2.md; read by the coordinator. Contract lock |
 | task | T1 | claude:sonnet | 6f0e7a5 → ff712ce | the Verification of T1 and the end checks | 0 | report-T1.md; read by the coordinator |
+| task | T5 | claude:sonnet | 0b649c4 → 73e5658 | the Verification of T5 and the end checks | 0 | report-T5.md; 45 tests, each guard broken once; read by the coordinator. Visual checks follow with the first screens |
 
 ## Record
 
