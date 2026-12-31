@@ -166,7 +166,13 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | security | T4 to T6 | claude:opus | a14957a → e6ff676 | backend-security-review | 0 | S1 accepted, fixed in T22; S2 decided: no reason for the delete of a Jabatan without a holder (BR18) |
 | build | T21 | claude:opus | 7fbcbde → 050f135 | T21 Verification | 0 | the coordinator reran the session and contract tests after the merge |
 | build | T22 | claude:opus | bcac37b → 0e3e172 | T22 Verification, lint, `sqlc diff`, rules | 0 | at most 17 576 Accounts by the username, so the id list is bounded |
-| launch | T14, T15, T16 | claude:opus | 28e8a69 → | dispatch `ctx_8994ef8b9b2c` | running | `/tmp/group-setup/spec-fe-b.md` |
+| build | T14 | claude:opus | 804f5b2 → 6b4fc0c | T14 Verification | 0 | with the server search of the choice (76feebe) |
+| build | T15 | claude:opus | 6b4fc0c → 7fc2af8 | T15 Verification | 0 | 172 tests |
+| build | T16 | claude:opus | 7fc2af8 → d918f18 | T16 Verification, lint, check, build, greps | 0 | 191 tests, 17 broken guards; bundle 283 of 300 KB |
+| security | T14 to T16 | claude:opus | d918f18 → 9106cb9 | frontend-security-review | 0 | S1 and S2 low, both accepted: S2 by FF08 |
+| launch | T7, T8 | claude:opus | a10eeda → | dispatch `ctx_cfddd55f6709` | running | `/tmp/group-setup/spec-people.md` |
+| launch | L1 to L4 of T10 | claude:opus | a10eeda → | dispatch `ctx_1f89d0a7d04a` | running | `/tmp/group-setup/spec-company3.md` |
+| launch | T18, mapping of T21, W1, F2 | claude:opus | a10eeda → | dispatch `ctx_23366cfcf2d5` | running | `/tmp/group-setup/spec-fe-a2.md` |
 | review-CODE | T4 to T6 | codex:gpt-6-luna | 214720f | six slices | 0 | r1: three APPROVED, three REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-org-r1.md`) |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any

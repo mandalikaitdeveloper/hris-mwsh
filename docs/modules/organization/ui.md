@@ -214,7 +214,8 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Lost answer | "Status penyimpanan belum pasti. Periksa struktur organisasi dahulu.", and the same with "daftar Posisi", "daftar Role Grup", "hak akses" | no answer |
 | Rights page | "Modul", "Tingkat Akses", "Hak Khusus"; "Pemegang"; "<n> orang memegang Role Grup ini"; "Belum ada orang yang memegangnya."; "dan <n> orang lainnya" | rights |
 | Columns | "Urutan", "Posisi", "Aksi"; "Nama", "Orang", "Hak Akses", "Aksi" | Positions; Group roles |
-| Copy wizard | "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
+| Dialog before rights go away | "Cabut hak akses dari <n> orang?" · "Orang yang memegang <nama> langsung kehilangan hak yang dicabut." · [Batal] [Cabut Hak Akses] | a save removes a right and somebody holds the role (FF08) |
+| Copy wizard | "Memeriksa..."; "Pilih perusahaan."; "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
 
 New terms for `docs/product-context.md`: Division (Divisi), Position (Posisi), Company role (Jabatan), Group role (Role Grup), HR user (Pengguna).
 
