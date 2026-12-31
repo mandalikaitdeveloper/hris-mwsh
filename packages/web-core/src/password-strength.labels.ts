@@ -11,9 +11,9 @@ export const PASSWORD_METER_TEXT = {
 
 /** In the order of the list on the page. */
 export const PASSWORD_RULE_TEXT = {
-    length: "Minimal 15 karakter (8 dengan verifikasi dua langkah)",
+    length: "Minimal 15 karakter (8 dengan kode verifikasi)",
     letters: "Huruf besar dan huruf kecil",
     digit: "Angka",
     symbol: "Simbol atau spasi",
-    simple: "Tidak berulang atau berurutan, misalnya 1111 atau 1234",
+    simple: "Tanpa urutan seperti 1111 atau 1234",
 } satisfies Record<keyof PasswordRules, string>;

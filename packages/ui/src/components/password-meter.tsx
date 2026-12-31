@@ -18,9 +18,10 @@ type Props = {
 export function PasswordMeter({ level, label, rules, id }: Props) {
     return (
         <div className="flex flex-col gap-2 wrap-anywhere">
-            {/* The text has a fixed place beside the segments, so nothing moves while the person types. */}
-            <div className="flex items-center gap-2">
-                <div aria-hidden className="flex flex-1 gap-1">
+            {/* The word has a fixed place beside the segments, so nothing moves while the person types. In a column
+                that is too narrow for both, as with large text, the word goes below them. */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <div aria-hidden className="flex min-w-[min(8rem,100%)] flex-1 gap-1">
                     {[1, 2, 3, 4].map((segment) => (
                         <span
                             key={segment}
@@ -33,23 +34,26 @@ export function PasswordMeter({ level, label, rules, id }: Props) {
                     ))}
                 </div>
                 {/* A live region speaks only when its text changes: at a new level, not at each key. */}
-                <p role="status" aria-atomic className="min-h-4.5 w-36 shrink-0 text-help">
+                <p
+                    role="status"
+                    aria-atomic
+                    className="ml-auto h-5 w-22 max-w-full shrink-0 text-right text-xs leading-5 whitespace-nowrap"
+                >
                     {level > 0 && (
                         <>
-                            Kekuatan: <span className="font-medium">{label}</span>
+                            <span className="sr-only">Kekuatan: </span>
+                            <span className="font-medium">{label}</span>
                         </>
                     )}
                 </p>
             </div>
-            <ul id={id} className="flex flex-col gap-1">
+            {/* A quiet note under the field: 12px in both apps, and only the icon of a met rule has a color. */}
+            <ul id={id} className="flex flex-col gap-0.5 text-xs text-muted-foreground">
                 {rules.map(({ text, met }) => {
                     const Icon = met ? Check : Circle;
                     return (
-                        <li key={text} className="flex items-start gap-2 text-help">
-                            <Icon
-                                aria-hidden
-                                className={cn("mt-px size-4 shrink-0", met ? "text-success" : "text-muted-foreground")}
-                            />
+                        <li key={text} className="flex items-start gap-2">
+                            <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", met && "text-success")} />
                             <span>
                                 {text}
                                 <span className="sr-only">: {met ? "terpenuhi" : "belum"}</span>
