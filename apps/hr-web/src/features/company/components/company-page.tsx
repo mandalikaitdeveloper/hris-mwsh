@@ -2,7 +2,7 @@ import { Skeleton } from "@hris/ui/skeleton";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { RouteError } from "#/components/layout/route-states";
 import { useRights } from "#/components/layout/use-rights";
 import { companyQueries } from "../company.queries";
@@ -10,7 +10,11 @@ import type { CompanyRecord } from "../company.server";
 import { CompanyEditor } from "./company-editor";
 import { CompanyFacts } from "./company-facts";
 import { CompanyFrame } from "./company-frame";
-import { CompanyStatusDialog } from "./company-status-dialog";
+
+// Loaded when it opens, so the page stays small (FA16).
+const CompanyStatusDialog = lazy(() =>
+    import("./company-status-dialog").then((part) => ({ default: part.CompanyStatusDialog })),
+);
 
 type Props = { context: ActiveContext; id: string };
 
@@ -65,9 +69,11 @@ function CompanyView({ context, read }: { context: ActiveContext; read: CompanyR
                     </div>
                 </CompanyFrame>
             )}
-            {changingStatus && (
-                <CompanyStatusDialog company={base} onClose={() => setChangingStatus(false)} onChanged={setBase} />
-            )}
+            <Suspense>
+                {changingStatus && (
+                    <CompanyStatusDialog company={base} onClose={() => setChangingStatus(false)} onChanged={setBase} />
+                )}
+            </Suspense>
         </>
     );
 }

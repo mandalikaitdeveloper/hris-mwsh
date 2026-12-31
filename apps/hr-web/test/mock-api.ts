@@ -90,7 +90,7 @@ export function mockApi(options: Options = {}) {
                     account_id: ACCOUNT,
                     name: "Sari Wulandari",
                     username: "sari",
-                    companies: [{ id: COMPANY, name: "PT Contoh Satu" }],
+                    companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }],
                     company_keys: company ? companyKeys : [],
                     references: company ? companyReferences : [],
                     group_keys: groupKeys,
@@ -110,6 +110,17 @@ export function mockApi(options: Options = {}) {
                     next_cursor: "next",
                 });
             }
+            case "GET /hr/group/setup":
+                return reply<Schemas["GroupSetupDTO"]>({
+                    group_name: "Grup Contoh",
+                    active_companies: 1,
+                    without_structure: [{ id: COMPANY, name: "PT Contoh Satu" }],
+                    without_people: [],
+                });
+            case "GET /hr/group/profile":
+                return reply<Schemas["GroupProfileDTO"]>({ name: null, version: 0 });
+            case "PUT /hr/group/profile":
+                return reply<Schemas["GroupProfileDTO"]>({ name: "Grup Contoh", version: 1 });
             case "POST /hr/group/companies":
                 return reply<Schemas["CompanyDTO"]>({ ...RECORD, version: 1 }, 201);
             case "GET /hr/group/companies/{company_id}":

@@ -15,7 +15,7 @@ const securityHeaders = createMiddleware().server(({ next }) => {
     const nonce = crypto.randomUUID();
     // `import.meta.env.DEV`: the dev server of Vite injects scripts without a nonce.
     const script = import.meta.env.DEV ? "'self' 'unsafe-inline' 'unsafe-eval'" : `'self' 'nonce-${nonce}'`;
-    // The browser sends a logo straight to the storage and reads it there (ADR 0024). Nothing else opens.
+    // The browser sends a logo straight to the bucket and reads it there (ADR 0024). Nothing else opens.
     const storage = env.FILE_STORAGE_ORIGIN;
     setResponseHeaders(
         new Headers({

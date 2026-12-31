@@ -73,15 +73,15 @@ async function policy(origin?: string) {
     return (headers.get("content-security-policy") ?? "").replace(/'nonce-[^']+'/, "'nonce'").split("; ");
 }
 
-test("the policy allows the one origin of the storage, for the transfer and the logo only (FS08, ADR 0024)", async () => {
+test("W2: the policy allows the one bucket of the storage, for the transfer and the logo only (FS08, ADR 0024)", async () => {
     useMockApi();
     const closed = await policy();
     expect(closed).toContain("img-src 'self' data:");
     expect(closed.join()).not.toContain("connect-src");
-    const open = await policy("https://files.example.test");
+    const open = await policy("https://files.example.test/bucket/");
     expect(open.filter((directive) => !closed.includes(directive))).toEqual([
-        "img-src 'self' data: https://files.example.test",
-        "connect-src 'self' https://files.example.test",
+        "img-src 'self' data: https://files.example.test/bucket/",
+        "connect-src 'self' https://files.example.test/bucket/",
     ]);
     expect(closed.filter((directive) => !open.includes(directive))).toEqual(["img-src 'self' data:"]);
 });

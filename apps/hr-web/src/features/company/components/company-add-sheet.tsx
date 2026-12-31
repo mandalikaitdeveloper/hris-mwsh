@@ -11,7 +11,7 @@ import { SUBMIT_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Building2, X } from "lucide-react";
+import { Building2, Plus, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useUnsaved } from "#/components/layout/use-unsaved";
@@ -62,6 +62,7 @@ export function CompanyAddSheet({ onClose }: { onClose: () => void }) {
                         <SubmitButton
                             {...state}
                             texts={SUBMIT_TEXT}
+                            icon={Plus}
                             secondary={
                                 <Button variant="outline" disabled={state.busy} onClick={close}>
                                     <X aria-hidden />
@@ -69,7 +70,7 @@ export function CompanyAddSheet({ onClose }: { onClose: () => void }) {
                                 </Button>
                             }
                         >
-                            Simpan
+                            Tambah
                         </SubmitButton>
                     </>
                 }

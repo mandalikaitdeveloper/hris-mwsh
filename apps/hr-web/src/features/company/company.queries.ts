@@ -1,6 +1,12 @@
-import type { ActiveContext } from "@hris/web-core/active-context";
+import { type ActiveContext, group } from "@hris/web-core/active-context";
 import { queryOptions } from "@tanstack/react-query";
-import { getCompanyFn, getOwnCompanyFn, listCompaniesFn } from "./company.functions";
+import {
+    getCompanyFn,
+    getGroupProfileFn,
+    getGroupSetupFn,
+    getOwnCompanyFn,
+    listCompaniesFn,
+} from "./company.functions";
 import type { CompanySearch } from "./company.schema";
 
 type Read = { context: ActiveContext; id: string; background?: true; signal: AbortSignal };
@@ -14,6 +20,26 @@ const read = ({ context, id, background, signal }: Read) =>
 /** Every key starts with the feature and the active context, then holds each value that `queryFn` reads (FA06). */
 export const companyQueries = {
     all: (context: ActiveContext) => ["company", context] as const,
+    /** Several screens change these steps, so each visit of the start page asks again. */
+    setup: () =>
+        queryOptions({
+            queryKey: [...companyQueries.all(group), "setup"],
+            queryFn: ({ signal }) => getGroupSetupFn({ data: { context: { kind: "group" } }, signal }),
+            staleTime: 0,
+        }),
+    groupProfile: () =>
+        queryOptions({
+            queryKey: [...companyQueries.all(group), "group-profile"],
+            queryFn: ({ signal }) => getGroupProfileFn({ data: { context: { kind: "group" } }, signal }),
+        }),
+    /** The same name for an open form. Nobody asked for this read, so it must not extend the session (S31). */
+    watchGroupProfile: () =>
+        queryOptions({
+            queryKey: [...companyQueries.all(group), "group-profile", "watch"],
+            queryFn: ({ signal }) =>
+                getGroupProfileFn({ data: { context: { kind: "group" }, background: true }, signal }),
+            refetchInterval: 60_000,
+        }),
     list: (context: ActiveContext, search: CompanySearch) =>
         queryOptions({
             queryKey: [...companyQueries.all(context), "list", search],

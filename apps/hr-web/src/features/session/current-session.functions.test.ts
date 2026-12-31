@@ -24,7 +24,7 @@ test("the session answer holds the ends, the clock of the web server, and no tok
         account_id: ACCOUNT,
         name: "Sari Wulandari",
         username: "sari",
-        companies: [{ id: COMPANY, name: "PT Contoh Satu" }],
+        companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }],
         group_keys: ["account_setup:access"],
         group_references: ["group_role"],
         group_name: "Grup Contoh",

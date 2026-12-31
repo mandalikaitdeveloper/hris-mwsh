@@ -180,8 +180,8 @@ async function fill() {
 test("the button names the open fields until the form is complete (DS-O04)", async () => {
     const { user } = await open();
     await user.click(await button("Tambah Perusahaan"));
-    screen.getByText("Lengkapi: Kode, Nama.");
-    expect((await button("Simpan")).hasAttribute("disabled")).toBe(true);
+    await screen.findByText("Lengkapi: Kode, Nama.");
+    expect((await button("Tambah")).hasAttribute("disabled")).toBe(true);
     screen.getByText("Singkatan yang unik, paling banyak 20 karakter. Contoh: PTA.");
     await user.type(await field("Email"), "bukan email");
     screen.getByText("Lengkapi: Kode, Nama. Perbaiki: Email.");
@@ -194,21 +194,21 @@ test("AC2: a taken code shows at its field, the input stays, and a change opens 
         failure({ code: "code_taken", details: [{ path: "code", code: "taken", message: "x" }] }),
     );
     const { user, refresh } = await fill();
-    await user.click(await button("Simpan"));
+    await user.click(await button("Tambah"));
     await screen.findByText("Kode ini sudah dipakai.");
     const code = await field("Kode");
     expect(document.activeElement).toBe(code);
     expect([code.value, (await field("Nama")).value]).toEqual(["pta", "PT Baru"]);
-    expect((await button("Simpan")).hasAttribute("disabled")).toBe(true);
+    expect((await button("Tambah")).hasAttribute("disabled")).toBe(true);
     await user.type(code, "b");
-    expect((await button("Simpan")).hasAttribute("disabled")).toBe(false);
+    expect((await button("Tambah")).hasAttribute("disabled")).toBe(false);
     expect(refresh).not.toHaveBeenCalled();
 });
 
 test("a new Company opens its detail page, and the lists of all tabs read again (FD05, FD10)", async () => {
     server.addCompanyFn.mockResolvedValue({ ...RECORD, version: 1 });
     const { user, router, refresh } = await fill();
-    await user.click(await button("Simpan"));
+    await user.click(await button("Tambah"));
     // The form still holds the typed values, and nobody asks about them.
     await waitFor(() => expect(router.state.location.pathname).toBe(`/group/companies/${COMPANY}`));
     expect(screen.queryByText("Buang perubahan?")).toBeNull();
@@ -226,7 +226,7 @@ test.each([
 ])("%s of Tambah is uncertain, never a failure (DS-M07)", async (_name, cause) => {
     server.addCompanyFn.mockRejectedValue(cause);
     const { user } = await fill();
-    await user.click(await button("Simpan"));
+    await user.click(await button("Tambah"));
     expect((await screen.findByRole("alert")).textContent).toBe(
         "Status penyimpanan belum pasti. Periksa daftar Perusahaan dahulu.",
     );

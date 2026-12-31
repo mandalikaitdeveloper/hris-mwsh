@@ -1,6 +1,6 @@
 import { Alert } from "@hris/ui/alert";
 import { Skeleton } from "@hris/ui/skeleton";
-import { group } from "@hris/web-core/active-context";
+import { type ActiveContext, group } from "@hris/web-core/active-context";
 import { ERROR_TEXT, type FeatureErrors } from "@hris/web-core/messages";
 import { can } from "@hris/web-core/rights";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +24,7 @@ import { RightsText } from "./rights-table";
 
 type RoleQuery = ReturnType<typeof organizationQueries.role> | ReturnType<typeof organizationQueries.groupRole>;
 type Shared = {
+    context: ActiveContext;
     watch: RoleQuery;
     mayGrant: boolean;
     mayRemove: boolean;
@@ -67,6 +68,7 @@ export function RoleRightsPage({ place, roleId, companyName }: { place: Place; r
                 <RightsView
                     key={roleId}
                     read={read}
+                    context={contextOf(place)}
                     watch={organizationQueries.watchRole(place, roleId)}
                     mayGrant={rights !== undefined && can(rights, operations.replaceKeys)}
                     mayRemove={rights !== undefined && can(rights, operations.removeRole)}
@@ -106,6 +108,7 @@ export function GroupRoleRightsPage({ roleId }: { roleId: string }) {
                 <RightsView
                     key={roleId}
                     read={read}
+                    context={context}
                     watch={organizationQueries.watchGroupRole(roleId)}
                     mayGrant={rights !== undefined && can(rights, "PUT /hr/group/roles/{id}/keys")}
                     mayRemove={rights !== undefined && can(rights, "DELETE /hr/group/roles/{id}")}
@@ -142,7 +145,9 @@ function RoleStates({ role: { data, error }, children }: StatesProps) {
 }
 
 function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
-    const { mayGrant, mayRemove, back, scope, peopleText, replace, refresh, removal } = props;
+    const { context, mayGrant, mayRemove, back, scope, peopleText, replace, refresh, removal } = props;
+    const { rights } = useRights(context);
+    const readPerson = context.kind === "group" ? "GET /hr/group/accounts/{id}" : "GET /hr/accounts/{id}";
     const [base, setBase] = useState(read);
     const [removing, setRemoving] = useState(false);
     const queryClient = useQueryClient();
@@ -169,6 +174,7 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
             back={back}
             scope={scope}
             peopleText={peopleText}
+            people={rights && can(rights, readPerson) ? context : undefined}
             onRemove={mayRemove && !fixed ? () => leave(() => setRemoving(true)) : undefined}
         >
             {content}

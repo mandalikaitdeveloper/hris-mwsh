@@ -38,6 +38,18 @@ export const LOGO_ERRORS = {
 /** The kinds that the file chooser offers. */
 export const LOGO_KINDS = "image/jpeg,image/png" satisfies `${LogoKind},${LogoKind}`;
 
+/** The steps of the Group start, and the name of the Group. */
+export const SETUP_TEXT = {
+    done: "Selesai",
+    open: "Belum diisi",
+    active: (companies: number) => `${companies} aktif`,
+    left: (company: string) => `${company} belum diisi`,
+    leftCount: (companies: number) => `${companies} Perusahaan belum diisi`,
+    nameScope: "Berlaku untuk semua Perusahaan.",
+    nameSaved: "Nama Grup disimpan",
+    nameUncertain: "Status penyimpanan belum pasti. Periksa nama Grup dahulu.",
+} as const;
+
 /** The copy table of `docs/modules/company/ui.md`, word by word (DS-W10). */
 export const COMPANY_TEXT = {
     listTitle: "Perusahaan",

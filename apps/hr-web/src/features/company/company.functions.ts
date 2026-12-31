@@ -5,11 +5,14 @@ import {
     activateCompany,
     addCompany,
     changeCompany,
+    changeGroupProfile,
     changeOwnCompany,
     completeLogo,
     completeOwnLogo,
     deactivateCompany,
     getCompany,
+    getGroupProfile,
+    getGroupSetup,
     getOwnCompany,
     listCompanies,
     removeLogo,
@@ -17,6 +20,21 @@ import {
     startLogo,
     startOwnLogo,
 } from "./company.server";
+
+export const getGroupSetupFn = createServerFn()
+    .middleware([operation("GET /hr/group/setup")])
+    .validator(companyInput.setup)
+    .handler(({ context }) => getGroupSetup(context.api));
+
+export const getGroupProfileFn = createServerFn()
+    .middleware([operation("GET /hr/group/profile")])
+    .validator(companyInput.groupProfile)
+    .handler(({ context }) => getGroupProfile(context.api));
+
+export const changeGroupProfileFn = createServerFn({ method: "POST" })
+    .middleware([operation("PUT /hr/group/profile")])
+    .validator(companyInput.changeGroupProfile)
+    .handler(({ data, context }) => changeGroupProfile(context.api, data.body));
 
 export const listCompaniesFn = createServerFn()
     .middleware([operation("GET /hr/group/companies")])

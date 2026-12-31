@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
+import { Skeleton } from "@hris/ui/skeleton";
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { SubmitButton } from "@hris/ui/submit-button";
 import type { ActiveContext } from "@hris/web-core/active-context";
@@ -10,6 +11,7 @@ import { SUBMIT_TEXT, UI_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useUnsaved } from "#/components/layout/use-unsaved";
@@ -20,8 +22,10 @@ import type { CompanyRecord } from "../company.server";
 import { CompanyFacts } from "./company-facts";
 import { CompanyFields, FIELD_LABELS } from "./company-fields";
 import { CompanyFrame } from "./company-frame";
-import { CompanyLogoCard } from "./company-logo-card";
 import { useRefreshCompanies } from "./use-refresh-companies";
+
+// A part of its own, so the form shows first (FA16).
+const CompanyLogoCard = lazy(() => import("./company-logo-card").then((part) => ({ default: part.CompanyLogoCard })));
 
 type Props = {
     context: ActiveContext;
@@ -87,7 +91,9 @@ export function CompanyEditor({ context, base, newer, onBase, onStatus }: Props)
             }
         >
             <div className="mb-5">
-                <CompanyLogoCard context={context} company={base} />
+                <Suspense fallback={<Skeleton className="h-24" />}>
+                    <CompanyLogoCard context={context} company={base} />
+                </Suspense>
             </div>
             <form
                 noValidate

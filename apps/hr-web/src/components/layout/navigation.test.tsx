@@ -78,6 +78,20 @@ test("a Company shows its own entry, and only with the read right there (FS12)",
     await waitFor(() => expect(link("Profil Perusahaan")).toBeNull());
 });
 
+test("Pengguna stands between Posisi and Role Grup, and in a Company after the structure (S27)", async () => {
+    const keys = ["company_setup:read", "organization_setup:read", "account_setup:read", "group_role:read"];
+    const { unmount } = await open("/group", session({ group_keys: keys }));
+    const names = () => screen.getAllByRole("link").map((entry) => entry.textContent);
+    expect(names()).toEqual(["Beranda", "Perusahaan", "Struktur Organisasi", "Posisi", "Pengguna", "Role Grup"]);
+    expect(link("Pengguna")?.getAttribute("href")).toBe("/group/accounts");
+    unmount();
+    inCompanies({ [COMPANY]: ["company:read", "organization:read", "account:read"] });
+    await open(`/c/${COMPANY}`);
+    await screen.findByRole("link", { name: "Pengguna" });
+    expect(names()).toEqual(["Beranda", "Profil Perusahaan", "Struktur Organisasi", "Pengguna"]);
+    expect(link("Pengguna")?.getAttribute("href")).toBe(`/c/${COMPANY}/accounts`);
+});
+
 test("an unknown Company asks for no rights and shows no entry (DS-HR06)", async () => {
     await open("/c/99999999-9999-4999-8999-999999999999");
     expect(rights).not.toHaveBeenCalled();
@@ -119,7 +133,7 @@ test("a switch to a mode without that screen opens its start page, without id an
 
 test("the later of two quick switches wins", async () => {
     const third = "44444444-4444-4444-8444-444444444444";
-    const companies = [...session().companies, { id: third, name: "PT Contoh Tiga" }];
+    const companies = [...session().companies, { id: third, name: "PT Contoh Tiga", logo_url: null }];
     let answerFirst = () => {};
     rights.mockImplementation((options) => {
         const answer = { permissions: ["company:read"], references: [] };

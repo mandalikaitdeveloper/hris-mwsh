@@ -8,16 +8,18 @@ import { can } from "@hris/web-core/rights";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Building2, Plus, SearchX } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
 import { useRights } from "#/components/layout/use-rights";
 import { COMPANY_STATUS, COMPANY_TEXT, STATUS_TONE } from "../company.labels";
 import { companyQueries } from "../company.queries";
 import type { CompanySearch } from "../company.schema";
 import type { CompanyRow } from "../company.server";
-import { CompanyAddSheet } from "./company-add-sheet";
 import { CompanyFilters } from "./company-filters";
 import { CompanyLogo } from "./company-logo";
+
+// Loaded when it opens, so the list stays small (FA16).
+const CompanyAddSheet = lazy(() => import("./company-add-sheet").then((part) => ({ default: part.CompanyAddSheet })));
 
 type Props = {
     search: CompanySearch;
@@ -96,7 +98,7 @@ export function CompanyList({ search, onSearch }: Props) {
                 }
                 empty={<Empty filtered={filtered} mayAdd={mayAdd} />}
             />
-            {adding && <CompanyAddSheet onClose={() => setAdding(false)} />}
+            <Suspense>{adding && <CompanyAddSheet onClose={() => setAdding(false)} />}</Suspense>
         </div>
     );
 }

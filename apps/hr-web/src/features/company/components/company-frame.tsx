@@ -7,7 +7,7 @@ import { ContextBadge } from "#/components/layout/context-badge";
 import { COMPANY_STATUS, STATUS_TONE } from "../company.labels";
 import type { CompanyRecord } from "../company.server";
 import { CompanyLogo } from "./company-logo";
-import { statusAction } from "./company-status-dialog";
+import { statusAction } from "./status-action";
 
 type Props = {
     company: CompanyRecord;
