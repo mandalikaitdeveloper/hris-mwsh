@@ -63,8 +63,13 @@ Notes:
 - N9: **Sources in the browser build.** No server file reaches the browser: the build of Start and `verify-bundle.ts` check it. No source map is public.
 - N10: **Parallel order.** First T0 and T2, alone. T2 ends with the contract lock (flow §6.2). Then T1, T4, and T5 run at once, and T3 follows T1. When T4 and T5 are merged,
   `fe-hr` and `fe-emp` run beside each other. Each free task starts at once (user, 2026-12-31; L002). The limit is the memory: one Go test run with `-race` at a time.
+- N13: **Two workers in hr-web.** T7 (sign-in pages) and T9 (signed-in frame) run at once in two worktrees. T9 puts its server functions, labels, and queries into own files of
+  `features/session/`. The coordinator merges them before T8 and T10.
 - N11: **Shared packages after T5.** `fe-hr` and `fe-emp` do not write in `packages/`. A missing component or helper goes to the coordinator, who gives it to one of them
   and merges it into the other track.
+- N12: **Environment of a web app.** `API_URL`, `WEB_SERVER_SECRET`, `APP_NAME`, `APP_ICON_DIR` (optional), `APP_ENV` (the badge of DS-HR), `HR_APP_URL`, `EMPLOYEE_APP_URL`, and
+  the port. Each app has an `.env.example`. `turbo.json` passes each one. `src/server/env.ts` checks them, and T6 and T11 prove with a second value of `APP_NAME` that a built
+  app reads them at its start, not at the build (AC57).
 
 ## Criteria and their proof
 
@@ -126,7 +131,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-sign-in-screens.md, written by this session in T15
-- Contract SHA: `0e01691`
+- Contract SHA: `0e01691`, amended additively by `66f7abb` (`account_id` in the employee session)
 - Fork SHA: `PENDING` (after T5)
 - Base commit: `5ead0a5`
 - Environment per track: main checkout `hris_core_dev`, Redis 6, API 3200, web 3201 and 3202. `web` and `fe-emp` run Vitest and a build only, web port 3212. UAT:
@@ -140,6 +145,11 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T2 | claude:sonnet | e0d4d8a → 0e01691 | the Verification of T2 and the end checks | 0 | report-T2.md; read by the coordinator. Contract lock |
 | task | T1 | claude:sonnet | 6f0e7a5 → ff712ce | the Verification of T1 and the end checks | 0 | report-T1.md; read by the coordinator |
 | task | T5 | claude:sonnet | 0b649c4 → 73e5658 | the Verification of T5 and the end checks | 0 | report-T5.md; 45 tests, each guard broken once; read by the coordinator. Visual checks follow with the first screens |
+| task | T4 | claude:sonnet | 0b649c4 → 6dbaf15, 77b4050 | the Verification of T4 and the end checks | 0 | report-T4.md; 109 tests; read by the coordinator. The second commit is the shared path at the end of a session |
+| merge | T4, T5 | claude:opus-5.6 | → 52731d0 | check, tests, lint of the packages | 0 | base of `fe-hr` |
+| task | T6 | claude:sonnet | 52731d0 → 71616fa | the Verification of T6 and the end checks | 0 | report-T6.md; 51 tests, 24 broken guards; read by the coordinator |
+| task | T3 | claude:sonnet | 897aea6 → 4261a56 | the Verification of T3 and the end checks | 0 | report-T3.md; each guard broken once; read by the coordinator. Run once on `hris_core_dev` with the consent of the user |
+| task | T2, amendment | claude:sonnet | 52731d0 → 66f7abb | test first, the end checks | 0 | `account_id` in `GET /me/session`, for the tab channel (AB16) |
 
 ## Record
 
