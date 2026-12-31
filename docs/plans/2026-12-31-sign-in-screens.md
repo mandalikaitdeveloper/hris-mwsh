@@ -179,6 +179,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | fix | stronger passwords and the meter (BR16, BR43) | claude:sonnet | e73f33f, e9da73a (be), a6e566e, fc91e7f, b4c1e9b, 587c563, 179ff32 (fe) | tests, lint, build | 0 | the owner chose rules about character kinds |
 | gate | code review r4 | codex:gpt-6-luna | d1237fe | two slices | 0 | REVISE: one medium finding, fixed in e9da73a |
 | gate | code review r5 | codex:gpt-6-luna | 508cf31 | two slices | 0 | web APPROVED; the finding of the API is an accepted low risk |
+| gate | full gate of the final code | claude:opus-5.6 | 508cf31 | API: `go test -race` of 19 packages (the test of 100 sign-ins at once ran alone, all others together), `golangci-lint`, `sqlc diff`, contract. Web: 713 tests, check, build, lint, greps, bundle. Scripts: 249 tests and every `check:*` | 0 | only docs changed after it |
 
 ## Record
 
