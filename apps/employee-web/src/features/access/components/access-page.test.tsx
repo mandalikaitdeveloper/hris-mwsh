@@ -93,7 +93,7 @@ test("the field tells the browser it is a new password (FF09), with the help, an
 });
 
 const RULES = [
-    "Minimal 15 karakter (8 dengan verifikasi dua langkah)",
+    "Minimal 15 karakter (8 dengan kode verifikasi)",
     "Huruf besar dan huruf kecil",
     "Angka",
     "Simbol atau spasi",

@@ -118,7 +118,8 @@ export function AccessPage({ links }: { links: Links }) {
                         icon={Lock}
                         size="touch"
                         autoComplete="new-password"
-                        help={PASSWORD_METER_TEXT.hint}
+                        // 12px as the meter below it; `text-help` is 14px in this app.
+                        help={<span className="block text-xs">{PASSWORD_METER_TEXT.hint}</span>}
                         describedBy={rulesId}
                         enterKeyHint="done"
                     />

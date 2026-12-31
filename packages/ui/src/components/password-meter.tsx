@@ -37,7 +37,7 @@ export function PasswordMeter({ level, label, rules, id }: Props) {
                 <p
                     role="status"
                     aria-atomic
-                    className="ml-auto h-5 w-22 max-w-full shrink-0 text-right text-help leading-5 whitespace-nowrap"
+                    className="ml-auto h-5 w-22 max-w-full shrink-0 text-right text-xs leading-5 whitespace-nowrap"
                 >
                     {level > 0 && (
                         <>
@@ -47,15 +47,13 @@ export function PasswordMeter({ level, label, rules, id }: Props) {
                     )}
                 </p>
             </div>
-            <ul id={id} className="flex flex-col gap-1">
+            {/* A quiet note under the field: 12px in both apps, and only the icon of a met rule has a color. */}
+            <ul id={id} className="flex flex-col gap-0.5 text-xs text-muted-foreground">
                 {rules.map(({ text, met }) => {
                     const Icon = met ? Check : Circle;
                     return (
-                        <li key={text} className="flex items-start gap-2 text-help">
-                            <Icon
-                                aria-hidden
-                                className={cn("mt-px size-4 shrink-0", met ? "text-success" : "text-muted-foreground")}
-                            />
+                        <li key={text} className="flex items-start gap-2">
+                            <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", met && "text-success")} />
                             <span>
                                 {text}
                                 <span className="sr-only">: {met ? "terpenuhi" : "belum"}</span>
