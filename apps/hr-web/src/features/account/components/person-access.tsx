@@ -1,3 +1,4 @@
+import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@hris/ui/dropdown-menu";
 import { FormAlert } from "@hris/ui/form-alert";
@@ -29,8 +30,14 @@ type Props = { context: ActiveContext; person: Person };
 const effectIn = ({ kind }: ActiveContext, effect: string) =>
     kind === "group" ? `${PEOPLE_TEXT.everyCompany} ${effect}` : effect;
 
+type AccessProps = Props & {
+    /** The person has no password, and a new right ended the link that they may hold. */
+    linkEnded: boolean;
+    onLinked: () => void;
+};
+
 /** The link for a password, and the end of all access. */
-export function PersonAccess({ context, person }: Props) {
+export function PersonAccess({ context, person, linkEnded, onLinked }: AccessProps) {
     const { rights } = useRights(context);
     const refresh = useRefreshPeople();
     const { titleRef, focusTitle } = useTitleFocus();
@@ -45,6 +52,7 @@ export function PersonAccess({ context, person }: Props) {
             await import("./access-link-dialog");
             setLink({ ...(await calls.issueLink(person.id)), person: person.name });
         },
+        onSuccess: onLinked,
     });
     const operations = operationsOf(context);
     const mayLink = rights !== undefined && can(rights, operations.link);
@@ -70,6 +78,7 @@ export function PersonAccess({ context, person }: Props) {
                 {PEOPLE_TEXT.access}
             </h2>
             {mayLink && <p className="text-help text-muted-foreground">{PEOPLE_TEXT.accessHint}</p>}
+            {mayLink && linkEnded && <Alert tone="info">{PEOPLE_TEXT.linkEnded}</Alert>}
             <div className="flex flex-wrap justify-between gap-2">
                 {mayLink && (
                     <Button variant="outline" disabled={issue.isPending} onClick={() => issue.mutate()}>

@@ -52,3 +52,32 @@ test("the page hears of the reload before it runs, and only for another Account 
     await delivered();
     expect(order).toEqual(["told", "reload"]);
 });
+
+test("a message of another shape does nothing, and the next good one still counts (FT03)", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("window", { location: { reload } });
+    const { onKeys } = tab("acc-1");
+    const raw = new BroadcastChannel("hris-test-app"); // a tab of an older release
+    open.push(raw);
+    const wrong = [
+        null,
+        "acc-2",
+        {},
+        { account: "acc-2" },
+        { account: 2, keys: [] },
+        { keys: [["company"]] },
+        { account: "acc-1", keys: "company" },
+        { account: "acc-1", keys: ["company"] },
+        { account: "acc-2", keys: [["company"], null] },
+    ];
+    for (const message of wrong) raw.postMessage(message);
+    await delivered();
+    expect(onKeys).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    raw.postMessage({ account: "acc-1", keys: [["company"]] });
+    await delivered();
+    expect(onKeys).toHaveBeenCalledExactlyOnceWith([["company"]]);
+    raw.postMessage({ account: "acc-2", keys: [] });
+    await delivered();
+    expect(reload).toHaveBeenCalledOnce();
+});

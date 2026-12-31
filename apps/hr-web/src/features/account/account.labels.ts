@@ -51,6 +51,9 @@ export const PEOPLE_TEXT = {
     taken: (person: string) => `${person} dikeluarkan`,
     access: "Tautan Akses",
     accessHint: "Tautan baru menggantikan tautan sebelumnya.",
+    /** After a Jabatan or a Group role was given to a person without a password. */
+    linkEnded:
+        "Tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi.",
     linking: "Membuat...",
     linkTitle: (person: string) => `Kirim tautan ini ke ${person}`,
     linkOnce: {
@@ -77,11 +80,11 @@ export const PERSON_ERRORS = {
     group: EMAIL_TAKEN,
 } satisfies Record<"company" | "group", FeatureErrors>;
 
-/** In the Group mode, a link for a person with a right in a Company needs one more right. */
+/** In the Group mode, nobody makes a link for a person with a right that they cannot give. */
 export const LINK_ERRORS = {
     company: PERSON_ERRORS.company,
     group: {
         permission_denied:
-            "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses di Perusahaan.",
+            "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses yang tidak dapat Anda berikan.",
     },
 } satisfies Record<"company" | "group", FeatureErrors>;
