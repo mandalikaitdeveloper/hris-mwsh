@@ -103,7 +103,7 @@ Out of scope: the tax number and the legal name (the owner did not choose them),
 | BR5 | An inactive Company is closed to everybody in both apps. Its data stays. The Group mode still lists it and can activate it. Both changes need a reason | service | implemented |
 | BR6 | A Company is never deleted | service | implemented |
 | BR7 | A new Company opens for the system role only, until somebody holds a Jabatan in it. A Group right sets it up from the Group mode at once | service | implemented |
-| BR8 | A logo is a JPEG or PNG of at most 2 MB. The server checks and rewrites it before anybody sees it. Without a logo, the app shows the initials, without the legal form at the start: "PT Uji Satu" is "US" | service | implemented |
+| BR8 | A logo is a JPEG or PNG of at most 2 MB. The server checks and rewrites it before anybody sees it. Without a logo, the app shows the initials, from letters and digits and without the legal form: "PT Uji Satu" is "US", "PT Contoh (Persero)" is "CO" | service | implemented |
 | BR10 | The installation holds at most 100 Companies, inactive ones included | service | implemented |
 | BR9 | A failed logo upload never blocks a Company or changes its current logo | service, hr-web | implemented |
 
