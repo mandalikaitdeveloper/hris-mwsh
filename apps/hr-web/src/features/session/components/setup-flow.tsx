@@ -1,4 +1,4 @@
-import { RotateCcw, ShieldCheck, WifiOff } from "lucide-react";
+import { RotateCcw, WifiOff } from "lucide-react";
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
@@ -6,10 +6,10 @@ import { Skeleton } from "@hris/ui/skeleton";
 import { AppError, errorText, isUncertain } from "@hris/web-core/app-error";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { Frame } from "#/components/layout/frame";
 import { setUpFactorFn } from "../second-factor.functions";
 import { FACTOR_TEXT } from "../second-factor.labels";
 import { startOverFn } from "../sign-in.functions";
-import { PageTitle } from "./page-title";
 import { RecoveryCodes } from "./recovery-codes";
 import { SetupForm } from "./setup-form";
 
@@ -52,7 +52,12 @@ export function SetupFlow({ appName, needsPassword, onDone, onRestart, onStartOv
     }, [ask]);
     const startOver = useMutation({ mutationFn: () => startOverFn(), onSuccess: onStartOver, onError: setFailure });
 
-    if (codes) return <RecoveryCodes appName={appName} codes={codes} onDone={onDone} />;
+    if (codes)
+        return (
+            <Frame title={FACTOR_TEXT.codesTitle}>
+                <RecoveryCodes appName={appName} codes={codes} onDone={onDone} />
+            </Frame>
+        );
 
     const stopped = lost || (!factor && failure !== undefined);
     const startOverButton = (
@@ -67,8 +72,7 @@ export function SetupFlow({ appName, needsPassword, onDone, onRestart, onStartOv
         </Button>
     );
     return (
-        <>
-            <PageTitle icon={ShieldCheck}>{FACTOR_TEXT.setupTitle}</PageTitle>
+        <Frame title={FACTOR_TEXT.setupTitle}>
             {stopped ? (
                 <>
                     <Alert icon={lost ? WifiOff : offlineIcon(failure)}>
@@ -97,6 +101,6 @@ export function SetupFlow({ appName, needsPassword, onDone, onRestart, onStartOv
                     {startOverButton}
                 </>
             )}
-        </>
+        </Frame>
     );
 }

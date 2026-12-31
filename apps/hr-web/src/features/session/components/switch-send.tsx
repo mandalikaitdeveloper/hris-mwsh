@@ -1,13 +1,12 @@
-import { CircleAlert, House, ShieldX, Smartphone } from "lucide-react";
+import { House } from "lucide-react";
 import { offlineIcon } from "@hris/ui/offline-icon";
-import { IconTitle } from "@hris/ui/icon-title";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { AppError, errorText } from "@hris/web-core/app-error";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { readSwitchState } from "@hris/web-core/switch-fragment";
 import { useState } from "react";
-import { CardPage } from "#/components/layout/card-page";
+import { Frame } from "#/components/layout/frame";
 import { sendSwitchFn } from "#/features/session/switch.functions";
 import { SwitchWait } from "./switch-card";
 import { takeFragment, useRunOnce } from "./use-run-once";
@@ -32,22 +31,17 @@ export function SwitchSend() {
         }
     });
 
-    if (!failure) return <SwitchWait icon={Smartphone} />;
+    if (!failure) return <SwitchWait />;
     const refused = failure.cause instanceof AppError && failure.cause.status === 403;
     return (
-        <CardPage>
-            <IconTitle icon={refused ? ShieldX : CircleAlert}>
-                <h1 className="text-2xl font-bold tracking-tight">
-                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
-                </h1>
-            </IconTitle>
+        <Frame title={refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}>
             <Alert icon={offlineIcon(failure.cause)}>{errorText(failure.cause)}</Alert>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" size="lg">
                 <a href="/">
                     <House aria-hidden />
                     Ke Beranda
                 </a>
             </Button>
-        </CardPage>
+        </Frame>
     );
 }

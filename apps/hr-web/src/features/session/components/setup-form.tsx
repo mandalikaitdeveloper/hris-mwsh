@@ -31,7 +31,7 @@ type Props = {
 /** One numbered block. The list gives the number to a screen reader, so the drawn one is hidden. */
 function Step({ number, children }: { number: number; children: ReactNode }) {
     return (
-        <li className="flex gap-3 rounded-md border border-border p-3">
+        <li className="flex gap-3">
             <span
                 aria-hidden
                 className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-help font-bold text-primary"
@@ -71,7 +71,7 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
     // FS03: an address of another scheme gives no link.
     const appLink = factor.otpauth_url.startsWith("otpauth://") ? factor.otpauth_url : undefined;
     return (
-        <ol className="flex flex-col gap-3 text-body">
+        <ol className="flex flex-col gap-5 text-body">
             <Step number={1}>
                 <p>{FACTOR_TEXT.stepInstall}</p>
             </Step>
@@ -107,7 +107,7 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
                 <form
                     noValidate
                     method="post"
-                    className="flex flex-col gap-4"
+                    className="flex flex-col gap-5"
                     onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
                 >
                     {needsPassword && (
@@ -116,14 +116,21 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
                             name="password"
                             label="Kata Sandi"
                             icon={Lock}
+                            size="touch"
                             autoComplete="current-password"
                         />
                     )}
-                    <CodeField control={form.control} name="code" label="Kode Verifikasi" icon={ShieldCheck} />
+                    <CodeField
+                        control={form.control}
+                        name="code"
+                        label="Kode Verifikasi"
+                        icon={ShieldCheck}
+                        size="touch"
+                    />
                     <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
                         {form.formState.errors.root?.server?.message}
                     </FormAlert>
-                    <Button type="submit" disabled={!hydrated || busy}>
+                    <Button type="submit" size="lg" className="mt-1" disabled={!hydrated || busy}>
                         {busy ? "Memproses..." : "Lanjut"}
                         <ArrowRight aria-hidden />
                     </Button>
