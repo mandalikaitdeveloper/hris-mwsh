@@ -195,6 +195,8 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | fix | T7 | claude:opus | 1846078 → ba1c36a | P5, the modules auth, migrations, cmd, lint, `sqlc diff`, rules, 12 broken guards | 0 | a link that was redeemed before the give stays possible: the rule covers an unused link |
 | review-CODE | T17, T18, T19 | codex:gpt-6-luna | b51e7b4 | five slices | 0 | four APPROVED, one REVISE by one finding, accepted (`docs/reviews/2026-12-31-group-setup-code-fe-a-r2.md`) |
 | fix | T17 | claude:opus | 12a2eb0 → 7a9b2f2 | 4-F1, the empty line of a list, two texts; web-core 165, hr-web 204, lint, check, build, greps | 0 | 296 of 300 KB; the text of an ended link gets softer with the UAT fixes |
+| review-CODE | P5 of T7 | codex:gpt-6-luna | 19b23bf | one slice | 0 | REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-people-r2.md`) |
+| docs | T20 | this session | a358628 | refs, workflow, skills, lessons, 251 script tests | 0 | the QA report and the UAT report follow |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
