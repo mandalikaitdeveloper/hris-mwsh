@@ -97,6 +97,25 @@ test("the page shows the name, the people, and the level of each module (AC5, DS
     expect(server.getRoleFn).toHaveBeenCalledOnce();
 });
 
+test("a holder is a link to the person only with the read right for people, in both modes (S27, FS12)", async () => {
+    const href = () => screen.queryByRole("link", { name: "Budi Santoso" })?.getAttribute("href");
+    const id = holders[0]?.account_id;
+    const views = [
+        () => open(COMPANY_ALL),
+        () => open([...COMPANY_ALL, "account:read"]),
+        () => openPrepared(GROUP_ALL),
+        () => openPrepared([...GROUP_ALL, "account_setup:read"]),
+    ];
+    const found = [];
+    for (const show of views) {
+        const { unmount } = await show();
+        screen.getByText("Budi Santoso");
+        found.push(href());
+        unmount();
+    }
+    expect(found).toEqual([undefined, `/c/${COMPANY}/accounts/${id}`, undefined, `/group/accounts/${id}`]);
+});
+
 test("a change needs a reason, names its reach, and sends the complete set with its version (BR5, BR13, FD11)", async () => {
     server.replaceRoleKeysFn.mockResolvedValue({ ...record, keys: ["tree:see", "tree:edit"], version: 6 });
     const { user, refresh } = await open();
