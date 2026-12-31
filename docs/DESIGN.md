@@ -142,6 +142,7 @@ The size of a text is a token, because the two apps are read at a different dist
 | Text in a field | `text-field` | 14px, 16px below `md` | 16px |
 | Form label | `text-label font-medium text-foreground` | 13px, as written | 14px, as written |
 | Help and message of a field, secondary line | `text-help` | 12px | 14px |
+| List of the password rules under its field (owner, 2026-12-31) | `text-xs text-muted-foreground` | 12px | 12px |
 
 | Use in a table or an overview (`hr-web`) | Class |
 |---|---|
