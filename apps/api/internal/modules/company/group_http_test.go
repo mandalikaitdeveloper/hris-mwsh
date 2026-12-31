@@ -1,7 +1,10 @@
 package company_test
 
 import (
+	"fmt"
 	"net/http"
+	"net/url"
+	"path"
 	"strings"
 	"testing"
 	"uuid"
@@ -55,6 +58,21 @@ func TestATakenCodeIsRefusedAtItsField(t *testing.T) {
 	require.Equal(t, 2, app.Count(t, `SELECT count(*) FROM companies`))
 	require.Equal(t, other, decode[company.CompanyDTO](t, rina.get(t, detail(other.ID)), http.StatusOK))
 	require.Equal(t, 2, app.Count(t, `SELECT count(*) FROM audit_logs`), "a refused change leaves no entry")
+}
+
+// The session and the setup read every Company, so their number has a limit (S22). An inactive one counts too.
+func TestTheGroupHoldsAtMost100Companies(t *testing.T) {
+	app := testkit.NewApp(t)
+	rina := groupAdmin(t, app)
+	addCompanies(t, app.DB, 98)
+	newCompany(t, app.DB, "OFF", "PT Tutup", "inactive")
+	rina.add(t, "PTZ", "PT Z")
+
+	res := rina.do(t, http.MethodPost, companies, body{"code": "PTX", "name": "PT X"})
+
+	testkit.RequireError(t, res, http.StatusConflict, apierror.CodeLimitReached)
+	require.Equal(t, 100, app.Count(t, `SELECT count(*) FROM companies`))
+	require.Equal(t, 1, app.Count(t, `SELECT count(*) FROM audit_logs`))
 }
 
 func TestANewCompanyIsActiveAndHoldsItsTrimmedProfile(t *testing.T) {
@@ -116,6 +134,34 @@ func TestAChangeKeepsMissingFieldsAndAnEmptyTextRemovesOne(t *testing.T) {
 	testkit.RequireError(t, rina.do(t, http.MethodPatch, detail(added.ID), body{"name": "PT Lama", "version": 1}),
 		http.StatusConflict, apierror.CodeStaleVersion)
 	require.Equal(t, changed, decode[company.CompanyDTO](t, rina.get(t, detail(added.ID)), http.StatusOK))
+}
+
+// A form that is saved without a change must not make another open form stale or fill the log.
+func TestAChangeWithoutANewValueKeepsTheVersionAndWritesNoEntry(t *testing.T) {
+	app := testkit.NewApp(t)
+	rina := groupAdmin(t, app)
+	added := decode[company.CompanyDTO](t, rina.do(t, http.MethodPost, companies, body{
+		"code": "PTA", "name": "PT A", "address": "Jalan Contoh 1",
+	}), http.StatusCreated)
+	sari := companyAdmin(t, app, added.ID)
+	same := body{"name": " PT A ", "address": "Jalan Contoh 1", "phone": "", "version": 1}
+
+	for _, res := range []testkit.Response{
+		rina.do(t, http.MethodPatch, detail(added.ID), body{"code": "PTA", "version": 1}),
+		rina.do(t, http.MethodPatch, detail(added.ID), same),
+		rina.do(t, http.MethodPatch, detail(added.ID), body{"version": 1}),
+		sari.do(t, http.MethodPatch, ownProfile, same),
+	} {
+		require.Equal(t, added, decode[company.CompanyDTO](t, res, http.StatusOK))
+	}
+	testkit.RequireError(t, rina.do(t, http.MethodPatch, detail(added.ID), body{"name": "PT A", "version": 2}),
+		http.StatusConflict, apierror.CodeStaleVersion)
+	require.Equal(t, added, decode[company.CompanyDTO](t, rina.get(t, detail(added.ID)), http.StatusOK))
+	require.Equal(t, []string{"company.added"}, app.AuditActions(t, added.ID))
+
+	require.Equal(t, http.StatusOK, rina.do(t, http.MethodPost, detail(added.ID)+"/deactivate", body{"reason": "other", "version": 1}).Status)
+	testkit.RequireError(t, rina.do(t, http.MethodPatch, detail(added.ID), body{"name": "PT A", "version": 2}),
+		http.StatusConflict, apierror.CodeInvalidState)
 }
 
 func TestAnUnknownCompanyIsNotFound(t *testing.T) {
@@ -211,6 +257,23 @@ func TestNothingDeletesACompany(t *testing.T) {
 	require.ErrorContains(t, err, "permission denied")
 }
 
+// sentValue returns the value that a request holds in the field, or "" for a missing or a blank one.
+func sentValue(t *testing.T, target string, in any, field string) string {
+	t.Helper()
+	if values, ok := in.(body); ok {
+		if values[field] == nil {
+			return ""
+		}
+		return strings.TrimSpace(fmt.Sprint(values[field]))
+	}
+	address, err := url.Parse(target)
+	require.NoError(t, err)
+	if name, ok := strings.CutPrefix(field, "query."); ok {
+		return address.Query().Get(name)
+	}
+	return path.Base(address.Path)
+}
+
 func TestWrongInputNamesItsFieldAndHidesTheValue(t *testing.T) {
 	app := testkit.NewApp(t)
 	rina := groupAdmin(t, app)
@@ -254,6 +317,10 @@ func TestWrongInputNamesItsFieldAndHidesTheValue(t *testing.T) {
 			require.Len(t, found.Details, 1, "body: %s", res.Body)
 			require.Equal(t, c.field, found.Details[0].Path)
 			require.NotContains(t, string(res.Body), "rahasia")
+			// The request id is random, so it could hold a short value by chance.
+			if value := sentValue(t, c.path, c.in, c.field); value != "" {
+				require.NotContains(t, found.Message+found.Details[0].Message, value)
+			}
 		})
 	}
 	require.Equal(t, 1, app.Count(t, `SELECT count(*) FROM companies WHERE version = 1`))

@@ -12,6 +12,8 @@ type Company struct {
 	ID     uuid.UUID
 	Name   string
 	Active bool
+
+	logoKey string // LogoURLs signs it; the key itself stays in this module (H04)
 }
 
 // Get reads a Company in the transaction of the caller. Errors: ErrNotFound.
@@ -20,7 +22,7 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id uuid.UUID) (Company, er
 	if err != nil {
 		return Company{}, err
 	}
-	return Company{ID: row.ID, Name: row.Name, Active: row.Status == statusActive}, nil
+	return Company{ID: row.ID, Name: row.Name, Active: row.Status == statusActive, logoKey: text(row.LogoKey)}, nil
 }
 
 // ListActive returns every active Company, sorted by name.

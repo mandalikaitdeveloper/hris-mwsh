@@ -38,6 +38,23 @@ func lock(ctx context.Context, tx pgx.Tx, id uuid.UUID) (store.Company, error) {
 	return row, nil
 }
 
+// checkRoom holds the lock of the count until the end of the transaction. The count is a statement of its own, so it sees
+// the commit that the lock waited for (D14).
+func checkRoom(ctx context.Context, tx pgx.Tx) error {
+	queries := store.New(tx)
+	if err := queries.LockCompanyCount(ctx); err != nil {
+		return fmt.Errorf("lock company count: %w", err)
+	}
+	count, err := queries.CountCompanies(ctx)
+	if err != nil {
+		return fmt.Errorf("count companies: %w", err)
+	}
+	if count >= maxCompanies {
+		return ErrLimitReached
+	}
+	return nil
+}
+
 func insert(ctx context.Context, tx pgx.Tx, params store.InsertCompanyParams) (store.Company, error) {
 	row, err := store.New(tx).InsertCompany(ctx, params)
 	if err != nil {
@@ -54,6 +71,15 @@ func update(ctx context.Context, tx pgx.Tx, params store.UpdateActiveCompanyPara
 	}
 	if err != nil {
 		return store.Company{}, fmt.Errorf("update company: %w", mapWriteError(err))
+	}
+	return row, nil
+}
+
+// setLogo shows another logo, or none for an empty key. The caller holds the lock of the row and checked its status.
+func setLogo(ctx context.Context, tx pgx.Tx, id uuid.UUID, key string) (store.Company, error) {
+	row, err := store.New(tx).SetActiveCompanyLogo(ctx, store.SetActiveCompanyLogoParams{ID: id, LogoKey: optional(key)})
+	if err != nil {
+		return store.Company{}, fmt.Errorf("set company logo: %w", err)
 	}
 	return row, nil
 }
@@ -128,7 +154,7 @@ func listActive(ctx context.Context, tx pgx.Tx) ([]Company, error) {
 	}
 	found := make([]Company, len(rows))
 	for i, row := range rows {
-		found[i] = Company{ID: row.ID, Name: row.Name, Active: true}
+		found[i] = Company{ID: row.ID, Name: row.Name, Active: true, logoKey: text(row.LogoKey)}
 	}
 	return found, nil
 }
@@ -140,7 +166,7 @@ func listActiveOf(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) ([]Company, e
 	}
 	found := make([]Company, len(rows))
 	for i, row := range rows {
-		found[i] = Company{ID: row.ID, Name: row.Name, Active: true}
+		found[i] = Company{ID: row.ID, Name: row.Name, Active: true, logoKey: text(row.LogoKey)}
 	}
 	return found, nil
 }

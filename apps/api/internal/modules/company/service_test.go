@@ -22,6 +22,13 @@ func newCompany(t *testing.T, kit *testkit.DB, code, name, status string) uuid.U
 	return id
 }
 
+func addCompanies(t *testing.T, kit *testkit.DB, n int) {
+	t.Helper()
+	_, err := kit.Owner.Exec(t.Context(), `
+		INSERT INTO companies (id, code, name) SELECT gen_random_uuid(), 'N' || i, 'PT Banyak' FROM generate_series(1, $1) i`, n)
+	require.NoError(t, err)
+}
+
 func get(t *testing.T, kit *testkit.DB, id uuid.UUID) (company.Company, error) {
 	t.Helper()
 	var found company.Company
