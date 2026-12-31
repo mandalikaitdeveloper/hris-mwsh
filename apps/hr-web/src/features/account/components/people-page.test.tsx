@@ -252,6 +252,7 @@ test("AC16: the Group adds a person with a Jabatan in two Companies and a Group 
         await user.click(await screen.findByRole("option", { name }));
     };
     await addCompany(first);
+    screen.getByText("Lengkapi: Jabatan."); // the line misses its Jabatan, so nothing is wrong yet (DS-O04)
     screen.getByText("Berlaku untuk 1 Perusahaan: PT Contoh Satu.");
     await addCompany(second);
     screen.getByText("Berlaku untuk 2 Perusahaan: PT Contoh Satu, PT Contoh Dua.");

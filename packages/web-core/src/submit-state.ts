@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type FieldValues, type Path, type UseFormReturn, useWatch } from "react-hook-form";
+import { type FieldValues, get, type Path, type UseFormReturn, useWatch } from "react-hook-form";
 
 /** A Zod schema fits. It must have no async check: the button asks during the render. */
 type Schema = {
@@ -61,14 +61,19 @@ export function useSubmitState<T extends FieldValues, O>(options: Options<T, O>)
     const saved = mutation.isSuccess && sent.values === current;
 
     const parsed = schema.safeParse(values);
-    const refused = new Set<PropertyKey | undefined>([
-        ...(parsed.success ? [] : (parsed.error?.issues.map((issue) => issue.path[0]) ?? [])),
-        ...Object.keys(errors),
-    ]);
+    const paths = parsed.success ? [] : (parsed.error?.issues.map((issue) => issue.path) ?? []);
+    const refused = new Set<PropertyKey | undefined>([...paths.map(([name]) => name), ...Object.keys(errors)]);
+    /** A list whose lines only miss a choice is empty too. A wrong value or a refusal of the server makes it wrong. */
+    const missesValue = (name: string) => {
+        if (isEmpty(values[name])) return true;
+        const inField = paths.filter((path) => path[0] === name);
+        const missing = inField.every((path) => path.length > 1 && isEmpty(get(values, path.join("."))));
+        return inField.length > 0 && missing && errors[name]?.type !== "server";
+    };
     const open = Object.entries<string>(labels).filter(([name]) => refused.has(name));
     const labelsOf = (fields: [string, string][]) => fields.map(([, label]) => label);
-    const empty = labelsOf(open.filter(([name]) => isEmpty(values[name])));
-    const wrong = labelsOf(open.filter(([name]) => !isEmpty(values[name])));
+    const empty = labelsOf(open.filter(([name]) => missesValue(name)));
+    const wrong = labelsOf(open.filter(([name]) => !missesValue(name)));
 
     const busy = mutation.isPending || isSubmitting;
     const unchanged = saved || (edit && !isDirty);

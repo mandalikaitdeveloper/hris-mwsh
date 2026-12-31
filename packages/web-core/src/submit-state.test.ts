@@ -60,6 +60,47 @@ describe("useSubmitState (DS-O04)", () => {
         expect(view.result.current.state).toMatchObject({ blocked: true, empty: ["Nama"], wrong: [] });
     });
 
+    describe("a list", () => {
+        const line = z.object({ role: z.uuid(), note: z.string().max(3) });
+        const listSchema = z.object({ lines: z.array(line).min(1).max(2) });
+        type List = z.infer<typeof listSchema>;
+        const role = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
+        const complete = { role, note: "" };
+        const missing = { role: "", note: "" };
+        const stateOf = (lines: List["lines"], refused = false) => {
+            const view = renderHook(() => {
+                const form = useForm<List>({ defaultValues: { lines } });
+                const labels = { lines: "Jabatan" };
+                const state = useSubmitState({ form, mutation: idle, schema: listSchema, labels, edit: false });
+                return { form, state };
+            });
+            if (refused) act(() => view.result.current.form.setError("lines", { type: "server", message: "x" }));
+            const { blocked, empty, wrong } = view.result.current.state;
+            return { blocked, empty, wrong };
+        };
+        const isOpen = { blocked: true, empty: ["Jabatan"], wrong: [] };
+        const isWrong = { blocked: true, empty: [], wrong: ["Jabatan"] };
+
+        it("is empty without a line, and while a line misses its choice", () => {
+            expect(stateOf([])).toEqual(isOpen);
+            expect(stateOf([missing])).toEqual(isOpen);
+            expect(stateOf([complete, missing])).toEqual(isOpen);
+            expect(stateOf([complete])).toEqual({ blocked: false, empty: [], wrong: [] });
+        });
+
+        it("is wrong with a wrong value, also beside a line that misses its choice", () => {
+            expect(stateOf([{ role: "x", note: "" }])).toEqual(isWrong);
+            expect(stateOf([missing, { role, note: "long" }])).toEqual(isWrong);
+        });
+
+        it("is wrong when the list itself is refused, by the schema or by the server", () => {
+            expect(stateOf([complete, complete, complete])).toEqual(isWrong);
+            expect(stateOf([complete, complete, missing])).toEqual(isWrong);
+            expect(stateOf([complete], true)).toEqual(isWrong);
+            expect(stateOf([missing], true)).toEqual(isWrong);
+        });
+    });
+
     it("blocks an edit form without a change", () => {
         const view = setup({ edit: true });
         expect(view.result.current.state).toMatchObject({ blocked: true, unchanged: true, empty: [], wrong: [] });
