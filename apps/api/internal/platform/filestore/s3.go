@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -14,6 +16,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+
+	"hris/api/internal/platform/apierror"
 )
 
 // callTimeout bounds one call of the storage with its retries (C04).
@@ -78,7 +82,7 @@ func (s *S3) SignPut(ctx context.Context, key, contentType string, size int64) (
 		Bucket: &s.bucket, Key: &key, ContentType: &contentType, ContentLength: &size,
 	}, presignAt(at, putLifetime))
 	if err != nil {
-		return SignedRequest{}, fail("sign put", err)
+		return SignedRequest{}, fail(ctx, "sign put", err)
 	}
 	return SignedRequest{
 		URL:       signed.URL,
@@ -93,7 +97,7 @@ func (s *S3) SignGet(ctx context.Context, key string) (string, error) {
 		Bucket: &s.bucket, Key: &key, ResponseContentDisposition: aws.String("attachment"),
 	}, presignAt(s.now().UTC().Truncate(getStep), getLifetime))
 	if err != nil {
-		return "", fail("sign get", err)
+		return "", fail(ctx, "sign get", err)
 	}
 	return signed.URL, nil
 }
@@ -107,7 +111,7 @@ func (s *S3) Get(ctx context.Context, key string, limit int64) ([]byte, error) {
 		if _, missing := errors.AsType[*types.NoSuchKey](err); missing {
 			return nil, ErrNotFound
 		}
-		return nil, fail("get object", err)
+		return nil, fail(ctx, "get object", err)
 	}
 	defer func() { _ = out.Body.Close() }() // the data is read
 	if out.ContentLength != nil && *out.ContentLength > limit {
@@ -115,7 +119,7 @@ func (s *S3) Get(ctx context.Context, key string, limit int64) ([]byte, error) {
 	}
 	data, err := io.ReadAll(io.LimitReader(out.Body, limit+1))
 	if err != nil {
-		return nil, fail("read object", err)
+		return nil, fail(ctx, "read object", err)
 	}
 	if int64(len(data)) > limit {
 		return nil, ErrTooLarge
@@ -136,7 +140,7 @@ func (s *S3) Put(ctx context.Context, key, contentType string, data []byte) erro
 		if ok && answer.HTTPStatusCode() == http.StatusPreconditionFailed {
 			return ErrUploadCompleted
 		}
-		return fail("put object", err)
+		return fail(ctx, "put object", err)
 	}
 	return nil
 }
@@ -152,13 +156,37 @@ func (s *S3) Delete(ctx context.Context, key string) error {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	if _, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.bucket, Key: &key}); err != nil {
-		return fail("delete object", err)
+		return fail(ctx, "delete object", err)
 	}
 	return nil
 }
 
-// fail keeps the text of the cause and not the cause itself: a timeout of the storage is "unavailable", and not the
-// timeout of the request.
-func fail(action string, err error) error {
-	return fmt.Errorf("%s: %w: %s", action, ErrUnavailable, err.Error())
+// apiError is what the SDK returns for an error that the storage names.
+type apiError interface {
+	error
+	ErrorCode() string
+}
+
+// fail logs the cause here, because ErrUnavailable is an answer that nobody logs later (E05). So the returned error does
+// not repeat it. It also does not wrap it: a timeout of the storage is "unavailable", and not the timeout of the request.
+func fail(ctx context.Context, action string, err error) error {
+	slog.ErrorContext(ctx, "file storage failed", "request_id", apierror.RequestID(ctx), "action", action, "cause", cause(err))
+	return fmt.Errorf("%s: %w", action, ErrUnavailable)
+}
+
+// cause leaves out the text of the SDK, which holds the address with the object key, and the message of the storage,
+// which can hold the access key (S03, S04).
+func cause(err error) string {
+	root := err
+	for next := errors.Unwrap(root); next != nil; next = errors.Unwrap(root) {
+		root = next
+	}
+	text := root.Error()
+	if named, ok := errors.AsType[apiError](err); ok {
+		text = named.ErrorCode()
+	}
+	if answer, ok := errors.AsType[httpError](err); ok && answer.HTTPStatusCode() != 0 {
+		text = strconv.Itoa(answer.HTTPStatusCode()) + " " + text
+	}
+	return text
 }
