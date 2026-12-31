@@ -4,11 +4,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -31,6 +34,8 @@ type Config struct {
 	Sealed          *sealed.Box
 	RecoveryCodeKey []byte
 	RateLimitKey    []byte
+	// FileStorage is nil when no variable of it is set: an upload then answers 503.
+	FileStorage filestore.Storage
 	// WebServerSecret proves that the web server sends the address of a client.
 	WebServerSecret string
 }
@@ -123,6 +128,35 @@ func (e *environment) drain() time.Duration {
 	return drain
 }
 
+// fileStorage reads the FILE_STORAGE_* variables. All of them or none: a part is a mistake.
+func (e *environment) fileStorage() filestore.Storage {
+	names := []string{
+		"FILE_STORAGE_ENDPOINT", "FILE_STORAGE_REGION", "FILE_STORAGE_BUCKET", "FILE_STORAGE_ACCESS_KEY",
+		"FILE_STORAGE_SECRET_KEY",
+	}
+	if !slices.ContainsFunc(names, func(name string) bool { return os.Getenv(name) != "" }) {
+		return nil
+	}
+	config := filestore.S3Config{
+		Endpoint: e.need(names[0]), Region: e.need(names[1]), Bucket: e.need(names[2]),
+		AccessKey: e.need(names[3]), SecretKey: e.need(names[4]),
+	}
+	if config.Endpoint != "" && !safeEndpoint(config.Endpoint) {
+		e.fail(names[0], "is not an https address, or an http address of this machine")
+	}
+	return filestore.NewS3(config)
+}
+
+// safeEndpoint keeps the files off a network without encryption.
+func safeEndpoint(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	local := u.Hostname() == "127.0.0.1" || u.Hostname() == "::1" || u.Hostname() == "localhost"
+	return u.Scheme == "https" || u.Scheme == "http" && local
+}
+
 // LoadConfig reads the environment and names every missing or bad variable at once.
 func LoadConfig() (Config, error) {
 	var env environment
@@ -137,6 +171,7 @@ func LoadConfig() (Config, error) {
 		RecoveryCodeKey: env.key("RECOVERY_CODE_KEY"),
 		RateLimitKey:    env.key("RATE_LIMIT_KEY"),
 		WebServerSecret: env.need("WEB_SERVER_SECRET"),
+		FileStorage:     env.fileStorage(),
 	}
 	if config.Addr == "" {
 		config.Addr = "127.0.0.1:3200"
