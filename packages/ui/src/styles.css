@@ -1,42 +1,234 @@
 @import "tailwindcss" source(none);
 @source "./";
 
-/* The part of the tokens that this example uses. docs/DESIGN.md owns the full list. */
+/*
+ * Fonts come from the installed packages, so the app serves each file itself. Only the weights of the type table of
+ * docs/DESIGN.md ship. The unicode ranges are those of the packages: a latin-ext file loads only for its letters.
+ */
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-ext-400-normal.woff2") format("woff2");
+    unicode-range:
+        U+100-107, U+10A-11B, U+11E-123, U+128-130, U+136-137, U+139-148, U+14C-151, U+154-15B, U+15E-165, U+168-17E,
+        U+18F, U+192, U+1FC-1FD, U+218-21B, U+259, U+2C7, U+2C9, U+2DD, U+1E80-1E85, U+1EF2-1EF3, U+1EF8-1EF9, U+2020,
+        U+20A8, U+20B9-20BA, U+20BD, U+2113;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2") format("woff2");
+    unicode-range:
+        U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+        U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-ext-600-normal.woff2") format("woff2");
+    unicode-range:
+        U+100-107, U+10A-11B, U+11E-123, U+128-130, U+136-137, U+139-148, U+14C-151, U+154-15B, U+15E-165, U+168-17E,
+        U+18F, U+192, U+1FC-1FD, U+218-21B, U+259, U+2C7, U+2C9, U+2DD, U+1E80-1E85, U+1EF2-1EF3, U+1EF8-1EF9, U+2020,
+        U+20A8, U+20B9-20BA, U+20BD, U+2113;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2") format("woff2");
+    unicode-range:
+        U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+        U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-ext-700-normal.woff2") format("woff2");
+    unicode-range:
+        U+100-107, U+10A-11B, U+11E-123, U+128-130, U+136-137, U+139-148, U+14C-151, U+154-15B, U+15E-165, U+168-17E,
+        U+18F, U+192, U+1FC-1FD, U+218-21B, U+259, U+2C7, U+2C9, U+2DD, U+1E80-1E85, U+1EF2-1EF3, U+1EF8-1EF9, U+2020,
+        U+20A8, U+20B9-20BA, U+20BD, U+2113;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff2") format("woff2");
+    unicode-range:
+        U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+        U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-ext-800-normal.woff2") format("woff2");
+    unicode-range:
+        U+100-107, U+10A-11B, U+11E-123, U+128-130, U+136-137, U+139-148, U+14C-151, U+154-15B, U+15E-165, U+168-17E,
+        U+18F, U+192, U+1FC-1FD, U+218-21B, U+259, U+2C7, U+2C9, U+2DD, U+1E80-1E85, U+1EF2-1EF3, U+1EF8-1EF9, U+2020,
+        U+20A8, U+20B9-20BA, U+20BD, U+2113;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-800-normal.woff2") format("woff2");
+    unicode-range:
+        U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+        U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-ext-900-normal.woff2") format("woff2");
+    unicode-range:
+        U+100-107, U+10A-11B, U+11E-123, U+128-130, U+136-137, U+139-148, U+14C-151, U+154-15B, U+15E-165, U+168-17E,
+        U+18F, U+192, U+1FC-1FD, U+218-21B, U+259, U+2C7, U+2C9, U+2DD, U+1E80-1E85, U+1EF2-1EF3, U+1EF8-1EF9, U+2020,
+        U+20A8, U+20B9-20BA, U+20BD, U+2113;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/poppins/files/poppins-latin-900-normal.woff2") format("woff2");
+    unicode-range:
+        U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+        U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+/* ADR 0021: Poppins has no digits of one width. Inter gives the ten digits, and nothing else. */
+@font-face {
+    font-family: "HRIS Digits";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2");
+    unicode-range: U+30-39;
+}
+@font-face {
+    font-family: "HRIS Digits";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2") format("woff2");
+    unicode-range: U+30-39;
+}
+@font-face {
+    font-family: "HRIS Digits";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2");
+    unicode-range: U+30-39;
+}
+
+/* docs/DESIGN.md mirrors these values. Change both in one commit. */
 :root {
+    color-scheme: light;
+
     --background: #f5f8fa;
     --foreground: #19293b;
     --card: #ffffff;
+    --card-foreground: #19293b;
+    --popover: #ffffff;
+    --popover-foreground: #19293b;
+    --primary: #416e8b;
+    --primary-foreground: #ffffff;
+    --secondary: #cbdae6;
+    --secondary-foreground: #19293b;
     --muted: #e8f0f5;
     --muted-foreground: #526b7c;
+    --accent: #cbdae6;
+    --accent-foreground: #253e51;
+    --destructive: #c0392b;
+    --destructive-foreground: #ffffff;
     --border: #cbdae6;
     --input: #608daa;
     --ring: #6f9fbc;
-    --primary: #416e8b;
-    --primary-foreground: #ffffff;
+    --sidebar: #19293b;
+    --sidebar-foreground: #edf4f8;
+    --sidebar-muted: #a3adb6;
+    --sidebar-accent: #6f9fbc;
     --success: #167249;
     --success-foreground: #ffffff;
+    --warning: #8a5900;
+    --warning-foreground: #ffffff;
     --info: #416e8b;
-    --destructive: #c0392b;
-    --destructive-foreground: #ffffff;
+    --info-foreground: #ffffff;
+
     --radius: 0.375rem;
+    --shadow-card-value:
+        0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent),
+        0 4px 16px -8px color-mix(in srgb, var(--foreground) 10%, transparent);
+    --shadow-elevated-value:
+        0 2px 4px color-mix(in srgb, var(--foreground) 6%, transparent),
+        0 16px 40px -16px color-mix(in srgb, var(--foreground) 22%, transparent);
 }
 
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
     --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-muted: var(--sidebar-muted);
+    --color-sidebar-accent: var(--sidebar-accent);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
     --color-info: var(--info);
-    --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
+    --color-info-foreground: var(--info-foreground);
+
+    --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "HRIS Digits", "Poppins", ui-sans-serif, system-ui, sans-serif;
+    --radius-sm: 4px;
     --radius-md: var(--radius);
-    --shadow-elevated: 0 8px 24px color-mix(in oklab, var(--foreground) 15%, transparent);
+    --radius-lg: 8px;
+    --shadow-card: var(--shadow-card-value);
+    --shadow-elevated: var(--shadow-elevated-value);
+}
+
+@layer base {
+    body {
+        background-color: var(--background);
+        /* The faint blue glow at the top of the canvas. */
+        background-image:
+            radial-gradient(60rem 24rem at 20% 0%, color-mix(in srgb, var(--ring) 14%, transparent), transparent 70%),
+            radial-gradient(48rem 20rem at 85% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%);
+        background-repeat: no-repeat;
+        color: var(--foreground);
+        font-family: var(--font-sans);
+    }
 }
