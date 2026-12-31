@@ -10,47 +10,15 @@ import { applyFormError } from "@hris/web-core/form-error";
 import { SUBMIT_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
-import { CirclePause, CirclePlay, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { activateCompanyFn, deactivateCompanyFn } from "../company.functions";
-import { ACTIVATION_REASONS, COMPANY_TEXT, DEACTIVATION_REASONS } from "../company.labels";
-import { activationReason, deactivationReason, type ReasonForm, reasonForm } from "../company.schema";
+import { type ReasonForm, reasonForm } from "../company.schema";
 import type { CompanyRecord } from "../company.server";
+import { statusAction } from "./status-action";
 import { useRefreshCompanies } from "./use-refresh-companies";
 
 type Props = { company: CompanyRecord; onClose: () => void; onChanged: (company: CompanyRecord) => void };
-
-const options = (reasons: Record<string, string>) =>
-    Object.entries(reasons).map(([value, label]) => ({ value, label }));
-
-/** What each direction says and sends (BR5). */
-const DEACTIVATE = {
-    title: COMPANY_TEXT.deactivate,
-    effect: COMPANY_TEXT.deactivateEffect,
-    done: COMPANY_TEXT.deactivated,
-    verb: "Nonaktifkan",
-    icon: CirclePause,
-    variant: "destructive",
-    reasons: options(DEACTIVATION_REASONS),
-    send: ({ id, version }: CompanyRecord, reason: string) =>
-        deactivateCompanyFn({
-            data: { context: group, id, body: { reason: deactivationReason.parse(reason), version } },
-        }),
-} as const;
-const ACTIVATE = {
-    title: COMPANY_TEXT.activate,
-    effect: COMPANY_TEXT.activateEffect,
-    done: COMPANY_TEXT.activated,
-    verb: "Aktifkan",
-    icon: CirclePlay,
-    variant: "success",
-    reasons: options(ACTIVATION_REASONS),
-    send: ({ id, version }: CompanyRecord, reason: string) =>
-        activateCompanyFn({ data: { context: group, id, body: { reason: activationReason.parse(reason), version } } }),
-} as const;
-
-export const statusAction = ({ status }: CompanyRecord) => (status === "active" ? DEACTIVATE : ACTIVATE);
 
 /** A repeat after a lost answer changes nothing twice: the API checks the status and the version (D12). */
 export function CompanyStatusDialog({ company, onClose, onChanged }: Props) {

@@ -180,7 +180,7 @@ async function fill() {
 test("the button names the open fields until the form is complete (DS-O04)", async () => {
     const { user } = await open();
     await user.click(await button("Tambah Perusahaan"));
-    screen.getByText("Lengkapi: Kode, Nama.");
+    await screen.findByText("Lengkapi: Kode, Nama.");
     expect((await button("Tambah")).hasAttribute("disabled")).toBe(true);
     screen.getByText("Singkatan yang unik, paling banyak 20 karakter. Contoh: PTA.");
     await user.type(await field("Email"), "bukan email");

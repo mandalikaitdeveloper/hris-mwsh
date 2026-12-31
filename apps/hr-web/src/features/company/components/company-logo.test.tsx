@@ -60,7 +60,7 @@ const alertText = async () => (await screen.findByRole("alert")).textContent;
 test("AC8: the browser sends the file straight to the storage, then the new logo shows (BR8, ADR 0024)", async () => {
     const { choose, shown, refresh, queryClient } = await open();
     expect(new Set(shown())).toEqual(new Set([OLD]));
-    screen.getByText("JPEG atau PNG, paling besar 2 MB.");
+    await screen.findByText("JPEG atau PNG, paling besar 2 MB.");
     server.getCompanyFn.mockResolvedValue({ ...record, logo_url: NEW });
     const file = png();
     await choose(file);

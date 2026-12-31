@@ -4,15 +4,18 @@ import type { ActiveContext } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
 import { useMutation } from "@tanstack/react-query";
 import { ImageUp, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useRights } from "#/components/layout/use-rights";
 import { COMPANY_TEXT, LOGO_KINDS } from "../company.labels";
 import { logoProblem, uploadLogo } from "../company.logo";
 import type { CompanyRecord } from "../company.server";
 import { CompanyLogo } from "./company-logo";
-import { CompanyLogoRemoval } from "./company-logo-removal";
 import { useRefreshCompanies } from "./use-refresh-companies";
+
+const CompanyLogoRemoval = lazy(() =>
+    import("./company-logo-removal").then((part) => ({ default: part.CompanyLogoRemoval })),
+);
 
 const START = "POST /hr/group/companies/{company_id}/logo/uploads";
 const START_OWN = "POST /hr/company/logo/uploads";
@@ -112,17 +115,19 @@ export function CompanyLogoCard({ context, company }: Props) {
                     )}
                 </FormAlert>
             )}
-            {removing && (
-                <CompanyLogoRemoval
-                    context={context}
-                    company={company}
-                    onClose={() => setRemoving(false)}
-                    onRemoved={() => {
-                        upload.reset(); // a message about an earlier file is over
-                        setRemoved(true);
-                    }}
-                />
-            )}
+            <Suspense>
+                {removing && (
+                    <CompanyLogoRemoval
+                        context={context}
+                        company={company}
+                        onClose={() => setRemoving(false)}
+                        onRemoved={() => {
+                            upload.reset(); // a message about an earlier file is over
+                            setRemoved(true);
+                        }}
+                    />
+                )}
+            </Suspense>
         </section>
     );
 }
