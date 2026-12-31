@@ -18,6 +18,9 @@ type Props<T extends FieldValues> = {
     placeholder: string;
     emptyText: string;
     options: SearchOption[];
+    /** The server searches, see `SearchChoice`. */
+    onSearch?: (text: string) => void;
+    busy?: boolean;
     help?: ReactNode;
     required?: boolean;
     disabled?: boolean;

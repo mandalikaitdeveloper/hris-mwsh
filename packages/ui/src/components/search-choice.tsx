@@ -20,6 +20,13 @@ type Props = {
     value: string;
     onChange: (value: string) => void;
     options: SearchOption[];
+    /**
+     * The server searches: it hears each text, and `options` holds the found ones. The caller waits before it asks. A
+     * close with a text ends the search with "".
+     */
+    onSearch?: (text: string) => void;
+    /** The answer of `onSearch` is on its way. */
+    busy?: boolean;
     /** A separate entry above the list. The filter keeps it (DS-HR02). */
     pinned?: SearchOption;
     className?: string;
@@ -38,16 +45,21 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 export function SearchChoice(props: Props) {
     const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName, trigger } =
         props;
-    const { placeholder = "" } = props;
+    const { placeholder = "", onSearch, busy = false } = props;
     const id = useId();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
-    const [active, setActive] = useState(0);
+    const [pointed, setActive] = useState(0);
+    // An answer of the server may leave the chosen option out. The button still names it.
+    const [known, setKnown] = useState<SearchOption>();
 
     const all = pinned ? [pinned, ...options] : options;
-    const current = all.find((option) => option.value === value)?.label ?? placeholder;
+    const listed = all.find((option) => option.value === value);
+    if (listed && (listed.value !== known?.value || listed.label !== known.label)) setKnown(listed);
+    const chosen = listed ?? (onSearch && known?.value === value ? known : undefined);
+    const current = chosen?.label ?? placeholder;
     // With one entry there is nothing to choose. The text keeps the box of the button, so nothing around it jumps.
-    const only = !trigger && all.length === 1 ? all[0] : undefined;
+    const only = !trigger && !onSearch && all.length === 1 ? all[0] : undefined;
     if (only)
         return (
             <span
@@ -64,14 +76,18 @@ export function SearchChoice(props: Props) {
         );
 
     const matches = (text: string) =>
-        options.filter((option) =>
-            `${option.label} ${option.hint ?? ""}`.toLowerCase().includes(text.trim().toLowerCase()),
-        );
+        onSearch
+            ? options
+            : options.filter((option) =>
+                  `${option.label} ${option.hint ?? ""}`.toLowerCase().includes(text.trim().toLowerCase()),
+              );
     const found = matches(query);
     const shown = pinned ? [pinned, ...found] : found;
+    const active = Math.max(0, Math.min(pointed, shown.length - 1)); // a new answer can be shorter
 
     const toggle = (next: boolean) => {
         setOpen(next);
+        if (query) onSearch?.("");
         setQuery("");
         setActive(
             Math.max(
@@ -82,6 +98,7 @@ export function SearchChoice(props: Props) {
     };
     const search = (text: string) => {
         setQuery(text);
+        onSearch?.(text);
         // Point at the first match, so Enter takes what the person typed for.
         setActive(pinned && matches(text).length > 0 ? 1 : 0);
     };
@@ -107,9 +124,7 @@ export function SearchChoice(props: Props) {
                         className,
                     )}
                 >
-                    <span className={cn("truncate", !all.some((o) => o.value === value) && "text-muted-foreground")}>
-                        {current}
-                    </span>
+                    <span className={cn("truncate", !chosen && "text-muted-foreground")}>{current}</span>
                     <ChevronsUpDown aria-hidden className="size-4 text-muted-foreground" />
                 </Button>
             </Popover.Trigger>
@@ -146,7 +161,13 @@ export function SearchChoice(props: Props) {
                             }}
                         />
                     </FieldBox>
-                    <div id={`${id}-list`} role="listbox" aria-label={label} className="max-h-60 overflow-y-auto">
+                    <div
+                        id={`${id}-list`}
+                        role="listbox"
+                        aria-label={label}
+                        aria-busy={busy || undefined}
+                        className={cn("max-h-60 overflow-y-auto", busy && "opacity-60")}
+                    >
                         {shown.map((option, index) => (
                             <button
                                 key={option.value}
@@ -187,7 +208,7 @@ export function SearchChoice(props: Props) {
                             </button>
                         ))}
                     </div>
-                    {found.length === 0 && (
+                    {found.length === 0 && !busy && (
                         <p role="status" className="px-3 py-2 text-body text-muted-foreground">
                             {emptyText}
                         </p>
