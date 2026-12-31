@@ -2,7 +2,7 @@ import { cn } from "@hris/ui/cn";
 import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { companyInitials } from "#/lib/initials";
-import { isStorageAddress } from "../company.logo";
+import { isStorageAddress } from "../company.storage";
 
 type Props = { name: string; url: string | null; className?: string };
 
