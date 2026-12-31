@@ -176,7 +176,10 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | build | T7 | claude:opus | a10eeda → 9f7eaaa | T7 Verification, lint, `sqlc diff`, rules, 18 broken guards | 0 | `/tmp/group-setup/report-people.md` |
 | build | T8 | claude:opus | d5d5b97 → 8f7dbbb | T8 Verification, app, archtest, db, organization, 5 broken guards | 0 | the coordinator reran the contract and takeover tests after the merge |
 | security | T7, T8, T21 | claude:opus | 9f7eaaa | backend-security-review | 0 | P1 accepted, P2 decided by the owner: the link needs two rights, P3 and P4 accepted risks |
-| launch | T17, T19, W2, D3, D6 | claude:opus | 6b48602 → | track fe-a | running | `/tmp/group-setup/spec-fe-a3.md` |
+| fix | W2, D3, D6, logo in the switcher | claude:opus | ab30c37 → a539299 | env, start, company, layout tests | 0 | 11 tests red first |
+| build | T17 | claude:opus | a539299 → 5baaca9 | T17 Verification, lint, check, build, greps | 0 | 136 tests, 10 broken guards |
+| build | T19 | claude:opus | aac8743 → ec305e2 | T19 Verification, all of hr-web 821, bundle | 0 | 295 of 300 KB |
+| security | T17, T19 | claude:opus | 5baaca9 → 9c8a26e | frontend-security-review | 0 | W3 low, accepted risk |
 | fix | T10 | claude:opus | a10eeda → 8eb32eb | L1 to L4, T10 Verification, lint, rules | 0 | the worst accepted file takes 2.6 s instead of 37 s |
 | fix | T21 mapping, W1, F2 | claude:opus | a10eeda → 7baf05b | session, layout, company, ui tests | 0 | 7 broken guards |
 | build | T18 | claude:opus | 7baf05b → 59bf01a | T18 Verification 211, all of hr-web 608, ui 145, web-core 160, lint, check, build, greps | 0 | bundle 286 of 300 KB; no browser yet |

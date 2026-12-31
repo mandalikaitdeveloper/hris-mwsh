@@ -198,7 +198,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | General texts of new codes, in `ERROR_TEXT` | `code_taken`: "Kode ini sudah dipakai." · `in_use`: "Data ini masih dipakai oleh data lain. Lepaskan dahulu, lalu coba lagi." · `limit_reached`: "Jumlah data sudah mencapai batas. Hapus yang tidak dipakai, lalu coba lagi." · `system_role`: "Administrator Sistem tidak dapat diubah." The other new codes use the texts of this table | no feature text replaces it |
 | Email taken | "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi HR Grup." | 409 `email_taken` |
 | Managed by the Group | "Akses orang ini diatur oleh HR Grup." | 403 on a person of the own Company |
-| Link not allowed | "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses di Perusahaan." | 403 in the Group mode |
+| Link not allowed | "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses yang tidak dapat Anda berikan." | 403 in the Group mode |
 | Link dialog | "Kirim tautan ini ke <nama>" · "Tautan hanya tampil sekali dan berlaku 24 jam." | after the save |
 | Copy changed | "Struktur asal sudah berubah. Periksa kembali sebelum menyalin." | 409 `stale_version` |
 | Success | "Divisi disimpan", "Jabatan disimpan", "Hak akses disimpan", "Pengguna disimpan", "Struktur disalin" | after the answer |

@@ -134,7 +134,7 @@ Entry points reviewed: 25 new server functions, no new server route. "both" mean
 
 | ID | Severity | Location | Rule | Finding and consequence | Proposed fix | Disposition |
 |---|---|---|---|---|---|---|
-| W3 | low | `apps/hr-web/src/features/account/components/access-link-dialog.tsx` | FS14 | The access link opens the account of another person. The dialog shows it in full until somebody closes it or the session ends, up to 30 minutes without use. "Salin Tautan" also leaves it in the clipboard, which no web page can clear reliably. On a shared HR computer the next person can read it. The link works once, for 1 or 24 hours, and a new link or its use ends it | Hide the link when the tab is hidden and after some minutes, as FS16 does for a sensitive value. The clipboard stays an accepted risk | open |
+| W3 | low | `apps/hr-web/src/features/account/components/access-link-dialog.tsx` | FS14 | The access link opens the account of another person. The dialog shows it in full until somebody closes it or the session ends, up to 30 minutes without use. "Salin Tautan" also leaves it in the clipboard, which no web page can clear reliably. On a shared HR computer the next person can read it. The link works once, for 1 or 24 hours, and a new link or its use ends it | Hide the link when the tab is hidden and after some minutes, as FS16 does for a sensitive value. The clipboard stays an accepted risk | accepted risk: the link works once and for a short time, the person who makes it needs it on the screen, and a new link ends it. The dialog drops it when it closes |
 
 No high and no medium finding.
 
