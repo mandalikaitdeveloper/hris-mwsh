@@ -1,5 +1,6 @@
 import { company } from "@hris/web-core/active-context";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { renderAt, session } from "../../../test/frame";
@@ -65,6 +66,12 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
 test("one entry is plain text, without Grup (DS-HR02)", async () => {
     await open(`/c/${COMPANY}`, { session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }) });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
+    // DS-HR01: it stays visible on the dark sidebar, with its icon.
+    const [entry] = screen.getAllByTestId("only-choice");
+    expect(entry?.textContent).toBe("PT Contoh Satu");
+    expect(entry?.className).toContain("text-sidebar-foreground");
+    expect(entry?.className).not.toContain("text-foreground");
+    expect(entry?.querySelector(".lucide-building-2")).not.toBeNull();
 });
 
 test("the badge of the environment shows its value outside production only", async () => {
@@ -170,7 +177,9 @@ test("an own Company shows its page and writes the cookie of the last one (AC47)
         </CompanyGate>
     ));
     screen.getByText("isi perusahaan");
-    expect(rememberContextFn).toHaveBeenCalledWith({ data: { context: { kind: "company", companyId: COMPANY } } });
+    expect(rememberContextFn).toHaveBeenCalledWith({
+        data: { context: { kind: "company", companyId: COMPANY } },
+    });
 });
 
 test("the Group mode is refused without a Group role", async () => {
@@ -197,4 +206,30 @@ test("on a page without a context, a choice of the switcher opens that context (
     await userEvent.click(await screen.findByRole("button", { name: "Perusahaan: PT Contoh Dua" }));
     await userEvent.click(screen.getByRole("option", { name: "PT Contoh Satu" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}`));
+});
+
+test("the writes of the last context run in the order of the visits, so the later one wins (BR34)", async () => {
+    const { rememberContextFn } = await import("#/features/session/start.functions");
+    const write = vi.mocked(rememberContextFn);
+    write.mockClear();
+    const answer: { first?: () => void } = {};
+    write.mockImplementationOnce(() => new Promise<void>((resolve) => (answer.first = resolve)));
+    const queries = new QueryClient();
+    const visit = (companyId: string) => (
+        <QueryClientProvider client={queries}>
+            <SessionContext value={session()}>
+                <CompanyGate companyId={companyId}>
+                    <p>isi</p>
+                </CompanyGate>
+            </SessionContext>
+        </QueryClientProvider>
+    );
+    const view = render(visit(COMPANY));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    view.rerender(visit(OTHER_COMPANY));
+    await act(async () => {});
+    expect(write).toHaveBeenCalledTimes(1); // the second one waits
+    await act(async () => answer.first?.());
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    expect(write).toHaveBeenLastCalledWith({ data: { context: { kind: "company", companyId: OTHER_COMPANY } } });
 });

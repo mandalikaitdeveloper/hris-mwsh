@@ -18,13 +18,15 @@ type Props = {
     /** A separate entry above the list. The filter keeps it (DS-HR02). */
     pinned?: Option;
     className?: string;
+    /** More classes for the plain text of one entry, for example its color on a dark surface. */
+    plainClassName?: string;
 };
 
 const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "nearest" });
 
 /** A searchable choice: the combobox pattern on a popover (DS-A09). It holds no value of its own. */
 export function SearchChoice(props: Props) {
-    const { label, searchLabel, emptyText, value, onChange, options, pinned, className } = props;
+    const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName } = props;
     const id = useId();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -32,8 +34,22 @@ export function SearchChoice(props: Props) {
 
     const all = pinned ? [pinned, ...options] : options;
     const current = all.find((option) => option.value === value)?.label ?? "";
-    // With one entry there is nothing to choose.
-    if (all.length === 1) return <span className={cn("text-sm font-semibold", className)}>{all[0]?.label}</span>;
+    // With one entry there is nothing to choose. The text keeps the box of the button, so nothing around it jumps.
+    const only = all.length === 1 ? all[0] : undefined;
+    if (only)
+        return (
+            <span
+                data-testid="only-choice"
+                className={cn(
+                    "flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-transparent px-4 py-2 text-body font-semibold wrap-anywhere",
+                    className,
+                    plainClassName,
+                )}
+            >
+                {only.icon && <only.icon aria-hidden className="size-4 shrink-0" />}
+                <span>{only.label}</span>
+            </span>
+        );
 
     const matches = (text: string) =>
         options.filter((option) => option.label.toLowerCase().includes(text.trim().toLowerCase()));
@@ -117,7 +133,7 @@ export function SearchChoice(props: Props) {
                                 onClick={() => choose(option)}
                                 onPointerMove={() => setActive(index)}
                                 className={cn(
-                                    "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm",
+                                    "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-body",
                                     index === active && "bg-accent text-accent-foreground outline-hidden",
                                     pinned?.value === option.value && "border-b border-border",
                                     focusRing,
@@ -132,7 +148,7 @@ export function SearchChoice(props: Props) {
                         ))}
                     </div>
                     {found.length === 0 && (
-                        <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+                        <p role="status" className="px-3 py-2 text-body text-muted-foreground">
                             {emptyText}
                         </p>
                     )}

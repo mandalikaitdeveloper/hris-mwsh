@@ -7,7 +7,10 @@ import { CardPage } from "#/components/layout/card-page";
 export const SwitchWait = ({ icon }: { icon: LucideIcon }) => (
     <CardPage>
         <IconTitle icon={icon}>
-            <p role="status">{UI_TEXT.switching}</p>
+            {/* The title of the page (DS-F06), which a screen reader also hears as a wait. */}
+            <h1 className="text-2xl font-bold tracking-tight">
+                <span role="status">{UI_TEXT.switching}</span>
+            </h1>
         </IconTitle>
     </CardPage>
 );

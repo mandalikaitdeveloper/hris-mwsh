@@ -38,8 +38,8 @@ export function AccountMenu({ name, username, onSignOut, signingOut, compact = f
             </DropdownMenuTrigger>
             <DropdownMenuContent>
                 <div className="flex flex-col px-3 py-2">
-                    <span className="text-sm font-bold">{name}</span>
-                    <span className="text-xs text-muted-foreground">{username}</span>
+                    <span className="text-body font-bold">{name}</span>
+                    <span className="text-help text-muted-foreground">{username}</span>
                 </div>
                 <DropdownMenuItem asChild icon={KeyRound}>
                     <Link to="/recovery-codes">{SHELL_TEXT.recoveryCodes}</Link>

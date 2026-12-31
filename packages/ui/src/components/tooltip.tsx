@@ -13,7 +13,7 @@ export function Tooltip({ label, side = "top", children }: Props) {
                     <Primitive.Content
                         side={side}
                         sideOffset={4}
-                        className="rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-elevated"
+                        className="rounded-md bg-foreground px-2 py-1 text-help text-background shadow-elevated"
                     >
                         {label}
                     </Primitive.Content>

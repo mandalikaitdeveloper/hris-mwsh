@@ -19,7 +19,7 @@ function AuthLayout() {
         <CardPage>
             <div className="flex items-center justify-center gap-3">
                 <img src="/bff/icon/192" alt="" width={40} height={40} className="size-10" />
-                <p className="text-lg font-semibold">{name}</p>
+                <p className="min-w-0 text-lg font-semibold">{name}</p>
             </div>
             <Outlet />
         </CardPage>

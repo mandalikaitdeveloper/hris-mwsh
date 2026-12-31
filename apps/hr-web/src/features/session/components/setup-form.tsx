@@ -9,7 +9,7 @@ import { AppError } from "@hris/web-core/app-error";
 import { applyFormError } from "@hris/web-core/form-error";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
-import { type ReactNode, useId } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { useForm } from "react-hook-form";
 import { confirmFactorFn } from "../second-factor.functions";
 import { FACTOR_TEXT } from "../second-factor.labels";
@@ -34,7 +34,7 @@ function Step({ number, children }: { number: number; children: ReactNode }) {
         <li className="flex gap-3 rounded-md border border-border p-3">
             <span
                 aria-hidden
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary"
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-help font-bold text-primary"
             >
                 {number}
             </span>
@@ -71,7 +71,7 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
     // FS03: an address of another scheme gives no link.
     const appLink = factor.otpauth_url.startsWith("otpauth://") ? factor.otpauth_url : undefined;
     return (
-        <ol className="flex flex-col gap-3 text-sm">
+        <ol className="flex flex-col gap-3 text-body">
             <Step number={1}>
                 <p>{FACTOR_TEXT.stepInstall}</p>
             </Step>
@@ -81,7 +81,15 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
                     <QrCode value={factor.otpauth_url} labelledBy={scanId} />
                     <p className="text-muted-foreground">{FACTOR_TEXT.byHand}</p>
                     <div className="flex flex-wrap items-center gap-2">
-                        <code className="font-mono break-all">{factor.secret.match(/.{1,4}/g)?.join(" ")}</code>
+                        <code className="min-w-0 font-mono">
+                            {/* A line breaks between the groups only: a person types one group at a time. */}
+                            {factor.secret.match(/.{1,4}/g)?.map((group, index) => (
+                                <Fragment key={index}>
+                                    {index > 0 && " "}
+                                    <span className="whitespace-nowrap">{group}</span>
+                                </Fragment>
+                            ))}
+                        </code>
                         <CopyButton text={factor.secret} done={FACTOR_TEXT.keyCopied} />
                     </div>
                     {appLink && (

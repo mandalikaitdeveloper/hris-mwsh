@@ -39,10 +39,10 @@ export function RecoveryCodes({ appName, codes, onDone }: Props) {
             <PageTitle key="codes" icon={KeyRound}>
                 {FACTOR_TEXT.codesTitle}
             </PageTitle>
-            <p className="text-sm">
+            <p className="text-body">
                 {FACTOR_TEXT.codesUse} {FACTOR_TEXT.codesOnce}
             </p>
-            <ul className="grid gap-1 rounded-md bg-muted p-3 font-mono text-sm tabular-nums sm:grid-cols-2">
+            <ul className="grid gap-1 rounded-md bg-muted p-3 font-mono text-body tabular-nums sm:grid-cols-2">
                 {codes.map((code) => (
                     <li key={code}>{code}</li>
                 ))}

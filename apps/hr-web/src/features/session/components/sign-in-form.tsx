@@ -25,6 +25,8 @@ export function SignInForm({ reason, onNext }: Props) {
     const signedIn = useSignedIn();
     const helpId = useId();
     const [help, setHelp] = useState(false);
+    // Two alerts at once confuse: the first error takes the place of the reason for good.
+    const [failed, setFailed] = useState(false);
     const form = useForm({ resolver: zodResolver(signInForm), defaultValues: { name: "", password: "" } });
     const send = useMutation({
         mutationFn: (data: SignInValues) => signInFn({ data }),
@@ -33,6 +35,7 @@ export function SignInForm({ reason, onNext }: Props) {
             onNext(next);
         },
         onError: (cause) => {
+            setFailed(true);
             applyFormError(form, cause);
             // Only a refusal empties the password. After 429 or a lost answer the person sends it again.
             if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
@@ -41,7 +44,7 @@ export function SignInForm({ reason, onNext }: Props) {
     const busy = send.isPending || send.isSuccess;
     return (
         <>
-            {reason && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
+            {reason && !failed && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
             {/* `post`: a submit before the scripts run must put no value into the address. */}
             <form
                 noValidate
@@ -83,7 +86,7 @@ export function SignInForm({ reason, onNext }: Props) {
                 <CircleHelp aria-hidden />
                 {SIGN_IN_TEXT.forgotPasswordAsk}
             </Button>
-            <p id={helpId} hidden={!help} className="text-sm text-muted-foreground">
+            <p id={helpId} hidden={!help} className="text-body text-muted-foreground">
                 {SIGN_IN_TEXT.forgotPassword}
             </p>
         </>

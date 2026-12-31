@@ -25,7 +25,7 @@ export function AlertDialog(props: Props) {
     const returnFocus = useReturnFocus();
     const secondaryRef = useRef<HTMLButtonElement>(null);
     const primaryRef = useRef<HTMLButtonElement>(null);
-    const heading = <Primitive.Title className="text-base font-bold text-foreground">{title}</Primitive.Title>;
+    const heading = <Primitive.Title className="text-title font-bold text-foreground">{title}</Primitive.Title>;
     return (
         <Primitive.Root open={open} onOpenChange={onOpenChange}>
             <Primitive.Portal>
@@ -40,7 +40,7 @@ export function AlertDialog(props: Props) {
                     className="fixed top-1/2 left-1/2 flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-elevated"
                 >
                     {icon ? <IconTitle icon={icon}>{heading}</IconTitle> : heading}
-                    <Primitive.Description className="text-sm text-muted-foreground">
+                    <Primitive.Description className="text-body text-muted-foreground">
                         {description}
                     </Primitive.Description>
                     <div className="flex flex-wrap justify-end gap-2">
