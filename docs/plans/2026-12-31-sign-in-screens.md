@@ -24,12 +24,12 @@ Scope change since Ready: the page "Kode Cadangan" that makes new recovery codes
 
 | # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
 |---|---|---|---|---|---|---|---|
-| T0 | setup | workspace | root `package.json`, `bun.lock`, `turbo.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, the `package.json` and `tsconfig.json` of each package and app, `.claude/settings.json`, `scripts/planned-paths.json` | `frontend-dev-flow` | FA11, FS05 | `bun install`, `bun run lint:web`, and `bun audit` run; `bun test scripts ./.agents/skills` | – |
-| T1 | be | service | `M/recovery.go` and its tests | `backend-auth`, `backend-testing` | S15 | AC55 fails first; `go -C apps/api test ./internal/modules/auth/...` | T0 |
-| T2 | be | endpoint, openapi | `M` own session, `apps/api/openapi.json` | `backend-endpoint`, `backend-testing` | H06, H07, S05, T09 | AC49 on the API fails first: with an Employee, without one, an inactive one, an inactive Company; the statement count of the read stays fixed | T1 |
-| T3 | be | command | `cmd/seed` of the API and its tests; its logic beside it or in `M` | `backend-testing`, `backend-database` | S04, S28 | refuses a host that is not local, a name without the prefix `hris_core_`, and a database with an Account that it did not make; a second run changes nothing; each person signs in | T2 |
+| T0 | setup | workspace | root `package.json`, `bun.lock`, `turbo.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, the `package.json` and `tsconfig.json` of each package and app, `.claude/settings.json`, `scripts/planned-paths.json` | `frontend-dev-flow` | FA11, FS05 | `bun install`, `bun run lint:web`, and `bun audit` run; `bun test scripts ./.agents/skills`; a dry run of `turbo` lists each variable of N12 for `dev` and `start` | – |
+| T1 | be | service | `M/recovery.go` and its tests | `backend-auth`, `backend-testing` | S15 | AC55 fails first; `go -C apps/api test ./internal/modules/auth/...` | T2 |
+| T2 | contract | endpoint, openapi | `M` own session, `apps/api/openapi.json` | `backend-endpoint`, `backend-testing` | H06, H07, S05, T09 | AC49 on the API fails first: with an Employee, without one, an inactive one, an inactive Company; the statement count of the read stays fixed | T0 |
+| T3 | be | command | `cmd/seed` of the API and its tests; its logic beside it or in `M` | `backend-testing`, `backend-database` | S04, S28 | refuses a host that is not local, a name without the prefix `hris_core_`, and a database with an Account that it did not make; a second run changes nothing; each person signs in | T1 |
 | T4 | web | contract client, shared logic | `packages/api-client/`, `packages/web-core/` | `frontend-api-client`, `frontend-auth`, `frontend-testing` | FA02, FA07, FD03, FD10, FD13, FS04, FS06, FU12 | tests fail first: errors, guards, safe redirect (AB13), session ends (AC52, AC53), switch state (AB15), device label, tab channel | T2 |
-| T5 | web | components | `packages/ui/` | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, DS-C01, DS-N05, DS-T01, DS-A01, DS-A02 | contrast test of the tokens; keyboard and name tests of the password field, the box, and the dialog | T0 |
+| T5 | web | components | `packages/ui/` | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, DS-C01, DS-N05, DS-T01, DS-A01, DS-A02 | contrast test of the tokens; keyboard and name tests of the password field, the box, and the dialog | T2 |
 | T6 | fe-hr | app frame | `H` config, `src/start.ts`, `src/router.tsx`, `src/server/`, `src/lib/`, `src/app/__root.tsx`, `src/app/health.ts`, `src/app/bff.icon.$size.ts`, `src/components/layout/`, `test/` | `frontend-auth`, `frontend-route`, `frontend-testing` | FA07, FA10, FA15, FS02, FS07, FS08, FS13 | headers of each public page (AB19), a cross-site POST is 403, AC57, the cookie attributes from the real `Set-Cookie`; the build stays in the budget | T4, T5 |
 | T7 | fe-hr | server functions, pages | `H/src/features/session/`, `H/src/app/(auth)/login/` | `frontend-auth`, `frontend-forms`, `frontend-design`, `frontend-ui` | FF01, FF05, FF06, FF09, FS01, FS02, FU11 | server tests fail first: sign-in with each `next`, code with each form, dead challenge, 401, 429, no answer, AB18; UI tests: errors, focus; `visual: /login, /login/code` at 390 and 1280 px | T6 |
 | T8 | fe-hr | setup, recovery codes | `H/src/features/session/`, `H/src/app/(auth)/login/setup.tsx`, `H/src/app/(app)/recovery-codes.tsx` | `frontend-forms`, `frontend-ui`, `frontend-testing` | FD02, FF06, FS03, FS14, DS-M02, DS-M07 | AC46, AC58, a lost answer of the setup, codes in no store and no cache; the QR is drawn as an SVG path; `visual: /login/setup, /recovery-codes` | T7 |
@@ -39,7 +39,7 @@ Scope change since Ready: the page "Kode Cadangan" that makes new recovery codes
 | T12 | fe-emp | sign-in, access link, start page | `W/src/features/session/`, `W/src/features/access/`, `W/src/app/(auth)/`, `W/src/app/(app)/` | `frontend-auth`, `frontend-forms`, `frontend-design`, `frontend-ui` | FF01, FF05, FF06, FF09, FS01, FS11, FS14, DS-EMP01, DS-EMP03, DS-EMP04 | server tests fail first; AC44, AC45, AC49, AC51, AB14, both lost answers of the link; `visual: /login, /access, /` at 360 and 390 px | T11 |
 | T13 | fe-emp | installable app | `W/service-worker.plugin.ts`, `W/src/sw.js`, `W/public/`, `W/src/app/manifest[.]webmanifest.ts`, `W/src/lib/`, `W/src/components/layout/` | `frontend-dev-flow` (`references/pwa.md`), `frontend-testing` | FA13, FA14, FS14, DS-EMP05, DS-EMP06, DS-EMP07 | the PWA checks of `docs/testing/browser-ui.md` on a production build; AC54 | T12 |
 | T14 | fe-emp | change between the apps | `W/src/app/switch*`, `W/src/features/session/` | `frontend-auth`, `frontend-testing` | FS02, FS04, FS07 | as T10 | T13 |
-| T15 | docs | docs | `docs/modules/auth/`, `docs/modules/README.md`, `docs/prd/README.md`, `docs/architecture/`, `docs/product-context.md`, `docs/DESIGN.md`, `docs/conventions/`, `docs/qa/`, `AGENTS.md`, `.agents/skills/`, `scripts/planned-paths.json` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists | T3, T10, T14 |
+| T15 | docs | docs | `docs/modules/auth/`, `docs/modules/README.md`, `docs/prd/README.md`, `docs/architecture/`, `docs/product-context.md`, `docs/DESIGN.md`, `docs/conventions/`, `docs/qa/`, `AGENTS.md`, `README.md`, `.agents/skills/` | `module-documentation` | – | `bun run check:refs`; status `implemented`; the QA report exists | T3, T10, T14 |
 
 Notes:
 
@@ -61,16 +61,51 @@ Notes:
   Employee of the first; Dewi, a Group role only; Budi, an Employee of PT Contoh Satu without a role. PT Contoh Tiga is inactive. The command prints the usernames
   and the one password. It runs with the owner role, sets `first_held_at`, and gives no second factor, so each HR person sees the setup.
 - N9: **Sources in the browser build.** No server file reaches the browser: the build of Start and `verify-bundle.ts` check it. No source map is public.
-- N10: **Parallel order.** At most two workers at once: this computer has 8 GB. T1 and T2 beside T5, then T3 beside T4, then the tracks `fe-hr` and `fe-emp`.
+- N10: **Parallel order.** At most two workers at once: this computer has 8 GB. First T0 and T2, alone. T2 ends with the contract lock (flow §6.2).
+  Then the backend (T1, T3) runs beside the frontend (T4, T5). Then the tracks `fe-hr` and `fe-emp` run beside each other. When T3 is not done at that point, it waits for
+  a free place: no frontend task depends on it, only the UAT does.
+- N12: **Environment of a web app.** `API_URL`, `WEB_SERVER_SECRET`, `APP_NAME`, `APP_ICON_DIR` (optional), `APP_ENV` (the badge of DS-HR), `HR_APP_URL`, `EMPLOYEE_APP_URL`, and
+  the port. Each app has an `.env.example`. `turbo.json` passes each one. `src/server/env.ts` checks them, and T6 and T11 prove with a second value of `APP_NAME` that a built
+  app reads them at its start, not at the build (AC57).
 - N11: **Shared packages after T5.** `fe-hr` and `fe-emp` do not write in `packages/`. A missing component or helper goes to the coordinator, who gives it to one of them
   and merges it into the other track.
+
+## Criteria and their proof
+
+The UAT runs each row marked UAT in the browser on the real stack. A test or a UAT case carries the id in its name.
+
+| Id | Task | Proof |
+|---|---|---|
+| AC33 | T9 | UI test of the three signs (401, visible again, back from the history); UAT with a moved session end |
+| AC34 | T9 | UI test of the tab channel; UAT with three tabs |
+| AC35 | T9 | server test: a dead cookie gives the sign-in page once and removes the cookie; UAT with Back |
+| AC42 | T9 | server test of the guard; UAT |
+| AC43 | T7 | server test: the same text for no role and for a wrong password; UAT |
+| AC44, AC45 | T12 | server and UI test; UAT |
+| AC46, AC58 | T8 | UI test; UAT |
+| AC47, AC48 | T9 | server test of the start context; UAT for AC47 |
+| AC49 | T2, T9, T12 | HTTP test of the field; UI test of each button |
+| AC50 | T7, T10 | server test: `needs_password` shows the password field; UAT with a moved `password_at` |
+| AC51 | T9, T12 | UI test; UAT with both apps |
+| AC52, AC53 | T4, T9 | tests with a fixed clock |
+| AC54 | T13 | PWA checks; UAT |
+| AC55 | T1 | service test |
+| AC56 | T7, T12 | UI test: the help opens, and no request leaves the page; UAT |
+| AC57 | T6, T11 | server test with two names |
+| AB13, AB15 | T4, T10, T14 | server tests |
+| AB14 | T10, T12, T14 | UI test: the address has no fragment before the first request; UAT |
+| AB16 | T9, T10, T12, T14 | server test: the old session ends first; UAT with two Accounts |
+| AB17 | T9, T12, T13 | UAT: Back after the sign-out, every store of the browser |
+| AB18 | T7, T8, T10, T12, T14 | server test: no answer holds a token, a challenge, or a device token |
+| AB19 | T6, T11 | server test of the header on each public page |
+| BR25, BR31 to BR41 | – | through their criteria above |
 
 ## Ownership
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
 | setup | this session | `feature/sign-in-screens`, T0 first | the paths of T0; each later change of a `package.json` or `bun.lock` | `apps/*/src/`, `packages/*/src/`, `apps/api/` |
-| be | `claude:sonnet` | `feature/sign-in-screens` | the paths of T1 to T3 | `packages/`, the web apps, `docs/` |
+| contract, then be | `claude:sonnet` | `feature/sign-in-screens` | the paths of T2, then of T1 and T3 | `packages/`, the web apps, `docs/` |
 | web | `claude:sonnet` | `feature/sign-in-screens-web` | `packages/*/src/`, `packages/*/test/`, the build scripts of `packages/api-client/` | each `package.json`, `apps/` |
 | fe-hr | `claude:sonnet` | `feature/sign-in-screens` | `apps/hr-web/`, without `package.json` | `apps/employee-web/`, `packages/`, `apps/api/` |
 | fe-emp | `claude:sonnet` | `feature/sign-in-screens-emp` | `apps/employee-web/`, without `package.json` | `apps/hr-web/`, `packages/`, `apps/api/` |
