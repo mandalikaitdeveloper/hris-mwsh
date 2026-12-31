@@ -28,8 +28,8 @@ type Props = {
     person: Person;
     /** False for the own Account (BR8). */
     mayChange: boolean;
-    /** Puts an answer in place of the person that the page shows. */
-    onPerson: (person: Person) => void;
+    /** A role was given: the person of the answer takes the place of the one that the page shows. */
+    onGiven: (person: Person) => void;
     /** Reads the person after a role went away. It answers whether the person is still here. */
     reread: () => Promise<boolean>;
     onLeft: () => void;
@@ -90,7 +90,7 @@ export function PersonRoles(props: Props) {
     );
 }
 
-function CompanyRoles({ context, person, mayChange, onPerson, reread, onLeft }: Props) {
+function CompanyRoles({ context, person, mayChange, onGiven, reread, onLeft }: Props) {
     const { companies } = useSession();
     const { rights } = useRights(context);
     const refresh = useRefreshPeople();
@@ -105,13 +105,13 @@ function CompanyRoles({ context, person, mayChange, onPerson, reread, onLeft }: 
     const companyName = ({ company_id, company_name }: CompanyRole) =>
         company_name ?? companies.find(({ id }) => id === company_id)?.name ?? "";
 
-    const onGiven = (company: { id: string; name: string | null }, { id, name, version }: ChangedRole) => {
+    const showGiven = (company: { id: string; name: string | null }, { id, name, version }: ChangedRole) => {
         const given = { company_id: company.id, company_name: company.name, role_id: id, role_name: name };
         const known = person.roles.some(({ company_id }) => company_id === company.id);
         const roles = known
             ? person.roles.map((role) => (role.company_id === company.id ? given : role))
             : [...person.roles, given];
-        onPerson({ ...person, roles, version });
+        onGiven({ ...person, roles, version });
         focusTitle();
     };
     const take = (role: CompanyRole) => {
@@ -163,7 +163,7 @@ function CompanyRoles({ context, person, mayChange, onPerson, reread, onLeft }: 
                         context={context}
                         person={person}
                         role={giving.role}
-                        onGiven={onGiven}
+                        onGiven={showGiven}
                         onClose={() => setGiving(undefined)}
                     />
                 )}
@@ -173,7 +173,7 @@ function CompanyRoles({ context, person, mayChange, onPerson, reread, onLeft }: 
     );
 }
 
-function GroupRole({ context, person, mayChange, onPerson, reread }: Props) {
+function GroupRole({ context, person, mayChange, onGiven, reread }: Props) {
     const { rights } = useRights(context);
     const refresh = useRefreshPeople();
     const { titleRef, focusTitle } = useTitleFocus();
@@ -186,8 +186,8 @@ function GroupRole({ context, person, mayChange, onPerson, reread }: Props) {
         changeable && person.access_state !== "closed" && can(rights, "PUT /hr/group/accounts/{id}/group-role");
     const mayTake = changeable && can(rights, "DELETE /hr/group/accounts/{id}/group-role");
 
-    const onGiven = ({ id, name, version }: ChangedRole) => {
-        onPerson({ ...person, group_role: { id, name, is_system: false }, version });
+    const showGiven = ({ id, name, version }: ChangedRole) => {
+        onGiven({ ...person, group_role: { id, name, is_system: false }, version });
         focusTitle();
     };
     const take = (name: string) =>
@@ -234,7 +234,9 @@ function GroupRole({ context, person, mayChange, onPerson, reread }: Props) {
                 </>
             )}
             <Suspense>
-                {giving && <PersonGroupRoleSheet person={person} onGiven={onGiven} onClose={() => setGiving(false)} />}
+                {giving && (
+                    <PersonGroupRoleSheet person={person} onGiven={showGiven} onClose={() => setGiving(false)} />
+                )}
                 {taking && <ActionDialog action={taking} refresh={refresh} onClose={() => setTaking(undefined)} />}
             </Suspense>
         </Section>

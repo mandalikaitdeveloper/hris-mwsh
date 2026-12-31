@@ -359,6 +359,60 @@ test("a refused link in the Group says that the person holds a right that the us
     );
 });
 
+const LINK_ENDED =
+    "Tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi.";
+async function giveStaff(user: User, context: ActiveContext) {
+    await user.click(await button("Ubah Jabatan di PT Contoh Satu"));
+    await choose(user, /^Jabatan/, "HR · Staff");
+    if (context.kind === "group") await choose(user, /^Alasan/, "Tugas bertambah");
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Simpan" }));
+    await screen.findByText("Jabatan disimpan");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
+test.each([
+    ["Company", own, OWN_PERSON],
+    ["Group", group, GROUP_PERSON],
+])(
+    "a new Jabatan in the %s ends an unused link, and the section says so until a new link",
+    async (_, context, base) => {
+        const given = { id: HR_STAFF, name: "HR · Staff", version: 6 };
+        server.giveRoleFn.mockResolvedValue(given);
+        server.giveCompanyRoleFn.mockResolvedValue(given);
+        server.issueLinkFn.mockResolvedValue({ ...LINK, purpose: "activate" });
+        server.issueGroupLinkFn.mockResolvedValue({ ...LINK, purpose: "activate" });
+        const { user } = await open(context, { ...base, access_state: "no_password" });
+        expect(screen.queryByText(LINK_ENDED)).toBeNull();
+        await giveStaff(user, context);
+        const section = screen.getByRole("heading", { name: "Tautan Akses" }).parentElement as HTMLElement; // reason: it has one
+        within(section).getByText(LINK_ENDED);
+        await user.click(await button("Buat Tautan"));
+        await dialog("Kirim tautan ini ke Budi Santoso");
+        expect(screen.queryByText(LINK_ENDED)).toBeNull();
+    },
+);
+
+test("a new Group role ends an unused link too; a refused new link keeps the text", async () => {
+    server.giveGroupRoleFn.mockResolvedValue({ id: OTHER_GROUP_ROLE, name: "HR Bantu", version: 6 });
+    server.issueGroupLinkFn.mockRejectedValue(failure({ status: 403, code: "permission_denied", message: "Umum." }));
+    const { user } = await open(group, { ...GROUP_PERSON, access_state: "no_password" });
+    await user.click(await button("Ubah Role Grup"));
+    await choose(user, /^Role Grup/, "HR Bantu");
+    await choose(user, /^Alasan/, "Lainnya");
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Simpan" }));
+    await screen.findByText(LINK_ENDED);
+    await user.click(await button("Buat Tautan"));
+    await screen.findByRole("alert");
+    screen.getByText(LINK_ENDED);
+});
+
+test("a new Jabatan of a person with a password says nothing about a link", async () => {
+    server.giveRoleFn.mockResolvedValue({ id: HR_STAFF, name: "HR · Staff", version: 6 });
+    const { user } = await open();
+    await giveStaff(user, own);
+    expect(screen.queryByText(LINK_ENDED)).toBeNull();
+});
+
 test("the end of all access asks first; a lost answer asks for a repeat (FF08, DS-M07)", async () => {
     server.endGroupAccessFn.mockRejectedValueOnce(failure({ status: 0, code: "no_connection" }));
     server.endGroupAccessFn.mockResolvedValueOnce(undefined);

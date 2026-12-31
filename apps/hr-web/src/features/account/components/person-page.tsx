@@ -53,6 +53,8 @@ function PersonView({ context, read }: { context: ActiveContext; read: Person })
     if (ahead && (!editing || sameFields(latest, base))) setBase(latest);
     const newer = ahead && !sameFields(latest, base) ? latest : undefined;
 
+    /** A right given on this page ends a link that nobody used, until a new link replaces it. */
+    const [linkEnded, setLinkEnded] = useState(false);
     const show = (person: Person) => queryClient.setQueryData(detail.queryKey, person);
     const reread = async () => {
         await queryClient.cancelQueries({ queryKey: detail.queryKey }); // a read on its way can be older
@@ -110,11 +112,21 @@ function PersonView({ context, read }: { context: ActiveContext; read: Person })
                     context={context}
                     person={latest}
                     mayChange={!isOwn}
-                    onPerson={show}
+                    onGiven={(person) => {
+                        show(person);
+                        setLinkEnded(true);
+                    }}
                     reread={reread}
                     onLeft={() => void navigate(peopleLink(context))}
                 />
-                {open && <PersonAccess context={context} person={latest} />}
+                {open && (
+                    <PersonAccess
+                        context={context}
+                        person={latest}
+                        linkEnded={linkEnded && latest.access_state === "no_password"}
+                        onLinked={() => setLinkEnded(false)}
+                    />
+                )}
             </div>
         </div>
     );
