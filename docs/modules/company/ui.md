@@ -115,6 +115,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | Filter row | "Cari" · "Cari nama atau kode"; "Status" · "Semua Status"; "Hapus Filter" | always; the last one with an active filter |
 | Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Alamat maksimal 500 karakter.", "Telepon maksimal 30 karakter.", "Email maksimal 254 karakter.", "Isi email seperti nama@perusahaan.co.id.", "Pilih alasan." | the field is empty or wrong |
 | Empty value | "Belum diisi" | a field without a value, shown as text |
+| Limit of Companies | "Jumlah Perusahaan sudah mencapai batas 100." | 409 `limit_reached` |
 | Success of the status | "Perusahaan dinonaktifkan", "Perusahaan diaktifkan" | after the answer |
 | Success | "Perusahaan disimpan", "Nama Grup disimpan", "Logo disimpan" | after the answer |
 | Lost answer of Tambah | "Status penyimpanan belum pasti. Periksa daftar Perusahaan dahulu." | no answer |

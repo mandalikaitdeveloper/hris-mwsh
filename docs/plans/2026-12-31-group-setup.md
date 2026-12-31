@@ -130,7 +130,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
-- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3), then `bcac37b` (operations of T4 to T6)
+- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3), then `bcac37b` (T4 to T6), `486e8cc` (T21), and the logo operations of T10
 - Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; `7e0058b` (the merge of the contract) for `be-company`, `be-org`, and `be-files`
 - Base commit: `f14700c`
 - Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. The test Redis is 13 for `be-company`, 14 for
@@ -153,15 +153,19 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | build | T9 | claude:sonnet (2.1.358) | 7e0058b → 1920602 | probe N3 on MinIO, T9 Verification, `govulncheck` | 0 | MinIO refuses a wrong size, type, an expired and an unsigned request |
 | security | T9 | claude:sonnet | 1920602 → d43e711 | backend-security-review | 0 | F1 to F4 accepted |
 | fix | T9 | claude:sonnet | d43e711 → c1d7c10 | tests, lint, rules, probe on MinIO | 0 | F1 to F4 fixed; MinIO refuses the second write of one key |
-| launch | T12, T13 | claude:opus | 1ef6157 → | dispatch `ctx_1e2336e69de0` | running | `/tmp/group-setup/spec-fe-a.md` |
-| launch | T10, C1, C2 | claude:opus | b498ab3 → | dispatch `ctx_2596adb02763` | running | `/tmp/group-setup/spec-company2.md` |
+| build | T12, T13 | claude:opus | 1ef6157 → 0adf602 | 52 and 70 tests, lint, check, build, greps, bundle 268 of 300 KB | 0 | AC42 timed out under load; the coordinator reran it at the normal limit: green |
+| security | T12, T13 | claude:opus | 0adf602 → 1761886 | frontend-security-review | 0 | W1 low, accepted |
+| review-CODE | T12, T13 | codex:gpt-6-luna | 1761886 | five slices | 0 | r1: one finding accepted, three rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-fe-a-r1.md`) |
+| fix | T3 | claude:opus | b498ab3 → ca7a9ed | C1, C2, C-1, F1 | 0 | at most 100 Companies |
+| build | T10 | claude:opus | ca7a9ed → 05a15d9 | T10 Verification, 18 broken guards | 0 | `/tmp/group-setup/report-company2.md` |
+| security | T10 | claude:opus | 05a15d9 → a0151ad | backend-security-review | 0 | L4 medium, L1 to L3 low, all accepted |
 | fix | T11, UI-2-1 | claude:sonnet | 39b58f6 → e913271 | ui 124/124, lint, check | 0 | Tooltip of the tree; the coordinator reran the tests |
 | review-CODE | T3, T9 | codex:gpt-6-luna | 29c2f54, c1d7c10 | five slices | 0 | r1: two slices APPROVED, three REVISE; two code findings accepted, one doc finding fixed, one rejected (`docs/reviews/2026-12-31-group-setup-code-be-r1.md`) |
 | build | T5 | claude:opus | b0ed81f → 2fe0f15 | T5 Verification | 0 | 65 tests |
 | build | T6 | claude:opus | 2fe0f15 → a14957a | T6 Verification, lint, `sqlc diff`, rules | 0 | 75 tests, 24 of 25 removed guards made a test fail; the coordinator reran the module, `internal/app`, and `archtest` after the merge |
 | security | T4 to T6 | claude:opus | a14957a → e6ff676 | backend-security-review | 0 | S1 accepted, fixed in T22; S2 decided: no reason for the delete of a Jabatan without a holder (BR18) |
-| launch | T21 | claude:opus | 7fbcbde → | dispatch `ctx_ffca21ab865b` | running | `/tmp/group-setup/spec-session.md` |
-| launch | T22 | claude:opus | bcac37b → | dispatch `ctx_c46ee85108f0` | running | `/tmp/group-setup/spec-org2.md` |
+| build | T21 | claude:opus | 7fbcbde → 050f135 | T21 Verification | 0 | the coordinator reran the session and contract tests after the merge |
+| build | T22 | claude:opus | bcac37b → 0e3e172 | T22 Verification, lint, `sqlc diff`, rules | 0 | at most 17 576 Accounts by the username, so the id list is bounded |
 | launch | T14, T15, T16 | claude:opus | 28e8a69 → | dispatch `ctx_8994ef8b9b2c` | running | `/tmp/group-setup/spec-fe-b.md` |
 | review-CODE | T4 to T6 | codex:gpt-6-luna | 214720f | six slices | 0 | r1: three APPROVED, three REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-org-r1.md`) |
 
