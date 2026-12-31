@@ -148,6 +148,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T4 | claude:sonnet | 0b649c4 → 6dbaf15, 77b4050 | the Verification of T4 and the end checks | 0 | report-T4.md; 109 tests; read by the coordinator. The second commit is the shared path at the end of a session |
 | merge | T4, T5 | claude:opus-5.6 | → 52731d0 | check, tests, lint of the packages | 0 | base of `fe-hr` |
 | task | T6 | claude:sonnet | 52731d0 → 71616fa | the Verification of T6 and the end checks | 0 | report-T6.md; 51 tests, 24 broken guards; read by the coordinator |
+| task | T3 | claude:sonnet | 897aea6 → 4261a56 | the Verification of T3 and the end checks | 0 | report-T3.md; each guard broken once; read by the coordinator. Run once on `hris_core_dev` with the consent of the user |
 
 ## Record
 
