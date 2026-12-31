@@ -248,3 +248,6 @@ The search text of the people holds names. It stays out of the URL and travels i
 | Position, Group role | `name` | 409 `name_taken` → `name` |
 | rights | `keys`, `reason` | 403 → message, `stale_version` → banner |
 | person | `name`, `email`, `roles`, `group_role_id` | 409 `email_taken` → `email`, 422 → fields |
+
+Every form and every dialog with a reason follows DS-O04: the button stays disabled until the input is complete, and after the save. The line above it is "Lengkapi:
+<label>, <label>." An edit form without a change shows no line.

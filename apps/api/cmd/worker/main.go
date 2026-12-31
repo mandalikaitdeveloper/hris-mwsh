@@ -34,7 +34,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer pool.Close()
-	a, err := app.New(app.Deps{Pool: pool})
+	a, err := app.New(app.Deps{Pool: pool, FileStorage: config.FileStorage})
 	if err != nil {
 		return err
 	}

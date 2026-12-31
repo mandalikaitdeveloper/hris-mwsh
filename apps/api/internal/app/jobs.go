@@ -6,6 +6,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/jobs"
 )
 
@@ -13,12 +14,16 @@ import (
 func (a *App) Jobs() ([]jobs.Registration, []*river.PeriodicJob) {
 	registrations := []jobs.Registration{
 		func(workers *river.Workers) { auth.AddWorkers(workers, a.auths) },
+		func(workers *river.Workers) { filestore.AddWorkers(workers, a.files) },
 	}
 	// River elects one leader among the workers, and only the leader inserts.
 	schedules := []*river.PeriodicJob{
 		river.NewPeriodicJob(dailyAt{Hour: 19, Minute: 30}, // UTC; 02:30 in Jakarta
 			func() (river.JobArgs, *river.InsertOpts) { return auth.CleanupArgs{}, nil },
 			&river.PeriodicJobOpts{ID: "auth_cleanup"}),
+		river.NewPeriodicJob(dailyAt{Hour: 19, Minute: 45},
+			func() (river.JobArgs, *river.InsertOpts) { return filestore.CleanupArgs{}, nil },
+			&river.PeriodicJobOpts{ID: "filestore_cleanup"}),
 	}
 	return registrations, schedules
 }

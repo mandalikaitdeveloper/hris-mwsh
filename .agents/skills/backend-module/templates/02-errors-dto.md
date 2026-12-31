@@ -137,8 +137,7 @@ type (
 	}
 	createInput struct{ Body DivisionInput }
 	updateInput struct {
-		idInput
-
+		ID   uuid.UUID `path:"id"`
 		Body DivisionUpdateInput
 	}
 	output     struct{ Body DivisionDTO }
@@ -150,7 +149,8 @@ type (
 
 - The names carry the entity, because Huma names a schema by the Go type alone (H04).
 - `Resolve` runs after the tags. It trims, then checks what is left. It must be on the pointer.
-- In `idInput`, the embedded struct gives `updateInput` the path parameter. The body is always the field `Body`.
+- Write the path parameter into each input. Huma 2.41 skips the fields of an unexported embedded struct without an error: the id stays the nil UUID, and
+  each call answers 404. The body is always the field `Body`.
 
 ## `employee`
 
@@ -317,8 +317,7 @@ type (
 	}
 	createInput struct{ Body EmployeeInput }
 	updateInput struct {
-		idInput
-
+		ID   uuid.UUID `path:"id"`
 		Body EmployeeUpdateInput
 	}
 	output     struct{ Body EmployeeDTO }

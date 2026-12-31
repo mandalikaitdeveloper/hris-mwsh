@@ -17,6 +17,7 @@ import (
 	"hris/api/internal/app"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -39,11 +40,16 @@ var (
 )
 
 // AppOption changes what NewApp wires.
-type AppOption func(*redis.Options)
+type AppOption func(*appSetup)
+
+type appSetup struct {
+	redis *redis.Options
+	files filestore.Storage // nil means no storage, as in a deployment without one
+}
 
 // WithRedisDown points the app at a port that nothing listens on.
 func WithRedisDown() AppOption {
-	return func(o *redis.Options) { o.Addr, o.MaxRetries, o.DialerRetries = "127.0.0.1:1", -1, 1 }
+	return func(s *appSetup) { s.redis.Addr, s.redis.MaxRetries, s.redis.DialerRetries = "127.0.0.1:1", -1, 1 }
 }
 
 // NewApp wires the app as cmd/api does. HR, Group, System, and Employee make sessions for it.
@@ -51,8 +57,9 @@ func NewApp(t *testing.T, changes ...AppOption) *App {
 	t.Helper()
 	options, err := redis.ParseURL(env(t, "REDIS_TEST_URL"))
 	require.NoError(t, err)
+	setup := appSetup{redis: options}
 	for _, change := range changes {
-		change(options)
+		change(&setup)
 	}
 	// A key of its own for each app: counters in the shared Redis live for minutes, and another test or an
 	// earlier run must not fill them.
@@ -66,7 +73,7 @@ func NewApp(t *testing.T, changes ...AppOption) *App {
 	require.NoError(t, err)
 	wired, err := app.New(app.Deps{
 		Pool: kit.App, Redis: cache, WebServerSecret: WebServerSecret,
-		Sealed: box, RecoveryCodeKey: recoveryKey, RateLimitKey: rateLimitKey,
+		Sealed: box, RecoveryCodeKey: recoveryKey, RateLimitKey: rateLimitKey, FileStorage: setup.files,
 	})
 	require.NoError(t, err)
 	return &App{DB: kit, Routes: wired.Routes, handler: wired.Handler}

@@ -146,6 +146,9 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | new, edit | `code`, `name`, `address`, `phone`, `email` | 409 on `code`, 409 `stale_version` → banner, 422 → fields |
 | status | `reason` | 409 `invalid_state` → message |
 
+Every form and every dialog with a reason follows DS-O04: the button stays disabled until the input is complete, and after the save. The line above it is "Lengkapi:
+<label>, <label>." An edit form without a change shows no line.
+
 ## States
 
 An inactive Company shows its data on the Group detail as text, with "Aktifkan" as the only action.
