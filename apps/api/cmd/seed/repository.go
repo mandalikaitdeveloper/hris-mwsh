@@ -64,9 +64,24 @@ func refuseForeignData(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
-// isSeeded tells whether an earlier run made the people. A run is one transaction, so one Account means all.
+// isSeeded tells whether an earlier run filled the database. A run is one transaction, so one Account is enough.
 func isSeeded(ctx context.Context, tx pgx.Tx) (bool, error) {
 	return exists(ctx, tx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ANY($1))`, accountIDs())
+}
+
+// missingPeople returns the people without an Account. Nobody deletes an Account, so an earlier seed did not know them.
+func missingPeople(ctx context.Context, tx pgx.Tx) ([]seedPerson, error) {
+	var missing []seedPerson
+	for _, person := range seedPeople {
+		found, err := exists(ctx, tx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id = $1)`, person.accountID)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			missing = append(missing, person)
+		}
+	}
+	return missing, nil
 }
 
 func insertCompany(ctx context.Context, tx pgx.Tx, c seedCompany) error {
@@ -97,13 +112,25 @@ func insertDivision(ctx context.Context, tx pgx.Tx, d *seedDivision) error {
 		d.id, d.company.id, parent, d.name)
 }
 
-func insertCompanyRole(ctx context.Context, tx pgx.Tx, r seedCompanyRole) error {
+// insertCompanyRole makes the Jabatan with its keys. It returns false when the Jabatan exists, or when somebody deleted its
+// Division or its Position.
+func insertCompanyRole(ctx context.Context, tx pgx.Tx, r seedCompanyRole) (bool, error) {
 	companyID := r.division.company.id
 	if err := setCompany(ctx, tx, companyID); err != nil {
-		return err
+		return false, err
 	}
-	return apply(ctx, tx, `INSERT INTO company_roles (id, company_id, division_id, position_id) VALUES ($1, $2, $3, $4)`,
-		r.id, companyID, r.division.id, r.position.id)
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO company_roles (id, company_id, division_id, position_id)
+		SELECT $1, d.company_id, d.id, p.id FROM divisions d, positions p WHERE d.id = $2 AND p.id = $3
+		ON CONFLICT DO NOTHING`, r.id, r.division.id, r.position.id)
+	if err != nil {
+		return false, fmt.Errorf("seed company role: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	_, err = insertCompanyRoleKeys(ctx, tx, r, r.keys)
+	return true, err
 }
 
 func giveCompanyRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, r seedCompanyRole) error {
@@ -111,8 +138,10 @@ func giveCompanyRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, r seed
 	if err := setCompany(ctx, tx, companyID); err != nil {
 		return err
 	}
-	return apply(ctx, tx, `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`,
-		companyID, accountID, r.id)
+	// A Jabatan that somebody deleted is given to nobody.
+	return apply(ctx, tx, `
+		INSERT INTO account_company_roles (company_id, account_id, role_id) SELECT company_id, $2, id FROM company_roles WHERE id = $1`,
+		r.id, accountID)
 }
 
 // insertCompanyRoleKeys adds the missing keys. A Jabatan that somebody deleted stays deleted.
@@ -125,8 +154,18 @@ func insertCompanyRoleKeys(ctx context.Context, tx pgx.Tx, r seedCompanyRole, ke
 		SELECT company_id, id, unnest($2::text[]) FROM company_roles WHERE id = $1 ON CONFLICT DO NOTHING`, r.id, keys)
 }
 
-func insertGroupRole(ctx context.Context, tx pgx.Tx, role seedRole) error {
-	return apply(ctx, tx, `INSERT INTO group_roles (id, name) VALUES ($1, $2)`, role.id, role.name)
+// insertGroupRole makes the Group role with its keys. It returns false when the role exists. A foreign role with the name
+// is an error.
+func insertGroupRole(ctx context.Context, tx pgx.Tx, role seedRole) (bool, error) {
+	tag, err := tx.Exec(ctx, `INSERT INTO group_roles (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`, role.id, role.name)
+	if err != nil {
+		return false, fmt.Errorf("seed group role: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	_, err = insertGroupRoleKeys(ctx, tx, role, role.keys)
+	return true, err
 }
 
 func insertGroupRoleKeys(ctx context.Context, tx pgx.Tx, role seedRole, keys []permission.Key) (bool, error) {
@@ -151,8 +190,9 @@ func insertKeys(ctx context.Context, tx pgx.Tx, sql string, roleID uuid.UUID, ke
 // sees the setup.
 func insertPerson(ctx context.Context, tx pgx.Tx, p seedPerson, hash string) error {
 	err := apply(ctx, tx, `
-		INSERT INTO accounts (id, username, email, display_name, password_hash) VALUES ($1, $2, $3, $4, $5)`,
-		p.accountID, p.username(), p.email(), p.name, hash)
+		INSERT INTO accounts (id, username, email, display_name, password_hash, status)
+		VALUES ($1, $2, $3, $4, nullif($5, ''), CASE WHEN $6::boolean THEN 'closed' ELSE 'active' END)`,
+		p.accountID, p.username(), p.email(), p.name, hash, p.state == stateClosed)
 	if err == nil && p.employee != nil {
 		err = insertEmployee(ctx, tx, p)
 	}
@@ -163,9 +203,9 @@ func insertPerson(ctx context.Context, tx pgx.Tx, p seedPerson, hash string) err
 		return apply(ctx, tx, `
 			INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM group_roles WHERE is_system`, p.accountID)
 
-	case p.group:
+	case p.group != nil:
 		return apply(ctx, tx, `
-			INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`, p.accountID, groupRole.id)
+			INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`, p.accountID, p.group.id)
 
 	}
 	return nil

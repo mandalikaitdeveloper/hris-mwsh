@@ -16,6 +16,8 @@ func Register(r actor.Routes, svc *Service) {
 	registerRedeem(r, h, tags)
 	registerCompanyAccess(r, h, tags)
 	registerGroupAccess(r, h, tags)
+	registerPeople(r, h, tags)
+	registerGroupPeople(r, h, tags)
 
 	// Public: the person has no session yet. The limits of BR18 stand against guessing.
 	huma.Register(r.Public, huma.Operation{
@@ -243,4 +245,102 @@ func registerOwnAccount(r actor.Routes, h *handlers, tags []string) {
 		Summary: "End the other sessions of the own Account from the employee app", DefaultStatus: http.StatusNoContent,
 		Errors: []int{401, 504},
 	}, h.endOtherSessions)
+}
+
+// registerPeople adds the people of the own Company.
+func registerPeople(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "search-accounts", Method: http.MethodPost, Path: "/accounts/search", Tags: tags,
+		Summary:    "Search the people with a Jabatan in the Company. A POST, because the text holds names",
+		Extensions: map[string]any{"x-permission": permission.AccountRead},
+		Errors:     []int{400, 401, 403, 404, 422, 504},
+	}, h.searchAccounts)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "add-account", Method: http.MethodPost, Path: "/accounts", Tags: tags,
+		Summary:       "Add a person with a Jabatan. The token of the access link is in this answer only",
+		DefaultStatus: http.StatusCreated,
+		Extensions:    map[string]any{"x-permission": permission.AccountWrite},
+		Errors:        []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.addAccount)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "get-account", Method: http.MethodGet, Path: "/accounts/{id}", Tags: tags,
+		Summary:    "Get one person of the Company",
+		Extensions: map[string]any{"x-permission": permission.AccountRead},
+		Errors:     []int{401, 403, 404, 422, 504},
+	}, h.getAccount)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "change-account", Method: http.MethodPatch, Path: "/accounts/{id}", Tags: tags,
+		Summary:    "Change the name and the email of a person",
+		Extensions: map[string]any{"x-permission": permission.AccountWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.changeAccount)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "give-account-role", Method: http.MethodPut, Path: "/accounts/{id}/role", Tags: tags,
+		Summary:    "Give or replace the Jabatan of a person",
+		Extensions: map[string]any{"x-permission": permission.AccountWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.giveAccountRole)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "take-account-role", Method: http.MethodDelete, Path: "/accounts/{id}/role", Tags: tags,
+		Summary:       "Take the Jabatan of a person",
+		DefaultStatus: http.StatusNoContent,
+		Extensions:    map[string]any{"x-permission": permission.AccountWrite},
+		Errors:        []int{401, 403, 404, 409, 422, 504},
+	}, h.takeAccountRole)
+}
+
+// registerGroupPeople adds the people of every Company. Setup reason: a person gets access in several Companies at once
+// (ADR 0008).
+func registerGroupPeople(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "search-group-accounts", Method: http.MethodPost, Path: "/accounts/search", Tags: tags,
+		Summary:    "Search the people of every Company. A POST, because the text holds names",
+		Extensions: map[string]any{"x-permission": permission.AccountSetupRead},
+		Errors:     []int{400, 401, 403, 404, 422, 504},
+	}, h.searchGroupAccounts)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "add-group-account", Method: http.MethodPost, Path: "/accounts", Tags: tags,
+		Summary:       "Add a person with roles in several Companies. The token of the access link is in this answer only",
+		DefaultStatus: http.StatusCreated,
+		Extensions:    map[string]any{"x-permission": permission.AccountSetupWrite},
+		Errors:        []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.addGroupAccount)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-group-account", Method: http.MethodGet, Path: "/accounts/{id}", Tags: tags,
+		Summary:    "Get one person with each role",
+		Extensions: map[string]any{"x-permission": permission.AccountSetupRead},
+		Errors:     []int{401, 403, 404, 422, 504},
+	}, h.getGroupAccount)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "change-group-account", Method: http.MethodPatch, Path: "/accounts/{id}", Tags: tags,
+		Summary:    "Change the name and the email of a person for the Group",
+		Extensions: map[string]any{"x-permission": permission.AccountSetupWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.changeGroupAccount)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "give-group-account-role", Method: http.MethodPut, Path: "/accounts/{id}/companies/{company_id}/role", Tags: tags,
+		Summary:    "Give or replace the Jabatan of a person in one Company",
+		Extensions: map[string]any{"x-permission": permission.AccountSetupWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.giveGroupAccountRole)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "take-group-account-role", Method: http.MethodDelete, Path: "/accounts/{id}/companies/{company_id}/role", Tags: tags,
+		Summary:       "Take the Jabatan of a person in one Company",
+		DefaultStatus: http.StatusNoContent,
+		Extensions:    map[string]any{"x-permission": permission.AccountSetupWrite},
+		Errors:        []int{401, 403, 404, 409, 422, 504},
+	}, h.takeGroupAccountRole)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "give-account-group-role", Method: http.MethodPut, Path: "/accounts/{id}/group-role", Tags: tags,
+		Summary:    "Give or replace the Group role of a person",
+		Extensions: map[string]any{"x-permission": permission.AccountSetupWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.giveAccountGroupRole)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "take-account-group-role", Method: http.MethodDelete, Path: "/accounts/{id}/group-role", Tags: tags,
+		Summary:       "Take the Group role of a person",
+		DefaultStatus: http.StatusNoContent,
+		Extensions:    map[string]any{"x-permission": permission.AccountSetupWrite},
+		Errors:        []int{401, 403, 404, 409, 422, 504},
+	}, h.takeAccountGroupRole)
 }

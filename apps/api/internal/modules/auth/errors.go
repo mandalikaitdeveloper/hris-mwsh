@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/apierror"
 )
 
@@ -31,6 +32,13 @@ var (
 	// errWrongPassword is a wrong current password from a person who is signed in: no 401, as for errWrongCode.
 	errWrongPassword = errors.New("current password refused")
 	errSamePassword  = errors.New("new password equals the current one")
+
+	// The people of the HR app.
+	errBadCursor        = errors.New("cursor names no place in the list")
+	errStaleVersion     = errors.New("account changed since it was read")
+	errEmailTaken       = errors.New("email belongs to another account")
+	errNameFromEmployee = errors.New("name comes from the employee")
+	errNoUsername       = errors.New("every username is taken")
 )
 
 // passwordError refuses a new password with the reason of BR16.
@@ -126,5 +134,41 @@ func toAPIError(err error) error {
 	if errors.Is(err, errNoDevice) {
 		return apierror.NotFound("Perangkat tidak ditemukan.")
 	}
+	if body := toPeopleError(err); body != nil {
+		return body
+	}
 	return apierror.From(err)
+}
+
+// toPeopleError maps the errors of the forms for people, the ones of organization included. It returns nil for another
+// error.
+func toPeopleError(err error) *apierror.ErrorBody {
+	switch {
+	case errors.Is(err, errBadCursor):
+		return apierror.ValidationFailed(apierror.Detail{Path: "cursor", Code: "invalid", Message: "nilai tidak valid"})
+	case errors.Is(err, errStaleVersion):
+		return apierror.StaleVersion()
+	case errors.Is(err, errEmailTaken):
+		// It names no person and no Company (BR17).
+		const text = "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi HR Grup."
+		return apierror.New(http.StatusConflict, apierror.CodeEmailTaken, text, apierror.Detail{Path: "email", Code: "taken", Message: text})
+	case errors.Is(err, errNameFromEmployee):
+		const text = "Nama ini mengikuti data karyawan, sehingga tidak bisa diubah di sini."
+		return apierror.New(http.StatusConflict, apierror.CodeInvalidState, text, apierror.Detail{Path: "name", Code: "invalid", Message: text})
+	case errors.Is(err, errNoUsername):
+		return apierror.New(http.StatusConflict, apierror.CodeLimitReached, "Semua nama pengguna sudah dipakai.")
+	case errors.Is(err, organization.ErrCompanyNotFound):
+		return apierror.NotFound(companyNotFound)
+	case errors.Is(err, organization.ErrRoleNotFound):
+		return apierror.NotFound("Jabatan yang dipilih tidak ditemukan.")
+	case errors.Is(err, organization.ErrGroupRoleNotFound):
+		return apierror.NotFound("Role Grup yang dipilih tidak ditemukan.")
+	case errors.Is(err, organization.ErrNoRole):
+		return apierror.NotFound("Orang ini tidak memiliki jabatan atau role tersebut.")
+	case errors.Is(err, organization.ErrSystemRole):
+		return apierror.New(http.StatusConflict, apierror.CodeSystemRole, "Role Administrator Sistem tidak dapat diubah.")
+	case errors.Is(err, organization.ErrReasonRequired):
+		return apierror.ValidationFailed(apierror.Detail{Path: "reason", Code: "required", Message: "Pilih alasan perubahan hak akses."})
+	}
+	return nil
 }

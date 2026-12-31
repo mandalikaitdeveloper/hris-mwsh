@@ -179,7 +179,8 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 			coalesce((SELECT string_agg(c.code, ',' ORDER BY c.code) FROM account_company_roles r
 				JOIN companies c ON c.id = r.company_id WHERE r.account_id = a.id), '-'),
 			coalesce((SELECT CASE WHEN ro.is_system THEN 'system' ELSE 'group' END FROM account_group_roles g
-				JOIN group_roles ro ON ro.id = g.role_id WHERE g.account_id = a.id), '-'))
+				JOIN group_roles ro ON ro.id = g.role_id WHERE g.account_id = a.id), '-'),
+			CASE WHEN a.status = 'closed' THEN 'closed' WHEN a.password_hash IS NULL THEN 'no password' ELSE 'active' END)
 		FROM accounts a ORDER BY a.username`)
 	require.NoError(t, err)
 	var people []string
@@ -190,11 +191,16 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, []string{
-		"bus|budi@contoh.test|Budi Santoso|SATU|SATU|-",
-		"dea|dewi@contoh.test|Dewi Anggraini|-|-|group",
-		"rik|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU|-",
-		"ruh|rudi@contoh.test|Rudi Hartono|-|-|system",
-		"saw|sari@contoh.test|Sari Wulandari|SATU|SATU|-",
+		"ags|agus@contoh.test|Agus Setiawan|-|SATU|-|active", // rights for people only (AC7 of organization)
+		"bus|budi@contoh.test|Budi Santoso|SATU|SATU|-|active",
+		"dea|dewi@contoh.test|Dewi Anggraini|-|-|group|active",
+		"lim|lina@contoh.test|Lina Marlina|-|SATU|-|closed",
+		"map|maya@contoh.test|Maya Puspita|-|DUA|group|active", // PT Dua sees her, and only the Group changes her
+		"rik|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU|-|active",
+		"ruh|rudi@contoh.test|Rudi Hartono|-|-|system|active",
+		"saw|sari@contoh.test|Sari Wulandari|SATU|SATU|-|active",
+		"top|tono@contoh.test|Tono Prasetyo|-|SATU|-|no password",
+		"yuh|yusuf@contoh.test|Yusuf Hidayat|DUA|SATU|-|active", // an Employee elsewhere
 	}, people)
 
 	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM companies WHERE code = 'TIGA' AND status = 'inactive'`))
@@ -209,6 +215,8 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	require.Equal(t, keyNames(permission.Company), keysOf("company_role_keys", hrManagerDua.id))
 	require.Empty(t, keysOf("company_role_keys", warehouseStaff.id))
 	require.Equal(t, keyNames(permission.Group), keysOf("group_role_keys", groupRole.id))
+	require.Equal(t, []string{"account:read", "account:write"}, keysOf("company_role_keys", hrStaffSatu.id))
+	require.Equal(t, []string{"account_setup:read", "account_setup:write", "company_setup:read"}, keysOf("group_role_keys", peopleRole.id))
 	require.Equal(t, 3, kit.Count(t, `SELECT count(*) FROM positions`))
 	require.Equal(t, 5, kit.Count(t, `SELECT count(*) FROM divisions`))
 	// BR29: the system role was held, so cmd/bootstrap refuses from now on.
@@ -249,8 +257,8 @@ func TestTheSeedBuildsTheStructureForPeopleThatExist(t *testing.T) {
 
 	mustSeed(t, kit)
 
-	require.Equal(t, 4, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
-	require.Equal(t, 2*len(keyNames(permission.Company)), kit.Count(t, `SELECT count(*) FROM company_role_keys`))
+	require.Equal(t, 9, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 2*len(keyNames(permission.Company))+2, kit.Count(t, `SELECT count(*) FROM company_role_keys`))
 	require.Equal(t, want["accounts"], snapshot(t, kit)["accounts"])
 
 	execute(t, kit, `DELETE FROM account_company_roles WHERE role_id = $1`, hrManagerDua.id)
@@ -261,6 +269,43 @@ func TestTheSeedBuildsTheStructureForPeopleThatExist(t *testing.T) {
 	mustSeed(t, kit)
 
 	require.Equal(t, changed, snapshot(t, kit))
+}
+
+// A database of an earlier seed has fewer people. The next run adds them with their roles and changes no row that exists,
+// also not a Jabatan whose rights somebody changed.
+func TestTheSeedAddsThePeopleThatAnEarlierSeedDidNotKnow(t *testing.T) {
+	kit := testkit.NewDB(t)
+	mustSeed(t, kit)
+	newcomers := []uuid.UUID{fixedID("a6"), fixedID("a7"), fixedID("a8"), fixedID("a9"), fixedID("aa")}
+	for _, table := range []string{"account_company_roles", "account_group_roles", "account_employees"} {
+		execute(t, kit, `DELETE FROM `+table+` WHERE account_id = ANY($1)`, newcomers)
+	}
+	execute(t, kit, `DELETE FROM accounts WHERE id = ANY($1)`, newcomers)
+	execute(t, kit, `DELETE FROM employees WHERE id = $1`, fixedID("ea"))
+	execute(t, kit, `DELETE FROM company_role_keys WHERE role_id = $1`, hrStaffSatu.id)
+	execute(t, kit, `DELETE FROM company_roles WHERE id = $1`, hrStaffSatu.id)
+	execute(t, kit, `DELETE FROM group_role_keys WHERE role_id = $1`, peopleRole.id)
+	execute(t, kit, `DELETE FROM group_roles WHERE id = $1`, peopleRole.id)
+	// Somebody gave the Jabatan of Budi a right and renamed a Division.
+	execute(t, kit, `INSERT INTO company_role_keys (company_id, role_id, key) VALUES ($1, $2, 'company:read')`, companySatu.id, warehouseStaff.id)
+	execute(t, kit, `UPDATE divisions SET name = 'Logistik' WHERE id = $1`, warehouseSatu.id)
+	old := snapshot(t, kit)
+
+	mustSeed(t, kit)
+
+	now := snapshot(t, kit)
+	for _, table := range tables {
+		for row := range strings.SplitSeq(old[table], "\n") {
+			require.Contains(t, now[table], row, table)
+		}
+	}
+	require.Equal(t, len(seedPeople), kit.Count(t, `SELECT count(*) FROM accounts`))
+	require.Equal(t, 9, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 2, kit.Count(t, `SELECT count(*) FROM company_role_keys WHERE role_id = $1`, hrStaffSatu.id))
+	require.Equal(t, old["divisions"], now["divisions"])
+
+	mustSeed(t, kit)
+	require.Equal(t, now, snapshot(t, kit))
 }
 
 func TestEachPersonSignsInToTheAppsOfTheirRights(t *testing.T) {
@@ -279,15 +324,17 @@ func TestEachPersonSignsInToTheAppsOfTheirRights(t *testing.T) {
 	}
 
 	// The HR app: an HR person has no second factor yet, so each one sees the setup.
-	for _, name := range []string{"ruh", "saw", "rik", "dea"} {
+	for _, name := range []string{"ruh", "saw", "rik", "dea", "ags", "map"} {
 		status, next := answer("/auth/hr/sign-in", name)
 		require.Equal(t, http.StatusOK, status, name)
 		require.Equal(t, "setup", next, name)
 	}
-	status, _ := answer("/auth/hr/sign-in", "bus")
-	require.Equal(t, http.StatusUnauthorized, status)
+	for _, name := range []string{"bus", "lim", "top", "yuh"} { // no right, closed, or no password
+		status, _ := answer("/auth/hr/sign-in", name)
+		require.Equal(t, http.StatusUnauthorized, status, name)
+	}
 
-	for _, name := range []string{"saw", "rik", "bus"} {
+	for _, name := range []string{"saw", "rik", "bus", "yuh"} {
 		status, _ := answer("/auth/employee/sign-in", name)
 		require.Equal(t, http.StatusOK, status, name)
 	}

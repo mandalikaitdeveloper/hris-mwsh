@@ -9,6 +9,8 @@ var (
 	InsertSession     = insertSession
 	FindBoundEmployee = findBoundEmployee
 
+	ErrAccountNotFound = errAccountNotFound
+
 	ErrNoSession = errNoSession
 	ErrNotBound  = errNotBound
 

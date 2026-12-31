@@ -33,27 +33,38 @@ func seed(ctx context.Context, owner *pgxpool.Pool, resetAccess bool) error {
 		if err != nil {
 			return err
 		}
+		// An earlier version of the seed knew fewer people.
+		missing, err := missingPeople(ctx, tx)
+		if err != nil {
+			return err
+		}
 		switch {
 		case !seeded:
-			err = create(ctx, tx, hashes)
+			err = createCompanies(ctx, tx)
 		case resetAccess:
 			err = reset(ctx, tx, hashes)
 		}
 		if err != nil {
 			return err
 		}
-		if err := addStructure(ctx, tx); err != nil {
+		if err := addPeople(ctx, tx, missing, hashes); err != nil {
+			return err
+		}
+		if err := addStructure(ctx, tx, missing); err != nil {
 			return err
 		}
 		return addKeys(ctx, tx)
 	})
 }
 
-// passwordHashes gives each person a hash with a salt of its own.
+// passwordHashes gives each person with a password a hash with a salt of its own.
 func passwordHashes(ctx context.Context) (map[uuid.UUID]string, error) {
 	service := auth.New(auth.Deps{})
 	hashes := make(map[uuid.UUID]string, len(seedPeople))
 	for _, person := range seedPeople {
+		if person.state == stateNotActivated {
+			continue
+		}
 		hash, err := service.HashSeedPassword(ctx, firstPassword)
 		if err != nil {
 			return nil, err
@@ -63,20 +74,35 @@ func passwordHashes(ctx context.Context) (map[uuid.UUID]string, error) {
 	return hashes, nil
 }
 
-func create(ctx context.Context, tx pgx.Tx, hashes map[uuid.UUID]string) error {
+func createCompanies(ctx context.Context, tx pgx.Tx) error {
 	for _, company := range companies {
 		if err := insertCompany(ctx, tx, company); err != nil {
 			return err
 		}
 	}
-	if err := insertGroupRole(ctx, tx, groupRole); err != nil {
-		return err
+	return record(ctx, tx, "company.seeded", []uuid.UUID{companySatu.id, companyDua.id, companyTiga.id})
+}
+
+// addPeople makes the Accounts with their Employees and their Group roles.
+func addPeople(ctx context.Context, tx pgx.Tx, people []seedPerson, hashes map[uuid.UUID]string) error {
+	if len(people) == 0 {
+		return nil
 	}
-	var employees []uuid.UUID
-	for _, person := range seedPeople {
+	var accounts, employees, roles []uuid.UUID
+	for _, person := range people {
+		if person.group != nil {
+			made, err := insertGroupRole(ctx, tx, *person.group)
+			if err != nil {
+				return err
+			}
+			if made {
+				roles = append(roles, person.group.id)
+			}
+		}
 		if err := insertPerson(ctx, tx, person, hashes[person.accountID]); err != nil {
 			return err
 		}
+		accounts = append(accounts, person.accountID)
 		if person.employee != nil {
 			employees = append(employees, person.employee.id)
 		}
@@ -89,10 +115,7 @@ func create(ctx context.Context, tx pgx.Tx, hashes map[uuid.UUID]string) error {
 		return err
 	}
 	for action, ids := range map[string][]uuid.UUID{
-		"company.seeded":      {companySatu.id, companyDua.id, companyTiga.id},
-		"employee.seeded":     employees,
-		"auth.seed_role_made": {groupRole.id},
-		"auth.seed_account":   accountIDs(),
+		"employee.seeded": employees, "auth.seed_role_made": roles, "auth.seed_account": accounts,
 	} {
 		if err := record(ctx, tx, action, ids); err != nil {
 			return err
@@ -115,33 +138,30 @@ func reset(ctx context.Context, tx pgx.Tx, hashes map[uuid.UUID]string) error {
 }
 
 // addStructure makes the Positions, the Divisions, and each Jabatan with its holders. A database that an earlier seed
-// filled has none after the migration of ADR 0025, so this runs apart from create. It never touches a structure that
-// exists.
-func addStructure(ctx context.Context, tx pgx.Tx) error {
+// filled has none after the migration of ADR 0025, so this runs apart from the people. A structure that exists stays as
+// it is: then only the missing people get their Jabatan.
+func addStructure(ctx context.Context, tx pgx.Tx, missing []seedPerson) error {
 	built, err := hasStructure(ctx, tx)
-	if err != nil || built {
+	if err != nil {
 		return err
 	}
+	people, roles := seedPeople, companyRoles
 	var made []uuid.UUID
-	for i, position := range positions {
-		if err := insertPosition(ctx, tx, position, i+1); err != nil {
+	if built {
+		people, roles = missing, rolesOf(missing)
+	} else if made, err = addPlaces(ctx, tx); err != nil {
+		return err
+	}
+	for _, role := range roles {
+		added, err := insertCompanyRole(ctx, tx, role)
+		if err != nil {
 			return err
 		}
-		made = append(made, position.id)
-	}
-	for _, division := range divisions {
-		if err := insertDivision(ctx, tx, division); err != nil {
-			return err
+		if added {
+			made = append(made, role.id)
 		}
-		made = append(made, division.id)
 	}
-	for _, role := range companyRoles {
-		if err := insertCompanyRole(ctx, tx, role); err != nil {
-			return err
-		}
-		made = append(made, role.id)
-	}
-	for _, person := range seedPeople {
+	for _, person := range people {
 		for _, role := range person.roles {
 			if err := giveCompanyRole(ctx, tx, person.accountID, role); err != nil {
 				return err
@@ -154,15 +174,46 @@ func addStructure(ctx context.Context, tx pgx.Tx) error {
 	return record(ctx, tx, "organization.seeded", made)
 }
 
-// addKeys gives the roles each key of their scope, also one that a later module added.
+// addPlaces makes the Positions and the Divisions, and returns their ids.
+func addPlaces(ctx context.Context, tx pgx.Tx) ([]uuid.UUID, error) {
+	var made []uuid.UUID
+	for i, position := range positions {
+		if err := insertPosition(ctx, tx, position, i+1); err != nil {
+			return nil, err
+		}
+		made = append(made, position.id)
+	}
+	for _, division := range divisions {
+		if err := insertDivision(ctx, tx, division); err != nil {
+			return nil, err
+		}
+		made = append(made, division.id)
+	}
+	return made, nil
+}
+
+func rolesOf(people []seedPerson) []seedCompanyRole {
+	var roles []seedCompanyRole
+	for _, person := range people {
+		roles = append(roles, person.roles...)
+	}
+	return roles
+}
+
+// addKeys gives the roles with all keys each key of their scope, also one that a later module added.
 func addKeys(ctx context.Context, tx pgx.Tx) error {
 	var changed []uuid.UUID
-	added, err := insertGroupRoleKeys(ctx, tx, groupRole, permission.All(permission.Group))
-	if err != nil {
-		return err
-	}
-	if added {
-		changed = append(changed, groupRole.id)
+	for _, role := range groupRoles {
+		if !role.allKeys {
+			continue
+		}
+		added, err := insertGroupRoleKeys(ctx, tx, role, permission.All(permission.Group))
+		if err != nil {
+			return err
+		}
+		if added {
+			changed = append(changed, role.id)
+		}
 	}
 	for _, role := range companyRoles {
 		if !role.allKeys {

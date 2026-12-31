@@ -154,6 +154,7 @@ func matrix() map[string]row {
 		}),
 	}
 	maps.Copy(rows, accessRows())
+	maps.Copy(rows, peopleRows())
 	return rows
 }
 

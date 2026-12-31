@@ -92,11 +92,11 @@ func localConfig(url string) (*pgxpool.Config, error) {
 func printPeople(out io.Writer) error {
 	table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	// A tabwriter keeps the text until Flush, which returns the error of a write.
-	_, _ = fmt.Fprintln(table, "Nama pengguna\tNama\tPeran\tPerusahaan\tKaryawan")
+	_, _ = fmt.Fprintln(table, "Nama pengguna\tNama\tPeran\tPerusahaan\tKaryawan\tAkun")
 	for _, person := range seedPeople {
-		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\n",
-			strings.ToUpper(person.username()), person.name, person.roleName(), person.roleCompanies(), person.employeeCompany())
+		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\t%s\n",
+			strings.ToUpper(person.username()), person.name, person.roleName(), person.roleCompanies(), person.employeeCompany(), person.stateName())
 	}
-	_, _ = fmt.Fprintf(table, "\nKata sandi awal semua orang: %s\n", firstPassword)
+	_, _ = fmt.Fprintf(table, "\nKata sandi awal setiap orang yang memilikinya: %s\n", firstPassword)
 	return table.Flush()
 }

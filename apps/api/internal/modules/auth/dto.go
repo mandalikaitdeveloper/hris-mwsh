@@ -59,8 +59,9 @@ type AccessLinkDTO struct {
 
 // CompanyChoice is one Company that the Account may work in.
 type CompanyChoice struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	ID      uuid.UUID `json:"id"`
+	Name    string    `json:"name"`
+	LogoURL *string   `json:"logo_url" doc:"Address of the logo for at most 30 minutes, or null without one"`
 }
 
 // HRSessionDTO is the own session in the HR app.
@@ -87,10 +88,10 @@ type MySessionDTO struct {
 	HRAppOpen bool `json:"hr_app_open" doc:"Whether the Account has a role, so the HR app is open to this person"`
 }
 
-func toChoices(companies []company.Company) []CompanyChoice {
+func toChoices(companies []company.Company, logos map[uuid.UUID]string) []CompanyChoice {
 	choices := make([]CompanyChoice, len(companies))
 	for i, one := range companies {
-		choices[i] = CompanyChoice{ID: one.ID, Name: one.Name}
+		choices[i] = CompanyChoice{ID: one.ID, Name: one.Name, LogoURL: optional(logos[one.ID])}
 	}
 	return choices
 }

@@ -31,7 +31,7 @@ WHERE username = sqlc.narg(username)::text OR email = sqlc.narg(email)::text;
 
 -- name: LockAccount :one
 -- The Account row comes before its sessions (N2). A change that ran first is seen here.
-SELECT password_hash, status FROM accounts WHERE id = @id FOR NO KEY UPDATE;
+SELECT password_hash, status, version FROM accounts WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: SetPasswordHash :exec
 UPDATE accounts SET password_hash = @password_hash, updated_at = now() WHERE id = @id;
@@ -274,3 +274,31 @@ SELECT username FROM accounts;
 -- name: InsertAccount :exec
 INSERT INTO accounts (id, username, email, display_name)
 VALUES (@id, @username, sqlc.narg(email), @display_name);
+
+-- name: InsertNewAccount :execrows
+-- No row means that another Account has the username. Only that rule is skipped: a taken email stays an error.
+INSERT INTO accounts (id, username, email, display_name)
+VALUES (@id, @username, sqlc.narg(email), @display_name)
+ON CONFLICT (username) DO NOTHING;
+
+-- The people of the HR app
+
+-- name: GetAccountForHR :one
+SELECT id, username, email, display_name, status, (password_hash IS NOT NULL)::boolean AS has_password, version
+FROM accounts WHERE id = @id;
+
+-- name: GetAccountPlace :one
+-- The sort value of the list, for a cursor that holds the id only.
+SELECT lower(display_name)::text AS place FROM accounts WHERE id = @id;
+
+-- name: ListAccountNames :many
+SELECT id, username, display_name FROM accounts WHERE id = ANY(@ids::uuid[]);
+
+-- name: UpdateAccountProfile :one
+UPDATE accounts SET display_name = @display_name, email = sqlc.narg(email), version = version + 1, updated_at = now()
+WHERE id = @id AND version = @version
+RETURNING version;
+
+-- name: RaiseAccountVersion :one
+-- A change of a role is a change of the person, so an open page of the person becomes stale (D12).
+UPDATE accounts SET version = version + 1, updated_at = now() WHERE id = @id AND version = @version RETURNING version;
