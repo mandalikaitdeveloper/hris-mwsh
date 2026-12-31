@@ -173,7 +173,9 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | security | T14 to T16 | claude:opus | d918f18 → 9106cb9 | frontend-security-review | 0 | S1 and S2 low, both accepted: S2 by FF08 |
 | launch | T7, T8 | claude:opus | a10eeda → | dispatch `ctx_cfddd55f6709` | running | `/tmp/group-setup/spec-people.md` |
 | fix | T10 | claude:opus | a10eeda → 8eb32eb | L1 to L4, T10 Verification, lint, rules | 0 | the worst accepted file takes 2.6 s instead of 37 s |
-| launch | T18, mapping of T21, W1, F2 | claude:opus | a10eeda → | dispatch `ctx_23366cfcf2d5` | running | `/tmp/group-setup/spec-fe-a2.md` |
+| fix | T21 mapping, W1, F2 | claude:opus | a10eeda → 7baf05b | session, layout, company, ui tests | 0 | 7 broken guards |
+| build | T18 | claude:opus | 7baf05b → 59bf01a | T18 Verification 211, all of hr-web 608, ui 145, web-core 160, lint, check, build, greps | 0 | bundle 286 of 300 KB; no browser yet |
+| security | T18 | claude:opus | 59bf01a | frontend-security-review | 0 | W2 low, accepted, fixed with T17 |
 | review-CODE | T4 to T6 | codex:gpt-6-luna | 214720f | six slices | 0 | r1: three APPROVED, three REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-org-r1.md`) |
 | review-CODE | T14 to T16 | codex:gpt-6-luna | a10eeda | five slices | 0 | r1: four APPROVED, one REVISE by S2, accepted (`docs/reviews/2026-12-31-group-setup-code-fe-b-r1.md`) |
 | fix | T14 to T16 | claude:opus | ad6163b → 9b9fb31 | S1, S2, 3-F1, DS-N06; 230 and 144 tests | 0 | 30 changed guards fail |

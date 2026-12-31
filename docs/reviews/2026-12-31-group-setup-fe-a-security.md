@@ -76,7 +76,7 @@ Entry points reviewed: 6 new server functions, all POST, no new server route.
 
 | ID | Severity | Location | Rule | Finding and consequence | Proposed fix | Disposition |
 |---|---|---|---|---|---|---|
-| W2 | low | `apps/hr-web/src/start.ts`, `connect-src` and `img-src` | FS08 | The API puts the bucket into the path of the address. The policy names the origin only. When the provider serves each customer from one origin, the policy also allows the buckets of strangers. Injected code could then send data there. It needs an injection first, and the nonce stops inline scripts | Let the variable hold the origin with the path of the bucket, for example `https://<host>/<bucket>/`. A policy source can hold a path. Check it against the provider in the probe before the first deploy | open |
+| W2 | low | `apps/hr-web/src/start.ts`, `connect-src` and `img-src` | FS08 | The API puts the bucket into the path of the address. The policy names the origin only. When the provider serves each customer from one origin, the policy also allows the buckets of strangers. Injected code could then send data there. It needs an injection first, and the nonce stops inline scripts | Let the variable hold the origin with the path of the bucket, for example `https://<host>/<bucket>/`. A policy source can hold a path. Check it against the provider in the probe before the first deploy | accepted: the variable names the origin with the path of the bucket. Fixed with T17 |
 
 No high and no medium finding.
 
