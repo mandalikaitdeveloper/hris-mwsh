@@ -1,0 +1,49 @@
+import { CircleAlert, House, RotateCcw, SearchX, ShieldX } from "lucide-react";
+import { offlineIcon } from "#/lib/offline-icon";
+import { IconTitle } from "@hris/ui/icon-title";
+import { Alert } from "@hris/ui/alert";
+import { Button } from "@hris/ui/button";
+import { AppError, errorText } from "@hris/web-core/app-error";
+import { UI_TEXT } from "@hris/web-core/messages";
+import { Link, useRouter } from "@tanstack/react-router";
+
+/** Never shows a raw message: `errorText` knows only our own texts (FS06). */
+export function RouteError({ error }: { error: unknown }) {
+    const router = useRouter();
+    const refused = error instanceof AppError && error.status === 403;
+    return (
+        <section className="flex flex-col gap-4 p-6">
+            <IconTitle icon={refused ? ShieldX : CircleAlert}>
+                <h1 className="text-2xl font-bold tracking-tight">
+                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
+                </h1>
+            </IconTitle>
+            <Alert icon={offlineIcon(error)}>
+                {errorText(error)}
+                {!refused && (
+                    // `invalidate` runs the loader again. `reset` alone does not.
+                    <Button variant="outline" onClick={() => void router.invalidate()}>
+                        <RotateCcw aria-hidden />
+                        Coba Lagi
+                    </Button>
+                )}
+            </Alert>
+        </section>
+    );
+}
+
+export function NotFoundPage() {
+    return (
+        <section className="flex flex-col items-start gap-4 p-6">
+            <IconTitle icon={SearchX}>
+                <h1 className="text-2xl font-bold tracking-tight">{UI_TEXT.pageMissing}</h1>
+            </IconTitle>
+            <Button asChild variant="outline">
+                <Link to="/">
+                    <House aria-hidden />
+                    Ke Beranda
+                </Link>
+            </Button>
+        </section>
+    );
+}

@@ -1,0 +1,200 @@
+import { company } from "@hris/web-core/active-context";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import { renderAt, session } from "../../../test/frame";
+import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
+import { startFn } from "#/features/session/start.functions";
+import { StartPage } from "#/features/session/components/start-page";
+import { CompanyGate, GroupGate } from "./context-gate";
+import { SessionContext } from "./session-context";
+import { Shell } from "./shell";
+
+vi.mock("#/features/session/start.functions", () => ({
+    rememberContextFn: vi.fn(async () => {}),
+    startFn: vi.fn(async () => ({ signedIn: false })),
+}));
+
+type Over = Partial<Parameters<typeof Shell>[0]>;
+
+async function open(path: string, over: Over = {}) {
+    const props = {
+        session: session(),
+        appName: "Contoh HR",
+        environment: "production",
+        collapsed: false,
+        onCollapsedChange: vi.fn(),
+        onSignOut: vi.fn(),
+        signingOut: false,
+        ...over,
+    };
+    const view = await renderAt(path, () => (
+        <SessionContext value={props.session}>
+            <Shell {...props}>{over.children ?? <p>isi halaman</p>}</Shell>
+        </SessionContext>
+    ));
+    return { ...view, props };
+}
+
+const breadcrumb = () => screen.getByTestId("breadcrumb").textContent;
+
+test("the Company shows in the switcher and first in the breadcrumb (DS-HR01)", async () => {
+    await open(`/c/${COMPANY}`);
+    screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" });
+    expect(breadcrumb()).toBe("PT Contoh Satu›Beranda");
+    expect(screen.getByRole("link", { name: "Beranda" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("a choice of the switcher is a navigation; Grup is an entry only with a Group role (DS-HR02, DS-HR03)", async () => {
+    const { router } = await open(`/c/${COMPANY}`, { session: session({ group_keys: ["account_setup:access"] }) });
+    await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }));
+    screen.getByRole("combobox", { name: "Cari perusahaan" });
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+        "Grup",
+        "PT Contoh Satu",
+        "PT Contoh Dua",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "PT Contoh Dua" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}`));
+    await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Dua" }));
+    await userEvent.click(screen.getByRole("option", { name: "Grup" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/group"));
+    expect(breadcrumb()).toBe("Grup›Beranda");
+});
+
+test("one entry is plain text, without Grup (DS-HR02)", async () => {
+    await open(`/c/${COMPANY}`, { session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }) });
+    expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
+});
+
+test("the badge of the environment shows its value outside production only", async () => {
+    const { unmount } = await open(`/c/${COMPANY}`, { environment: "staging" });
+    screen.getByText("staging");
+    unmount();
+    await open(`/c/${COMPANY}`);
+    expect(screen.queryByText("production")).toBeNull();
+});
+
+test("the account menu holds the name, Kode Cadangan, and Keluar (AC51)", async () => {
+    const { props } = await open(`/c/${COMPANY}`);
+    const [trigger] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    await userEvent.click(trigger as HTMLElement); // reason: the sidebar comes first
+    const menu = screen.getByRole("menu");
+    within(menu).getByText("sari");
+    expect(within(menu).getByRole("menuitem", { name: "Kode Cadangan" }).getAttribute("href")).toBe("/recovery-codes");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Keluar" }));
+    expect(props.onSignOut).toHaveBeenCalledOnce();
+});
+
+test("a navigation puts the focus on the title of the new page (DS-A07)", async () => {
+    const { router } = await open(`/c/${COMPANY}`, { children: <h1 tabIndex={-1}>Judul</h1> });
+    await act(() => router.navigate({ to: "/c/$companyId", params: { companyId: OTHER_COMPANY } }));
+    expect(document.activeElement?.textContent).toBe("Judul");
+});
+
+test("a navigation closes the Sheet and puts the focus on the title of the new page (DS-A07)", async () => {
+    // The same route for both addresses: the frame stays mounted, as in the app.
+    const { router } = await open(`/c/${COMPANY}`, { children: <h1 tabIndex={-1}>Judul</h1> });
+    await userEvent.click(screen.getByRole("button", { name: "Buka menu" }));
+    await act(() => router.navigate({ to: "/c/$companyId", params: { companyId: OTHER_COMPANY } }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await new Promise((done) => setTimeout(done, 100)); // past the focus return of the closing Sheet
+    expect(document.activeElement?.textContent).toBe("Judul");
+});
+
+test("below lg the sidebar opens in a Sheet from the menu button (DS-L03)", async () => {
+    await open(`/c/${COMPANY}`);
+    await userEvent.click(screen.getByRole("button", { name: "Buka menu" }));
+    const sheet = screen.getByRole("dialog", { name: "Menu" });
+    within(sheet).getByRole("link", { name: "Beranda" });
+    within(sheet).getByRole("button", { name: "Tutup" });
+});
+
+test("the button and Ctrl+B or Cmd+B collapse the sidebar", async () => {
+    const { props } = await open(`/c/${COMPANY}`);
+    await userEvent.click(screen.getByRole("button", { name: "Ciutkan menu" }));
+    await userEvent.keyboard("{Control>}b{/Control}");
+    await userEvent.keyboard("{Meta>}b{/Meta}");
+    expect(vi.mocked(props.onCollapsedChange).mock.calls).toEqual([[true], [true], [true]]);
+});
+
+test("a collapsed sidebar offers to widen it", async () => {
+    const { props } = await open(`/c/${COMPANY}`, { collapsed: true });
+    await userEvent.click(screen.getByRole("button", { name: "Lebarkan menu" }));
+    expect(props.onCollapsedChange).toHaveBeenCalledWith(false);
+});
+
+async function page(path: string, ui: () => React.ReactNode, over = session()) {
+    await renderAt(path, () => <SessionContext value={over}>{ui()}</SessionContext>);
+}
+
+test("the start page greets and shows the button of the employee app only when it is open (AC49)", async () => {
+    await page(`/c/${COMPANY}`, () => <StartPage mode="company" />);
+    screen.getByRole("heading", { level: 1, name: "Selamat datang, Sari Wulandari" });
+    screen.getByText("Belum ada menu untuk perusahaan ini");
+    screen.getByText("Menu akan tampil di sini setelah tersedia untuk akun Anda.");
+    expect(screen.getByRole("link", { name: "Buka Aplikasi Karyawan" }).getAttribute("href")).toBe(
+        "http://localhost:3202/switch",
+    );
+});
+
+test("no button of the employee app without an Employee (AC49)", async () => {
+    await page(`/c/${COMPANY}`, () => <StartPage mode="company" />, session({ employee_app_url: null }));
+    expect(screen.queryByRole("link", { name: "Buka Aplikasi Karyawan" })).toBeNull();
+});
+
+test("the Group page says Grup beside its title (DS-HR05)", async () => {
+    await page("/group", () => <StartPage mode="group" />);
+    screen.getByText("Grup");
+    screen.getByText("Belum ada menu untuk Grup");
+});
+
+test.each([["99999999-9999-4999-8999-999999999999"], ["not-an-id"]])(
+    "a Company that the Account may not use shows the not-found page: %s (DS-HR06)",
+    async (id) => {
+        await page(`/c/${id}`, () => (
+            <CompanyGate companyId={id}>
+                <p>isi perusahaan</p>
+            </CompanyGate>
+        ));
+        screen.getByRole("heading", { level: 1, name: "Halaman tidak ditemukan" });
+        expect(screen.queryByText("isi perusahaan")).toBeNull();
+    },
+);
+
+test("an own Company shows its page and writes the cookie of the last one (AC47)", async () => {
+    const { rememberContextFn } = await import("#/features/session/start.functions");
+    await page(`/c/${COMPANY}`, () => (
+        <CompanyGate companyId={COMPANY}>
+            <p>isi perusahaan</p>
+        </CompanyGate>
+    ));
+    screen.getByText("isi perusahaan");
+    expect(rememberContextFn).toHaveBeenCalledWith({ data: { context: { kind: "company", companyId: COMPANY } } });
+});
+
+test("the Group mode is refused without a Group role", async () => {
+    await page("/group", () => (
+        <GroupGate>
+            <p>isi grup</p>
+        </GroupGate>
+    ));
+    screen.getByRole("heading", { level: 1, name: "Anda tidak memiliki akses ke halaman ini" });
+    expect(screen.queryByText("isi grup")).toBeNull();
+});
+
+test("Kode Cadangan in the account menu is a navigation inside the app, without a new load", async () => {
+    const { router } = await open(`/c/${COMPANY}`);
+    const [trigger] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    await userEvent.click(trigger as HTMLElement); // reason: the sidebar comes first
+    await userEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Kode Cadangan" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/recovery-codes"));
+});
+
+test("on a page without a context, a choice of the switcher opens that context (DS-HR01)", async () => {
+    vi.mocked(startFn).mockResolvedValueOnce({ signedIn: true, context: company(OTHER_COMPANY) });
+    const { router } = await open("/recovery-codes");
+    await userEvent.click(await screen.findByRole("button", { name: "Perusahaan: PT Contoh Dua" }));
+    await userEvent.click(screen.getByRole("option", { name: "PT Contoh Satu" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}`));
+});
