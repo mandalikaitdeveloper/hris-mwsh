@@ -74,6 +74,19 @@ test("AC1: the switcher and the breadcrumb show the name of the Group (BR1, DS-H
     expect(breadcrumb()).toBe("Grup Contoh›Beranda");
 });
 
+test("the switcher shows the logo of a Company, and the initials without one (BR8)", async () => {
+    const logo_url = "https://files.test/bucket/logo?signature=1";
+    const [first, second] = session().companies;
+    // reason: the session of the test has two Companies
+    const companies = [{ ...(first as NonNullable<typeof first>), logo_url }, second as NonNullable<typeof second>];
+    await open(`/c/${COMPANY}`, { session: session({ companies }) });
+    const trigger = screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" });
+    expect(trigger.querySelector("img")?.getAttribute("src")).toBe(logo_url);
+    await userEvent.click(trigger);
+    const pictures = screen.getAllByRole("option").map((option) => option.querySelector("img")?.getAttribute("src"));
+    expect(pictures).toEqual([logo_url, undefined]);
+});
+
 test("an unknown Company in the address shows no context, and a choice still opens one (DS-HR01)", async () => {
     const { router } = await open("/c/99999999-9999-4999-8999-999999999999");
     expect(breadcrumb()).toBe("");
@@ -86,14 +99,16 @@ test("an unknown Company in the address shows no context, and a choice still ope
 
 test("with one Company an unknown address keeps the plain text of that Company (DS-HR02)", async () => {
     await open("/c/99999999-9999-4999-8999-999999999999", {
-        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }),
+        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }] }),
     });
     within(screen.getAllByTestId("only-choice")[0] as HTMLElement).getByText("PT Contoh Satu"); // reason: it is there
     expect(breadcrumb()).toBe("");
 });
 
 test("one entry is plain text, without Grup (DS-HR02)", async () => {
-    await open(`/c/${COMPANY}`, { session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }) });
+    await open(`/c/${COMPANY}`, {
+        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }] }),
+    });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
     // DS-HR01: it stays visible on the dark sidebar, with its icon.
     const [entry] = screen.getAllByTestId("only-choice");

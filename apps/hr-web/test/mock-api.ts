@@ -90,7 +90,7 @@ export function mockApi(options: Options = {}) {
                     account_id: ACCOUNT,
                     name: "Sari Wulandari",
                     username: "sari",
-                    companies: [{ id: COMPANY, name: "PT Contoh Satu" }],
+                    companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }],
                     company_keys: company ? companyKeys : [],
                     references: company ? companyReferences : [],
                     group_keys: groupKeys,

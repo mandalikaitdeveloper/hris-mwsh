@@ -48,11 +48,10 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
                 value={shown?.value ?? ""}
                 placeholder={unknown ? SHELL_TEXT.pickCompany : undefined}
                 onChange={(value) => void switchTo(value)}
-                options={session.companies.map(({ id, name }) => ({
+                options={session.companies.map(({ id, name, logo_url }) => ({
                     value: id,
                     label: name,
-                    // The session answer has no logo yet (T7), so the initials show.
-                    picture: <CompanyLogo name={name} url={null} className="size-6 text-[0.6875rem]" />,
+                    picture: <CompanyLogo name={name} url={logo_url} className="size-6 text-[0.6875rem]" />,
                 }))}
                 pinned={session.group_keys.length > 0 ? { value: GROUP, label: groupName, icon: Layers } : undefined}
                 // Collapsed, only the arrows show; the button keeps its name for a screen reader.

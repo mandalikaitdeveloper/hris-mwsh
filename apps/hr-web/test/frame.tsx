@@ -18,8 +18,8 @@ export const session = (over: Partial<CurrentSession> = {}): CurrentSession => (
     name: "Sari Wulandari",
     username: "sari",
     companies: [
-        { id: COMPANY, name: "PT Contoh Satu" },
-        { id: OTHER_COMPANY, name: "PT Contoh Dua" },
+        { id: COMPANY, name: "PT Contoh Satu", logo_url: null },
+        { id: OTHER_COMPANY, name: "PT Contoh Dua", logo_url: null },
     ],
     group_keys: [],
     group_references: [],
@@ -55,6 +55,10 @@ export async function renderAt(
         "/group/positions",
         "/group/roles",
         "/group/roles/$roleId",
+        "/group/accounts",
+        "/group/accounts/$accountId",
+        "/c/$companyId/accounts",
+        "/c/$companyId/accounts/$accountId",
         "/no-access",
         "/recovery-codes",
     ] as const;
