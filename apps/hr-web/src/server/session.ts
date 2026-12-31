@@ -54,6 +54,12 @@ const companyChoice = z.union([z.uuid(), z.literal("group")]);
 export const writeCompanyChoice = (choice: string) => write(COMPANY, choice, { maxAge: COMPANY_SECONDS });
 export const readCompanyChoice = () => companyChoice.safeParse(read(COMPANY)).data;
 
+const SIDEBAR = hostCookie("__Host-hris-hr-sidebar");
+/** The width of the sidebar. A cookie, so the server renders the right one (DESIGN.md → Shell of hr-web). */
+export const writeSidebar = (collapsed: boolean) =>
+    write(SIDEBAR, collapsed ? "collapsed" : "open", { maxAge: COMPANY_SECONDS });
+export const readSidebarCollapsed = () => read(SIDEBAR) === "collapsed";
+
 /** The API client of this request. Behind a proxy, read `docs/conventions/operations.md` before `xForwardedFor`. */
 export const apiFor = (requestId: string, context?: ActiveContext, background = false) =>
     createApi({

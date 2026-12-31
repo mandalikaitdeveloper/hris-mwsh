@@ -1,12 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { START_TEXT } from "#/features/session/current-session.labels";
 import { pageHead } from "#/lib/page-head";
 
-/** A placeholder. T9 adds the second line and the button "Keluar". */
+/** The layout shows the card without a shell for this address. */
 export const Route = createFileRoute("/(app)/no-access")({
-    head: ({ matches }) => pageHead("Akun Anda belum memiliki akses ke Aplikasi HR", matches),
-    component: NoAccessPlaceholder,
+    head: ({ matches }) => pageHead(START_TEXT.noAccessTitle, matches),
 });
-
-function NoAccessPlaceholder() {
-    return <h1 className="text-2xl font-bold tracking-tight">Akun Anda belum memiliki akses ke Aplikasi HR</h1>;
-}

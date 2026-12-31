@@ -3,11 +3,12 @@ import { Toaster } from "@hris/ui/toaster";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { UpdateStrip } from "#/components/layout/update-strip";
+import type { PageSession } from "#/components/layout/page-session";
 import { appBuild } from "#/lib/app-build";
 import { appInfoFn } from "#/lib/app-info";
 import styles from "#/styles.css?url";
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient; pageSession: PageSession }>()({
     loader: () => appInfoFn(),
     staleTime: Number.POSITIVE_INFINITY, // the name changes only with a restart of the server
     head: ({ loaderData }) => ({
