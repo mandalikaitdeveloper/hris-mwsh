@@ -151,7 +151,7 @@ func sessionsAndDevice(t *testing.T, a *testkit.App, accountID uuid.UUID) {
 
 func giveSystemRole(t *testing.T, a *testkit.App, accountID uuid.UUID) {
 	t.Helper()
-	run(t, a.DB, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, accountID)
+	run(t, a.DB, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM group_roles WHERE is_system`, accountID)
 }
 
 func closeAccount(t *testing.T, a *testkit.App, accountID uuid.UUID) {

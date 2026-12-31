@@ -5,7 +5,6 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/platform/testkit"
@@ -30,7 +29,7 @@ func TestAnAccountBelongsToOneEmployeeAndAnEmployeeToOneAccount(t *testing.T) {
 func TestAUsernameIsThreeSmallLettersAndUnique(t *testing.T) {
 	kit := testkit.NewDB(t)
 	newAccount(t, kit, "bds")
-	const insert = `INSERT INTO accounts (id, username) VALUES ($1, $2)`
+	const insert = `INSERT INTO accounts (id, username, display_name) VALUES ($1, $2, 'Contoh')`
 
 	// AC3, AC27
 	requireViolation(t, run(t, kit, insert, uuid.NewV7(), "bds"), "accounts_username_uq")
@@ -41,7 +40,7 @@ func TestAUsernameIsThreeSmallLettersAndUnique(t *testing.T) {
 
 func TestAnEmailIsUniqueAndStoredInSmallLetters(t *testing.T) {
 	kit := testkit.NewDB(t)
-	const insert = `INSERT INTO accounts (id, username, email) VALUES ($1, $2, $3)`
+	const insert = `INSERT INTO accounts (id, username, email, display_name) VALUES ($1, $2, $3, 'Contoh')`
 	must(t, kit, insert, uuid.NewV7(), "sri", "sari@contoh.id")
 	must(t, kit, insert, uuid.NewV7(), "aaa", nil)
 	must(t, kit, insert, uuid.NewV7(), "bbb", nil) // the email is optional
@@ -49,90 +48,6 @@ func TestAnEmailIsUniqueAndStoredInSmallLetters(t *testing.T) {
 	// AC36
 	requireViolation(t, run(t, kit, insert, uuid.NewV7(), "ccc", "sari@contoh.id"), "accounts_email_uq")
 	requireViolation(t, run(t, kit, insert, uuid.NewV7(), "ccc", "SARI@contoh.id"), "accounts_email_ck")
-}
-
-func TestAnAccountHasOneRolePerCompanyAndOneGroupRole(t *testing.T) {
-	kit := testkit.NewDB(t)
-	ptA, ptB := newCompany(t, kit, "PTA"), newCompany(t, kit, "PTB")
-	account := newAccount(t, kit, "sri")
-	staff, lead := newRole(t, kit, "company", "Staf HR"), newRole(t, kit, "company", "Kepala HR")
-	setup, audit := newRole(t, kit, "group", "Pengaturan"), newRole(t, kit, "group", "Audit")
-	const company = `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`
-	const group = `INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`
-	must(t, kit, company, ptA, account, staff)
-	must(t, kit, company, ptB, account, staff) // one role in each Company
-	must(t, kit, group, account, setup)
-
-	// BR11
-	requireViolation(t, run(t, kit, company, ptA, account, lead), "account_company_roles_pk")
-	requireViolation(t, run(t, kit, group, account, audit), "account_group_roles_pk")
-
-	// A role of the other scope.
-	second := newAccount(t, kit, "bds")
-	requireViolation(t, run(t, kit, company, ptA, second, setup), "account_company_roles_role_id_scope_fk")
-	requireViolation(t, run(t, kit, group, second, staff), "account_group_roles_role_id_scope_fk")
-	requireViolation(t, run(t, kit, `INSERT INTO account_company_roles (company_id, account_id, role_id, scope)
-		VALUES ($1, $2, $3, 'group')`, ptA, second, setup), "account_company_roles_scope_ck")
-	requireViolation(t, run(t, kit, `INSERT INTO account_group_roles (account_id, role_id, scope)
-		VALUES ($1, $2, 'company')`, second, staff), "account_group_roles_scope_ck")
-}
-
-func TestARoleNameIsUniquePerScopeAndOnlyOneRoleIsTheSystemRole(t *testing.T) {
-	kit := testkit.NewDB(t)
-	newRole(t, kit, "company", "Staf HR")
-	newRole(t, kit, "group", "Staf HR")
-	const insert = `INSERT INTO roles (id, scope, name, is_system) VALUES ($1, $2, $3, $4)`
-
-	requireViolation(t, run(t, kit, insert, uuid.NewV7(), "company", "Staf HR", false), "roles_scope_name_uq")
-	requireViolation(t, run(t, kit, insert, uuid.NewV7(), "group", "Kedua", true), "roles_is_system_uq")
-	requireViolation(t, run(t, kit, insert, uuid.NewV7(), "company", "Kedua", true), "roles_is_system_scope_ck")
-
-	var name, scope string
-	var heldAt *string
-	require.NoError(t, kit.Owner.QueryRow(t.Context(),
-		`SELECT name, scope, first_held_at::text FROM roles WHERE is_system`).Scan(&name, &scope, &heldAt))
-	assert.Equal(t, "Administrator Sistem", name)
-	assert.Equal(t, "group", scope)
-	assert.Nil(t, heldAt)
-}
-
-// AC38: the database refuses every change of the system role but the one that cmd/bootstrap makes.
-func TestTheSystemRoleCannotBeChangedDeletedOrGivenKeys(t *testing.T) {
-	kit := testkit.NewDB(t)
-	system, normal := systemRole(t, kit), newRole(t, kit, "group", "Audit")
-	must(t, kit, `INSERT INTO role_keys (role_id, key) VALUES ($1, 'account:access')`, normal)
-
-	refused := map[string]string{
-		"rename":                  `UPDATE roles SET name = 'Lain' WHERE id = $1`,
-		"scope":                   `UPDATE roles SET scope = 'company', is_system = false WHERE id = $1`,
-		"not system":              `UPDATE roles SET is_system = false WHERE id = $1`,
-		"only updated_at":         `UPDATE roles SET updated_at = now() WHERE id = $1`,
-		"held with another field": `UPDATE roles SET first_held_at = now(), name = 'Lain' WHERE id = $1`,
-		"delete":                  `DELETE FROM roles WHERE id = $1`,
-	}
-	for name, statement := range refused {
-		t.Run(name, func(t *testing.T) {
-			requireViolation(t, run(t, kit, statement, system), "roles_system_protected")
-		})
-	}
-	requireViolation(t, run(t, kit, `INSERT INTO role_keys (role_id, key) VALUES ($1, 'account:access')`, system),
-		"role_keys_system_protected")
-	requireViolation(t, run(t, kit, `UPDATE role_keys SET role_id = $1 WHERE role_id = $2`, system, normal),
-		"role_keys_system_protected")
-
-	// The one allowed change.
-	must(t, kit, `UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = $1`, system)
-	for _, statement := range []string{
-		`UPDATE roles SET first_held_at = NULL WHERE id = $1`,
-		`UPDATE roles SET first_held_at = now() + interval '1 day' WHERE id = $1`,
-	} {
-		requireViolation(t, run(t, kit, statement, system), "roles_system_protected")
-	}
-
-	// Another role stays free.
-	must(t, kit, `UPDATE roles SET name = 'Audit Dua' WHERE id = $1`, normal)
-	must(t, kit, `DELETE FROM role_keys WHERE role_id = $1`, normal)
-	must(t, kit, `DELETE FROM roles WHERE id = $1`, normal)
 }
 
 func TestAnAccountHasOneOpenLink(t *testing.T) {
@@ -251,8 +166,6 @@ func TestStatusesAndEmployeeData(t *testing.T) {
 	requireViolation(t, run(t, kit, `UPDATE companies SET status = 'gone'`), "companies_status_ck")
 	newAccount(t, kit, "sri")
 	requireViolation(t, run(t, kit, `UPDATE accounts SET status = 'gone'`), "accounts_status_ck")
-	requireViolation(t, run(t, kit, `INSERT INTO companies (id, code, name) VALUES ($1, 'PTA', 'Lain')`, uuid.NewV7()),
-		"companies_code_uq")
 }
 
 func TestAnAuditEntryNamesACompanyThatExists(t *testing.T) {

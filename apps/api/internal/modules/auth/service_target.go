@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hris/api/internal/modules/auth/internal/store"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/db"
@@ -32,7 +33,7 @@ type targetAction func(ctx context.Context, tx pgx.Tx, target accessTarget) erro
 
 // mayTouch is the rule of "Rights of a target" (docs/modules/auth/flow.md, AB4, AB11). A caller without a Company
 // works for the Group.
-func mayTouch(caller actor.Actor, callerGroup role, target targetRights) bool {
+func mayTouch(caller actor.Actor, callerGroup organization.GroupRights, target targetRights) bool {
 	if target.system && !callerGroup.System {
 		return false
 	}
@@ -53,7 +54,7 @@ func (s *Service) changeTarget(ctx context.Context, caller actor.Actor, targetID
 		return apierror.PermissionDenied()
 	}
 	return s.onTarget(ctx, caller, targetID, func(ctx context.Context, tx pgx.Tx, target accessTarget) error {
-		own, _, err := groupRole(ctx, tx, caller.AccountID)
+		own, err := s.rights.GroupRights(ctx, tx, caller.AccountID)
 		if err != nil {
 			return err
 		}
@@ -70,7 +71,7 @@ func (s *Service) onTarget(ctx context.Context, caller actor.Actor, targetID uui
 	var target accessTarget
 	return db.InAccountThenCompany(ctx, s.pool, db.Target{AccountID: targetID, CompanyID: caller.CompanyID},
 		func(ctx context.Context, tx pgx.Tx) (err error) {
-			target, err = readTarget(ctx, tx, caller.CompanyID, targetID)
+			target, err = s.readTarget(ctx, tx, caller.CompanyID, targetID)
 			return err
 		},
 		func(ctx context.Context, tx pgx.Tx) error {
@@ -89,7 +90,7 @@ func (s *Service) onTarget(ctx context.Context, caller actor.Actor, targetID uui
 
 // readTarget locks the Account row first (N2), so no role appears while the rights are compared. Each change of a
 // role takes this lock too.
-func readTarget(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (accessTarget, error) {
+func (s *Service) readTarget(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (accessTarget, error) {
 	var target accessTarget
 	var err error
 	target.account, err = lockAccount(ctx, tx, id)
@@ -105,25 +106,25 @@ func readTarget(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (access
 	} else if !errors.Is(err, errNotBound) {
 		return accessTarget{}, err
 	}
-	target.rights, err = readTargetRights(ctx, tx, companyID, id)
+	target.rights, err = s.readTargetRights(ctx, tx, companyID, id)
 	return target, err
 }
 
-func readTargetRights(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (targetRights, error) {
-	group, held, err := groupRole(ctx, tx, id)
+func (s *Service) readTargetRights(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (targetRights, error) {
+	group, err := s.rights.GroupRights(ctx, tx, id)
 	if err != nil {
 		return targetRights{}, err
 	}
-	rights := targetRights{system: group.System, groupRole: held, groupKeys: ofScope(group.Keys, permission.Group)}
+	rights := targetRights{system: group.System, groupRole: group.Held, groupKeys: group.Keys}
 	if companyID == uuid.Nil() {
 		return rights, nil
 	}
-	companies, err := accountCompanyIDs(ctx, tx, id)
+	companies, err := s.rights.CompaniesWithRole(ctx, tx, id)
 	if err != nil {
 		return targetRights{}, err
 	}
 	rights.otherCompany = slices.ContainsFunc(companies, func(one uuid.UUID) bool { return one != companyID })
-	found, _, err := companyRole(ctx, tx, companyID, id)
-	rights.companyKeys = ofScope(found.Keys, permission.Company)
+	found, err := s.rights.CompanyRights(ctx, tx, companyID, id)
+	rights.companyKeys = found.Keys
 	return rights, err
 }

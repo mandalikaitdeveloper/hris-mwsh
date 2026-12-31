@@ -8,8 +8,6 @@ var (
 	TouchSession      = touchSession
 	InsertSession     = insertSession
 	FindBoundEmployee = findBoundEmployee
-	CompanyRole       = companyRole
-	GroupRole         = groupRole
 
 	ErrNoSession = errNoSession
 	ErrNotBound  = errNotBound

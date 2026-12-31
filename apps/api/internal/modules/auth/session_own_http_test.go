@@ -12,6 +12,7 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/permission"
@@ -74,7 +75,9 @@ func TestTheHRSessionNamesTheCompaniesAndTheKeys(t *testing.T) {
 	closed := newNamedCompany(t, a, "PT Contoh Tutup", "inactive")
 	newNamedCompany(t, a, "PT Contoh Lain", "active")
 	session := a.HR(t, beta, permission.AccountAccess)
-	a.GiveCompanyRole(t, session.AccountID, alfa)
+	a.GiveCompanyRole(t, session.AccountID, alfa, permission.AccountAccess)
+	// A Jabatan without a right opens nothing, so its Company is not in the list (BR12 of organization).
+	a.GiveCompanyRole(t, session.AccountID, newNamedCompany(t, a, "PT Contoh Kosong", "active"))
 	a.GiveCompanyRole(t, session.AccountID, closed, permission.AccountAccess)
 	a.GiveGroupRole(t, session.AccountID, permission.AccountSetupAccess)
 	run(t, a.DB, `UPDATE accounts SET display_name = 'Contoh Operator' WHERE id = $1`, session.AccountID)
@@ -109,7 +112,7 @@ func TestTheSystemRoleSeesEveryActiveCompany(t *testing.T) {
 	require.Len(t, found.CompanyKeys, len(permission.All(permission.Company)))
 }
 
-// The name of the Employee wins over the display name; without both, the username stays.
+// The name of the Employee wins over the display name.
 func TestTheNameToShowComesFromTheEmployeeFirst(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
@@ -122,7 +125,9 @@ func TestTheNameToShowComesFromTheEmployeeFirst(t *testing.T) {
 		bound.AccountID, companyID, employeeID)
 	run(t, a.DB, `UPDATE accounts SET display_name = 'Contoh Tampilan' WHERE id = $1`, bound.AccountID)
 
-	require.Equal(t, usernameOf(t, a, bare.AccountID), getHRSession(t, a, bare.Token, uuid.Nil()).Name)
+	run(t, a.DB, `UPDATE accounts SET display_name = 'Contoh Tanpa Karyawan' WHERE id = $1`, bare.AccountID)
+
+	require.Equal(t, "Contoh Tanpa Karyawan", getHRSession(t, a, bare.Token, uuid.Nil()).Name)
 	require.Equal(t, "Contoh Karyawan", getHRSession(t, a, bound.Token, uuid.Nil()).Name)
 }
 
@@ -151,7 +156,7 @@ func TestMySessionNamesThePersonAndWhetherTheHRAppIsOpen(t *testing.T) {
 	require.WithinDuration(t, time.Now().Add(30*24*time.Hour), found.IdleEndsAt, time.Minute)
 	require.False(t, found.HRAppOpen)
 
-	a.GiveCompanyRole(t, session.AccountID, companyID)
+	a.GiveCompanyRole(t, session.AccountID, companyID, permission.AccountAccess)
 	require.True(t, getMySession(t, a, session.Token).HRAppOpen)
 }
 
@@ -173,7 +178,7 @@ func TestAGroupRoleAloneAlsoOpensTheHRApp(t *testing.T) {
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	session := a.Employee(t, companyID, a.NewEmployee(t, companyID))
-	a.GiveGroupRole(t, session.AccountID)
+	a.GiveGroupRole(t, session.AccountID, permission.AccountSetupAccess)
 
 	require.True(t, getMySession(t, a, session.Token).HRAppOpen)
 }
@@ -243,14 +248,14 @@ func TestAC49TheHRSessionTellsWhetherTheEmployeeAppIsOpen(t *testing.T) {
 func TestTheStatementsOfTheHRSessionDoNotGrowWithTheCompanies(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New(), Organization: organization.New()})
 	count := func(companies int) int64 {
 		home := a.NewCompany(t)
-		session := a.HR(t, home)
+		session := a.HR(t, home, permission.AccountAccess)
 		run(t, a.DB, `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
 			session.AccountID, home, a.NewEmployee(t, home))
 		for range companies - 1 {
-			a.GiveCompanyRole(t, session.AccountID, a.NewCompany(t))
+			a.GiveCompanyRole(t, session.AccountID, a.NewCompany(t), permission.AccountAccess)
 		}
 		caller := actor.Actor{AccountID: session.AccountID, SessionID: session.SessionID, Audience: actor.AudienceHR}
 		return testkit.CountStatements(t.Context(), func(ctx context.Context) {

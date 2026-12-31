@@ -1,7 +1,6 @@
 package main
 
-// The seed writes tables of several modules, which no service offers: a Company, an Employee, and a role come
-// with their own modules later. Only the owner role may write them.
+// The seed writes tables of several modules in one transaction, with fixed ids, which no service offers. Only the owner role may write them.
 
 import (
 	"context"
@@ -38,7 +37,7 @@ func setCompany(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 }
 
 func lockSystemRole(ctx context.Context, tx pgx.Tx) error {
-	return apply(ctx, tx, `SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE`)
+	return apply(ctx, tx, `SELECT id FROM group_roles WHERE is_system FOR NO KEY UPDATE`)
 }
 
 // refuseForeignData fails for an Account, a Company, or an Employee that the seed did not make. A foreign
@@ -77,24 +76,78 @@ func insertCompany(ctx context.Context, tx pgx.Tx, c seedCompany) error {
 
 }
 
-func insertRole(ctx context.Context, tx pgx.Tx, role seedRole, scope string) error {
-	return apply(ctx, tx, `INSERT INTO roles (id, scope, name) VALUES ($1, $2, $3)`, role.id, scope, role.name)
+// hasStructure tells whether somebody already built the structure: a Position belongs to the Group, so one is enough.
+func hasStructure(ctx context.Context, tx pgx.Tx) (bool, error) {
+	return exists(ctx, tx, `SELECT EXISTS (SELECT 1 FROM positions)`)
 }
 
-func insertRoleKeys(ctx context.Context, tx pgx.Tx, roleID uuid.UUID, keys []permission.Key) (bool, error) {
+func insertPosition(ctx context.Context, tx pgx.Tx, position seedPosition, rank int) error {
+	return apply(ctx, tx, `INSERT INTO positions (id, name, rank) VALUES ($1, $2, $3)`, position.id, position.name, rank)
+}
+
+func insertDivision(ctx context.Context, tx pgx.Tx, d *seedDivision) error {
+	if err := setCompany(ctx, tx, d.company.id); err != nil {
+		return err
+	}
+	var parent *uuid.UUID
+	if d.parent != nil {
+		parent = &d.parent.id
+	}
+	return apply(ctx, tx, `INSERT INTO divisions (id, company_id, parent_id, name) VALUES ($1, $2, $3, $4)`,
+		d.id, d.company.id, parent, d.name)
+}
+
+func insertCompanyRole(ctx context.Context, tx pgx.Tx, r seedCompanyRole) error {
+	companyID := r.division.company.id
+	if err := setCompany(ctx, tx, companyID); err != nil {
+		return err
+	}
+	return apply(ctx, tx, `INSERT INTO company_roles (id, company_id, division_id, position_id) VALUES ($1, $2, $3, $4)`,
+		r.id, companyID, r.division.id, r.position.id)
+}
+
+func giveCompanyRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, r seedCompanyRole) error {
+	companyID := r.division.company.id
+	if err := setCompany(ctx, tx, companyID); err != nil {
+		return err
+	}
+	return apply(ctx, tx, `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`,
+		companyID, accountID, r.id)
+}
+
+// insertCompanyRoleKeys adds the missing keys. A Jabatan that somebody deleted stays deleted.
+func insertCompanyRoleKeys(ctx context.Context, tx pgx.Tx, r seedCompanyRole, keys []permission.Key) (bool, error) {
+	if err := setCompany(ctx, tx, r.division.company.id); err != nil {
+		return false, err
+	}
+	return insertKeys(ctx, tx, `
+		INSERT INTO company_role_keys (company_id, role_id, key)
+		SELECT company_id, id, unnest($2::text[]) FROM company_roles WHERE id = $1 ON CONFLICT DO NOTHING`, r.id, keys)
+}
+
+func insertGroupRole(ctx context.Context, tx pgx.Tx, role seedRole) error {
+	return apply(ctx, tx, `INSERT INTO group_roles (id, name) VALUES ($1, $2)`, role.id, role.name)
+}
+
+func insertGroupRoleKeys(ctx context.Context, tx pgx.Tx, role seedRole, keys []permission.Key) (bool, error) {
+	return insertKeys(ctx, tx, `
+		INSERT INTO group_role_keys (role_id, key)
+		SELECT id, unnest($2::text[]) FROM group_roles WHERE id = $1 ON CONFLICT DO NOTHING`, role.id, keys)
+}
+
+func insertKeys(ctx context.Context, tx pgx.Tx, sql string, roleID uuid.UUID, keys []permission.Key) (bool, error) {
 	names := make([]string, len(keys))
 	for i, key := range keys {
 		names[i] = string(key)
 	}
-	tag, err := tx.Exec(ctx, `
-		INSERT INTO role_keys (role_id, key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, roleID, names)
+	tag, err := tx.Exec(ctx, sql, roleID, names)
 	if err != nil {
 		return false, fmt.Errorf("seed role keys: %w", err)
 	}
 	return tag.RowsAffected() > 0, nil
 }
 
-// insertPerson writes the Account, its Employee, and its roles. It sets no second factor, so each HR person
+// insertPerson writes the Account, its Employee, and its Group role. The Jabatan comes with the structure. It sets no second factor, so each HR person
 // sees the setup.
 func insertPerson(ctx context.Context, tx pgx.Tx, p seedPerson, hash string) error {
 	err := apply(ctx, tx, `
@@ -103,20 +156,12 @@ func insertPerson(ctx context.Context, tx pgx.Tx, p seedPerson, hash string) err
 	if err == nil && p.employee != nil {
 		err = insertEmployee(ctx, tx, p)
 	}
-	for i := 0; err == nil && i < len(p.roleIn); i++ {
-		if err = setCompany(ctx, tx, p.roleIn[i].id); err == nil {
-			err = apply(ctx, tx, `
-				INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`,
-				p.roleIn[i].id, p.accountID, companyRole.id)
-
-		}
-	}
 	switch {
 	case err != nil:
 		return err
 	case p.system:
 		return apply(ctx, tx, `
-			INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, p.accountID)
+			INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM group_roles WHERE is_system`, p.accountID)
 
 	case p.group:
 		return apply(ctx, tx, `
@@ -146,7 +191,7 @@ func insertEmployee(ctx context.Context, tx pgx.Tx, p seedPerson) error {
 // markSystemRoleHeld makes cmd/bootstrap refuse from now on (BR29). The trigger allows this change only once.
 func markSystemRoleHeld(ctx context.Context, tx pgx.Tx) error {
 	return apply(ctx, tx, `
-		UPDATE roles SET first_held_at = now(), updated_at = now() WHERE is_system AND first_held_at IS NULL`)
+		UPDATE group_roles SET first_held_at = now(), updated_at = now() WHERE is_system AND first_held_at IS NULL`)
 
 }
 

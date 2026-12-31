@@ -15,6 +15,7 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/httpserver"
@@ -60,7 +61,7 @@ func New(deps Deps) (*App, error) {
 
 	// The order follows the dependencies (A06).
 	auths := auth.New(auth.Deps{
-		Pool: deps.Pool, Companies: company.New(), Employees: employee.New(),
+		Pool: deps.Pool, Companies: company.New(), Employees: employee.New(), Organization: organization.New(),
 		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey,
 		Limiter: ratelimit.New(deps.Redis, deps.RateLimitKey),
 	})

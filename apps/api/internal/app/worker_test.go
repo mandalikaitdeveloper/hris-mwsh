@@ -19,7 +19,7 @@ import (
 func TestTheWorkerRunsTheCleanupOfTheSignIn(t *testing.T) {
 	kit := testkit.NewDB(t)
 	_, err := kit.Owner.Exec(t.Context(), `WITH a AS (
-			INSERT INTO accounts (id, username) VALUES (gen_random_uuid(), 'sri') RETURNING id)
+			INSERT INTO accounts (id, username, display_name) VALUES (gen_random_uuid(), 'sri', 'Sari') RETURNING id)
 		INSERT INTO trusted_devices (id, account_id, token_hash, label, expires_at, created_at)
 		SELECT gen_random_uuid(), a.id, sha256('token'), 'Laptop Sari', now() - interval '31 days',
 			now() - interval '61 days' FROM a`)

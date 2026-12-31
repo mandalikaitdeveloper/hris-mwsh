@@ -17,23 +17,26 @@ type tenants struct {
 	ptA, ptB             uuid.UUID
 	sari, budi           uuid.UUID // accounts: Sari is an Employee of PT A, Budi of PT B
 	sariStaff, budiStaff uuid.UUID // employees
-	role                 uuid.UUID
+	roleA, roleB         uuid.UUID // a Jabatan of each Company, with the key account:access
+	idleA                uuid.UUID // a Jabatan of PT A that nobody holds, with the key account:write
 }
 
-// Sari holds a role in both Companies and Budi in PT A, so the Company and the Account each select other rows.
+// Sari holds a Jabatan in both Companies and Budi in PT A, so the Company and the Account each select other rows.
 func newTenants(t *testing.T, kit *testkit.DB) tenants {
 	t.Helper()
 	f := tenants{ptA: newCompany(t, kit, "PTA"), ptB: newCompany(t, kit, "PTB")}
 	f.sari, f.budi = newAccount(t, kit, "sri"), newAccount(t, kit, "bds")
 	f.sariStaff, f.budiStaff = newEmployee(t, kit, f.ptA, "0007"), newEmployee(t, kit, f.ptB, "0001")
-	f.role = newRole(t, kit, "company", "Staf HR")
+	f.roleA = kit.NewCompanyRole(t, f.ptA, "account:access")
+	f.roleB = kit.NewCompanyRole(t, f.ptB, "account:access")
+	f.idleA = kit.NewCompanyRole(t, f.ptA, "account:write")
 	const bind = `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`
 	must(t, kit, bind, f.sari, f.ptA, f.sariStaff)
 	must(t, kit, bind, f.budi, f.ptB, f.budiStaff)
 	const give = `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`
-	must(t, kit, give, f.ptA, f.sari, f.role)
-	must(t, kit, give, f.ptB, f.sari, f.role)
-	must(t, kit, give, f.ptA, f.budi, f.role)
+	must(t, kit, give, f.ptA, f.sari, f.roleA)
+	must(t, kit, give, f.ptB, f.sari, f.roleB)
+	must(t, kit, give, f.ptA, f.budi, f.roleA)
 	return f
 }
 
@@ -130,21 +133,21 @@ func TestARoleIsWrittenOnlyThroughTheCompany(t *testing.T) {
 	const update = `UPDATE account_company_roles SET updated_at = now() WHERE account_id = $1`
 	const remove = `DELETE FROM account_company_roles WHERE account_id = $1`
 
-	requireCode(t, asAccount(t, kit, third, insertRole(f.ptA, third, f.role)), codeDenied)
+	requireCode(t, asAccount(t, kit, third, insertRole(f.ptA, third, f.roleA)), codeDenied)
 	require.NoError(t, asAccount(t, kit, f.sari, affected(0, update, f.sari)(t)))
 	require.NoError(t, asAccount(t, kit, f.sari, affected(0, remove, f.sari)(t)))
 
 	nothing := func(fn func(ctx context.Context, tx pgx.Tx) error) error { return db.InTx(t.Context(), kit.App, fn) }
-	requireCode(t, nothing(insertRole(f.ptA, third, f.role)), codeDenied)
+	requireCode(t, nothing(insertRole(f.ptA, third, f.roleA)), codeDenied)
 	require.NoError(t, nothing(affected(0, update, f.sari)(t)))
 	require.NoError(t, nothing(affected(0, remove, f.sari)(t)))
 
 	inA := func(fn func(ctx context.Context, tx pgx.Tx) error) error {
 		return db.InCompany(t.Context(), kit.App, f.ptA, fn)
 	}
-	requireCode(t, inA(insertRole(f.ptB, third, f.role)), codeDenied)
+	requireCode(t, inA(insertRole(f.ptB, third, f.roleB)), codeDenied)
 	require.NoError(t, inA(affected(1, update, f.sari)(t)))
-	require.NoError(t, inA(insertRole(f.ptA, third, f.role)))
+	require.NoError(t, inA(insertRole(f.ptA, third, f.roleA)))
 	require.NoError(t, inA(affected(1, remove, f.sari)(t)))
 	assert.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM account_company_roles WHERE company_id = $1 AND account_id = $2`,
 		f.ptB, f.sari), "the role in PT B stays")

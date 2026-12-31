@@ -28,7 +28,7 @@ const stepSession = "session"
 
 // SignInHR proves the password for the HR app and starts the wait for the second factor. Without a trusted device
 // it makes no session (BR4).
-// Errors: errBadCredentials for every refusal, also for an Account without a role (BR10), and rate_limited or
+// Errors: errBadCredentials for every refusal, also for an Account without a right (BR10), and rate_limited or
 // unavailable of the limit (BR18).
 func (s *Service) SignInHR(ctx context.Context, in HRSignInInput, client netip.Addr) (HRSignInStep, error) {
 	name := strings.ToLower(strings.TrimSpace(in.Name))
@@ -62,11 +62,12 @@ func (s *Service) signInHR(ctx context.Context, name, password, device string) (
 	return result, proven.ID, err
 }
 
-// requireRole refuses an Account that has no role at all, so the HR app is closed to it (BR10).
-func (s *Service) requireRole(ctx context.Context, accountID uuid.UUID) error {
+// requireRight refuses an Account that holds no right at all, so the HR app is closed to it (BR10; BR12 of
+// organization).
+func (s *Service) requireRight(ctx context.Context, accountID uuid.UUID) error {
 	var held bool
 	err := db.InAccount(ctx, s.pool, accountID, func(ctx context.Context, tx pgx.Tx) (err error) {
-		held, err = hasAnyRole(ctx, tx, accountID)
+		held, err = s.rights.HasAnyRight(ctx, tx, accountID)
 		return err
 	})
 	if err == nil && !held {
@@ -78,9 +79,10 @@ func (s *Service) requireRole(ctx context.Context, accountID uuid.UUID) error {
 type hrWork func(ctx context.Context, tx pgx.Tx, account signInAccount) error
 
 // inHRAccount is the one transaction that gives an Account something of the HR app. It locks the Account row (N2) and
-// then checks the role: a change of a role takes the same lock, so no role goes away before the commit (BR10, D14).
+// then checks the rights: who gives or takes a role takes the same lock, so no role goes away before the commit (BR10,
+// D14).
 // work runs after the setting of the Account is cleared. Errors: errBadCredentials for a closed Account and for an
-// Account without a role.
+// Account without a right.
 func (s *Service) inHRAccount(ctx context.Context, accountID uuid.UUID, work hrWork) error {
 	var account signInAccount
 	return db.InAccountThenCompany(ctx, s.pool, db.Target{AccountID: accountID},
@@ -92,7 +94,7 @@ func (s *Service) inHRAccount(ctx context.Context, accountID uuid.UUID, work hrW
 			if err != nil {
 				return err
 			}
-			held, err := hasAnyRole(ctx, tx, accountID)
+			held, err := s.rights.HasAnyRight(ctx, tx, accountID)
 			if err == nil && !held {
 				return errBadCredentials
 			}

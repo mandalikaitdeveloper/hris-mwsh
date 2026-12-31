@@ -41,8 +41,8 @@ func execute(t *testing.T, kit *testkit.DB, sql string, args ...any) {
 }
 
 var tables = []string{
-	"companies", "employees", "accounts", "account_employees", "roles", "role_keys", "account_company_roles",
-	"account_group_roles", "sessions", "sign_in_challenges", "second_factors", "recovery_codes", "trusted_devices",
+	"companies", "employees", "accounts", "account_employees", "divisions", "positions", "company_roles",
+	"company_role_keys", "account_company_roles", "group_roles", "group_role_keys", "account_group_roles", "sessions", "sign_in_challenges", "second_factors", "recovery_codes", "trusted_devices",
 	"access_links", "handoff_keys", "audit_logs",
 }
 
@@ -152,8 +152,8 @@ func TestTheSeedRefusesADatabaseWithDataThatItDidNotMake(t *testing.T) {
 
 func TestTheSeedWritesAllOrNothing(t *testing.T) {
 	kit := testkit.NewDB(t)
-	// The name of the Company role is taken, so a late insert fails.
-	execute(t, kit, `INSERT INTO roles (id, scope, name) VALUES ($1, 'company', $2)`, uuid.NewV7(), companyRole.name)
+	// The name of the Group role is taken, so a late insert fails.
+	execute(t, kit, `INSERT INTO group_roles (id, name) VALUES ($1, $2)`, uuid.NewV7(), groupRole.name)
 	before := snapshot(t, kit)
 
 	_, err := seedWith(t, kit)
@@ -179,7 +179,7 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 			coalesce((SELECT string_agg(c.code, ',' ORDER BY c.code) FROM account_company_roles r
 				JOIN companies c ON c.id = r.company_id WHERE r.account_id = a.id), '-'),
 			coalesce((SELECT CASE WHEN ro.is_system THEN 'system' ELSE 'group' END FROM account_group_roles g
-				JOIN roles ro ON ro.id = g.role_id WHERE g.account_id = a.id), '-'))
+				JOIN group_roles ro ON ro.id = g.role_id WHERE g.account_id = a.id), '-'))
 		FROM accounts a ORDER BY a.username`)
 	require.NoError(t, err)
 	var people []string
@@ -190,7 +190,7 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, []string{
-		"bus|budi@contoh.test|Budi Santoso|SATU|-|-",
+		"bus|budi@contoh.test|Budi Santoso|SATU|SATU|-",
 		"dea|dewi@contoh.test|Dewi Anggraini|-|-|group",
 		"rik|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU|-",
 		"ruh|rudi@contoh.test|Rudi Hartono|-|-|system",
@@ -199,18 +199,20 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 
 	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM companies WHERE code = 'TIGA' AND status = 'inactive'`))
 	require.Equal(t, 2, kit.Count(t, `SELECT count(*) FROM companies WHERE status = 'active'`))
-	for scope, role := range map[permission.Scope]seedRole{permission.Company: companyRole, permission.Group: groupRole} {
+	keysOf := func(table string, role uuid.UUID) []string {
 		var keys []string
 		require.NoError(t, kit.Owner.QueryRow(t.Context(),
-			`SELECT array_agg(key ORDER BY key) FROM role_keys WHERE role_id = $1`, role.id).Scan(&keys))
-		var want []string
-		for _, key := range permission.All(scope) {
-			want = append(want, string(key))
-		}
-		require.Equal(t, want, keys, role.name)
+			`SELECT array_agg(key ORDER BY key) FROM `+table+` WHERE role_id = $1`, role).Scan(&keys))
+		return keys
 	}
+	require.Equal(t, keyNames(permission.Company), keysOf("company_role_keys", hrManagerSatu.id))
+	require.Equal(t, keyNames(permission.Company), keysOf("company_role_keys", hrManagerDua.id))
+	require.Empty(t, keysOf("company_role_keys", warehouseStaff.id))
+	require.Equal(t, keyNames(permission.Group), keysOf("group_role_keys", groupRole.id))
+	require.Equal(t, 3, kit.Count(t, `SELECT count(*) FROM positions`))
+	require.Equal(t, 5, kit.Count(t, `SELECT count(*) FROM divisions`))
 	// BR29: the system role was held, so cmd/bootstrap refuses from now on.
-	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM roles WHERE is_system AND first_held_at IS NOT NULL`))
+	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM group_roles WHERE is_system AND first_held_at IS NOT NULL`))
 	require.Zero(t, kit.Count(t, `SELECT count(*) FROM second_factors`))
 	require.Positive(t, kit.Count(t, `SELECT count(*) FROM audit_logs`))
 
@@ -223,6 +225,42 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	// The seed never shows a hash.
 	require.NotContains(t, out+logged.String(), "$argon2id")
 	require.Zero(t, kit.Count(t, `SELECT count(*) FROM audit_logs a WHERE a::text ~ 'argon2id|contoh\.test|Hartono'`)) // S28
+}
+
+func keyNames(scope permission.Scope) []string {
+	var names []string
+	for _, key := range permission.All(scope) {
+		names = append(names, string(key))
+	}
+	return names
+}
+
+// A database that the seed filled before ADR 0025 lost its Company roles in the migration. The next run builds the
+// structure for the people that exist, and a structure that somebody changed stays as it is.
+func TestTheSeedBuildsTheStructureForPeopleThatExist(t *testing.T) {
+	kit := testkit.NewDB(t)
+	mustSeed(t, kit)
+	want := snapshot(t, kit)
+	for _, table := range []string{"account_company_roles", "company_role_keys", "company_roles", "positions"} {
+		execute(t, kit, `DELETE FROM `+table)
+	}
+	execute(t, kit, `DELETE FROM divisions WHERE parent_id IS NOT NULL`)
+	execute(t, kit, `DELETE FROM divisions`)
+
+	mustSeed(t, kit)
+
+	require.Equal(t, 4, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 2*len(keyNames(permission.Company)), kit.Count(t, `SELECT count(*) FROM company_role_keys`))
+	require.Equal(t, want["accounts"], snapshot(t, kit)["accounts"])
+
+	execute(t, kit, `DELETE FROM account_company_roles WHERE role_id = $1`, hrManagerDua.id)
+	execute(t, kit, `DELETE FROM company_role_keys WHERE role_id = $1`, hrManagerDua.id)
+	execute(t, kit, `DELETE FROM company_roles WHERE id = $1`, hrManagerDua.id)
+	changed := snapshot(t, kit)
+
+	mustSeed(t, kit)
+
+	require.Equal(t, changed, snapshot(t, kit))
 }
 
 func TestEachPersonSignsInToTheAppsOfTheirRights(t *testing.T) {
@@ -315,7 +353,8 @@ func TestResetAccessGivesTheSeedPeopleTheFirstPasswordAndNothingElse(t *testing.
 		require.Empty(t, after[table], table)
 	}
 	for _, table := range []string{
-		"companies", "employees", "account_employees", "roles", "role_keys", "account_company_roles", "account_group_roles",
+		"companies", "employees", "account_employees", "divisions", "positions", "company_roles", "company_role_keys",
+		"account_company_roles", "group_roles", "group_role_keys", "account_group_roles",
 	} {
 		require.Equal(t, before[table], after[table], table)
 	}

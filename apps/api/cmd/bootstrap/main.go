@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/modules/organization"
 )
 
 func main() {
@@ -47,7 +48,7 @@ func run(ctx context.Context, args []string, url string, out io.Writer) error {
 		return errors.New("MIGRATE_DATABASE_URL is not valid") // the cause can quote the password
 	}
 	defer pool.Close()
-	holder, err := auth.New(auth.Deps{}).GiveFirstSystemRole(ctx, pool, *name, *email)
+	holder, err := auth.New(auth.Deps{Organization: organization.New()}).GiveFirstSystemRole(ctx, pool, *name, *email)
 	if err != nil {
 		return err
 	}

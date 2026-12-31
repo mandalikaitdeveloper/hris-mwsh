@@ -24,22 +24,6 @@ VALUES (@id, @account_id, @audience, @token_hash, @password_at,
 -- The caller reads this as the Account, before the Company is known (ADR 0015).
 SELECT company_id, employee_id FROM account_employees WHERE account_id = @account_id;
 
--- name: ListCompanyRoleKeys :many
--- No row means no role. A role without keys gives one row with a NULL key.
-SELECT k.key
-FROM account_company_roles r
-LEFT JOIN role_keys k ON k.role_id = r.role_id
-WHERE r.company_id = @company_id AND r.account_id = @account_id
-ORDER BY k.key;
-
--- name: ListGroupRoleKeys :many
-SELECT ro.is_system, k.key
-FROM account_group_roles r
-JOIN roles ro ON ro.id = r.role_id
-LEFT JOIN role_keys k ON k.role_id = r.role_id
-WHERE r.account_id = @account_id
-ORDER BY k.key;
-
 -- name: GetSignInAccount :one
 -- A name is one of the two or neither. Neither still runs, so an unknown name costs the same as a known one.
 SELECT id, password_hash, status FROM accounts
@@ -73,10 +57,6 @@ WHERE s.token_hash = @token_hash
 -- name: RevokeSession :execrows
 -- One winner: a second sign-out changes nothing.
 UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = @id AND revoked_at IS NULL;
-
--- name: ListAccountCompanyIDs :many
--- The caller reads this as the Account, which shows its roles in every Company (ADR 0022).
-SELECT company_id FROM account_company_roles WHERE account_id = @account_id;
 
 -- The clean-up (D11). The age of a row counts from its first end; LEAST skips a NULL. ARRAY runs the sub-select
 -- once, so a statement never takes more than the batch. A locked row waits for the next run.
@@ -279,25 +259,13 @@ WHERE account_id = @account_id AND id <> @keep_id AND revoked_at IS NULL AND (ex
 -- name: DeleteSecondFactor :exec
 DELETE FROM second_factors WHERE account_id = @account_id;
 
--- name: CountOtherSystemHolders :one
--- Only an active Account counts as a holder (BR28).
-SELECT count(*) FROM account_group_roles r
-JOIN accounts a ON a.id = r.account_id AND a.status = 'active'
-WHERE r.role_id = @role_id AND r.account_id <> @account_id;
+-- name: CountActiveAccounts :one
+SELECT count(*) FROM accounts WHERE id = ANY(@ids::uuid[]) AND status = 'active';
 
 -- name: SetAccountClosed :exec
 UPDATE accounts SET status = 'closed', updated_at = now() WHERE id = @id;
 
--- The first holder of the system role (BR29). cmd/bootstrap runs these as the owner: hris_app may not write
--- first_held_at or an Account.
-
--- name: LockSystemRole :one
--- Each change that can give or take away a holder starts here, before the Account row (N2, BR28). A second bootstrap
--- that waited here sees the time of the first one.
-SELECT id, first_held_at FROM roles WHERE is_system FOR NO KEY UPDATE;
-
--- name: SetSystemRoleFirstHeld :exec
-UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = @id;
+-- A new Account
 
 -- name: ListUsernames :many
 -- There are at most 17 576 of them (BR21).
@@ -305,7 +273,4 @@ SELECT username FROM accounts;
 
 -- name: InsertAccount :exec
 INSERT INTO accounts (id, username, email, display_name)
-VALUES (@id, @username, sqlc.narg(email), @display_name::text);
-
--- name: InsertGroupRole :exec
-INSERT INTO account_group_roles (account_id, role_id) VALUES (@account_id, @role_id);
+VALUES (@id, @username, sqlc.narg(email), @display_name);

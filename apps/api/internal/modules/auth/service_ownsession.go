@@ -9,6 +9,7 @@ import (
 
 	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/modules/company"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/db"
@@ -67,13 +68,11 @@ func (s *Service) readOwnAccount(ctx context.Context, caller actor.Actor) (ownAc
 		} else if !errors.Is(err, errNotBound) {
 			return err
 		}
-		if own.groupKeys, err = groupKeys(ctx, tx, caller.AccountID); err != nil {
-			return err
-		}
-		group, _, err := groupRole(ctx, tx, caller.AccountID)
+		group, err := s.rights.GroupRights(ctx, tx, caller.AccountID)
 		if err != nil {
 			return err
 		}
+		own.groupKeys = group.Keys
 		if own.companies, err = s.companiesOf(ctx, tx, caller.AccountID, group); err != nil {
 			return err
 		}
@@ -92,19 +91,19 @@ func (s *Service) employeeAppOpen(ctx context.Context, accountID uuid.UUID) (boo
 	return err == nil, err
 }
 
-// companiesOf returns the active Companies that the Account may work in: all of them for the system role (BR26).
-func (s *Service) companiesOf(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, group role) ([]company.Company, error) {
+// companiesOf returns the active Companies in which the Account holds a right: all of them for the system role (BR26).
+func (s *Service) companiesOf(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, group organization.GroupRights) ([]company.Company, error) {
 	if group.System {
 		return s.companies.ListActive(ctx, tx)
 	}
-	ids, err := accountCompanyIDs(ctx, tx, accountID)
+	ids, err := s.rights.CompaniesWithRight(ctx, tx, accountID)
 	if err != nil {
 		return nil, err
 	}
 	return s.companies.ListActiveOf(ctx, tx, ids)
 }
 
-// nameToShow is the name of the Employee, else the display name of the Account, else the username.
+// nameToShow is the name of the Employee, else the display name of the Account.
 func (s *Service) nameToShow(ctx context.Context, own ownAccount) (string, error) {
 	if own.bound != nil {
 		var name string
@@ -115,10 +114,7 @@ func (s *Service) nameToShow(ctx context.Context, own ownAccount) (string, error
 		})
 		return name, err
 	}
-	if own.displayName != "" {
-		return own.displayName, nil
-	}
-	return own.username, nil
+	return own.displayName, nil
 }
 
 // MySession describes the own session in the employee app. The Authenticator already checked that the Employee and
@@ -130,7 +126,7 @@ func (s *Service) MySession(ctx context.Context, caller actor.Actor) (MySessionD
 	}
 	result := MySessionDTO{AccountID: caller.AccountID}
 	err = db.InAccount(ctx, s.pool, caller.AccountID, func(ctx context.Context, tx pgx.Tx) (err error) {
-		if result.HRAppOpen, err = hasAnyRole(ctx, tx, caller.AccountID); err != nil {
+		if result.HRAppOpen, err = s.rights.HasAnyRight(ctx, tx, caller.AccountID); err != nil {
 			return err
 		}
 		result.SessionEnds, err = sessionEnds(ctx, tx, caller.SessionID, idleMinutes(actor.AudienceEmployee))
@@ -148,16 +144,6 @@ func (s *Service) MySession(ctx context.Context, caller actor.Actor) (MySessionD
 		return MySessionDTO{}, err
 	}
 	return result, nil
-}
-
-// hasAnyRole says whether the Account has a role in a Company or in the Group, so the HR app opens to it (BR10).
-func hasAnyRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (bool, error) {
-	_, held, err := groupRole(ctx, tx, accountID)
-	if err != nil || held {
-		return held, err
-	}
-	companies, err := accountCompanyIDs(ctx, tx, accountID)
-	return len(companies) > 0, err
 }
 
 // ofTheAccount drops the Company of the caller. A change of the own Account runs in a transaction without a

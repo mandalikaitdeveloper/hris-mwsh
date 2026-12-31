@@ -1,5 +1,6 @@
-// Package auth holds the sign-in, the sessions, the credentials, and the rights of an Account.
-// Owns: accounts, roles, sessions, and the other tables of the sign-in. Depends on: company, employee.
+// Package auth holds the sign-in, the sessions, and the credentials of an Account.
+// Owns: accounts, sessions, and the other tables of the sign-in. Depends on: company, employee, organization, which
+// owns the rights.
 package auth
 
 import (
@@ -7,6 +8,7 @@ import (
 
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/ratelimit"
 	"hris/api/internal/platform/sealed"
 )
@@ -16,6 +18,8 @@ type Deps struct {
 	Pool      *pgxpool.Pool
 	Companies *company.Service
 	Employees *employee.Service
+	// Organization answers what an Account may do.
+	Organization *organization.Service
 	// Sealed encrypts the secret of the second factor.
 	Sealed          *sealed.Box
 	RecoveryCodeKey []byte
@@ -23,11 +27,12 @@ type Deps struct {
 	Limiter *ratelimit.Limiter
 }
 
-// Service holds the rules of the module. It asks the owners about a Company and an Employee (A02).
+// Service holds the rules of the module. It asks the owners about a Company, an Employee, and the rights (A02).
 type Service struct {
 	pool        *pgxpool.Pool
 	companies   *company.Service
 	employees   *employee.Service
+	rights      *organization.Service
 	sealed      *sealed.Box
 	recoveryKey []byte
 	limiter     *ratelimit.Limiter
@@ -37,7 +42,7 @@ type Service struct {
 // New makes the service.
 func New(deps Deps) *Service {
 	return &Service{
-		pool: deps.Pool, companies: deps.Companies, employees: deps.Employees,
+		pool: deps.Pool, companies: deps.Companies, employees: deps.Employees, rights: deps.Organization,
 		sealed: deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter,
 		passwords: newPasswords(passwordHashSlots),
 	}

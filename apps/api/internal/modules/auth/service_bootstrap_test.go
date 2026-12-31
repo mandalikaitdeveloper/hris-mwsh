@@ -9,17 +9,18 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/testkit"
 )
 
 func bootstrap(t *testing.T, kit *testkit.DB, name, email string) (auth.FirstHolder, error) {
 	t.Helper()
-	return auth.New(auth.Deps{}).GiveFirstSystemRole(t.Context(), kit.Owner, name, email)
+	return auth.New(auth.Deps{Organization: organization.New()}).GiveFirstSystemRole(t.Context(), kit.Owner, name, email)
 }
 
 func systemHolders(t *testing.T, kit *testkit.DB) int {
 	t.Helper()
-	return kit.Count(t, `SELECT count(*) FROM account_group_roles g JOIN roles r ON r.id = g.role_id WHERE r.is_system`)
+	return kit.Count(t, `SELECT count(*) FROM account_group_roles g JOIN group_roles r ON r.id = g.role_id WHERE r.is_system`)
 }
 
 // bootstrapRows counts what one run writes, so a refused run can prove that it wrote nothing.
@@ -44,7 +45,7 @@ func TestTheFirstHolderGetsAnAccountTheRoleAndAnActivationLink(t *testing.T) {
 	require.Equal(t, 1, kit.Count(t, `
 		SELECT count(*) FROM accounts a
 		JOIN account_group_roles g ON g.account_id = a.id
-		JOIN roles r ON r.id = g.role_id AND r.is_system AND r.first_held_at IS NOT NULL
+		JOIN group_roles r ON r.id = g.role_id AND r.is_system AND r.first_held_at IS NOT NULL
 		JOIN access_links l ON l.account_id = a.id AND l.purpose = 'activate'
 			AND l.expires_at - l.created_at = interval '24 hours'
 		WHERE a.username = 'ruh' AND a.email = 'rudi@contoh.id' AND a.display_name = 'Rudi Hartono'
@@ -111,7 +112,7 @@ func TestABadNameOrEmailWritesNothing(t *testing.T) {
 	}
 
 	require.Equal(t, [4]int{}, bootstrapRows(t, kit))
-	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM roles WHERE is_system AND first_held_at IS NULL`))
+	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM group_roles WHERE is_system AND first_held_at IS NULL`))
 }
 
 // AC41: two runs at the same time give one holder. The row lock is held until both wait, so they overlap.
@@ -121,7 +122,7 @@ func TestTwoRunsAtTheSameTimeGiveOneHolder(t *testing.T) {
 	require.NoError(t, err)
 	// A failed wait must give the connection back, or the close of the pool waits forever.
 	t.Cleanup(func() { _ = lock.Rollback(context.Background()) }) // after the commit below this does nothing
-	_, err = lock.Exec(t.Context(), `SELECT id FROM roles WHERE is_system FOR NO KEY UPDATE`)
+	_, err = lock.Exec(t.Context(), `SELECT id FROM group_roles WHERE is_system FOR NO KEY UPDATE`)
 	require.NoError(t, err)
 
 	errs := make([]error, 2)
@@ -159,7 +160,7 @@ func TestARunAfterTheLastHolderIsGoneChangesNothing(t *testing.T) {
 func TestTheRoleOfTheAPICannotBootstrap(t *testing.T) {
 	kit := testkit.NewDB(t)
 
-	_, err := auth.New(auth.Deps{}).GiveFirstSystemRole(t.Context(), kit.App, "Rudi Hartono", "")
+	_, err := auth.New(auth.Deps{Organization: organization.New()}).GiveFirstSystemRole(t.Context(), kit.App, "Rudi Hartono", "")
 
 	require.ErrorContains(t, err, "permission denied")
 	require.Equal(t, [4]int{}, bootstrapRows(t, kit))

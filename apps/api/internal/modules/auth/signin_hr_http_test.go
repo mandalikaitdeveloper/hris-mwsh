@@ -14,6 +14,7 @@ import (
 
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
 
@@ -392,7 +393,7 @@ func TestAGroupRoleAloneOpensTheHRSignIn(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
-	a.GiveGroupRole(t, p.accountID)
+	a.GiveGroupRole(t, p.accountID, permission.AccountSetupAccess)
 
 	require.Equal(t, "setup", startHR(t, a, p).Next)
 }
@@ -402,7 +403,7 @@ func TestTheSystemRoleNeedsTheCodeToo(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
-	run(t, a.DB, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`,
+	run(t, a.DB, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM group_roles WHERE is_system`,
 		p.accountID)
 	require.Equal(t, "setup", startHR(t, a, p).Next)
 	enroll(t, a, p)

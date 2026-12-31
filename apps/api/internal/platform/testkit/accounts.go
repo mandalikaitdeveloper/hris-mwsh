@@ -7,6 +7,7 @@ import (
 	"testing"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/platform/permission"
@@ -48,32 +49,69 @@ func (d *DB) NewAccount(t *testing.T) uuid.UUID {
 	n := d.accounts.Add(1) - 1
 	username := []byte{byte('a' + n/676%26), byte('a' + n/26%26), byte('a' + n%26)}
 	id := uuid.NewV7()
-	d.insert(t, `INSERT INTO accounts (id, username) VALUES ($1, $2)`, id, string(username))
+	d.insert(t, `INSERT INTO accounts (id, username, display_name) VALUES ($1, $2, $3)`, id, string(username), "Contoh "+string(username))
 	return id
 }
 
-func (d *DB) newRole(t *testing.T, scope string, keys []permission.Key) uuid.UUID {
+// NewDivision makes a Division of the Company without a parent. Its name is unique.
+func (d *DB) NewDivision(t *testing.T, companyID uuid.UUID) uuid.UUID {
 	t.Helper()
 	id := uuid.NewV7()
-	d.insert(t, `INSERT INTO roles (id, scope, name) VALUES ($1, $2, $3)`, id, scope, id.String())
+	d.insert(t, `INSERT INTO divisions (id, company_id, name) VALUES ($1, $2, $3)`, id, companyID, "Divisi "+id.String())
+	return id
+}
+
+// NewPosition makes a Position at the end of the ranked list. Its name is unique.
+func (d *DB) NewPosition(t *testing.T) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	// The table lock keeps two parallel tests from taking one rank.
+	require.NoError(t, pgx.BeginFunc(t.Context(), d.Owner, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(t.Context(), `LOCK TABLE positions IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(t.Context(), `
+			INSERT INTO positions (id, name, rank) SELECT $1, $2, coalesce(max(rank), 0) + 1 FROM positions`,
+			id, "Posisi "+id.String())
+		return err
+	}))
+	return id
+}
+
+// NewCompanyRole makes a Jabatan of the Company with the keys, which may be none, in a new Division.
+func (d *DB) NewCompanyRole(t *testing.T, companyID uuid.UUID, keys ...permission.Key) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO company_roles (id, company_id, division_id, position_id) VALUES ($1, $2, $3, $4)`,
+		id, companyID, d.NewDivision(t, companyID), d.NewPosition(t))
 	for _, key := range keys {
-		d.insert(t, `INSERT INTO role_keys (role_id, key) VALUES ($1, $2)`, id, string(key))
+		d.insert(t, `INSERT INTO company_role_keys (company_id, role_id, key) VALUES ($1, $2, $3)`, companyID, id, string(key))
 	}
 	return id
 }
 
-// GiveCompanyRole gives the Account a new role of the Company with the keys, which may be none.
+// NewGroupRole makes a Group role with the keys, which may be none.
+func (d *DB) NewGroupRole(t *testing.T, keys ...permission.Key) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO group_roles (id, name) VALUES ($1, $2)`, id, "Role "+id.String())
+	for _, key := range keys {
+		d.insert(t, `INSERT INTO group_role_keys (role_id, key) VALUES ($1, $2)`, id, string(key))
+	}
+	return id
+}
+
+// GiveCompanyRole gives the Account a new Jabatan of the Company with the keys, which may be none.
 func (d *DB) GiveCompanyRole(t *testing.T, accountID, companyID uuid.UUID, keys ...permission.Key) {
 	t.Helper()
 	d.insert(t, `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`,
-		companyID, accountID, d.newRole(t, "company", keys))
+		companyID, accountID, d.NewCompanyRole(t, companyID, keys...))
 }
 
 // GiveGroupRole gives the Account a new Group role with the keys.
 func (d *DB) GiveGroupRole(t *testing.T, accountID uuid.UUID, keys ...permission.Key) {
 	t.Helper()
-	d.insert(t, `INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`,
-		accountID, d.newRole(t, "group", keys))
+	d.insert(t, `INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`, accountID, d.NewGroupRole(t, keys...))
 }
 
 // openSession stores a session of the audience. The HR app has a fixed end, the employee app none (BR7).
@@ -91,7 +129,8 @@ func (d *DB) openSession(t *testing.T, accountID uuid.UUID, audience string) Ses
 	return Session{Token: token, AccountID: accountID, SessionID: id}
 }
 
-// HR signs in an Account that holds a role with the keys in the Company.
+// HR opens a session of an Account that holds a Jabatan with the keys in the Company. Without keys the session is one
+// that lost its rights: no sign-in opens it (BR12 of organization).
 func (a *App) HR(t *testing.T, companyID uuid.UUID, keys ...permission.Key) Session {
 	t.Helper()
 	accountID := a.NewAccount(t)
@@ -111,7 +150,7 @@ func (a *App) Group(t *testing.T, keys ...permission.Key) Session {
 func (a *App) System(t *testing.T) Session {
 	t.Helper()
 	accountID := a.NewAccount(t)
-	a.insert(t, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, accountID)
+	a.insert(t, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM group_roles WHERE is_system`, accountID)
 	return a.openSession(t, accountID, "hr")
 }
 
