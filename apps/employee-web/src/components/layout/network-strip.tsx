@@ -1,6 +1,7 @@
 import { Alert } from "@hris/ui/alert";
 import { AppError } from "@hris/web-core/app-error";
 import { useQueryClient } from "@tanstack/react-query";
+import { WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PWA_TEXT } from "#/lib/pwa.labels";
 
@@ -40,5 +41,5 @@ export function NetworkStrip() {
         };
     }, [queryClient]);
     if (!offline) return null;
-    return <Alert>{PWA_TEXT.offline}</Alert>;
+    return <Alert icon={WifiOff}>{PWA_TEXT.offline}</Alert>;
 }

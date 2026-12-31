@@ -1,6 +1,8 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
+import { IconTitle } from "@hris/ui/icon-title";
 import { AppError, errorText } from "@hris/web-core/app-error";
+import { CircleAlert, House, ShieldX, WifiOff } from "lucide-react";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { readSwitchState } from "@hris/web-core/switch-fragment";
 import { useState } from "react";
@@ -33,10 +35,21 @@ export function SwitchSend() {
     const refused = failure.cause instanceof AppError && failure.cause.status === 403;
     return (
         <SignInCard>
-            <h1 className="text-2xl font-bold tracking-tight">{refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}</h1>
-            <Alert>{errorText(failure.cause)}</Alert>
+            <IconTitle icon={refused ? ShieldX : CircleAlert}>
+                <h1 className="text-2xl font-bold tracking-tight">
+                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
+                </h1>
+            </IconTitle>
+            <Alert
+                icon={failure.cause instanceof AppError && failure.cause.code === "no_connection" ? WifiOff : undefined}
+            >
+                {errorText(failure.cause)}
+            </Alert>
             <Button asChild variant="outline" size="lg">
-                <a href="/">Ke Beranda</a>
+                <a href="/">
+                    <House aria-hidden />
+                    Ke Beranda
+                </a>
             </Button>
         </SignInCard>
     );

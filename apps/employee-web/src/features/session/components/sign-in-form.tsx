@@ -9,6 +9,7 @@ import { applyFormError } from "@hris/web-core/form-error";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
+import { CircleHelp, Lock, LogIn, User } from "lucide-react";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { TAB_APP } from "#/lib/tab-channel";
@@ -53,6 +54,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                     control={form.control}
                     name="name"
                     label="Email atau Nama Pengguna"
+                    icon={User}
                     size="touch"
                     autoComplete="username"
                     autoCapitalize="none"
@@ -63,12 +65,14 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                     control={form.control}
                     name="password"
                     label="Kata Sandi"
+                    icon={Lock}
                     size="touch"
                     autoComplete="current-password"
                     enterKeyHint="go"
                 />
                 <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
                 <Button type="submit" size="lg" disabled={!hydrated || busy}>
+                    <LogIn aria-hidden />
                     {busy ? "Memproses..." : "Masuk"}
                 </Button>
             </form>
@@ -80,6 +84,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                 aria-controls={helpId}
                 onClick={() => setHelp(!help)}
             >
+                <CircleHelp aria-hidden />
                 {SIGN_IN_TEXT.forgotPasswordAsk}
             </Button>
             <p id={helpId} hidden={!help} className="text-sm text-muted-foreground">

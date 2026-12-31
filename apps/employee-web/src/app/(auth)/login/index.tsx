@@ -1,5 +1,7 @@
+import { IconTitle } from "@hris/ui/icon-title";
 import { safeRedirect } from "@hris/web-core/safe-redirect";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { LogIn } from "lucide-react";
 import { PageTitle } from "#/features/session/components/page-title";
 import { SignInForm } from "#/features/session/components/sign-in-form";
 import { liveSessionFn } from "#/features/session/sign-in.functions";
@@ -22,7 +24,9 @@ function SignInPage() {
     const router = useRouter();
     return (
         <>
-            <PageTitle>{SIGN_IN_TEXT.title}</PageTitle>
+            <IconTitle icon={LogIn}>
+                <PageTitle>{SIGN_IN_TEXT.title}</PageTitle>
+            </IconTitle>
             <SignInForm reason={reason} onSignedIn={() => router.history.push(safeRedirect(target))} />
         </>
     );

@@ -1,9 +1,11 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
+import { IconTitle } from "@hris/ui/icon-title";
 import { AppError, errorText } from "@hris/web-core/app-error";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Building2, LogOut, WifiOff } from "lucide-react";
 import { InstallInvitation } from "#/components/layout/install-invitation";
 import type { RouterContext } from "#/lib/router-context";
 import { TAB_APP } from "#/lib/tab-channel";
@@ -46,16 +48,26 @@ export function StartPage({ session, appName, tabs }: Props) {
                     disabled={signOut.isPending || signOut.isSuccess}
                     onClick={() => signOut.mutate()}
                 >
+                    <LogOut aria-hidden />
                     Keluar
                 </Button>
             </header>
             <main className="flex flex-col gap-4 p-4">
-                <PageTitle>{UI_TEXT.greeting(session.name)}</PageTitle>
-                <p className="text-sm text-muted-foreground">{session.company_name}</p>
-                {offline(signOut.error) && <Alert>{errorText(signOut.error)}</Alert>}
+                <section className="rounded-md border border-border bg-card p-4">
+                    <IconTitle icon={Building2}>
+                        <PageTitle>{UI_TEXT.greeting(session.name)}</PageTitle>
+                        <p className="text-sm text-muted-foreground">{session.company_name}</p>
+                    </IconTitle>
+                </section>
+                {offline(signOut.error) && <Alert icon={WifiOff}>{errorText(signOut.error)}</Alert>}
                 {session.hr_app_href && (
-                    <Button asChild size="lg">
-                        <a href={session.hr_app_href}>Buka Aplikasi HR</a>
+                    // A full row: the arrow says that it opens another place.
+                    <Button asChild variant="outline" size="lg" className="w-full justify-start p-4">
+                        <a href={session.hr_app_href}>
+                            <Building2 aria-hidden />
+                            <span className="flex-1 text-left">Buka Aplikasi HR</span>
+                            <ArrowRight aria-hidden />
+                        </a>
                     </Button>
                 )}
                 <InstallInvitation />

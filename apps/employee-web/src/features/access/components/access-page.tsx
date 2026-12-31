@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
+import { IconTitle } from "@hris/ui/icon-title";
 import { PasswordField } from "@hris/ui/password-field";
 import { AppError, isUncertain } from "@hris/web-core/app-error";
 import { applyFormError } from "@hris/web-core/form-error";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
+import { Building2, CircleCheck, Lock, Save, Smartphone, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { PageTitle } from "#/features/session/components/page-title";
@@ -20,10 +22,16 @@ function AppButtons({ links }: { links: Links }) {
     return (
         <div className="flex w-full flex-col gap-2">
             <Button asChild size="lg">
-                <a href={links.employee}>Masuk ke Aplikasi Karyawan</a>
+                <a href={links.employee}>
+                    <Smartphone aria-hidden />
+                    Masuk ke Aplikasi Karyawan
+                </a>
             </Button>
             <Button asChild size="lg" variant="outline">
-                <a href={links.hr}>Masuk ke Aplikasi HR</a>
+                <a href={links.hr}>
+                    <Building2 aria-hidden />
+                    Masuk ke Aplikasi HR
+                </a>
             </Button>
         </div>
     );
@@ -74,7 +82,9 @@ export function AccessPage({ links }: { links: Links }) {
     if (send.isSuccess)
         return (
             <>
-                <PageTitle key="saved">{ACCESS_TEXT.savedTitle}</PageTitle>
+                <IconTitle icon={CircleCheck}>
+                    <PageTitle key="saved">{ACCESS_TEXT.savedTitle}</PageTitle>
+                </IconTitle>
                 <p className="text-sm">{ACCESS_TEXT.saved}</p>
                 <AppButtons links={links} />
                 <p className="text-xs text-muted-foreground">{ACCESS_TEXT.hrOnly}</p>
@@ -83,7 +93,9 @@ export function AccessPage({ links }: { links: Links }) {
     if (dead)
         return (
             <>
-                <PageTitle key="dead">{ACCESS_TEXT.deadTitle}</PageTitle>
+                <IconTitle icon={Unlink}>
+                    <PageTitle key="dead">{ACCESS_TEXT.deadTitle}</PageTitle>
+                </IconTitle>
                 <p className="text-sm">{lost ? ACCESS_TEXT.deadAfterLost : ACCESS_TEXT.dead}</p>
                 {lost && <AppButtons links={links} />}
             </>
@@ -92,7 +104,9 @@ export function AccessPage({ links }: { links: Links }) {
     const noAnswer = lost && send.isError && isUncertain(send.error);
     return (
         <>
-            <PageTitle key="form">{ACCESS_TEXT.title}</PageTitle>
+            <IconTitle icon={Lock}>
+                <PageTitle key="form">{ACCESS_TEXT.title}</PageTitle>
+            </IconTitle>
             {/* `post`: a submit before the scripts run must put no value into the address. */}
             <form
                 noValidate
@@ -104,6 +118,7 @@ export function AccessPage({ links }: { links: Links }) {
                     control={form.control}
                     name="password"
                     label="Kata Sandi Baru"
+                    icon={Lock}
                     size="touch"
                     autoComplete="new-password"
                     help={ACCESS_TEXT.help}
@@ -119,6 +134,7 @@ export function AccessPage({ links }: { links: Links }) {
                     )}
                 </FormAlert>
                 <Button type="submit" size="lg" disabled={!hydrated || token === undefined || send.isPending}>
+                    <Save aria-hidden />
                     {send.isPending ? "Memproses..." : "Simpan"}
                 </Button>
             </form>
