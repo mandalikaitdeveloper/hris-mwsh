@@ -167,6 +167,10 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | merge | all tracks | claude:opus-5.6 | → ab1b911 | build and check of both apps | 0 | no conflict |
 | task | T15 | claude:opus-5.6 | ab1b911 → 9874e8c | `check:refs`, `check:skills`, `check:workflow`, `check:lessons` | 0 | the QA and UAT reports follow |
 | gate | security | claude:opus-5.6 | c2e79be..9874e8c | both checklists, probes of the running servers | 0 | `docs/reviews/2026-12-31-sign-in-screens-security.md`: W1 fixed |
+| gate | code review r1 | codex:gpt-6-luna | d8ab961 | eight slices at the same time | 0 | REVISE by one medium finding, rejected with evidence; three low findings fixed (`docs/reviews/2026-12-31-sign-in-screens-code-r1.md`) |
+| fix | text sizes and first browser run | claude:sonnet | d8ab961 → 3a19fb5, d3c5816 | tests, build, greps, bundle per app | 0 | the owner asked for larger text on the phone |
+| fix | brand frame | claude:sonnet | 43c82c9, d85f413, 13d17a8 (ui, hr), 55aafad (emp) | tests, build, greps, bundle per app | 0 | the owner rejected the first look and chose design B |
+| gate | Go tests of the final API code | claude:opus-5.6 | 682d115 | `go test -race ./...`, `golangci-lint`, `sqlc diff`, `govulncheck` | 0 | 19 packages; the API code did not change after it |
 
 ## Record
 

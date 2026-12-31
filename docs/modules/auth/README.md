@@ -106,7 +106,7 @@ Out of scope:
 | BR1 | One person has one Account with one password for both apps | DB constraint | implemented |
 | BR2 | An Account belongs to at most one Employee, and an Employee to one Company | DB constraint | implemented |
 | BR3 | The sign-in field takes an email or a username. Both are unique in the Group, without a difference between capital and small letters. The email is optional | service, DB constraint | implemented |
-| BR21 | Each Account has a username of exactly three letters `a` to `z`. The system makes it from the name; when each form of the name is taken, it takes a free one | service, DB constraint | implemented |
+| BR21 | Each Account has a username of exactly three letters. The system makes it from the name: one word gives its first three letters (Budi: BUD), two words give two letters of the first and one of the second (Budi Santo: BUS), three or more words give the first letter of the first three (Budi Santo Wijaya: BSW). When it is taken or offensive, the next one comes from other letters of the same name, letters of each word first; when each form of the name is taken, it is a free one. The database stores small letters; every screen and print shows capital letters | service, DB constraint | implemented |
 | BR22 | Only a person with a Group role and the right for it resets the second factor of another Account. The reset ends every session of that Account, is in the audit log, and the next HR sign-in sets the factor up again | service | implemented |
 | BR4 | A sign-in to the HR app needs the password and a 6-digit code of an authenticator app. On a trusted device (BR23) the password is enough | service | implemented |
 | BR5 | The first sign-in to the HR app sets up the second factor before anything else opens, and shows ten recovery codes once | service | implemented |
@@ -143,6 +143,7 @@ Out of scope:
 | BR38 | The employee app can be installed on a phone. The invitation comes after the first sign-in. Without a network it says so, and it stores no personal data on the phone | employee-web | implemented |
 | BR39 | A recovery code holds at least 64 random bits | service | implemented |
 | BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | implemented |
+| BR42 | A person changes the own username, and a holder of the right for accounts changes the one of another. The form stays three letters, and a taken one is refused at the field. The change is in the audit log | service, DB constraint | planned (next job: own account, list of Accounts) |
 | BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | implemented |
 
 ## Acceptance criteria
@@ -189,7 +190,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC23 | BR17 | Given an unknown name and a known name with a wrong password, then status, code, and text are equal | - | HTTP test |
 | AC24 | BR18 | Given 10 failed attempts for `bds` from one client, then the next is refused with "wait", also with the right password; from another client Budi signs in | - | HTTP test |
 | AC25 | BR19 | Given Sari with a live session in each app, when her Employee becomes inactive, then the next request of both is refused, and so is a new sign-in | - | HTTP test |
-| AC27 | BR21 | Given the name Budi Santoso, then the username has three letters of that name; given a second Budi Santoso, then he gets another one; `bd1`, `bdss`, and `b s` are refused | - | service test |
+| AC27 | BR21 | Given the names Budi, Budi Santoso, and Budi Santoso Wijaya, then the usernames are `bud`, `bus`, and `bsw`; given a second Budi Santoso, then he gets another one from his name; `bd1`, `bdss`, and `b s` are refused | - | service test |
 | AC28 | BR22 | Given Sari lost her phone, when a holder of the Group right resets her factor, then her sessions end and her next HR sign-in opens the setup; the same reset on the own Account is refused, and HR of PT A without a Group role is refused | - | HTTP test |
 | AC26 | BR20 | Given Sari with three sessions, when she changes her password, then the session in use stays and two end | - | HTTP test |
 | AC42 | BR31 | Given Sari with a live HR session, when she opens the sign-in page of the HR app, then the start page opens | sign-in | UAT |
@@ -296,6 +297,8 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Access after the employment ends? → A: closed at once (user)
 - Q: Password again on the way to the HR app? → A: when it was typed more than 8 hours ago (user)
 - Q: Form of the username? → A: exactly three letters (user)
+- Q: How does the name become the username? → A: Budi = BUD, Budi Santo = BUS; when taken, other letters of the name (user, 2026-12-31). Three or more words = first letters (proposal, accepted)
+- Q: May it change? → A: yes, by the person and by an admin, still exactly three letters, unique; in the next job (user, 2026-12-31)
 - Q: Who resets a lost second factor? → A: a person with a Group role, never for the own Account, with an audit entry (user)
 - Q: A code at each HR sign-in on the same device? → A: no; a trusted device skips the code for 30 days (user, after the first Ready)
 - Q: A role with all rights (`is_system`)? → A: yes, in the Group and in all Companies (user, 2026-12-31)

@@ -12,6 +12,7 @@ import { SignInForm } from "./sign-in-form";
 import { SwitchReceive } from "./switch-receive";
 import { useSessionEnd } from "./use-session-end";
 
+vi.mock("#/lib/use-app-name", () => ({ useAppName: () => "HRIS Karyawan" }));
 vi.mock("../session.functions", () => ({ currentSessionFn: vi.fn(), signOutFn: vi.fn() }));
 vi.mock("../sign-in.functions", () => ({ signInFn: vi.fn() }));
 vi.mock("../switch.functions", () => ({ receiveSwitchFn: vi.fn() }));

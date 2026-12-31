@@ -388,6 +388,7 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | Decision | Blocks |
 |---|---|
 | The list of modules and their order | `docs/prd/README.md` and every module design |
+| The initial setup of a new installation: who makes the Group, the Companies, the roles, and the first people, in which order (the owner explains it first; ADR 0008 and 0009 hold) | The module that sets up Companies and roles |
 | Who gives and takes the system role, and the recovery of a locked holder (BR30, `docs/modules/auth/README.md`) | The first release |
 | Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
 | Native technology, and the test that the PWA succeeded | The native Android app |

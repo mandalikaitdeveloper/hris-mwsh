@@ -43,9 +43,9 @@ test("the fields tell the browser what they are (FF09), the form posts, and each
     expect(name().autocomplete).toBe("username");
     expect(password().autocomplete).toBe("current-password");
     expect(submit().closest("form")?.getAttribute("method")).toBe("post");
-    expect(submit().className).toContain("h-11");
-    expect(name().className).toContain("h-11");
-    expect(screen.getByRole("button", { name: "Lupa kata sandi?" }).className).toContain("h-11");
+    expect(submit().className).toContain("min-h-(--control-touch)");
+    expect(name().className).toContain("min-h-(--control-touch)");
+    expect(screen.getByRole("button", { name: "Lupa kata sandi?" }).className).toContain("min-h-(--control-touch)");
 });
 
 test.each([
@@ -93,7 +93,7 @@ test("a 401 empties the password, keeps the name, and focuses the alert", async 
     await fill();
     await userEvent.click(submit());
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Email, nama pengguna, atau kata sandi tidak sesuai. Periksa, lalu coba lagi.");
+    expect(alert.textContent).toBe("Nama pengguna atau kata sandi salah. Coba lagi.");
     expect(document.activeElement).toBe(alert);
     expect(password().value).toBe("");
     expect(name().value).toBe("budi");
@@ -150,4 +150,26 @@ test("AC56: the help for a forgotten password opens, and no request leaves the p
     expect(send).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+});
+
+const invalid = () => [name(), password()].map((field) => field.getAttribute("aria-invalid"));
+
+test("a refused sign-in marks both fields until one changes", async () => {
+    send.mockRejectedValue(failure(401, "invalid_credentials"));
+    renderForm();
+    expect(name().placeholder).toBe("nama@perusahaan.com");
+    await fill();
+    await userEvent.click(submit());
+    await waitFor(() => expect(invalid()).toEqual(["true", "true"]));
+    await userEvent.type(password(), "a");
+    expect(invalid()).toEqual(["false", "false"]);
+});
+
+test("another failure marks no field", async () => {
+    send.mockRejectedValue(failure(429, "rate_limited"));
+    renderForm();
+    await fill();
+    await userEvent.click(submit());
+    await screen.findByRole("alert");
+    expect(invalid()).toEqual(["false", "false"]);
 });
