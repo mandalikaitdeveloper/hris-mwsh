@@ -147,10 +147,10 @@ The size of a text is a token, because the two apps are read at a different dist
 |---|---|
 | Object page title | `text-lg font-bold md:text-2xl` |
 | Main cell, other cell | `text-sm font-bold text-foreground`, `text-xs` |
-| Table metadata | `text-[11px] text-muted-foreground` |
-| KPI label, value | `text-[11px] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
-| Status badge, table header | `text-[11px] font-black uppercase tracking-wider` |
-| Sidebar item, group label | `text-[13px]`, `text-[11px] font-bold uppercase tracking-[0.2em]` |
+| Table metadata | `text-[0.6875rem] text-muted-foreground` |
+| KPI label, value | `text-[0.6875rem] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
+| Status badge, table header | `text-[0.6875rem] font-black uppercase tracking-wider` |
+| Sidebar item, group label | `text-[0.8125rem]`, `text-[0.6875rem] font-bold uppercase tracking-[0.2em]` |
 | Number, code, money | `font-mono tabular-nums` |
 
 - **DS-T01** MUST NOT use another font than Poppins for text and Inter for digits in a column (ADR 0021).
