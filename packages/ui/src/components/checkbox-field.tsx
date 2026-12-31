@@ -45,7 +45,10 @@ export function CheckboxField<T extends FieldValues>(props: Props<T>) {
                     </Checkbox.Indicator>
                 </Checkbox.Root>
                 {/* The label fills the row, so the whole row is the touch target. */}
-                <label htmlFor={aria.id} className="flex flex-1 items-center self-stretch text-sm">
+                <label
+                    htmlFor={aria.id}
+                    className="flex min-w-0 flex-1 items-center self-stretch text-sm wrap-break-word"
+                >
                     {label}
                 </label>
             </div>

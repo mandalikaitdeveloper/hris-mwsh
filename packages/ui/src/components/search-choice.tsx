@@ -118,7 +118,7 @@ export function SearchChoice(props: Props) {
                                 onPointerMove={() => setActive(index)}
                                 className={cn(
                                     "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm",
-                                    index === active && "bg-accent text-accent-foreground",
+                                    index === active && "bg-accent text-accent-foreground outline-hidden",
                                     pinned?.value === option.value && "border-b border-border",
                                     focusRing,
                                 )}
