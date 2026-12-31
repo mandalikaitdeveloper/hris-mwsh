@@ -89,6 +89,7 @@ The product is a daily work tool: tables, forms, and status. It is not a landing
 | Border | `border-border` | `#CBDAE6` |
 | Control border | `border-input` | `#608DAA` |
 | Focus | `ring-ring`, `border-primary` | `#6F9FBC` |
+| Band of the brand frame | `bg-band`, `text-band-foreground`, `text-band-muted` | `#253E51`, `#FFFFFF`, `#CBDAE6` |
 | Behind a sheet or dialog | `bg-foreground/50` | `#19293B` at 50% |
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground` | `#19293B`, `#EDF4F8` |
 | Sidebar, idle item and group label | `text-sidebar-muted` | `#A3ADB6` |
