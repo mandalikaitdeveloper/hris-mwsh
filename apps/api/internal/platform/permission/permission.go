@@ -105,3 +105,15 @@ func Opens(held []Key, ref Reference) bool {
 		return slices.Contains(owners[ref], k) || slices.Contains(registry[k].References, ref)
 	})
 }
+
+// OpenReferences returns every choice that the held keys may use, sorted. It never returns nil: the contract of the
+// session answer says that the field is a list.
+func OpenReferences(held []Key) []Reference {
+	open := []Reference{}
+	for _, ref := range slices.Sorted(maps.Keys(owners)) {
+		if Opens(held, ref) {
+			open = append(open, ref)
+		}
+	}
+	return open
+}

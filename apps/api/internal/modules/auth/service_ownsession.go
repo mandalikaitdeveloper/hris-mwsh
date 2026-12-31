@@ -20,6 +20,7 @@ import (
 type ownAccount struct {
 	username, displayName string
 	bound                 *store.GetBoundEmployeeRow
+	groupName             *string
 	groupKeys             []permission.Key
 	companies             []company.Company
 	ends                  SessionEnds
@@ -50,7 +51,9 @@ func (s *Service) HRSession(ctx context.Context, caller actor.Actor) (HRSessionD
 	}
 	return HRSessionDTO{
 		AccountID: caller.AccountID, Name: name, Username: own.username, SessionEnds: own.ends,
-		Companies: toChoices(own.companies), GroupKeys: keyNames(own.groupKeys), CompanyKeys: keyNames(companyKeys),
+		GroupName: own.groupName, Companies: toChoices(own.companies),
+		GroupKeys: keyNames(own.groupKeys), GroupReferences: permission.OpenReferences(own.groupKeys),
+		CompanyKeys: keyNames(companyKeys), References: permission.OpenReferences(companyKeys),
 		EmployeeAppOpen: employeeAppOpen,
 	}, nil
 }
@@ -73,6 +76,9 @@ func (s *Service) readOwnAccount(ctx context.Context, caller actor.Actor) (ownAc
 			return err
 		}
 		own.groupKeys = group.Keys
+		if own.groupName, err = s.companies.GroupName(ctx, tx); err != nil {
+			return err
+		}
 		if own.companies, err = s.companiesOf(ctx, tx, caller.AccountID, group); err != nil {
 			return err
 		}
