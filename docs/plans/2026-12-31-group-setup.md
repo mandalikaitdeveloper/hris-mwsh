@@ -186,6 +186,8 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | visual | T12 to T16 | claude:haiku, effort high | ad6163b | live Orca browser, 1280 and 1440 px | 0 | ten of eleven cases pass, five small findings accepted (`docs/reviews/2026-12-31-group-setup-visual-r1.md`) |
 | review-CODE | T10, fixes of T3 and T14 to T16 | codex:gpt-6-luna | b82d8dc | three slices | 0 | one APPROVED, two REVISE; one finding accepted, one rejected until the browser proof (`docs/reviews/2026-12-31-group-setup-code-logo-r1.md`) |
 | fix | T14 to T16 | claude:opus | 0f7521d → b1f358d | D5, D8, 3-F1; 363, 161, and 147 tests, lint, check, greps | 0 | the focus after "Batal" needs the browser |
+| review-CODE | T7, T8, T21 | codex:gpt-6-luna | 8925ea2 | four slices | 0 | r1: two APPROVED, two REVISE; P1 accepted, one rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-people-r1.md`) |
+| launch | P1, P2 of T7 | claude:opus | this commit → | track people | running | `/tmp/group-setup/spec-people2.md` |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
