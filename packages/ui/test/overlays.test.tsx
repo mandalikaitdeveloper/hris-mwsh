@@ -12,6 +12,7 @@ import {
 } from "../src/components/dropdown-menu";
 import { SearchChoice } from "../src/components/search-choice";
 import { Sheet } from "../src/components/sheet";
+import { Toaster } from "../src/components/toaster";
 
 function Dialog({ initialFocus, onPrimary = () => {} }: { initialFocus?: "primary"; onPrimary?: () => void }) {
     const [open, setOpen] = useState(false);
@@ -204,5 +205,12 @@ describe("DropdownMenu (DS-A02)", () => {
         await user.keyboard("{Enter}{ArrowDown}{Enter}");
         expect(onSelect).toHaveBeenCalledOnce();
         await waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+});
+
+describe("Toaster", () => {
+    it("names its region in Indonesian (DS-A01)", () => {
+        render(<Toaster />);
+        screen.getByRole("region", { name: /^Notifikasi / });
     });
 });

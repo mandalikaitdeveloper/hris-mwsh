@@ -139,6 +139,37 @@ describe("field messages (DS-N05)", () => {
     });
 });
 
+const described = (element: HTMLElement) =>
+    (element.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+
+function Refused() {
+    const { control } = useForm<Values>({
+        defaultValues: { name: "", password: "", code: "", saved: false },
+        errors: { name: { type: "custom", message: "Isian salah." } },
+    });
+    return (
+        <>
+            <TextField control={control} name="name" label="Nama" help="Bantuan." describedBy="why" />
+            <PasswordField
+                control={control}
+                name="password"
+                label="Kata Sandi"
+                autoComplete="current-password"
+                describedBy="why"
+            />
+            <FormAlert id="why">Ditolak.</FormAlert>
+        </>
+    );
+}
+
+describe("a text outside a field that describes it (DS-A01)", () => {
+    it("comes after the own help and message of the field", () => {
+        render(<Refused />);
+        expect(described(screen.getByLabelText("Nama"))).toEqual(["Bantuan.", "Isian salah.", "Ditolak."]);
+        expect(described(screen.getByLabelText("Kata Sandi"))).toEqual(["Ditolak."]);
+    });
+});
+
 describe("FormAlert (DS-M01)", () => {
     it("takes the focus, and renders nothing without a message", () => {
         const view = render(<FormAlert />);

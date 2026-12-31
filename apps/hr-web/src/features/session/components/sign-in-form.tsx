@@ -41,12 +41,15 @@ export function SignInForm({ reason, onNext }: Props) {
             if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
             // Either value can be the wrong one, so both fields carry the mark. The text is below them.
             if (cause instanceof AppError && cause.code === "invalid_credentials") {
-                form.setError("name", { message: "" });
-                form.setError("password", { message: "" });
+                form.setError("name", { type: "refused", message: "" });
+                form.setError("password", { type: "refused", message: "" });
             }
         },
     });
     const busy = send.isPending || send.isSuccess;
+    // While both fields carry the mark, each one names the alert as its reason (DS-A01).
+    const alertId = useId();
+    const describedBy = form.formState.errors.name?.type === "refused" ? alertId : undefined;
     return (
         <>
             {reason && !failed && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
@@ -57,8 +60,7 @@ export function SignInForm({ reason, onNext }: Props) {
                 className="flex flex-col gap-5"
                 // The mark of a refusal goes away when a value changes.
                 onChange={() => {
-                    if (form.formState.errors.root?.server?.type === "invalid_credentials")
-                        form.clearErrors(["name", "password"]);
+                    if (form.getFieldState("name").error?.type === "refused") form.clearErrors(["name", "password"]);
                 }}
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
@@ -70,6 +72,7 @@ export function SignInForm({ reason, onNext }: Props) {
                     size="touch"
                     placeholder={SIGN_IN_TEXT.namePlaceholder}
                     autoComplete="username"
+                    describedBy={describedBy}
                     autoCapitalize="none"
                     spellCheck={false}
                 />
@@ -80,8 +83,9 @@ export function SignInForm({ reason, onNext }: Props) {
                     icon={Lock}
                     size="touch"
                     autoComplete="current-password"
+                    describedBy={describedBy}
                 />
-                <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                <FormAlert id={alertId} icon={offlineIcon(form.formState.errors.root?.server)}>
                     {form.formState.errors.root?.server?.message}
                 </FormAlert>
                 <Button type="submit" size="lg" className="mt-1" disabled={!hydrated || busy}>

@@ -31,6 +31,17 @@ const name = () => screen.getByLabelText<HTMLInputElement>("Email atau Nama Peng
 const password = () => screen.getByLabelText<HTMLInputElement>("Kata Sandi");
 const submit = () => screen.getByRole("button", { name: "Masuk" });
 
+const invalid = () => [name(), password()].map((field) => field.getAttribute("aria-invalid"));
+// What a screen reader says after each field.
+const described = () =>
+    [name(), password()].map((field) =>
+        (field.getAttribute("aria-describedby") ?? "")
+            .split(" ")
+            .map((id) => document.getElementById(id)?.textContent ?? "")
+            .join(""),
+    );
+const REFUSED = "Nama pengguna atau kata sandi salah. Coba lagi.";
+
 async function fill() {
     await userEvent.type(name(), "sari");
     await userEvent.type(password(), "rahasia");
@@ -158,4 +169,19 @@ test("a refusal marks both fields until one of them changes, and the message sta
     await userEvent.type(name(), "x");
     expect([name(), password()].map((field) => field.getAttribute("aria-invalid"))).toEqual(["false", "false"]);
     screen.getByRole("alert");
+});
+
+test.each([
+    ["name", name],
+    ["password", password],
+] as const)("DS-A01: both fields name the refusal until the %s changes", async (_, changed) => {
+    send.mockRejectedValue(failure(401, "invalid_credentials"));
+    renderForm();
+    await fill();
+    await userEvent.click(submit());
+    await waitFor(() => expect(described()).toEqual([REFUSED, REFUSED]));
+    expect(screen.getAllByText(REFUSED)).toHaveLength(1);
+    await userEvent.type(changed(), "x");
+    expect(invalid()).toEqual(["false", "false"]);
+    expect(described()).toEqual(["", ""]);
 });

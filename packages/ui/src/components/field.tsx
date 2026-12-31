@@ -7,12 +7,12 @@ export type FieldAria = {
     "aria-describedby": string | undefined;
 };
 
-type Options = { help?: ReactNode; error?: string; required?: boolean };
+type Options = { help?: ReactNode; error?: string; required?: boolean; describedBy?: string };
 
 /** The ids that tie a control to its help and its message (DS-M06). */
-export function useFieldAria({ help, error, required }: Options): FieldAria {
+export function useFieldAria({ help, error, required, describedBy }: Options): FieldAria {
     const id = useId();
-    const described = [help ? `${id}-help` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ");
+    const described = [help && `${id}-help`, error && `${id}-error`, describedBy].filter(Boolean).join(" ");
     return {
         id,
         "aria-required": required,

@@ -49,6 +49,9 @@ export function SignInForm({ reason, onSignedIn }: Props) {
         },
     });
     const busy = send.isPending || send.isSuccess;
+    // While both fields carry the mark, each one names the alert as its reason (DS-A01).
+    const alertId = useId();
+    const describedBy = form.formState.errors.name?.type === "refused" ? alertId : undefined;
     return (
         <>
             {reason && !answered && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
@@ -70,6 +73,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                     placeholder="nama@perusahaan.com"
                     size="touch"
                     autoComplete="username"
+                    describedBy={describedBy}
                     autoCapitalize="none"
                     spellCheck={false}
                     enterKeyHint="next"
@@ -81,9 +85,10 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                     icon={Lock}
                     size="touch"
                     autoComplete="current-password"
+                    describedBy={describedBy}
                     enterKeyHint="go"
                 />
-                <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                <FormAlert id={alertId} icon={offlineIcon(form.formState.errors.root?.server)}>
                     {form.formState.errors.root?.server?.message}
                 </FormAlert>
                 <Button type="submit" size="lg" className="mt-1" disabled={!hydrated || busy}>

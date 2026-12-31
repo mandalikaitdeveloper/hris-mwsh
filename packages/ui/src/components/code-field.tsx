@@ -18,10 +18,22 @@ type Props<T extends FieldValues> = Omit<
 
 /** One field, not one box per digit: a paste and the autofill of the phone work. */
 export function CodeField<T extends FieldValues>(props: Props<T>) {
-    const { control, name, label, help, required, size = "default", mode = "totp", icon, className, ...input } = props;
+    const {
+        control,
+        name,
+        label,
+        help,
+        required,
+        size = "default",
+        mode = "totp",
+        icon,
+        className,
+        describedBy,
+        ...input
+    } = props;
     const { field, fieldState } = useController({ control, name });
     const error = fieldState.error?.message;
-    const aria = useFieldAria({ help, error, required });
+    const aria = useFieldAria({ help, error, required, describedBy });
     const { drop, length, ...keyboard } = MODES[mode];
     return (
         <Field label={label} aria={aria} help={help} error={error}>
