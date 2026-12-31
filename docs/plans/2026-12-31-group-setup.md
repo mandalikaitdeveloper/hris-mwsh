@@ -142,7 +142,11 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | security | T3 | claude:opus | 29c2f54 → 4356eb8 | backend-security-review | 0 | two low findings, both accepted |
 | launch | T4, T5, T6 | claude:opus (2.1.358) | 7e0058b → | dispatch `ctx_98174f1f3ea9` | running | `/tmp/group-setup/spec-org.md` |
 | build | T9 | claude:sonnet (2.1.358) | 7e0058b → 1920602 | probe N3 on MinIO, T9 Verification, `govulncheck` | 0 | MinIO refuses a wrong size, type, an expired and an unsigned request |
-| security | T9 | claude:sonnet | 1920602 → d43e711 | backend-security-review | 0 | F1 to F4 accepted; the fix runs, dispatch `ctx_901c7cd19986` |
+| security | T9 | claude:sonnet | 1920602 → d43e711 | backend-security-review | 0 | F1 to F4 accepted |
+| fix | T9 | claude:sonnet | d43e711 → c1d7c10 | tests, lint, rules, probe on MinIO | 0 | F1 to F4 fixed; MinIO refuses the second write of one key |
+| launch | T12, T13 | claude:opus | 1ef6157 → | dispatch `ctx_1e2336e69de0` | running | `/tmp/group-setup/spec-fe-a.md` |
+| launch | T10, C1, C2 | claude:opus | b498ab3 → | dispatch `ctx_2596adb02763` | running | `/tmp/group-setup/spec-company2.md` |
+| launch | T11, UI-2-1 | claude:sonnet | 39b58f6 → | dispatch `ctx_f0447e55b4cf` | running | `/tmp/group-setup/spec-ui-fix.md` |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
