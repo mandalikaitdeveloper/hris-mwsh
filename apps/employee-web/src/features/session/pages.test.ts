@@ -1,8 +1,10 @@
 // The guards of the pages, through the whole server of the app. Only `fetch` is a fake (FQ03).
 import { afterEach, expect, test, vi } from "vitest";
 import { inRequest, useMockApi } from "../../../test/request";
+import { loadServerFirst } from "../../../test/server";
 import { receiveSwitchFn } from "./switch.functions";
 
+loadServerFirst();
 afterEach(() => vi.unstubAllGlobals());
 
 const SESSION = "__Host-hris-employee-session";

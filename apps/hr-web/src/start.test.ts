@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useMockApi } from "../test/request";
+import { loadServerFirst } from "../test/server";
 
+loadServerFirst();
 const saved = { ...process.env };
 beforeEach(() => vi.resetModules()); // `env.ts` reads the variables once per server start
 afterEach(() => {
@@ -29,8 +31,6 @@ const PUBLIC_PAGES = [
     "/halaman-yang-tidak-ada",
 ];
 
-const AB19 = "AB19: %s refuses a frame and carries the security headers (FS08)";
-
 async function refusesFrame(path: string) {
     const { headers } = await serve(path, html);
     expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
@@ -43,18 +43,7 @@ async function refusesFrame(path: string) {
     expect(headers.get("x-app-build")).toBeTruthy();
 }
 
-const [FIRST_PAGE, ...OTHER_PAGES] = PUBLIC_PAGES as [string, ...string[]]; // reason: the list is not empty
-
-// The first render loads the whole server of the app. Under load that takes longer than the 5 s of a test.
-test(
-    AB19.replace("%s", FIRST_PAGE),
-    async () => {
-        useMockApi();
-        await refusesFrame(FIRST_PAGE);
-    },
-    20_000,
-);
-test.each(OTHER_PAGES)(AB19, async (path) => {
+test.each(PUBLIC_PAGES)("AB19: %s refuses a frame and carries the security headers (FS08)", async (path) => {
     useMockApi();
     await refusesFrame(path);
 });
