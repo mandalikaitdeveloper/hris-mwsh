@@ -55,7 +55,7 @@ network, the offline page, and the manifest.
 Logo | HRIS
 Masuk ke Aplikasi HR
 Email atau Nama Pengguna
-Kata Sandi | Tampilkan @muted
+Kata Sandi | (mata) @muted
 Masuk @primary
 Lupa kata sandi? @muted
 ```
@@ -73,7 +73,7 @@ The answer `next` decides the page: `code`, `setup`, or `session`. A live sessio
 
 ```wireframe
 Verifikasi Dua Langkah
-Kata Sandi (hanya bila diminta) | Tampilkan @muted
+Kata Sandi (hanya bila diminta) | (mata) @muted
 Kode Verifikasi
 Percayai perangkat ini selama 30 hari
 Lanjut @primary
@@ -125,7 +125,8 @@ Lanjut @primary
 | Codes | `recovery_codes` of the confirm answer, kept in the page only | copy, or a text file made in the browser | – | AC6, AC46 |
 | Box and Lanjut | – | → `/`. Without the tick a message shows at the box (DS-O04) | – | AC46 |
 
-The browser asks before it closes or reloads this page while the box is not ticked. A person who lost the codes anyway makes new ones at `/recovery-codes`.
+The browser asks before it closes or reloads this page while the box is not ticked. "Masuk dari Awal" also shows on the setup page: the text of a refused
+code names it. A person who lost the codes anyway makes new ones at `/recovery-codes`.
 
 ### New recovery codes `/recovery-codes`
 
@@ -181,7 +182,7 @@ Keluar @muted | Tetap Masuk @primary
 Logo | HRIS Karyawan
 Masuk
 Email atau Nama Pengguna
-Kata Sandi | Tampilkan @muted
+Kata Sandi | (mata) @muted
 Masuk @primary
 Lupa kata sandi? @muted
 ```
@@ -195,7 +196,7 @@ Lupa kata sandi? @muted
 
 ```wireframe
 Buat Kata Sandi
-Kata Sandi Baru | Tampilkan @muted
+Kata Sandi Baru | (mata) @muted
 Minimal 15 karakter
 Simpan @primary
 ```
@@ -243,7 +244,7 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Title of the HR sign-in | "Masuk ke Aplikasi HR" | always |
 | Title of the employee sign-in | "Masuk" | always |
 | Field labels | "Email atau Nama Pengguna", "Kata Sandi", "Kode Verifikasi" | always |
-| Button beside a password | "Tampilkan" with `aria-label` "Tampilkan kata sandi"; after a press "Sembunyikan" with "Sembunyikan kata sandi" | always |
+| Button in the password field | an eye icon with the name "Tampilkan kata sandi"; after a press a crossed eye with "Sembunyikan kata sandi" | always |
 | Error `rate_limited` | "Terlalu banyak percobaan. Tunggu paling lama 15 menit, lalu coba lagi." | 429 of a sign-in, code, setup, access link, or new codes |
 | Error `unavailable`, `no_connection`, 5xx | the shared texts of `ERROR_TEXT` | 503, no answer, defect |
 | Main button | "Masuk"; while it waits "Memproses..." | always |
@@ -302,6 +303,30 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 
 New terms for `docs/product-context.md`: Sign-in name (Nama Pengguna), Authenticator app (Aplikasi Autentikator), Verification code (Kode Verifikasi), Recovery
 code (Kode Cadangan), Trusted device (Perangkat Tepercaya). "WhatsApp" and "QR" join the accepted loan words of `ux-writing.md`.
+
+## Icons (DS-N06)
+
+One action has one icon in both apps. The names are those of Lucide.
+
+| Where | Icon |
+|---|---|
+| Field: name, password, code | `User`, `Lock`, `ShieldCheck` |
+| Show and hide the password | `Eye`, `EyeOff` |
+| Masuk, Lanjut, Simpan | `LogIn`, `ArrowRight` after the text, `Save` |
+| Lupa kata sandi?, lost phone | `CircleHelp` |
+| Pakai kode cadangan, Kode Cadangan, Buat Kode Baru | `KeyRound` |
+| Pakai kode verifikasi | `ShieldCheck` |
+| Masuk dari Awal, Coba Lagi, Muat Ulang | `RotateCcw` |
+| Salin, Unduh, Pasang | `Copy`, `Download`, `Smartphone` |
+| Buka Aplikasi Karyawan, Buka Aplikasi Autentikator | `Smartphone` |
+| Buka Aplikasi HR, a Company | `Building2` |
+| Grup | `Layers` |
+| Beranda, Ke Beranda | `House` |
+| Keluar | `LogOut` |
+| Alert: error, information, success, no network | `CircleAlert`, `Info`, `CircleCheck`, `WifiOff` |
+| Title of the card: sign-in, two steps, recovery codes, new password, saved, dead link, no access, not found, error | `LogIn`, `ShieldCheck`, `KeyRound`, `Lock`, `CircleCheck`, `Unlink`, `ShieldX`, `SearchX`, `CircleAlert` |
+| Warning before the end | `Clock` |
+| Empty start page | `LayoutGrid` |
 
 ## Permission matrix
 

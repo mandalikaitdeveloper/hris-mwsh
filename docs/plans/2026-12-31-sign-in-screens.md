@@ -65,6 +65,7 @@ Notes:
   `fe-hr` and `fe-emp` run beside each other. Each free task starts at once (user, 2026-12-31; L002). The limit is the memory: one Go test run with `-race` at a time.
 - N13: **Three workers in hr-web.** T7 (sign-in pages), T9 (signed-in frame), and T10 (change between the apps) run at once in own worktrees, because their files are apart. T9 puts its server functions, labels, and queries into own files of
   `features/session/`. The coordinator merges them before T8.
+- N14: **Three workers in employee-web.** T12, T13, and T14 run at once after T11, with separate files. The coordinator puts the invitation to install on the start page after the merge.
 - N11: **Shared packages after T5.** `fe-hr` and `fe-emp` do not write in `packages/`. A missing component or helper goes to the coordinator, who gives it to one of them
   and merges it into the other track.
 - N12: **Environment of a web app.** `API_URL`, `WEB_SERVER_SECRET`, `APP_NAME`, `APP_ICON_DIR` (optional), `APP_ENV` (the badge of DS-HR), `HR_APP_URL`, `EMPLOYEE_APP_URL`, and
@@ -152,6 +153,13 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T2, amendment | claude:sonnet | 52731d0 → 66f7abb | test first, the end checks | 0 | `account_id` in `GET /me/session`, for the tab channel (AB16) |
 | fix | body font | claude:sonnet | 0a1dbdc → 5dd9951 | tests and check of `packages/ui`, one Vite build | 0 | an address for the preload; read by the coordinator |
 | task | T7 | claude:sonnet | 0a1dbdc → 820bf1d | the Verification of T7 and the end checks | 0 | report-T7.md; 108 tests, 31 broken guards; read by the coordinator. Visual checks follow |
+| task | T11 | claude:sonnet | d02f63c → a286559 | the Verification of T11 and the end checks | 0 | report-T11.md; 49 tests, 26 broken guards; read by the coordinator |
+| task | T10 | claude:sonnet | 5dd9951 → 919d4d7 | the Verification of T10 and the end checks | 0 | report-T10.md; 90 tests, 20 broken guards; read by the coordinator |
+| task | T9 | claude:sonnet | 0a1dbdc → 7cf6f75 | the Verification of T9 and the end checks | 0 | report-T9.md; 100 tests; read by the coordinator |
+| merge | T7, T9, T10 | claude:opus-5.6 | → `feature/sign-in-screens-core` | no conflict; the read found two names of one tab channel | – | given to a worker, test first |
+| task | T14 | claude:sonnet | bd71a7c → 3d994f5 | the Verification of T14 and the end checks | 0 | report-T14.md; 86 tests, 22 broken guards; compared line by line with T10 by the coordinator |
+| task | T8 | claude:sonnet | 820bf1d → 1c5e2c5 | the Verification of T8 and the end checks | 0 | report-T8.md; 144 tests; read by the coordinator. One test of T6 ran out of time twice at a load of 94 and passed at 23 |
+| task | T13 | claude:sonnet | 2ec305a → 73f8722 | the Verification of T13 and the end checks | 0 | report-T13.md; 85 tests, 38 broken guards; read by the coordinator. PWA checks in the browser follow |
 
 ## Record
 

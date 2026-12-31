@@ -217,6 +217,10 @@ digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
   tokens, then compose it from existing primitives. MUST NOT add another UI kit.
 - **DS-N05** A new primitive uses semantic tokens, works with the keyboard, shows a focus ring, passes `className`
   through `cn()`, and holds no business logic.
+- **DS-N06** Icons help the eye to find things (owner, 2026-12-31). They come from Lucide only, 16px in a control, 20px in a tile, with the color of the text beside
+  them. Use one in: a sign-in or access field (at its start), each main and each secondary button (before the text; an arrow for "Lanjut" after it), a menu item, an `Alert`
+  (by its tone), the title of a card, sheet, or dialog (in a tile of `bg-primary/10 text-primary`), and an empty state. One action has one icon in both apps. An icon beside a
+  text is `aria-hidden`. A button has only an icon when the action is well known (DS-B05), for example the eye of a password. MUST NOT use an icon as the only sign of a state.
 
 Shared patterns:
 
