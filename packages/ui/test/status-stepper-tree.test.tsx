@@ -50,12 +50,20 @@ describe("Stepper (DS-A05)", () => {
     });
 });
 
+const toggleTexts = { open: "Buka", close: "Tutup" };
+
 function Tree() {
     const [open, setOpen] = useState(false);
     return (
         <TreeList label="Struktur">
-            <TreeItem name="Direksi" row="Direksi 1 jabatan" expanded={open} onExpandedChange={setOpen}>
-                <TreeItem name="Direktur" row={<a href="/r">Direktur</a>} />
+            <TreeItem
+                name="Direksi"
+                row="Direksi 1 jabatan"
+                toggleTexts={toggleTexts}
+                expanded={open}
+                onExpandedChange={setOpen}
+            >
+                <TreeItem name="Direktur" toggleTexts={toggleTexts} row={<a href="/r">Direktur</a>} />
             </TreeItem>
         </TreeList>
     );
@@ -91,5 +99,25 @@ describe("TreeList (DS-A02, DS-A09)", () => {
         const leaf = screen.getByRole("link", { name: "Direktur" }).closest("li") as HTMLElement;
         expect(leaf.parentElement?.closest("li")?.textContent).toContain("Direksi 1 jabatan");
         expect(within(leaf).queryByRole("button")).toBeNull();
+    });
+
+    it("shows what the button does in a tooltip on focus (DS-B05)", async () => {
+        const user = userEvent.setup();
+        render(<Tree />);
+        await user.tab();
+        expect((await screen.findByRole("tooltip")).textContent).toBe("Buka");
+        expect(screen.getByRole("button", { name: "Direksi" }).getAttribute("aria-expanded")).toBe("false");
+
+        await user.keyboard("{ArrowRight}");
+        await user.tab({ shift: true });
+        await user.tab();
+        expect((await screen.findByRole("tooltip")).textContent).toBe("Tutup");
+    });
+
+    it("shows the tooltip on hover (DS-B05)", async () => {
+        const user = userEvent.setup();
+        render(<Tree />);
+        await user.hover(screen.getByRole("button", { name: "Direksi" }));
+        expect((await screen.findByRole("tooltip")).textContent).toBe("Buka");
     });
 });
