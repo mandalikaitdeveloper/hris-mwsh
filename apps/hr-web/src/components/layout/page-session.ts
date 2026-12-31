@@ -2,8 +2,8 @@
 import { createEndSession, type EndReason } from "@hris/web-core/end-session";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { TAB_APP } from "#/lib/tab-channel";
 
-const APP = "hr-web";
 const SIGN_IN = "/login";
 
 export function createPageSession(queryClient: QueryClient) {
@@ -17,7 +17,7 @@ export function createPageSession(queryClient: QueryClient) {
     return {
         /** The signed-in layout opens the tab channel of its Account (FD10). Returns the cleanup. */
         open(accountId: string) {
-            const channel = createTabSync(APP, accountId, invalidate);
+            const channel = createTabSync(TAB_APP, accountId, invalidate);
             sync = channel;
             return channel.close;
         },

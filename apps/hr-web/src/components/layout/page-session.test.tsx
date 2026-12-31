@@ -14,7 +14,7 @@ beforeEach(() => {
     setUrl("http://localhost:3201/c/1?tab=2");
     vi.spyOn(window.location, "assign").mockImplementation(assign);
     vi.spyOn(window.location, "reload").mockImplementation(reload);
-    other = new BroadcastChannel("hris-hr-web");
+    other = new BroadcastChannel("hris-hr");
     other.onmessage = ({ data }) => heard.push(data);
 });
 /** happy-dom only: it moves the address of the window without a navigation. */

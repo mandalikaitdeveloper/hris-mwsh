@@ -2,6 +2,7 @@ import { readSwitchFragment } from "@hris/web-core/switch-fragment";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import { useQueryClient } from "@tanstack/react-query";
 import { receiveSwitchFn } from "#/features/session/switch.functions";
+import { TAB_APP } from "#/lib/tab-channel";
 import { SwitchWait } from "./switch-card";
 import { takeFragment, useRunOnce } from "./use-run-once";
 
@@ -20,7 +21,7 @@ export function SwitchReceive() {
             if (!step) return window.location.replace(FAILED);
             // An older session of this browser is over: nothing of it stays, here or in another tab (FD10, AB16).
             queries.clear();
-            createTabSync("hr", "", () => {}).ended();
+            createTabSync(TAB_APP, "", () => {}).ended();
             window.location.replace(`/login/${step.next}`);
         } catch {
             window.location.replace(FAILED);
