@@ -38,3 +38,17 @@ test("a sign-in or sign-out of another Account loads the open tab again, once (F
     expect(reload).toHaveBeenCalledOnce();
     expect(first.onKeys).not.toHaveBeenCalled();
 });
+
+test("the page hears of the reload before it runs, and only for another Account (FS14)", async () => {
+    const order: string[] = [];
+    vi.stubGlobal("window", { location: { reload: () => order.push("reload") } });
+    const onReload = () => order.push("told");
+    open.push(createTabSync("test-app", "acc-1", vi.fn(), onReload));
+    const same = tab("acc-1");
+    await delivered();
+    expect(order).toEqual([]);
+    same.sync.close(); // it would load again too
+    tab("");
+    await delivered();
+    expect(order).toEqual(["told", "reload"]);
+});
