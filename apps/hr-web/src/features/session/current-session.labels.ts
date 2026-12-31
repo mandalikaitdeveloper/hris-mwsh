@@ -1,0 +1,31 @@
+/** The words of the shell and the signed-in pages: the copy table of `docs/modules/auth/ui.md`. */
+export const SHELL_TEXT = {
+    home: "Beranda",
+    group: "Grup",
+    company: "Perusahaan",
+    searchCompany: "Cari perusahaan",
+    noCompany: "Perusahaan tidak ditemukan",
+    openMenu: "Buka menu",
+    menu: "Menu",
+    collapseMenu: "Ciutkan menu",
+    expandMenu: "Lebarkan menu",
+    recoveryCodes: "Kode Cadangan",
+    signOut: "Keluar",
+    openEmployeeApp: "Buka Aplikasi Karyawan",
+} as const;
+
+export const START_TEXT = {
+    emptyCompany: "Belum ada menu untuk perusahaan ini",
+    emptyGroup: "Belum ada menu untuk Grup",
+    emptyHint: "Menu akan tampil di sini setelah tersedia untuk akun Anda.",
+    noAccessTitle: "Akun Anda belum memiliki akses ke Aplikasi HR",
+    noAccessHint: "Hubungi HR perusahaan Anda jika membutuhkannya.",
+} as const;
+
+export const WARNING_TEXT = {
+    title: (minutes: number) => `Anda akan keluar dalam ${minutes} menit`,
+    idle: "Pilih Tetap Masuk agar isian Anda tidak hilang.",
+    fixed: "Batas waktu masuk 12 jam hampir habis. Simpan pekerjaan Anda, lalu masuk lagi.",
+    stay: "Tetap Masuk",
+    close: "Tutup",
+} as const;
