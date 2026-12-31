@@ -207,6 +207,10 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | gate | frontend | claude:opus-5.6 | d86ac32 | `lint:web`, type checks, build, greps, bundle, `bun audit`; tests: hr-web 857, employee-web 218, web-core 168, ui 150 | 0 | in the parallel run two hr-web tests passed the 5 second limit (known Q2 of the sign-in QA); alone at the normal limit all pass |
 | review-CODE | branch r2 | codex:gpt-6-luna | 95179a3..d86ac32 | the late fixes | 0 | APPROVED, no finding |
 | UAT retest | Group mode | claude:haiku, effort high | d86ac32 | 12 cases, `hris_core_dev_uat_retest` | 0 | 10 pass, 2 not reached (AC19, AB7: HTTP tests); four findings rejected |
+| fix | QA Q1, Q2 | claude:opus | 03e3aed → 6aef600 | initials from letters and digits; the server of the app loads before the first route test; RED 13 and a timeout, GREEN | 0 | three rounds of both web test suites at once, load up to 43 |
+| fix | QA Q3 | claude:opus | 03e3aed → 11236b7 | skeletons in own files, later parts, toasts; largest page 296 → 285 KB | 0 | goal 270 KB met by 15 of 20 pages; the rest holds its form at the start |
+| gate | frontend | claude:opus-5.6 | 2ac1642 | lint, type checks, build, greps, bundle; tests: hr-web 881, employee-web 218, web-core 168, ui 152 | 0 | one parallel run at the normal limit |
+| review-CODE | branch r3 | codex:gpt-6-luna | 03e3aed..2ac1642 | the fixes of the QA findings | 0 | one medium lowered to an accepted risk, one low rejected |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

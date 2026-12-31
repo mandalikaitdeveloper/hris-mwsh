@@ -39,7 +39,7 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 |---|---|---|---|
 | Security, six records | `docs/reviews/2026-12-31-group-setup-*-security.md` | 0 | PASS |
 | Code review by another model family, each track | `docs/reviews/2026-12-31-group-setup-code-*.md` | 0 | PASS |
-| Code review of the whole branch | `docs/reviews/2026-12-31-group-setup-code-branch-r1.md`, `-r2.md` | 0 | PASS |
+| Code review of the whole branch | `docs/reviews/2026-12-31-group-setup-code-branch-r1.md`, `-r2.md`, `-r3.md` | 0 | PASS |
 
 ## Findings
 
@@ -50,6 +50,7 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 | Q3 | low | gates | The largest page of hr-web had 296 KB of the 300 KB budget | FE | improved in `33cc41c` to `11236b7`: the largest has 285 KB (rights page), 15 of 20 have 270 KB or less |
 | Q4 | medium | plan | The real storage provider was not probed; the tests ran against MinIO | BE | open, before the first deploy (ADR 0024) |
 | Q5 | low | owner decision | The last context belongs to the browser. Two people in one browser share it | FE | accepted (BR34) |
+| Q6 | low | review of the branch, round 3 | When the code of the toasts cannot load, one success message is lost. The page still shows the new data | FE | accepted risk |
 
 ## Sign-off
 
