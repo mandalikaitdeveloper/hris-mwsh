@@ -34,10 +34,10 @@ Assumptions that the approval accepts:
 | T6 | be-org | endpoints | the same folder: copy | `backend-endpoint`, `backend-database`, `backend-testing` | D03, D09, D14, S14, T07 | the same tests; two copies at once leave one structure (fails first) | T5 |
 | T7 | contract | endpoints | `apps/api/internal/modules/auth/`: people of both modes, `apps/api/cmd/seed/` | `backend-auth`, `rbac`, `backend-endpoint`, `backend-testing` | S01, S05, S09, S14, S15, S28, D10, T07, T10 | `go -C apps/api test ./internal/modules/auth/... ./cmd/seed/...` (fails first) | T3, T5 |
 | T8 | contract | endpoint | `apps/api/internal/modules/auth/`: setup summary | `backend-endpoint`, `backend-testing` | S01, D09, T09 | the same tests; a fixed number of statements per Company (fails first) | T7 |
-| T9 | be-files | platform, jobs | the new package `filestore` in `apps/api/internal/platform/`, `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/.env.example` | `file-upload`, `backend-jobs`, `backend-testing` | A07, C04, D16, G15, J02, J03, S04, S19, S23 | the probe of N3 on MinIO, then `go -C apps/api test ./internal/platform/filestore/...` (fails first) and `govulncheck` | T2 |
+| T9 | be-files | platform, jobs | the new package `filestore` in `apps/api/internal/platform/`, its config, worker, and schedule in `apps/api/internal/app/`, `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/.env.example` | `file-upload`, `backend-jobs`, `backend-testing` | A07, C04, D16, G15, J02, J03, S04, S19, S23 | the probe of N3 on MinIO, then `go -C apps/api test ./internal/platform/filestore/...` (fails first) and `govulncheck` | T2 |
 | T10 | be-company | endpoints | `apps/api/internal/modules/company/`: logo | `file-upload`, `backend-endpoint`, `backend-testing` | C01, D03, S02, S06, S09, S15, S19, S22, T07, T11 | `go -C apps/api test ./internal/modules/company/...` (fails first) | T3, T9 |
 | T11 | ui | shared components | `packages/ui/src/`: `DataTable` with pager, select, combobox, radio group, textarea, status badge, stepper, tree rows | `frontend-ui`, `frontend-testing` | FU01, FU02, FU05, FU10 | `bun run --cwd packages/ui test`: keyboard and names of each new part (fails first), then `bun turbo run check --filter=./apps/*-web` | – |
-| T12 | fe-a | shell | `apps/hr-web/src/components/layout/`, `apps/hr-web/src/server/`, `apps/hr-web/src/features/session/` | `frontend-ui`, `frontend-auth`, `rbac`, `frontend-testing` | FS01, FS12, FA06, FT05 | `bun run --cwd apps/hr-web test src/components/layout`: an entry hides without its right, a switch keeps the same list (DS-HR04) (fails first) | T3 |
+| T12 | fe-a | shell | `packages/web-core/src/messages.ts` (a text for each of the 8 new error codes), `apps/hr-web/src/components/layout/`, `apps/hr-web/src/server/`, `apps/hr-web/src/features/session/` | `frontend-ui`, `frontend-auth`, `rbac`, `frontend-testing` | FS01, FS12, FA06, FT05 | `bun run --cwd apps/hr-web test src/components/layout`: an entry hides without its right, a switch keeps the same list (DS-HR04) (fails first) | T3 |
 | T13 | fe-a | screens | feature `company` of `apps/hr-web` and its routes | `frontend-design`, `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-api-client` | FD04, FD11, FF02, FF06, FS01, FU04, FU11 | `bun run --cwd apps/hr-web test src/features/company`: a taken code shows at its field, the status dialog needs a reason (fails first); `visual: Companies, detail, profile` | T11, T12 |
 | T14 | fe-b | screens | feature `organization` of `apps/hr-web`: structure, Positions, and their routes | `frontend-design`, `frontend-route`, `frontend-forms`, `frontend-ui`, `frontend-api-client` | FD04, FD11, FF06, FF08, FS01, FU04, FU05 | `bun run --cwd apps/hr-web test src/features/organization`: each 409 shows its text, a delete asks first (fails first); `visual: structure in both modes, Positions` | T4, T11, T12 |
 | T15 | fe-b | screens | the same feature: rights editor, Group roles | `frontend-forms`, `frontend-ui`, `rbac`, `frontend-testing` | FS09, FS12, FD11, FU05 | `bun run --cwd apps/hr-web test src/features/organization`: levels, ticks, a right that cannot be given, the own Jabatan is text (fails first); `visual: rights` | T5, T14 |
@@ -59,6 +59,7 @@ Notes:
   makes the bucket `hris-core-dev`. The unit tests use the fake. The same probe against IDCloudHost stays open and blocks the first deploy.
 - N4: Lock order of `docs/modules/organization/flow.md` → Locks. A review of T5 and T7 checks it first.
 - N5: The names of the holders on the rights page come through a function that `internal/app` passes to `organization`. T2 adds the parameter, T7 the real function.
+- N7: From `02cebea` until T12, the type check of the web apps fails: 8 new error codes have no text in `packages/web-core/src/messages.ts`. T12 fixes it first.
 - N6: `fe-a` and `fe-b` are two workers of the hr-web work with separate folders, so independent tasks do not wait for each other (flow §6.1, L002). The generated
   route tree is the only common file: no track commits it, and the coordinator generates it at each merge.
 
@@ -93,9 +94,9 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | contract, then the people | `claude:opus` | `feature/group-company-setup-contract` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
 | be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session) | the other modules, `platform/`, `app/`, migrations |
 | be-org | `claude:opus` | `feature/group-company-setup-org` | the folder of the module `organization` | the same |
-| be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9 | the modules, `app/`, the rest of `platform/`, migrations |
+| be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9; in `apps/api/internal/modules/company/` only `module.go`, for the new dependency | the other modules, the rest of `platform/`, migrations |
 | ui | `claude:sonnet` | `feature/group-company-setup-ui` | `packages/ui/`, without `package.json` | the apps, the other packages |
-| fe-a | `claude:opus` | `feature/group-company-setup-fe-a` | `apps/hr-web/` without the feature `organization` and its routes | `packages/`, `apps/employee-web/`, `apps/api/` |
+| fe-a | `claude:opus` | `feature/group-company-setup-fe-a` | `apps/hr-web/` without the feature `organization` and its routes; `packages/web-core/src/messages.ts` | the other files of `packages/`, `apps/employee-web/`, `apps/api/` |
 | fe-b | `claude:opus` | `feature/group-company-setup-fe-b` | the feature `organization` of `apps/hr-web` and its routes | every other path |
 | docs | this session | `feature/group-company-setup`, after the tracks merge | the paths of T20, `apps/api/openapi.json` and the route tree at each merge, each `package.json` and `bun.lock`, the ledger, the review records | source code |
 
@@ -118,7 +119,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
-- Contract SHA: `PENDING`
+- Contract SHA: `02cebea` (keys, error codes, no operation yet)
 - Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; the Contract SHA for the others, `PENDING`
 - Base commit: `f14700c`
 - Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. Tests use Redis 7, and one Go run
@@ -130,7 +131,8 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 6cda19f → r3 | read-only CLI | 0 | r1 to r3; the last medium finding rejected with evidence (`docs/reviews/2026-12-31-group-setup-design-r1.md`, `-r2.md`, `-r3.md`) |
 | review-PLAN | – | codex:gpt-6-luna | ea4b3b3 | read-only CLI | 0 | r1 to r2 APPROVED (`docs/reviews/2026-12-31-group-setup-plan-r1.md`, `-r2.md`) |
-| launch | T1, T2 | claude:opus (2.1.358) | de18bf7 → | orca `worker-start`, dispatch `ctx_e462e5354075` | running | `/tmp/group-setup/spec-contract.md` |
+| build | T1 | claude:opus (2.1.358) | de18bf7 → a0190b6 | T1 Verification, dispatch `ctx_e462e5354075` | 0 | RED: 5 sign-in cases 200 instead of 401; the coordinator read the migration and reran migrations, auth, organization, and db: green |
+| build | T2 | claude:opus (2.1.358) | a0190b6 → 02cebea | T2 Verification, lint, `sqlc diff`, rules, `-race` | 0 | `/tmp/group-setup/report-contract.md` |
 | launch | T11 | claude:sonnet (2.1.358) | 8bd7dac → | orca `worker-start`, dispatch `ctx_171abdd72b7d` | running | `/tmp/group-setup/spec-ui.md`; `@tanstack/react-table` 9.3.8 added by the coordinator |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
