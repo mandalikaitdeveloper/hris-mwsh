@@ -263,7 +263,9 @@ The mode question: `Execution mode? 1 = Full execution, 2 = Step-by-step.`
 | Two features at the same time | One branch and one worktree per feature (`start-feature`). Never two agents in one checkout on different branches |
 | One feature, both tracks | Backend ‖ frontend after the contract lock (§6.2). Each track has its own worktree and branch (`<branch>-be`, `<branch>-fe`, from the plan's branch); the orchestrator merges them back. In `team` mode, `BE` and `FE` own the two tracks and review each other's track (`docs/team.md`) |
 | Two backend modules in one feature | Parallel only when they share no file from §6.3 |
+| Each task whose dependencies are done | Start it at once in its own worktree, when it shares no file with a running task (L002). Do not keep independent tasks in one track |
 | Review | A reviewer runs read-only and can run beside any writer |
+| The limit | Measure it: `memory_pressure`, `uptime`, `df -h`. A worker needs about 200 MB, a Go run with `-race` about 2 GB. Run one such Go run at a time. Add a worker while more than 30% of the memory and 8 GB of the disk are free |
 
 ### 6.2 Contract lock
 
