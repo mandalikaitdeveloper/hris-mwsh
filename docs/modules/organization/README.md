@@ -62,7 +62,7 @@ key is an own tick. The existing `account:access`, `account_setup:access`, and `
 | BR8 | Nobody changes the own rights: not the own Jabatan, not the own Group role, and not the rights inside them | service | planned |
 | BR9 | A Company admin gives and removes only rights that the admin holds in that Company | service | planned |
 | BR19 | A Group admin gives and removes only Group rights that the admin holds (S14) | service | planned |
-| BR18 | A Group admin with the own right "Atur hak akses Company" gives and removes each Company right in each Company. Every such change needs a reason and is in the audit log. BR8 still holds | service | planned |
+| BR18 | A Group admin with the own right "Atur hak akses Company" gives and removes each Company right in each Company. Every such change needs a reason and is in the audit log. The delete of a Jabatan that nobody holds needs none: it takes a right from no person. BR8 still holds | service | planned |
 | BR10 | A person has at most one Jabatan in each Company, and at most one Group role beside them | DB constraint | planned |
 | BR11 | A Group role has a free name and holds setup rights only. It works for every Company, also a later one. It never opens daily work | service | planned |
 | BR12 | The HR app opens only when a Jabatan or the Group role holds at least one right | service | planned |

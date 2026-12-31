@@ -30,7 +30,7 @@ Most operations have two addresses with one service behind them:
 | GET | `/hr/group/positions` | The ranked list | `organization_setup:read` | 200 | 401, 403 |
 | POST | `/hr/group/positions` | Add at the end | `organization_setup:write` | 201 | 401, 403, 409, 422 |
 | PATCH | `/hr/group/positions/{id}` | Rename | `organization_setup:write` | 200 | 401, 403, 404, 409, 422 |
-| PUT | `/hr/group/positions/order` | New order | `organization_setup:write` | 200 | 401, 403, 409, 422 |
+| PUT | `/hr/group/positions/order` | New order: each Position with the `version` that was read | `organization_setup:write` | 200 | 401, 403, 409, 422 |
 | DELETE | `/hr/group/positions/{id}` | Delete an unused one | `organization_setup:delete` | 204 | 401, 403, 404, 409 |
 | GET | `/hr/group/roles` | Group roles with their counts | `group_role:read` | 200 | 401, 403 |
 | POST | `/hr/group/roles` | Add, without rights | `group_role:write` | 201 | 401, 403, 409, 422 |

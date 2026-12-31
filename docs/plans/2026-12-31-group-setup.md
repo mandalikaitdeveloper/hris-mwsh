@@ -32,7 +32,8 @@ Assumptions that the approval accepts:
 | T4 | be-org | endpoints | module `organization`: Divisions, Positions, Jabatan | `backend-endpoint`, `backend-database`, `backend-testing` | S01, S02, S09, D11, D12, D13, D14, T07, T09, T10 | `go -C apps/api test ./internal/modules/organization/...` (fails first) | T2 |
 | T5 | be-org | endpoints, rights | the same folder: rights, Group roles, give and take, options | `rbac`, `backend-endpoint`, `backend-testing` | S14, S27, D14, S02, S15, T07, T11 | the same tests, with each path of `flow.md` → Who may give which right (fails first) | T4 |
 | T6 | be-org | endpoints | the same folder: copy | `backend-endpoint`, `backend-database`, `backend-testing` | D03, D09, D14, S14, T07 | the same tests; two copies at once leave one structure (fails first) | T5 |
-| T7 | contract | endpoints | `apps/api/internal/modules/auth/`: people of both modes, `apps/api/cmd/seed/` | `backend-auth`, `rbac`, `backend-endpoint`, `backend-testing` | S01, S05, S09, S14, S15, S28, D10, T07, T10 | `go -C apps/api test ./internal/modules/auth/... ./cmd/seed/...` (fails first) | T3, T5 |
+| T22 | be-org | service, error mapping | module `organization`; `apps/api/internal/platform/apierror/` | `backend-database`, `backend-testing` | A02, D09, D16, E02, S22, T09 | `go -C apps/api test ./internal/modules/organization/... ./internal/platform/apierror/...` (fails first) | T6 |
+| T7 | contract | endpoints | `apps/api/internal/modules/auth/`: people of both modes, `apps/api/cmd/seed/` | `backend-auth`, `rbac`, `backend-endpoint`, `backend-testing` | S01, S05, S09, S14, S15, S28, D10, T07, T10 | `go -C apps/api test ./internal/modules/auth/... ./cmd/seed/...` (fails first) | T3, T5, T21, T22 |
 | T21 | contract | endpoint | `apps/api/internal/modules/auth/`: the session answer | `rbac`, `backend-auth`, `backend-testing` | S27, H06, T02 | `go -C apps/api test ./internal/modules/auth/...`; the test of the open references fails first | T3 |
 | T8 | contract | endpoint | `apps/api/internal/modules/auth/`: setup summary | `backend-endpoint`, `backend-testing` | S01, D09, T09 | the same tests; a fixed number of statements per Company (fails first) | T7 |
 | T9 | be-files | platform, jobs | the new package `filestore` in `apps/api/internal/platform/`, its config, worker, and schedule in `apps/api/internal/app/`, `apps/api/go.mod`, `apps/api/go.sum`, `apps/api/.env.example` | `file-upload`, `backend-jobs`, `backend-testing` | A07, C04, D16, G15, J02, J03, S04, S19, S23 | the probe of N3 on MinIO, then `go -C apps/api test ./internal/platform/filestore/...` (fails first) and `govulncheck` | T2 |
@@ -65,6 +66,8 @@ Notes:
   shared part once. T13 to T19 use it. T20 updates the form example of the skill `frontend-dev-flow`.
 - N9: `can()` of `packages/web-core` asks the session for the open references, and the session answer had none. So each options operation was 403 in `hr-web`. T21 adds
   `references` of the claimed Company, `group_references`, and `group_name`. T12 maps them into the rights of the active context.
+- N10: `auth` may not read the tables of `organization`. T22 gives T7 the names of the Jabatan and the Group roles of a page of Accounts, and the Accounts with a
+  Jabatan in one Company. It also maps a text with a zero byte to 422 instead of 500 (finding S1).
 - N6: `fe-a` and `fe-b` are two workers of the hr-web work with separate folders, so independent tasks do not wait for each other (flow §6.1, L002). The generated
   route tree is the only common file: no track commits it, and the coordinator generates it at each merge.
 
@@ -125,7 +128,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
-- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3)
+- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3), then `bcac37b` (operations of T4 to T6)
 - Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; `7e0058b` (the merge of the contract) for `be-company`, `be-org`, and `be-files`
 - Base commit: `f14700c`
 - Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. The test Redis is 13 for `be-company`, 14 for
@@ -144,7 +147,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | review-CODE | T11 | codex:gpt-6-luna | 39b58f6 | three slices | 0 | r1 REVISE: one finding accepted, two rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-ui-r1.md`) |
 | build | T3 | claude:opus (2.1.358) | 7e0058b → 29c2f54 | T3 Verification, lint, `sqlc diff`, rules | 0 | with the package `pagination` (4558714); the coordinator reran the module, `internal/app`, and `archtest` after the merge |
 | security | T3 | claude:opus | 29c2f54 → 4356eb8 | backend-security-review | 0 | two low findings, both accepted |
-| launch | T4, T5, T6 | claude:opus (2.1.358) | 7e0058b → | dispatch `ctx_98174f1f3ea9` | running | `/tmp/group-setup/spec-org.md` |
+| build | T4 | claude:opus (2.1.358) | 7e0058b → b0ed81f | T4 Verification | 0 | 36 tests |
 | build | T9 | claude:sonnet (2.1.358) | 7e0058b → 1920602 | probe N3 on MinIO, T9 Verification, `govulncheck` | 0 | MinIO refuses a wrong size, type, an expired and an unsigned request |
 | security | T9 | claude:sonnet | 1920602 → d43e711 | backend-security-review | 0 | F1 to F4 accepted |
 | fix | T9 | claude:sonnet | d43e711 → c1d7c10 | tests, lint, rules, probe on MinIO | 0 | F1 to F4 fixed; MinIO refuses the second write of one key |
@@ -152,6 +155,9 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | launch | T10, C1, C2 | claude:opus | b498ab3 → | dispatch `ctx_2596adb02763` | running | `/tmp/group-setup/spec-company2.md` |
 | fix | T11, UI-2-1 | claude:sonnet | 39b58f6 → e913271 | ui 124/124, lint, check | 0 | Tooltip of the tree; the coordinator reran the tests |
 | review-CODE | T3, T9 | codex:gpt-6-luna | 29c2f54, c1d7c10 | five slices | 0 | r1: two slices APPROVED, three REVISE; two code findings accepted, one doc finding fixed, one rejected (`docs/reviews/2026-12-31-group-setup-code-be-r1.md`) |
+| build | T5 | claude:opus | b0ed81f → 2fe0f15 | T5 Verification | 0 | 65 tests |
+| build | T6 | claude:opus | 2fe0f15 → a14957a | T6 Verification, lint, `sqlc diff`, rules | 0 | 75 tests, 24 of 25 removed guards made a test fail; the coordinator reran the module, `internal/app`, and `archtest` after the merge |
+| security | T4 to T6 | claude:opus | a14957a → e6ff676 | backend-security-review | 0 | S1 accepted, fixed in T22; S2 decided: no reason for the delete of a Jabatan without a holder (BR18) |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

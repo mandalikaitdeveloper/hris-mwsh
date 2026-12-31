@@ -2,7 +2,7 @@
 
 Date: 2026-12-31 · Gate: `backend-security-review` · Author: `claude:opus-5.6`, the session that built the code
 Scope: `7e0058b..a14957a`, the module `organization` in `apps/api/internal/modules/`
-Status: OPEN. S1 and S2 wait for a disposition. This launch fixes no finding, as its task says
+Status: dispositions of the coordinator, 2026-12-31: S1 accepted, fixed in T22. S2 decided: BR18 now says that the delete of a Jabatan without a holder needs no reason. This launch fixes no finding, as its task says
 
 Operations reviewed: 32. 9 for one Company in the Company mode, 9 for one Company in the Group mode, 2 for the copy, 5 for the Positions, and 7 for the
 Group roles. Also the four methods that the module `auth` will call: `GiveCompanyRole`, `TakeCompanyRole`, `GiveGroupRole`, and `TakeGroupRole`.

@@ -122,8 +122,8 @@ Kembali @muted | Salin @primary
 
 ```wireframe
 Sidebar @sidebar | Posisi | Tambah Posisi @primary
-1 | Direktur | 2 jabatan | Naik @muted | Turun @muted | Aksi @muted
-2 | Manager | 5 jabatan | Naik @muted | Turun @muted | Aksi @muted
+1 | Direktur | Naik @muted | Turun @muted | Aksi @muted
+2 | Manager | Naik @muted | Turun @muted | Aksi @muted
 Simpan Urutan @primary
 ```
 
@@ -131,7 +131,7 @@ Simpan Urutan @primary
 |---|---|---|---|---|
 | Rows | `rank`, `name`, `version` | `GET /hr/group/positions` | `organization_setup:read` | AC3 |
 | Tambah, Ubah | `name` | `POST /hr/group/positions`, `PATCH /hr/group/positions/{id}` | `organization_setup:write` | AC3 |
-| Naik, Turun, Simpan Urutan | the ids in their new order | `PUT /hr/group/positions/order` | `organization_setup:write` | – |
+| Naik, Turun, Simpan Urutan | each `id` with its `version`, in the new order | `PUT /hr/group/positions/order` | `organization_setup:write` | – |
 | Hapus | – | `DELETE /hr/group/positions/{id}` | `organization_setup:delete` | AC15 |
 
 "Simpan Urutan" replaces the primary button in the header while the order has changes.
@@ -147,8 +147,8 @@ Halaman Pertama @muted | Berikutnya @muted
 
 | Element | Data shown (names) | Action → endpoint (Group, Company) | Permission | AC |
 |---|---|---|---|---|
-| Row | `name`, `username`, Jabatan (Company) or `group_role_name` and `company_count` (Group), `access_state` | `POST /hr/group/accounts/search`, `POST /hr/accounts/search` | read | AC17 |
-| Tambah Pengguna | `name`, `email`, one Jabatan (Company) or a list of Company and Jabatan plus a Group role (Group) | `POST /hr/group/accounts`, `POST /hr/accounts` | write | AC7, AC16 |
+| Row | `name`, `username`, Jabatan (Company) or `group_role_name` (Group), `access_state` | `POST /hr/group/accounts/search`, `POST /hr/accounts/search` | read | AC17 |
+| Tambah Pengguna | `name`, `email`, one Jabatan (Company) or a list of Company and Jabatan plus a Group role (Group); in the Group mode `reason` when a right is given, preset to "Penyiapan awal" | `POST /hr/group/accounts`, `POST /hr/accounts` | write | AC7, AC16 |
 | Choice of a Jabatan | `id`, `label`, `hint` | `GET …/roles/options` | reference `company_role` | AC7 |
 | Dialog after the save | the link, once, with "Salin Tautan" | the answer of the save | – | AC16 |
 
@@ -165,7 +165,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Element | Data shown (names) | Action → endpoint (Group, Company) | Permission | AC |
 |---|---|---|---|---|
 | Header, form | `name`, `username`, `email`, `version` | `GET`, `PATCH` on `/hr/group/accounts/{id}`, `/hr/accounts/{id}` | read, write | AC17 |
-| Jabatan per Company | `company_name`, `role_name` | `PUT`, `DELETE` on `/hr/group/accounts/{id}/companies/{company_id}/role`, `/hr/accounts/{id}/role` | write | AC10 |
+| Jabatan per Company | `company_name`, `role_name` | `PUT`, `DELETE` with `reason` in the Group mode, on `/hr/group/accounts/{id}/companies/{company_id}/role`, `/hr/accounts/{id}/role` | write | AC10 |
 | Role Grup | `group_role_name`; Group only | `PUT`, `DELETE /hr/group/accounts/{id}/group-role` | `account_setup:write` | AC11 |
 | Tautan Akses, Akhiri Semua Akses, Atur Ulang Verifikasi | the access state | the implemented operations of `auth` | access, reset_factor | – |
 
@@ -238,6 +238,9 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | `company` | choice of the Company, Group mode | the first by name |
 | `access` | filter of the people | all |
 | `cursor` | pager of the people | – |
+
+The number of Jabatan per Position and the number of Companies per person are not shown: row level security hides them from a list of the Group (ADR 0025). The
+detail of a person shows each Company.
 
 The search text of the people holds names. It stays out of the URL and travels in a POST (FS11).
 
