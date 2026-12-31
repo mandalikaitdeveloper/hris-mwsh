@@ -53,7 +53,7 @@ export const PEOPLE_TEXT = {
     accessHint: "Tautan baru menggantikan tautan sebelumnya.",
     /** After a Jabatan or a Group role was given to a person without a password. */
     linkEnded:
-        "Tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi.",
+        "Bila haknya bertambah, tautan yang belum dipakai tidak berlaku lagi. Buat tautan baru bila orang ini belum memiliki kata sandi.",
     linking: "Membuat...",
     linkTitle: (person: string) => `Kirim tautan ini ke ${person}`,
     linkOnce: {
