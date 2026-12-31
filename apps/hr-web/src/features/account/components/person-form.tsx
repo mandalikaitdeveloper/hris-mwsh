@@ -9,7 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useUnsaved } from "#/components/layout/use-unsaved";
-import { ChangedAlert } from "#/features/organization/components/edit-sheet";
+import { ChangedAlert } from "#/features/organization/components/changed-alert";
 import { applySaveError } from "#/features/organization/save-error";
 import { PEOPLE_TEXT, PERSON_ERRORS } from "../account.labels";
 import { peopleCalls } from "../account.mode";

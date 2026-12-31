@@ -4,7 +4,7 @@ import { Input } from "@hris/ui/input";
 import { can } from "@hris/web-core/rights";
 import { useQuery } from "@tanstack/react-query";
 import { FolderTree, IdCard, Search, SearchX } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import { useRights } from "#/components/layout/use-rights";
 import { useRefresh } from "#/features/session/use-refresh";
 import { DIVISION_IN_USE, ORGANIZATION_TEXT, roleInUse } from "../organization.labels";
@@ -13,10 +13,8 @@ import { organizationQueries, structureKeys } from "../organization.queries";
 import type { CompanyRole, Division, Structure } from "../organization.server";
 import { buildTree, filterTree } from "../organization.tree";
 import { DataStates, EmptyState } from "./data-states";
-import { DeleteDialog } from "./delete-dialog";
-import { DivisionSheet } from "./division-sheet";
+import { DeleteDialog, DivisionSheet, RoleSheet } from "./lazy-overlays";
 import { PageHeader } from "./page-header";
-import { RoleSheet } from "./role-sheet";
 import { StructureTree } from "./structure-tree";
 import { useDeletedFocus } from "./use-deleted-focus";
 
@@ -123,16 +121,18 @@ export function StructurePage({ place, companyName, choice, copy }: Props) {
                     );
                 }}
             </DataStates>
-            {panel && structure.data && (
-                <StructurePanel
-                    panel={panel}
-                    place={place}
-                    scope={inGroup && companyName ? ORGANIZATION_TEXT.scope(companyName) : undefined}
-                    structure={structure.data}
-                    onClose={() => setPanel(undefined)}
-                    onDeleted={onDeleted}
-                />
-            )}
+            <Suspense>
+                {panel && structure.data && (
+                    <StructurePanel
+                        panel={panel}
+                        place={place}
+                        scope={inGroup && companyName ? ORGANIZATION_TEXT.scope(companyName) : undefined}
+                        structure={structure.data}
+                        onClose={() => setPanel(undefined)}
+                        onDeleted={onDeleted}
+                    />
+                )}
+            </Suspense>
         </div>
     );
 }

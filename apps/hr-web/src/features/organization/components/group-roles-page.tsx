@@ -6,7 +6,7 @@ import { can } from "@hris/web-core/rights";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRights } from "#/components/layout/use-rights";
 import { useRefresh } from "#/features/session/use-refresh";
 import { addGroupRoleFn, removeGroupRoleFn, renameGroupRoleFn } from "../group-roles.functions";
@@ -15,8 +15,7 @@ import { count } from "../organization.labels";
 import { GROUP_ROLES, organizationQueries } from "../organization.queries";
 import { GROUP_ROLE_TEXT, groupRoleInUse } from "../rights.labels";
 import { DataStates, EmptyState } from "./data-states";
-import { DeleteDialog } from "./delete-dialog";
-import { NameSheet } from "./name-sheet";
+import { DeleteDialog, NameSheet } from "./lazy-overlays";
 import { PageHeader } from "./page-header";
 import { type RowAction, RowMenu } from "./row-menu";
 import { useDeletedFocus } from "./use-deleted-focus";
@@ -122,30 +121,34 @@ export function GroupRolesPage() {
                     </>
                 )}
             </DataStates>
-            {(panel?.kind === "add" || panel?.kind === "rename") && (
-                <NameSheet
-                    title={panel.kind === "add" ? "Tambah Role Grup" : "Ubah Nama Role Grup"}
-                    icon={ShieldCheck}
-                    scope={GROUP_ROLE_TEXT.hint}
-                    record={panel.kind === "rename" ? panel.role : undefined}
-                    latest={panel.kind === "rename" ? watched.data?.find(({ id }) => id === panel.role.id) : undefined}
-                    add={(body) => addGroupRoleFn({ data: { context, body } })}
-                    rename={(id, body) => renameGroupRoleFn({ data: { context, id, body } })}
-                    texts={GROUP_ROLE_TEXT}
-                    refresh={refresh}
-                    onClose={() => setPanel(undefined)}
-                />
-            )}
-            {panel?.kind === "remove" && (
-                <DeleteDialog
-                    title={GROUP_ROLE_TEXT.remove(panel.role.name)}
-                    remove={() => removeGroupRoleFn({ data: { context, id: panel.role.id } })}
-                    texts={{ ...GROUP_ROLE_TEXT, errors: groupRoleInUse(panel.role.people_count) }}
-                    refresh={refresh}
-                    onClose={() => setPanel(undefined)}
-                    onDeleted={() => onDeleted(panel.role.id)}
-                />
-            )}
+            <Suspense>
+                {(panel?.kind === "add" || panel?.kind === "rename") && (
+                    <NameSheet
+                        title={panel.kind === "add" ? "Tambah Role Grup" : "Ubah Nama Role Grup"}
+                        icon={ShieldCheck}
+                        scope={GROUP_ROLE_TEXT.hint}
+                        record={panel.kind === "rename" ? panel.role : undefined}
+                        latest={
+                            panel.kind === "rename" ? watched.data?.find(({ id }) => id === panel.role.id) : undefined
+                        }
+                        add={(body) => addGroupRoleFn({ data: { context, body } })}
+                        rename={(id, body) => renameGroupRoleFn({ data: { context, id, body } })}
+                        texts={GROUP_ROLE_TEXT}
+                        refresh={refresh}
+                        onClose={() => setPanel(undefined)}
+                    />
+                )}
+                {panel?.kind === "remove" && (
+                    <DeleteDialog
+                        title={GROUP_ROLE_TEXT.remove(panel.role.name)}
+                        remove={() => removeGroupRoleFn({ data: { context, id: panel.role.id } })}
+                        texts={{ ...GROUP_ROLE_TEXT, errors: groupRoleInUse(panel.role.people_count) }}
+                        refresh={refresh}
+                        onClose={() => setPanel(undefined)}
+                        onDeleted={() => onDeleted(panel.role.id)}
+                    />
+                )}
+            </Suspense>
         </div>
     );
 }

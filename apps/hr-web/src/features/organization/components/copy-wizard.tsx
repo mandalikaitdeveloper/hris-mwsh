@@ -20,10 +20,18 @@ import { organizationQueries, structureKeys } from "../organization.queries";
 import type { CompanySearch } from "../organization.schema";
 import { changeReason } from "../rights.schema";
 import { saveErrorText } from "../save-error";
-import { CopyCheckStep } from "./copy-check-step";
 import { CopyCompaniesStep } from "./copy-companies-step";
-import { CopySummaryStep } from "./copy-summary-step";
 import { PageHeader } from "./page-header";
+
+/** The later steps. They load with the first check, so the page starts small and no step waits (FA16). */
+const loadSteps = async () => {
+    const [{ CopyCheckStep }, { CopySummaryStep }] = await Promise.all([
+        import("./copy-check-step"),
+        import("./copy-summary-step"),
+    ]);
+    return { CopyCheckStep, CopySummaryStep };
+};
+type Steps = Awaited<ReturnType<typeof loadSteps>>;
 
 /** One answer of the check: what the person sees, and what the copy names by its fingerprint. */
 export type Checked = { companies: CopyCompanies; sourceName: string; targetName: string; preview: CopyPreview };
@@ -33,6 +41,7 @@ const context = { kind: "group" } as const;
 /** Three steps: choose, check, and a summary that runs the copy (DS-F05, BR14). `company` is the target. */
 export function CopyWizard({ search }: { search: CompanySearch }) {
     const [checked, setChecked] = useState<Checked>();
+    const [steps, setSteps] = useState<Steps>();
     const [choice, setChoice] = useState<CopyChoice>();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
@@ -48,19 +57,21 @@ export function CopyWizard({ search }: { search: CompanySearch }) {
     const unsaved = useUnsaved(form.formState.isDirty || checked !== undefined);
 
     const check = useMutation({
-        mutationFn: async (companies: CopyCompanies): Promise<Checked> => {
+        mutationFn: async (companies: CopyCompanies): Promise<{ answer: Checked; parts: Steps }> => {
             const nameOf = async (id: string) => {
                 const [found] = await queryClient.query(organizationQueries.company(id));
                 return found?.label ?? "";
             };
-            const [preview, sourceName, targetName] = await Promise.all([
+            const [preview, sourceName, targetName, parts] = await Promise.all([
                 previewCopyFn({ data: { context, body: companies } }),
                 nameOf(companies.source_company_id),
                 nameOf(companies.target_company_id),
+                loadSteps(),
             ]);
-            return { companies, sourceName, targetName, preview };
+            return { answer: { companies, sourceName, targetName, preview }, parts };
         },
-        onSuccess: (answer) => {
+        onSuccess: ({ answer, parts }) => {
+            setSteps(parts);
             setChecked(answer);
             copy.reset();
             // Another source has other rights, so the person confirms them again (BR14).
@@ -100,8 +111,8 @@ export function CopyWizard({ search }: { search: CompanySearch }) {
             <PageHeader title={COPY_TEXT.title} hint={COPY_TEXT.hint} />
             <Stepper label={COPY_TEXT.title} steps={[...COPY_TEXT.steps]} current={current} />
             {!checked && <CopyCompaniesStep form={form} check={check} />}
-            {checked && !choice && (
-                <CopyCheckStep
+            {steps && checked && !choice && (
+                <steps.CopyCheckStep
                     key={checked.preview.fingerprint}
                     checked={checked}
                     mayGrant={mayGrant}
@@ -109,8 +120,8 @@ export function CopyWizard({ search }: { search: CompanySearch }) {
                     onNext={setChoice}
                 />
             )}
-            {checked && choice && (
-                <CopySummaryStep
+            {steps && checked && choice && (
+                <steps.CopySummaryStep
                     checked={checked}
                     choice={choice}
                     copying={copy.isPending || copy.isSuccess}

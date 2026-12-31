@@ -1,18 +1,18 @@
-import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
 import { FormSheet } from "@hris/ui/form-sheet";
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { SubmitButton } from "@hris/ui/submit-button";
-import { SUBMIT_TEXT, UI_TEXT } from "@hris/web-core/messages";
+import { SUBMIT_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
-import { type LucideIcon, Plus, RotateCcw, Save, X } from "lucide-react";
+import { type LucideIcon, Plus, Save, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { applySaveError, type SaveTexts } from "../save-error";
+import { ChangedAlert } from "./changed-alert";
 
 type Props<T extends FieldValues> = {
     title: string;
@@ -83,17 +83,5 @@ export function EditSheet<T extends FieldValues>(props: Props<T>) {
             </FormSheet>
             {unsaved.dialog}
         </>
-    );
-}
-
-export function ChangedAlert({ onReload }: { onReload: () => void }) {
-    return (
-        <Alert tone="info">
-            {UI_TEXT.changedElsewhere}
-            <Button variant="outline" onClick={onReload}>
-                <RotateCcw aria-hidden />
-                Muat Ulang
-            </Button>
-        </Alert>
     );
 }

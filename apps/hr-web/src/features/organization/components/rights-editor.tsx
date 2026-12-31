@@ -16,7 +16,7 @@ import { heldRights, toRights } from "../rights";
 import { REASON_OPTIONS, RIGHTS_TEXT } from "../rights.labels";
 import { changeReason, type ReplaceKeysBody, type RightsForm, rightsForm } from "../rights.schema";
 import { applySaveError } from "../save-error";
-import { ChangedAlert } from "./edit-sheet";
+import { ChangedAlert } from "./changed-alert";
 import { RevokeDialog } from "./revoke-dialog";
 import { RightsFields } from "./rights-table";
 
