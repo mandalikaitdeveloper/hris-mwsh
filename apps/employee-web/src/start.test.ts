@@ -1,0 +1,102 @@
+// The whole server of the app: routes, `start.ts`, and the server routes. Only `fetch` is a fake (FQ03).
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useMockApi } from "../test/request";
+
+const saved = { ...process.env };
+beforeEach(() => vi.resetModules()); // `env.ts` reads the variables once per server start
+afterEach(() => {
+    process.env = { ...saved };
+    vi.unstubAllGlobals();
+});
+
+async function serve(path: string, init?: RequestInit) {
+    const { default: server } = await import("@tanstack/react-start/server-entry");
+    return server.fetch(new Request(`http://localhost:3202${path}`, init));
+}
+const html = { headers: { accept: "text/html" } };
+
+/** Every public page of ui.md → Screens, and the pages that are not built yet. */
+const PUBLIC_PAGES = ["/login", "/access", "/switch", "/switch/send", "/switch/receive", "/halaman-yang-tidak-ada"];
+
+test.each(PUBLIC_PAGES)("AB19: %s refuses a frame and carries the security headers (FS08)", async (path) => {
+    useMockApi();
+    const { headers } = await serve(path, html);
+    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(headers.get("content-security-policy")).toMatch(/script-src 'self'/);
+    expect(headers.get("cache-control")).toBe("no-store");
+    expect(headers.get("cross-origin-opener-policy")).toBe("same-origin");
+    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(), microphone=()");
+    expect(headers.get("referrer-policy")).toBe("no-referrer");
+    expect(headers.get("x-content-type-options")).toBe("nosniff");
+    expect(headers.get("x-app-build")).toBeTruthy();
+});
+
+test.each(["/login", "/health", "/bff/icon/192"])("AB19: %s refuses a frame too", async (path) => {
+    useMockApi();
+    const { headers } = await serve(path);
+    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+});
+
+test("the page sets viewport-fit=cover for the safe areas (DS-EMP04)", async () => {
+    useMockApi();
+    const page = await (await serve("/login", html)).text();
+    expect(page).toContain('content="width=device-width, initial-scale=1, viewport-fit=cover"');
+});
+
+test("a POST of another site is 403 and reaches no API (FS07)", async () => {
+    const api = useMockApi();
+    const post = (site: string) =>
+        serve("/login", { method: "POST", headers: { "sec-fetch-site": site, origin: "http://evil.test" } });
+    expect((await post("cross-site")).status).toBe(403);
+    expect((await post("same-site")).status).toBe(403);
+    expect(api.seen).toHaveLength(0);
+});
+
+test("a server function call of another site is 403 (FS07)", async () => {
+    useMockApi();
+    const response = await serve("/_serverFn/any", { headers: { "sec-fetch-site": "cross-site" } });
+    expect(response.status).toBe(403);
+});
+
+test("/health answers 204 without a call of the API (FA10)", async () => {
+    const api = useMockApi();
+    expect((await serve("/health")).status).toBe(204);
+    expect(api.seen).toHaveLength(0);
+});
+
+test.each(["Contoh Karyawan", "Perusahaan <Dua>"])(
+    "AC57: the name %s of the deployment is in the title, without a new build",
+    async (name) => {
+        useMockApi();
+        process.env.APP_NAME = name;
+        const page = await (await serve("/login", html)).text();
+        const escaped = name.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        expect(page).toContain(`<title>Masuk · ${escaped}</title>`);
+    },
+);
+
+test.each(["192", "512", "maskable-512", "apple-180"])("the icon %s defaults to the file of the app", async (size) => {
+    delete process.env.APP_ICON_DIR;
+    const response = await serve(`/bff/icon/${size}`);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`/icon-${size}.png`);
+});
+
+test("the icon comes from APP_ICON_DIR when it holds the file, else the default", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "emp-icons-"));
+    await writeFile(join(dir, "icon-192.png"), "png-of-the-deployment");
+    process.env.APP_ICON_DIR = dir;
+    const own = await serve("/bff/icon/192");
+    expect(own.status).toBe(200);
+    expect(own.headers.get("content-type")).toBe("image/png");
+    expect(await own.text()).toBe("png-of-the-deployment");
+    expect((await serve("/bff/icon/512")).headers.get("location")).toBe("/icon-512.png");
+});
+
+test.each(["64", "192.png", "..%2F..%2Fetc%2Fpasswd", "toString"])("there is no icon %s", async (size) => {
+    delete process.env.APP_ICON_DIR;
+    expect((await serve(`/bff/icon/${size}`)).status).toBe(404);
+});

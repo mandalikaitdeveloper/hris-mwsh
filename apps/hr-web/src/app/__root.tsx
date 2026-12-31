@@ -1,0 +1,42 @@
+import { Toaster } from "@hris/ui/toaster";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { UpdateStrip } from "#/components/layout/update-strip";
+import { appBuild } from "#/lib/app-build";
+import { appInfoFn } from "#/lib/app-info";
+import styles from "#/styles.css?url";
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+    loader: () => appInfoFn(),
+    staleTime: Number.POSITIVE_INFINITY, // the name changes only with a restart of the server
+    head: ({ loaderData }) => ({
+        meta: [
+            { charSet: "utf-8" },
+            { name: "viewport", content: "width=device-width, initial-scale=1" },
+            { name: "app-build", content: appBuild() },
+            { title: loaderData?.name ?? "" },
+        ],
+        links: [
+            { rel: "stylesheet", href: styles },
+            { rel: "icon", type: "image/png", href: "/bff/icon/192" },
+            { rel: "apple-touch-icon", href: "/bff/icon/apple-180" },
+        ],
+    }),
+    component: RootDocument,
+});
+
+function RootDocument() {
+    return (
+        <html lang="id">
+            <head>
+                <HeadContent />
+            </head>
+            <body className="bg-background text-foreground">
+                <UpdateStrip />
+                <Outlet />
+                <Toaster />
+                <Scripts />
+            </body>
+        </html>
+    );
+}
