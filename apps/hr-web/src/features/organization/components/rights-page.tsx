@@ -158,7 +158,7 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
         // An answer that is on its way can be older than the click.
         await queryClient.cancelQueries({ queryKey: watch.queryKey });
         // `always`: without a network the read fails and does not wait for one.
-        return queryClient.fetchQuery({ ...watch, staleTime: 0, networkMode: "always" });
+        return queryClient.query({ ...watch, staleTime: 0, networkMode: "always" });
     };
     // Only a form can hold a draft. A text takes the newest record by itself (FD11).
     if (newer && !editing) setBase(newer);
