@@ -97,7 +97,7 @@ const RULES = [
     "Huruf besar dan huruf kecil",
     "Angka",
     "Simbol atau spasi",
-    "Tidak berulang atau berurutan, misalnya 1111 atau 1234",
+    "Tanpa urutan seperti 1111 atau 1234",
 ];
 const meter = () => screen.getByRole("status").textContent;
 const ticks = () => screen.getAllByRole("listitem").map((item) => item.textContent);

@@ -15,5 +15,5 @@ export const PASSWORD_RULE_TEXT = {
     letters: "Huruf besar dan huruf kecil",
     digit: "Angka",
     symbol: "Simbol atau spasi",
-    simple: "Tidak berulang atau berurutan, misalnya 1111 atau 1234",
+    simple: "Tanpa urutan seperti 1111 atau 1234",
 } satisfies Record<keyof PasswordRules, string>;
