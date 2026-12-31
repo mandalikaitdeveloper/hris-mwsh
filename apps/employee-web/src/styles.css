@@ -1,2 +1,20 @@
 @import "@hris/ui/styles.css";
 @source "./";
+
+/* The sizes of a text that is read in the hand (docs/DESIGN.md → Typography). packages/ui uses the utilities. */
+@theme {
+    --text-title: 1.125rem;
+    --text-title--line-height: 1.4;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5;
+    --text-field: 1rem;
+    --text-field--line-height: 1.5;
+    --text-label: 0.875rem;
+    --text-label--line-height: 1.4;
+    --text-help: 0.875rem;
+    --text-help--line-height: 1.4;
+}
+
+:root {
+    --label-case: none; /* a form label shows as written */
+}

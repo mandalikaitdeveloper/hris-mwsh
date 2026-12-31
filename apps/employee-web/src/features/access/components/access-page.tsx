@@ -22,13 +22,13 @@ function AppButtons({ links }: { links: Links }) {
     // Plain links with a full load: the sign-in page starts without anything of this page.
     return (
         <div className="flex w-full flex-col gap-2">
-            <Button asChild size="lg">
+            <Button asChild size="lg" className="wrap-anywhere">
                 <a href={links.employee}>
                     <Smartphone aria-hidden />
                     Masuk ke Aplikasi Karyawan
                 </a>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="wrap-anywhere">
                 <a href={links.hr}>
                     <Building2 aria-hidden />
                     Masuk ke Aplikasi HR
@@ -86,9 +86,9 @@ export function AccessPage({ links }: { links: Links }) {
                 <IconTitle icon={CircleCheck}>
                     <PageTitle key="saved">{ACCESS_TEXT.savedTitle}</PageTitle>
                 </IconTitle>
-                <p className="text-sm">{ACCESS_TEXT.saved}</p>
+                <p className="text-body">{ACCESS_TEXT.saved}</p>
                 <AppButtons links={links} />
-                <p className="text-xs text-muted-foreground">{ACCESS_TEXT.hrOnly}</p>
+                <p className="text-help text-muted-foreground">{ACCESS_TEXT.hrOnly}</p>
             </>
         );
     if (dead)
@@ -97,7 +97,7 @@ export function AccessPage({ links }: { links: Links }) {
                 <IconTitle icon={Unlink}>
                     <PageTitle key="dead">{ACCESS_TEXT.deadTitle}</PageTitle>
                 </IconTitle>
-                <p className="text-sm">{lost ? ACCESS_TEXT.deadAfterLost : ACCESS_TEXT.dead}</p>
+                <p className="text-body">{lost ? ACCESS_TEXT.deadAfterLost : ACCESS_TEXT.dead}</p>
                 {lost && <AppButtons links={links} />}
             </>
         );

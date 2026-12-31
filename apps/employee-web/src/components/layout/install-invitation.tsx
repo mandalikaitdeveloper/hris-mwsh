@@ -19,7 +19,10 @@ function readDevice() {
     }
     return {
         // An iPad names itself a Mac; only its touch screen tells them apart.
-        ios: /iPhone|iPad|iPod/.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1),
+        // An Android phone in an emulation can name itself a Mac with a touch screen too.
+        ios:
+            !userAgent.includes("Android") &&
+            (/iPhone|iPad|iPod/.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1)),
         standalone:
             window.matchMedia("(display-mode: standalone)").matches ||
             (navigator as { standalone?: boolean }).standalone === true, // reason: an iOS property without a type
@@ -46,12 +49,14 @@ export function InstallInvitation() {
         setClosed(true);
     };
     return (
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 text-base">
+        <div className="text-body flex flex-col gap-4 rounded-md border border-border bg-card p-[min(1rem,5vw)]">
             <IconTitle icon={Smartphone}>
-                <p>{PWA_TEXT.install}</p>
-                {device.ios && <p>{PWA_TEXT.iosSteps}</p>}
+                <div className="flex flex-col gap-2">
+                    <p>{PWA_TEXT.install}</p>
+                    {device.ios && <p>{PWA_TEXT.iosSteps}</p>}
+                </div>
             </IconTitle>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" size="lg" onClick={dismiss}>
                     <X aria-hidden />
                     Nanti
