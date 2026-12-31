@@ -9,13 +9,27 @@ export const ACCOUNT = "33333333-3333-4333-8333-333333333333";
 const ENDS = { expires_at: "2099-01-01T00:00:00Z", idle_ends_at: "2099-01-01T00:00:00Z" };
 const CODES = Array.from({ length: 10 }, (_, i) => `AAAAA-BBBBB-CCC${String(i).padStart(2, "2")}`);
 
-export type Seen = { operation: string; headers: Headers; body: unknown };
+export type Seen = { operation: string; search: string; headers: Headers; body: unknown };
 type Reply = { status: number; code: ErrorBody["code"]; details?: ErrorBody["details"] };
 type Options = { companyKeys?: string[]; groupKeys?: string[]; next?: Schemas["HRSignInStep"]["next"] };
 
+/** A Company as the API answers it. The tests of the screens use it too. */
+export const RECORD: Schemas["CompanyDTO"] = {
+    id: COMPANY,
+    code: "PTA",
+    name: "PT Contoh Satu",
+    address: "Jalan Contoh 1",
+    phone: null,
+    email: "halo@contoh.test",
+    status: "active",
+    version: 3,
+    created_at: "2027-01-01T00:00:00Z",
+    updated_at: "2027-01-01T00:00:00Z",
+};
+
 const reply = <T>(body: T, status = 200) => Response.json(body, { status });
 
-/** A stand-in for the operations of module auth behind a fake `fetch`: the only boundary that a test mocks (FQ03). */
+/** A stand-in for the operations of the modules auth and company behind a fake `fetch`: the only boundary that a test mocks (FQ03). */
 export function mockApi({ companyKeys = [], groupKeys = [], next = "code" }: Options = {}) {
     const seen: Seen[] = [];
     /** The next call of an operation fails like this. `throw` means a lost answer. */
@@ -68,16 +82,35 @@ export function mockApi({ companyKeys = [], groupKeys = [], next = "code" }: Opt
                 return reply<Schemas["HandoffKeyDTO"]>({ key: "key-1" }, 201);
             case "POST /hr/account/recovery-codes":
                 return reply<Schemas["RecoveryCodesDTO"]>({ recovery_codes: CODES });
+            case "GET /hr/group/companies": {
+                const { id, code, name, status } = RECORD;
+                return reply<Schemas["CursorPageCompanySummaryDTO"]>({
+                    items: [{ id, code, name, status }],
+                    next_cursor: "next",
+                });
+            }
+            case "POST /hr/group/companies":
+                return reply<Schemas["CompanyDTO"]>({ ...RECORD, version: 1 }, 201);
+            case "GET /hr/group/companies/{company_id}":
+            case "GET /hr/company":
+                return reply<Schemas["CompanyDTO"]>(RECORD);
+            case "PATCH /hr/group/companies/{company_id}":
+            case "PATCH /hr/company":
+            case "POST /hr/group/companies/{company_id}/activate":
+                return reply<Schemas["CompanyDTO"]>({ ...RECORD, version: 4 });
+            case "POST /hr/group/companies/{company_id}/deactivate":
+                return reply<Schemas["CompanyDTO"]>({ ...RECORD, status: "inactive", version: 4 });
         }
         return error({ status: 404, code: "not_found" });
     };
 
     const handle = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const request = new Request(input, init);
-        const operation = `${request.method} ${new URL(request.url).pathname}`;
+        const { pathname, search } = new URL(request.url);
+        const operation = `${request.method} ${pathname.replace(/(companies\/)[0-9a-f-]{36}/, "$1{company_id}")}`;
         const text = await request.text();
         const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
-        seen.push({ operation, headers: request.headers, body });
+        seen.push({ operation, search, headers: request.headers, body });
         const failure = failures.get(operation as Operation);
         failures.delete(operation as Operation);
         if (failure && failure !== "throw") return error(failure);

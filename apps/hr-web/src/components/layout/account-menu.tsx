@@ -4,6 +4,7 @@ import { cn } from "@hris/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@hris/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
+import { initials } from "#/lib/initials";
 
 type Props = {
     name: string;
@@ -14,13 +15,6 @@ type Props = {
     compact?: boolean;
     className?: string;
 };
-
-const initials = (name: string) =>
-    name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toUpperCase())
-        .join("");
 
 export function AccountMenu({ name, username, onSignOut, signingOut, compact = false, className }: Props) {
     return (
