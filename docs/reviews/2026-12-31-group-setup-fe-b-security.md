@@ -26,6 +26,8 @@ None.
 - Risk: a later edit opens a delete to a person with the write right in the web server. The API still refuses it, so no data is at risk.
 - Checked by hand today: each of the 30 guards names the operation that its handler calls.
 - Proposed fix: give the actor every key of the mode except the one that the operation needs, and expect 403.
+- **Disposition: fixed in `6bc956c`.** Some operations share a key, so the test gives the operation under test a key of its own. The actor holds
+  every other right. All 30 functions have the case, also the options of the Companies. With each guard name changed, all 30 cases failed.
 
 **S2, low — a change of rights that ends access has no separate question** (FF08, DS-M03)
 
@@ -33,6 +35,8 @@ None.
 - Now: the page names the number of people, says that the change works at once, and needs a reason. `ui.md` plans no dialog.
 - Risk: a wrong "Tidak Ada" closes the app for each holder until somebody corrects it. The audit log keeps the change.
 - Proposed fix: the owner decides. Either keep the page as designed, or ask with an `AlertDialog` when the change removes a right from a role with holders.
+- **Disposition: fixed in `234b3bf`** (also 3-F1 of the code review). An `AlertDialog` asks before the request, for a Jabatan in both modes and for a
+  Group role. A save that only adds, or a role without holders, asks nothing. The number of people comes from the newest read.
 
 ### Coverage (owasp.md)
 

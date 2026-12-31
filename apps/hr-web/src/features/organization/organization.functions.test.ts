@@ -1,3 +1,4 @@
+import { type Operation, operations } from "@hris/api-client";
 import { company } from "@hris/web-core/active-context";
 import { createApi } from "@hris/web-core/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -208,16 +209,30 @@ const POSITIONS: Case[] = [
     ],
 ];
 
+const OPTIONS: Case[] = [
+    [
+        "find a Company",
+        () => companyOptionsFn({ data: { ...inGroup, q: "PT" } }),
+        "GET /hr/group/companies/options",
+        { status: 200, body: { items: [{ id: COMPANY, label: "PT A", hint: "PTA" }] } },
+    ],
+];
+
+/** The name in the contract of a call such as "GET /hr/group/roles/<id>". */
+const contractName = (call: string) =>
+    call
+        .replace(/(\/companies\/)[0-9a-f-]{36}/, "$1{company_id}")
+        .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/, "{id}") as Operation; // reason: the test below checks that it exists
+
 const EVERY_FUNCTION: [mode: "company" | "group", ...Case][] = [
     ...OWN.map((one): [mode: "company", ...Case] => ["company", ...one]),
-    ...[...PREPARED, ...POSITIONS, ...GROUP_ROLE_CASES, ...COPY_CASES].map((one): [mode: "group", ...Case] => [
-        "group",
-        ...one,
-    ]),
+    ...[...PREPARED, ...POSITIONS, ...GROUP_ROLE_CASES, ...COPY_CASES, ...OPTIONS].map(
+        (one): [mode: "group", ...Case] => ["group", ...one],
+    ),
 ];
 
 describe.each(EVERY_FUNCTION)("%s mode: %s", (mode, _name, call, operation, answer, body) => {
-    const keys = { companyKeys: COMPANY_KEYS, groupKeys: GROUP_KEYS };
+    const keys = { companyKeys: COMPANY_KEYS, groupKeys: GROUP_KEYS, groupReferences: ["company"] };
 
     test("without a session: 401 and no API call (FQ04)", async () => {
         const api = useMockApi(keys);
@@ -231,6 +246,23 @@ describe.each(EVERY_FUNCTION)("%s mode: %s", (mode, _name, call, operation, answ
         const { error } = await inRequest<unknown>(call);
         expect(error).toMatchObject({ status: 403, code: "permission_denied" });
         expect(api.calls()).toHaveLength(0);
+    });
+
+    test("with every right except the one of its operation: 403 and no API call (FQ04, FS01)", async () => {
+        const name = contractName(operation);
+        expect(Object.keys(operations)).toContain(name);
+        // Some operations share a key. With a key of its own, only the guard that names this operation refuses.
+        const gates: Record<string, object> = operations;
+        const gate = gates[name] as object;
+        gates[name] = { permission: "test:only-this-operation" };
+        try {
+            const { calls } = answerWith(useMockApi(keys), { [operation]: answer });
+            const { error } = await inRequest<unknown>(call);
+            expect(error).toMatchObject({ status: 403, code: "permission_denied" });
+            expect(calls).toHaveLength(0);
+        } finally {
+            gates[name] = gate;
+        }
     });
 
     test("one API call with its body; only the Company mode sends the Company header (FQ07)", async () => {

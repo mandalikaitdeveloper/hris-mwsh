@@ -146,7 +146,8 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
     const editing = mayGrant && !fixed;
     // The page read it just now, so the watch starts with that answer.
     const watched = useQuery({ ...watch, enabled: editing, initialData: read });
-    const latest = watched.data.version > read.version ? watched.data : read;
+    // An assignment changes the people, not the version: with one version, the watch of the open form is the newer read.
+    const latest = editing && watched.data.version >= read.version ? watched.data : read;
     const newer = latest.version > base.version ? latest : undefined;
     // Only a form can hold a draft. A text takes the newest record by itself (FD11).
     if (newer && !editing) setBase(newer);
@@ -168,6 +169,8 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
                 <RightsEditor
                     base={base}
                     newer={newer}
+                    people={latest.people_count}
+                    scope={scope}
                     onBase={setBase}
                     replace={replace}
                     refresh={refresh}
