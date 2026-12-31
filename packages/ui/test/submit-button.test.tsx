@@ -76,6 +76,22 @@ describe("SubmitButton (DS-O04)", () => {
         expect(send).toHaveBeenCalledOnce();
     });
 
+    it("shows its icon before the text, or after it for a step forward (DS-N06)", () => {
+        const { rerender } = render(
+            <SubmitButton blocked={false} busy={false} unchanged={false} open={[]} texts={texts}>
+                Lanjut
+            </SubmitButton>,
+        );
+        expect(button("Lanjut").firstElementChild).toBe(button("Lanjut").firstChild);
+        rerender(
+            <SubmitButton blocked={false} busy={false} unchanged={false} open={[]} texts={texts} iconAfter>
+                Lanjut
+            </SubmitButton>,
+        );
+        expect(button("Lanjut").firstChild?.textContent).toBe("Lanjut");
+        expect(button("Lanjut").lastElementChild).toBe(button("Lanjut").lastChild);
+    });
+
     it("says why an unchanged form cannot be saved", () => {
         render(
             <SubmitButton blocked busy={false} unchanged open={[]} texts={texts}>

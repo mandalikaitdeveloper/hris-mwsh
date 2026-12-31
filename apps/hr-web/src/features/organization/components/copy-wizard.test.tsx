@@ -183,6 +183,15 @@ test("a refused copy says why and stays; a lost answer is uncertain (AB3, DS-M07
     await screen.findByText("Status penyimpanan belum pasti. Periksa struktur organisasi dahulu.");
 });
 
+test("Lanjut has its arrow after the text in both steps (DS-N06)", async () => {
+    const { user } = await open();
+    expect((await button("Lanjut")).firstChild?.textContent).toBe("Lanjut");
+    await pick(user, /^Dari/, /PT A/);
+    await user.click(await button("Lanjut"));
+    await screen.findByText("Divisi dan Jabatan baru");
+    expect((await button("Lanjut")).firstChild?.textContent).toBe("Lanjut");
+});
+
 test("with nothing new there is no way on", async () => {
     server.previewCopyFn.mockResolvedValue({ ...preview, new_divisions: [], new_roles: [] });
     const { user } = await open();

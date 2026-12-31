@@ -12,6 +12,8 @@ type Props = {
     /** The text of the button. */
     children: ReactNode;
     icon?: LucideIcon;
+    /** The arrow of "Lanjut" stands after the text (DS-N06). */
+    iconAfter?: boolean;
     /** `destructive` for an action that ends access or destroys data (DS-B03). */
     variant?: "success" | "destructive";
     /** Buttons at the left of it, such as "Batal" (DS-B02). */
@@ -31,6 +33,7 @@ export function SubmitButton(props: Props) {
         texts,
         children,
         icon: Icon = Save,
+        iconAfter = false,
         variant = "success",
         secondary,
     } = props;
@@ -42,6 +45,7 @@ export function SubmitButton(props: Props) {
           : unchanged
             ? texts.unchanged
             : undefined;
+    const mark = busy ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Icon aria-hidden />;
     return (
         <div className="flex flex-col items-end gap-2">
             {why && (
@@ -52,8 +56,9 @@ export function SubmitButton(props: Props) {
             <div className="flex flex-wrap justify-end gap-2">
                 {secondary}
                 <Button type="submit" variant={variant} disabled={blocked} aria-describedby={why ? id : undefined}>
-                    {busy ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Icon aria-hidden />}
+                    {!iconAfter && mark}
                     {busy ? texts.busy : children}
+                    {iconAfter && mark}
                 </Button>
             </div>
         </div>

@@ -45,6 +45,7 @@ export function CopyCompaniesStep({ form, check }: Props) {
                 {...state}
                 texts={{ ...SUBMIT_TEXT, busy: "Memeriksa..." }}
                 icon={ArrowRight}
+                iconAfter
                 secondary={
                     <Button asChild variant="outline">
                         <Link

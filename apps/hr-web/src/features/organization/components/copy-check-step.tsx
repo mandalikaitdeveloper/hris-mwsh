@@ -92,7 +92,13 @@ function ChoiceForm({ mayGrant, onBack, onNext }: Omit<Props, "checked">) {
                     />
                 </div>
             )}
-            <SubmitButton {...state} texts={SUBMIT_TEXT} icon={ArrowRight} secondary={<BackButton onBack={onBack} />}>
+            <SubmitButton
+                {...state}
+                texts={SUBMIT_TEXT}
+                icon={ArrowRight}
+                iconAfter
+                secondary={<BackButton onBack={onBack} />}
+            >
                 Lanjut
             </SubmitButton>
         </form>
