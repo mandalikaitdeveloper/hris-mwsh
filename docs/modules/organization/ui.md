@@ -203,6 +203,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Success | "Divisi disimpan", "Jabatan disimpan", "Hak akses disimpan", "Pengguna disimpan", "Struktur disalin" | after the answer |
 | Lost answer of Tambah Pengguna | "Status penyimpanan belum pasti. Periksa daftar Pengguna dahulu." | no answer |
 | Fields and choices | "Divisi Induk", "Tanpa divisi induk"; "Pilih divisi", "Cari divisi", "Divisi tidak ditemukan"; "Pilih posisi", "Cari posisi", "Posisi tidak ditemukan"; "Pilih perusahaan"; "Pilih alasan" | forms |
+| Search of the Companies | "Cari perusahaan", "Perusahaan tidak ditemukan" | choice of a Company |
 | Titles of the sheets | "Ubah Divisi", "Pindahkan Divisi", "Ubah Posisi", "Ubah Nama Role Grup"; for a new record the text of its button | sheets |
 | Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …" | forms |
 | Messages of the fields | "Nama wajib diisi.", "Nama maksimal 100 karakter.", "Pilih divisi.", "Pilih posisi.", "Pilih alasan." | the field is empty or wrong |

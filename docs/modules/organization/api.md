@@ -56,7 +56,17 @@ Most operations have two addresses with one service behind them:
 - Group mode: the actor holds `organization_setup:grant`. `account_setup:write` alone gives only a Jabatan without rights.
 - A refusal is 403 `permission_denied`, and nothing changes. The options list offers only what the actor may give.
 
-The body of a `PUT` or `DELETE` that gives or takes rights in the Group mode holds a reason code (BR18).
+A change that gives or takes rights in the Group mode needs a reason code (BR18): in the body of a `PUT` or `POST`, as a query parameter of a `DELETE`.
+
+**Rules for people**
+
+- Each change of a person sends the `version` of the Account, a change of a Jabatan or a Group role included; a `DELETE` sends it as a query parameter. Each one raises it (D12).
+- The own Account is 403 in each change here (BR8). A closed Account is 409 `invalid_state`; only taking a role stays possible.
+- A new person in the Group mode needs a Jabatan or a Group role, else 422 at `roles`. The same Company twice is 422 too.
+- `name_from_employee` says that the name comes from the Employee, so it cannot change here. In the Company mode it speaks of an Employee of this Company only (BR17).
+- In the Company mode, an Employee of another Company counts as access beyond this Company: 403 for each change, link, and end of sessions (AB6).
+- The cursor of the list holds the id of the last Account and no name (FS11).
+- The detail in the Group mode shows active Companies. A Jabatan in an inactive one stays stored.
 
 The operations for links, sessions, and the second factor exist (`../auth/api.md`).
 

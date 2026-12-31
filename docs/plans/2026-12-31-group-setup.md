@@ -96,13 +96,14 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | organization AB1 | T4, T5, T7 | isolation test per operation |
 | organization AB2 | T4 | ten rounds of two moves that would form a cycle |
 | organization AB3, AB4 | T5, T6 | HTTP tests |
+| organization AB6 | T7 | HTTP test: no link, no end of sessions, no change |
 | organization AB5 | T1, T5 | HTTP test and a raw SQL write |
 
 ## Ownership
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract, then the people | `claude:opus` | `feature/group-company-setup-contract` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
+| contract, then the people | `claude:opus` | `feature/group-company-setup-contract` for T1 and T2; `feature/group-company-setup-people` for T7 and T8 | the paths of T1, T2, T7, T8; `SetupState` in the module `organization` after `be-org` closed; in `platform/` only `permission`, `db`, `apierror`, `testkit` | the web apps, `packages/`, `docs/`; from the Contract SHA on, the module folders of the other tracks |
 | be-company | `claude:opus` | `feature/group-company-setup-company` | `apps/api/internal/modules/company/` (T3, then T10 in a new session); the new package `pagination` in `apps/api/internal/platform/` | the other modules, `platform/`, `app/`, migrations |
 | be-org | `claude:opus` | `feature/group-company-setup-org` | the folder of the module `organization` | the same |
 | be-files | `claude:sonnet` | `feature/group-company-setup-files` | the paths of T9; in `apps/api/internal/modules/company/` only `module.go`, for the new dependency; the field `FileStorage` in `apps/api/cmd/api/main.go` and `apps/api/cmd/worker/main.go`; one new file in `apps/api/internal/platform/testkit/` | the other modules, the rest of `platform/`, migrations |
