@@ -14,9 +14,6 @@ import { startContextQueries } from "#/features/session/current-session.queries"
 
 export const GROUP = "group";
 
-/** BR1 of the module company: "Grup" while the Group has no name. The session answer holds no name yet (T7 adds it). */
-const groupName = SHELL_TEXT.group;
-
 export function useShownContext(session: CurrentSession) {
     const { companyId } = useParams({ strict: false }) as { companyId?: string }; // reason: any route of the layout
     const inGroup = useRouterState({ select: ({ location }) => location.pathname.split("/")[1] === GROUP });
@@ -32,6 +29,8 @@ export function useShownContext(session: CurrentSession) {
     const first = start.data?.signedIn ? start.data.context : undefined;
     const opened = first?.kind === "group" ? GROUP : first?.companyId;
 
+    // BR1 of the module company: "Grup" while the Group has no name.
+    const groupName = session.group_name ?? SHELL_TEXT.group;
     const value = unknown ? undefined : (active ?? last ?? opened);
     const name = value === GROUP ? groupName : session.companies.find(({ id }) => id === value)?.name;
     // Only this one goes into a link or a request.

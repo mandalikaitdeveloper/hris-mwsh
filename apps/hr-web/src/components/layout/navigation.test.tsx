@@ -175,6 +175,22 @@ test("a page with its right shows, in both modes", async () => {
     screen.getByText("isi daftar");
 });
 
+test("an open reference of the Group mode opens its choice (S27)", async () => {
+    const choice = (over: ReturnType<typeof session>) =>
+        gate(
+            "/group/companies",
+            <OperationGate context={group} operation="GET /hr/group/companies/options">
+                <p>isi pilihan</p>
+            </OperationGate>,
+            over,
+        );
+    const { unmount } = await choice(session({ group_references: ["company"] }));
+    screen.getByText("isi pilihan");
+    unmount();
+    await choice(session());
+    expect(screen.queryByText("isi pilihan")).toBeNull();
+});
+
 test("rights that did not load show an error, never an empty page (DS-M08)", async () => {
     const cause = { status: 503, code: "unavailable", message: "Belum dapat.", details: [], requestId: "" };
     rights.mockRejectedValue(new AppError(cause));

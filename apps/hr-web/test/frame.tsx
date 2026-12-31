@@ -21,6 +21,8 @@ export const session = (over: Partial<CurrentSession> = {}): CurrentSession => (
         { id: OTHER_COMPANY, name: "PT Contoh Dua" },
     ],
     group_keys: [],
+    group_references: [],
+    group_name: null,
     employee_app_url: "http://localhost:3202/switch",
     expires_at: "2099-01-01T00:00:00Z",
     idle_ends_at: "2099-01-01T00:00:00Z",
