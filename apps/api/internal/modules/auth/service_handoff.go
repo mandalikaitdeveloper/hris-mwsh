@@ -55,7 +55,7 @@ func otherApp(audience actor.Audience) actor.Audience {
 // requireApp refuses an Account that may not open the app (BR10). Errors: errBadCredentials.
 func (s *Service) requireApp(ctx context.Context, accountID uuid.UUID, app actor.Audience) error {
 	if app == actor.AudienceHR {
-		return s.requireRole(ctx, accountID)
+		return s.requireRight(ctx, accountID)
 	}
 	return s.requireActiveEmployee(ctx, accountID)
 }

@@ -30,6 +30,17 @@ func (q *Queries) ConfirmFactor(ctx context.Context, arg ConfirmFactorParams) (i
 	return result.RowsAffected(), nil
 }
 
+const countActiveAccounts = `-- name: CountActiveAccounts :one
+SELECT count(*) FROM accounts WHERE id = ANY($1::uuid[]) AND status = 'active'
+`
+
+func (q *Queries) CountActiveAccounts(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveAccounts, ids)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countChallengeAttempt = `-- name: CountChallengeAttempt :execrows
 UPDATE sign_in_challenges SET attempts = attempts + 1, updated_at = now()
 WHERE id = $1 AND used_at IS NULL AND expires_at > now() AND attempts < $2::int
@@ -47,25 +58,6 @@ func (q *Queries) CountChallengeAttempt(ctx context.Context, arg CountChallengeA
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const countOtherSystemHolders = `-- name: CountOtherSystemHolders :one
-SELECT count(*) FROM account_group_roles r
-JOIN accounts a ON a.id = r.account_id AND a.status = 'active'
-WHERE r.role_id = $1 AND r.account_id <> $2
-`
-
-type CountOtherSystemHoldersParams struct {
-	RoleID    uuid.UUID
-	AccountID uuid.UUID
-}
-
-// Only an active Account counts as a holder (BR28).
-func (q *Queries) CountOtherSystemHolders(ctx context.Context, arg CountOtherSystemHoldersParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countOtherSystemHolders, arg.RoleID, arg.AccountID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
 }
 
 const deleteAccountChallenges = `-- name: DeleteAccountChallenges :exec
@@ -270,7 +262,7 @@ SELECT username, display_name FROM accounts WHERE id = $1
 
 type GetAccountProfileRow struct {
 	Username    string
-	DisplayName *string
+	DisplayName string
 }
 
 func (q *Queries) GetAccountProfile(ctx context.Context, id uuid.UUID) (GetAccountProfileRow, error) {
@@ -543,7 +535,7 @@ func (q *Queries) InsertAccessLink(ctx context.Context, arg InsertAccessLinkPara
 
 const insertAccount = `-- name: InsertAccount :exec
 INSERT INTO accounts (id, username, email, display_name)
-VALUES ($1, $2, $3, $4::text)
+VALUES ($1, $2, $3, $4)
 `
 
 type InsertAccountParams struct {
@@ -590,20 +582,6 @@ func (q *Queries) InsertChallenge(ctx context.Context, arg InsertChallengeParams
 		arg.PasswordAt,
 		arg.LifetimeMinutes,
 	)
-	return err
-}
-
-const insertGroupRole = `-- name: InsertGroupRole :exec
-INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)
-`
-
-type InsertGroupRoleParams struct {
-	AccountID uuid.UUID
-	RoleID    uuid.UUID
-}
-
-func (q *Queries) InsertGroupRole(ctx context.Context, arg InsertGroupRoleParams) error {
-	_, err := q.db.Exec(ctx, insertGroupRole, arg.AccountID, arg.RoleID)
 	return err
 }
 
@@ -702,99 +680,6 @@ func (q *Queries) InsertTrustedDevice(ctx context.Context, arg InsertTrustedDevi
 	return err
 }
 
-const listAccountCompanyIDs = `-- name: ListAccountCompanyIDs :many
-SELECT company_id FROM account_company_roles WHERE account_id = $1
-`
-
-// The caller reads this as the Account, which shows its roles in every Company (ADR 0022).
-func (q *Queries) ListAccountCompanyIDs(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, listAccountCompanyIDs, accountID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var company_id uuid.UUID
-		if err := rows.Scan(&company_id); err != nil {
-			return nil, err
-		}
-		items = append(items, company_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCompanyRoleKeys = `-- name: ListCompanyRoleKeys :many
-SELECT k.key
-FROM account_company_roles r
-LEFT JOIN role_keys k ON k.role_id = r.role_id
-WHERE r.company_id = $1 AND r.account_id = $2
-ORDER BY k.key
-`
-
-type ListCompanyRoleKeysParams struct {
-	CompanyID uuid.UUID
-	AccountID uuid.UUID
-}
-
-// No row means no role. A role without keys gives one row with a NULL key.
-func (q *Queries) ListCompanyRoleKeys(ctx context.Context, arg ListCompanyRoleKeysParams) ([]*string, error) {
-	rows, err := q.db.Query(ctx, listCompanyRoleKeys, arg.CompanyID, arg.AccountID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []*string
-	for rows.Next() {
-		var key *string
-		if err := rows.Scan(&key); err != nil {
-			return nil, err
-		}
-		items = append(items, key)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listGroupRoleKeys = `-- name: ListGroupRoleKeys :many
-SELECT ro.is_system, k.key
-FROM account_group_roles r
-JOIN roles ro ON ro.id = r.role_id
-LEFT JOIN role_keys k ON k.role_id = r.role_id
-WHERE r.account_id = $1
-ORDER BY k.key
-`
-
-type ListGroupRoleKeysRow struct {
-	IsSystem bool
-	Key      *string
-}
-
-func (q *Queries) ListGroupRoleKeys(ctx context.Context, accountID uuid.UUID) ([]ListGroupRoleKeysRow, error) {
-	rows, err := q.db.Query(ctx, listGroupRoleKeys, accountID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListGroupRoleKeysRow
-	for rows.Next() {
-		var i ListGroupRoleKeysRow
-		if err := rows.Scan(&i.IsSystem, &i.Key); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listTrustedDevices = `-- name: ListTrustedDevices :many
 SELECT id, label, created_at, last_used_at, expires_at FROM trusted_devices
 WHERE account_id = $1 AND expires_at > now()
@@ -838,9 +723,11 @@ func (q *Queries) ListTrustedDevices(ctx context.Context, accountID uuid.UUID) (
 }
 
 const listUsernames = `-- name: ListUsernames :many
+
 SELECT username FROM accounts
 `
 
+// A new Account
 // There are at most 17 576 of them (BR21).
 func (q *Queries) ListUsernames(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, listUsernames)
@@ -925,27 +812,6 @@ func (q *Queries) LockLiveSession(ctx context.Context, arg LockLiveSessionParams
 	var password_at time.Time
 	err := row.Scan(&password_at)
 	return password_at, err
-}
-
-const lockSystemRole = `-- name: LockSystemRole :one
-
-SELECT id, first_held_at FROM roles WHERE is_system FOR NO KEY UPDATE
-`
-
-type LockSystemRoleRow struct {
-	ID          uuid.UUID
-	FirstHeldAt *time.Time
-}
-
-// The first holder of the system role (BR29). cmd/bootstrap runs these as the owner: hris_app may not write
-// first_held_at or an Account.
-// Each change that can give or take away a holder starts here, before the Account row (N2, BR28). A second bootstrap
-// that waited here sees the time of the first one.
-func (q *Queries) LockSystemRole(ctx context.Context) (LockSystemRoleRow, error) {
-	row := q.db.QueryRow(ctx, lockSystemRole)
-	var i LockSystemRoleRow
-	err := row.Scan(&i.ID, &i.FirstHeldAt)
-	return i, err
 }
 
 const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows
@@ -1035,15 +901,6 @@ type SetPasswordHashParams struct {
 
 func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
 	_, err := q.db.Exec(ctx, setPasswordHash, arg.PasswordHash, arg.ID)
-	return err
-}
-
-const setSystemRoleFirstHeld = `-- name: SetSystemRoleFirstHeld :exec
-UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = $1
-`
-
-func (q *Queries) SetSystemRoleFirstHeld(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, setSystemRoleFirstHeld, id)
 	return err
 }
 

@@ -1,9 +1,27 @@
-// Package company holds the basic record of a Company of the Group.
-// Owns: companies. Depends on: nothing.
+// Package company holds the record of a Company of the Group, and the name of the Group.
+// Owns: companies, group_profile. Depends on: nothing.
 package company
 
-// Service answers other modules about a Company. It has no operation of its own yet.
-type Service struct{}
+import (
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"hris/api/internal/platform/ratelimit"
+)
+
+// Deps is what internal/app gives to the module.
+type Deps struct {
+	Pool *pgxpool.Pool
+	// Limiter counts the calls of the options endpoint and of the uploads (S15).
+	Limiter *ratelimit.Limiter
+}
+
+// Service holds the rules of the module and answers other modules about a Company.
+type Service struct {
+	pool    *pgxpool.Pool
+	limiter *ratelimit.Limiter
+}
 
 // New makes the service.
-func New() *Service { return &Service{} }
+func New(deps Deps) *Service {
+	return &Service{pool: deps.Pool, limiter: deps.Limiter}
+}

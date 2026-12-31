@@ -12,6 +12,7 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/permission"
@@ -322,7 +323,7 @@ func TestTheSystemRoleHoldsEveryKeyInEveryActiveCompany(t *testing.T) {
 		require.Equal(t, keyNames(permission.All(permission.Company)...), ok(t, call(t, a, sessionPath, rudi, companyID)).Keys)
 	}
 	require.Equal(t, keyNames(permission.All(permission.Group)...), ok(t, call(t, a, sessionPath, rudi, uuid.Nil())).Keys)
-	require.Zero(t, a.Count(t, `SELECT count(*) FROM role_keys k JOIN roles r ON r.id = k.role_id WHERE r.is_system`))
+	require.Zero(t, a.Count(t, `SELECT count(*) FROM group_role_keys k JOIN group_roles r ON r.id = k.role_id WHERE r.is_system`))
 }
 
 func TestAMeRequestTakesThePersonAndTheCompanyFromTheSession(t *testing.T) {
@@ -372,7 +373,7 @@ func TestAnEmployeeSessionWithoutAnEmployeeIsRefused(t *testing.T) {
 func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
 	companyID := a.NewCompany(t)
 	many := make([]permission.Key, 20)
 	for i := range many {
@@ -395,7 +396,7 @@ func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 func TestAnUnknownAudienceIsRefused(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
 	hr := a.HR(t, a.NewCompany(t))
 
 	_, err := service.Authenticate(t.Context(), actor.Credentials{Token: hr.Token, Audience: "other"})

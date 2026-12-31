@@ -148,12 +148,11 @@ func deleteFactor(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) error {
 	return nil
 }
 
-func countOtherSystemHolders(ctx context.Context, tx pgx.Tx, roleID, accountID uuid.UUID) (int64, error) {
-	count, err := store.New(tx).CountOtherSystemHolders(ctx, store.CountOtherSystemHoldersParams{
-		RoleID: roleID, AccountID: accountID,
-	})
+// countActive returns how many of the Accounts are active.
+func countActive(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, error) {
+	count, err := store.New(tx).CountActiveAccounts(ctx, ids)
 	if err != nil {
-		return 0, fmt.Errorf("count system holders: %w", err)
+		return 0, fmt.Errorf("count active accounts: %w", err)
 	}
 	return count, nil
 }

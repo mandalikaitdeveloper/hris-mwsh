@@ -44,3 +44,13 @@ sql:
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         omit_unused_structs: true
+  - schema: migrations
+    queries: internal/modules/organization/queries.sql
+    engine: postgresql
+    gen:
+      go:
+        package: store
+        out: internal/modules/organization/internal/store
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        omit_unused_structs: true

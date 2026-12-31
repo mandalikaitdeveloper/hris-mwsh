@@ -23,14 +23,53 @@ var (
 	companies   = []seedCompany{companySatu, companyDua, companyTiga}
 )
 
+type seedDivision struct {
+	id      uuid.UUID
+	company seedCompany
+	parent  *seedDivision // above it in the same Company
+	name    string
+}
+
+type seedPosition struct {
+	id   uuid.UUID
+	name string // the rank is its place in the list
+}
+
+// seedCompanyRole is a Jabatan. With allKeys it holds every Company key, else none.
+type seedCompanyRole struct {
+	id       uuid.UUID
+	division *seedDivision
+	position seedPosition
+	allKeys  bool
+}
+
+func (r seedCompanyRole) name() string { return r.division.name + " · " + r.position.name }
+
 type seedRole struct {
 	id   uuid.UUID
 	name string
 }
 
 var (
-	companyRole = seedRole{id: fixedID("f1"), name: "Admin Perusahaan Contoh"}
-	groupRole   = seedRole{id: fixedID("f2"), name: "Admin Grup Contoh"}
+	positionDirector = seedPosition{id: fixedID("b1"), name: "Direktur"}
+	positionManager  = seedPosition{id: fixedID("b2"), name: "Manager"}
+	positionStaff    = seedPosition{id: fixedID("b3"), name: "Staff"}
+	positions        = []seedPosition{positionDirector, positionManager, positionStaff}
+
+	boardSatu     = &seedDivision{id: fixedID("d1"), company: companySatu, name: "Direksi"}
+	hrSatu        = &seedDivision{id: fixedID("d2"), company: companySatu, parent: boardSatu, name: "HR"}
+	warehouseSatu = &seedDivision{id: fixedID("d3"), company: companySatu, parent: boardSatu, name: "Gudang"}
+	boardDua      = &seedDivision{id: fixedID("d4"), company: companyDua, name: "Direksi"}
+	hrDua         = &seedDivision{id: fixedID("d5"), company: companyDua, parent: boardDua, name: "HR"}
+	divisions     = []*seedDivision{boardSatu, hrSatu, warehouseSatu, boardDua, hrDua} // a parent comes first
+
+	hrManagerSatu = seedCompanyRole{id: fixedID("f1"), division: hrSatu, position: positionManager, allKeys: true}
+	hrManagerDua  = seedCompanyRole{id: fixedID("f3"), division: hrDua, position: positionManager, allKeys: true}
+	// A Jabatan without a right: the HR app stays closed to its holder (BR12 of organization).
+	warehouseStaff = seedCompanyRole{id: fixedID("f4"), division: warehouseSatu, position: positionStaff}
+	companyRoles   = []seedCompanyRole{hrManagerSatu, hrManagerDua, warehouseStaff}
+
+	groupRole = seedRole{id: fixedID("f2"), name: "Admin Grup Contoh"}
 )
 
 type seedEmployee struct {
@@ -43,23 +82,23 @@ type seedPerson struct {
 	accountID     uuid.UUID
 	name          string
 	system, group bool
-	roleIn        []seedCompany // the Companies of the Company role
+	roles         []seedCompanyRole // one Jabatan per Company
 	employee      *seedEmployee
 }
 
 var seedPeople = []seedPerson{
 	{accountID: fixedID("a1"), name: "Rudi Hartono", system: true},
 	{
-		accountID: fixedID("a2"), name: "Sari Wulandari", roleIn: []seedCompany{companySatu},
+		accountID: fixedID("a2"), name: "Sari Wulandari", roles: []seedCompanyRole{hrManagerSatu},
 		employee: &seedEmployee{id: fixedID("e2"), company: companySatu, number: "001"},
 	},
 	{
-		accountID: fixedID("a3"), name: "Rina Kusuma", roleIn: []seedCompany{companySatu, companyDua},
+		accountID: fixedID("a3"), name: "Rina Kusuma", roles: []seedCompanyRole{hrManagerSatu, hrManagerDua},
 		employee: &seedEmployee{id: fixedID("e3"), company: companySatu, number: "002"},
 	},
 	{accountID: fixedID("a4"), name: "Dewi Anggraini", group: true},
 	{
-		accountID: fixedID("a5"), name: "Budi Santoso",
+		accountID: fixedID("a5"), name: "Budi Santoso", roles: []seedCompanyRole{warehouseStaff},
 		employee: &seedEmployee{id: fixedID("e5"), company: companySatu, number: "003"},
 	},
 }
@@ -86,16 +125,16 @@ func (p seedPerson) roleName() string {
 		return "Administrator Sistem"
 	case p.group:
 		return groupRole.name
-	case len(p.roleIn) > 0:
-		return companyRole.name
+	case len(p.roles) > 0:
+		return p.roles[0].name() // each seed person has the same Jabatan in every Company
 	}
 	return "-"
 }
 
 func (p seedPerson) roleCompanies() string {
-	names := make([]string, len(p.roleIn))
-	for i, company := range p.roleIn {
-		names[i] = company.name
+	names := make([]string, len(p.roles))
+	for i, role := range p.roles {
+		names[i] = role.division.company.name
 	}
 	if len(names) == 0 {
 		return "-"

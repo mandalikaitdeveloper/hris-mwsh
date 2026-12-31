@@ -14,7 +14,6 @@ import (
 	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/db"
-	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
 
@@ -32,7 +31,7 @@ func run(t *testing.T, kit *testkit.DB, sql string, args ...any) {
 func newAccount(t *testing.T, kit *testkit.DB, username string) uuid.UUID {
 	t.Helper()
 	id := uuid.NewV7()
-	run(t, kit, `INSERT INTO accounts (id, username) VALUES ($1, $2)`, id, username)
+	run(t, kit, `INSERT INTO accounts (id, username, display_name) VALUES ($1, $2, 'Contoh')`, id, username)
 	return id
 }
 
@@ -40,16 +39,6 @@ func newCompany(t *testing.T, kit *testkit.DB, code string) uuid.UUID {
 	t.Helper()
 	id := uuid.NewV7()
 	run(t, kit, `INSERT INTO companies (id, code, name) VALUES ($1, $2, $2)`, id, code)
-	return id
-}
-
-func newRole(t *testing.T, kit *testkit.DB, scope string, keys ...string) uuid.UUID {
-	t.Helper()
-	id := uuid.NewV7()
-	run(t, kit, `INSERT INTO roles (id, scope, name) VALUES ($1, $2, $3)`, id, scope, id.String())
-	for _, key := range keys {
-		run(t, kit, `INSERT INTO role_keys (role_id, key) VALUES ($1, $2)`, id, key)
-	}
 	return id
 }
 
@@ -205,71 +194,4 @@ func TestFindBoundEmployeeReadsTheOwnRowOnly(t *testing.T) {
 	// The filter alone would return this row, so the policy is what hides it.
 	_, _, err = find(mine, other)
 	require.ErrorIs(t, err, auth.ErrNotBound)
-}
-
-func TestCompanyRoleReturnsTheKeysOfThatCompanyOnly(t *testing.T) {
-	parallel(t)
-	kit := testkit.NewDB(t)
-	a, b, c := newCompany(t, kit, "A"), newCompany(t, kit, "B"), newCompany(t, kit, "C")
-	accountID, colleague := newAccount(t, kit, "abc"), newAccount(t, kit, "def")
-	assign := `INSERT INTO account_company_roles (company_id, account_id, role_id) VALUES ($1, $2, $3)`
-	run(t, kit, assign, a, accountID, newRole(t, kit, "company", "x:write", "x:read"))
-	run(t, kit, assign, b, accountID, newRole(t, kit, "company"))
-	run(t, kit, assign, c, colleague, newRole(t, kit, "company", "y:read"))
-	read := func(companyID uuid.UUID) (keys []permission.Key, held bool) {
-		require.NoError(t, db.InAccount(t.Context(), kit.App, accountID, func(ctx context.Context, tx pgx.Tx) error {
-			role, ok, err := auth.CompanyRole(ctx, tx, companyID, accountID)
-			keys, held = role.Keys, ok
-			return err
-		}))
-		return keys, held
-	}
-
-	keys, held := read(a)
-	require.True(t, held)
-	require.Equal(t, []permission.Key{"x:read", "x:write"}, keys)
-
-	keys, held = read(b)
-	require.True(t, held, "a role without keys is still a role")
-	require.Empty(t, keys)
-
-	_, held = read(c)
-	require.False(t, held, "the role of a colleague is not mine")
-
-	// The policy of the Company shows the role of the colleague, so only the filter can leave it out.
-	require.NoError(t, db.InCompany(t.Context(), kit.App, c, func(ctx context.Context, tx pgx.Tx) error {
-		_, ok, err := auth.CompanyRole(ctx, tx, c, accountID)
-		require.False(t, ok)
-		return err
-	}))
-}
-
-func TestGroupRoleTellsTheSystemRole(t *testing.T) {
-	parallel(t)
-	kit := testkit.NewDB(t)
-	system, ordinary, none := newAccount(t, kit, "abc"), newAccount(t, kit, "def"), newAccount(t, kit, "ghi")
-	assign := `INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)`
-	run(t, kit, `INSERT INTO account_group_roles (account_id, role_id) SELECT $1, id FROM roles WHERE is_system`, system)
-	run(t, kit, assign, ordinary, newRole(t, kit, "group", "x:read"))
-	read := func(accountID uuid.UUID) (isSystem bool, keys []permission.Key, held bool) {
-		require.NoError(t, db.InAccount(t.Context(), kit.App, accountID, func(ctx context.Context, tx pgx.Tx) error {
-			role, ok, err := auth.GroupRole(ctx, tx, accountID)
-			isSystem, keys, held = role.System, role.Keys, ok
-			return err
-		}))
-		return isSystem, keys, held
-	}
-
-	isSystem, keys, held := read(system)
-	require.True(t, held)
-	require.True(t, isSystem)
-	require.Empty(t, keys)
-
-	isSystem, keys, held = read(ordinary)
-	require.True(t, held)
-	require.False(t, isSystem)
-	require.Equal(t, []permission.Key{"x:read"}, keys)
-
-	_, _, held = read(none)
-	require.False(t, held)
 }

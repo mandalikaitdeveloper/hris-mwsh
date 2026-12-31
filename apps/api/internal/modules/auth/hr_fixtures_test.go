@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
 
@@ -53,11 +54,11 @@ type newCodes struct {
 	RecoveryCodes []string `json:"recovery_codes"`
 }
 
-// newHRPerson is a person with a role in the own Company, so the HR app opens to them.
+// newHRPerson is a person with a right in the own Company, so the HR app opens to them.
 func newHRPerson(t *testing.T, a *testkit.App) person {
 	t.Helper()
 	p := newPerson(t, a)
-	a.GiveCompanyRole(t, p.accountID, p.companyID)
+	a.GiveCompanyRole(t, p.accountID, p.companyID, permission.AccountAccess)
 	return p
 }
 
