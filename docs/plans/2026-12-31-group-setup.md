@@ -175,6 +175,9 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | launch | L1 to L4 of T10 | claude:opus | a10eeda → | dispatch `ctx_1f89d0a7d04a` | running | `/tmp/group-setup/spec-company3.md` |
 | launch | T18, mapping of T21, W1, F2 | claude:opus | a10eeda → | dispatch `ctx_23366cfcf2d5` | running | `/tmp/group-setup/spec-fe-a2.md` |
 | review-CODE | T4 to T6 | codex:gpt-6-luna | 214720f | six slices | 0 | r1: three APPROVED, three REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-org-r1.md`) |
+| review-CODE | T14 to T16 | codex:gpt-6-luna | a10eeda | five slices | 0 | r1: four APPROVED, one REVISE by S2, accepted (`docs/reviews/2026-12-31-group-setup-code-fe-b-r1.md`) |
+| launch | S1, S2, 3-F1 of T14 to T16 | claude:opus | ad6163b → | dispatch `ctx_4b2aaf36ecb9` | running | `/tmp/group-setup/spec-fe-b2.md` |
+| visual | T12 to T16 | claude:haiku, effort high | ad6163b | live Orca browser, `hris_core_group_setup`, API 3210, hr-web 3221 | running | before the UAT, which comes at the end |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.
