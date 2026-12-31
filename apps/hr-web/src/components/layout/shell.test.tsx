@@ -11,6 +11,9 @@ import { CompanyGate, GroupGate } from "./context-gate";
 import { SessionContext } from "./session-context";
 import { Shell } from "./shell";
 
+vi.mock("#/features/session/context-rights.functions", () => ({
+    contextRightsFn: async () => ({ permissions: [], references: [] }),
+}));
 vi.mock("#/features/session/start.functions", () => ({
     rememberContextFn: vi.fn(async () => {}),
     startFn: vi.fn(async () => ({ signedIn: false })),
@@ -156,7 +159,7 @@ async function page(path: string, ui: () => React.ReactNode, over = session()) {
 test("the start page greets and shows the button of the employee app only when it is open (AC49)", async () => {
     await page(`/c/${COMPANY}`, () => <StartPage mode="company" />);
     screen.getByRole("heading", { level: 1, name: "Selamat datang, Sari Wulandari" });
-    screen.getByText("Belum ada menu untuk perusahaan ini");
+    await screen.findByText("Belum ada menu untuk perusahaan ini");
     screen.getByText("Menu akan tampil di sini setelah tersedia untuk akun Anda.");
     expect(screen.getByRole("link", { name: "Buka Aplikasi Karyawan" }).getAttribute("href")).toBe(
         "http://localhost:3202/switch",

@@ -9,7 +9,12 @@ const SIGN_IN = "/login";
 export function createPageSession(queryClient: QueryClient) {
     let sync: ReturnType<typeof createTabSync> | undefined;
     let signingOut = false;
-    const end = createEndSession({ queryClient, tabs: { ended: () => sync?.ended() }, signInPath: SIGN_IN });
+    // A closed channel throws on a message, so nobody keeps it.
+    const ended = () => {
+        sync?.ended();
+        sync = undefined;
+    };
+    const end = createEndSession({ queryClient, tabs: { ended }, signInPath: SIGN_IN });
     const invalidate = (keys: readonly QueryKey[]) => {
         for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
     };
@@ -19,7 +24,15 @@ export function createPageSession(queryClient: QueryClient) {
         open(accountId: string) {
             const channel = createTabSync(TAB_APP, accountId, invalidate);
             sync = channel;
-            return channel.close;
+            return () => {
+                channel.close();
+                if (sync === channel) sync = undefined;
+            };
+        },
+        /** After a mutation: this tab reads these keys again, and so do the other tabs of the person (FD05, FD10). */
+        refresh(...keys: QueryKey[]) {
+            invalidate(keys);
+            sync?.changed(...keys);
         },
         end(reason: EndReason) {
             if (!signingOut) end(reason);
@@ -31,7 +44,7 @@ export function createPageSession(queryClient: QueryClient) {
         /** The sign-out is done, or failed with the cookie already gone. A full load keeps nothing (FS14). */
         leave() {
             queryClient.clear();
-            sync?.ended();
+            ended();
             window.addEventListener("pageshow", (event) => {
                 if ((event as PageTransitionEvent).persisted) window.location.reload(); // reason: a `pageshow` event
             });

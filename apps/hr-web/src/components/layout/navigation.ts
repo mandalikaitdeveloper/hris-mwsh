@@ -1,0 +1,65 @@
+/**
+ * The menu of both modes, in the order of `docs/modules/organization/ui.md`. An entry comes with its page: it names the
+ * operation that fills the page, and hides without that right (FS12).
+ */
+import type { ActiveContext } from "@hris/web-core/active-context";
+import { can, type Rights } from "@hris/web-core/rights";
+import { Building2, type LucideIcon } from "lucide-react";
+import type { FileRouteTypes } from "#/routeTree.gen";
+
+export type NavEntry = {
+    /** The same list has the same name in both modes, so a switch of the context can keep it (DS-HR04). */
+    screen: string;
+    label: string;
+    icon: LucideIcon;
+    operation: Parameters<typeof can>[1];
+    to: FileRouteTypes["to"];
+};
+
+const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
+    group: [
+        {
+            screen: "companies",
+            label: "Perusahaan",
+            icon: Building2,
+            operation: "GET /hr/group/companies",
+            to: "/group/companies",
+        },
+    ],
+    company: [
+        {
+            screen: "profile",
+            label: "Profil Perusahaan",
+            icon: Building2,
+            operation: "GET /hr/company",
+            to: "/c/$companyId/profile",
+        },
+    ],
+};
+
+export const homeOf = (context: ActiveContext) => (context.kind === "group" ? "/group" : `/c/${context.companyId}`);
+
+export const addressOf = ({ to }: Pick<NavEntry, "to">, context: ActiveContext): string =>
+    context.kind === "group" ? to : to.replace("$companyId", context.companyId);
+
+export const entriesOf = (context: ActiveContext, rights: Rights | undefined) =>
+    rights ? NAVIGATION[context.kind].filter(({ operation }) => can(rights, operation)) : [];
+
+/** The entry of an address, also on a page below it. */
+export const entryAt = (context: ActiveContext, path: string) =>
+    NAVIGATION[context.kind].find((entry) => `${path}/`.startsWith(`${addressOf(entry, context)}/`));
+
+/**
+ * Where a switch leads: the same screen in the new context, else its start page (DS-HR04). It asks for the rights there
+ * only when that context has the screen.
+ */
+export async function switchAddress(
+    from: NavEntry | undefined,
+    target: ActiveContext,
+    rightsOf: (context: ActiveContext) => Promise<Rights | undefined>,
+) {
+    const same = NAVIGATION[target.kind].find(({ screen }) => screen === from?.screen);
+    if (!same) return homeOf(target);
+    const rights = await rightsOf(target);
+    return rights && can(rights, same.operation) ? addressOf(same, target) : homeOf(target);
+}

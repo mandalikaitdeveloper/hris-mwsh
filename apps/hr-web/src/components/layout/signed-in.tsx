@@ -5,6 +5,7 @@ import { NoAccessCard } from "#/features/session/components/no-access-card";
 import type { CurrentSession } from "#/features/session/current-session.functions";
 import { currentSessionQueries } from "#/features/session/current-session.queries";
 import { signOutFn } from "#/features/session/sign-out.functions";
+import { RefreshContext } from "#/features/session/use-refresh";
 import type { PageSession } from "./page-session";
 import { SessionContext } from "./session-context";
 import { SessionWarning } from "./session-warning";
@@ -47,9 +48,11 @@ export function SignedIn({ initial, pageSession, children, ...shell }: Props) {
             {bare ? (
                 <NoAccessCard {...actions} />
             ) : (
-                <Shell session={session} {...shell} {...actions}>
-                    {children}
-                </Shell>
+                <RefreshContext value={pageSession.refresh}>
+                    <Shell session={session} {...shell} {...actions}>
+                        {children}
+                    </Shell>
+                </RefreshContext>
             )}
             <SessionWarning end={end} fixedEnd={session.expires_at} onStay={stay} onSignOut={actions.onSignOut} />
         </SessionContext>

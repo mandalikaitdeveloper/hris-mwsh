@@ -9,6 +9,9 @@ import { SignedIn } from "./signed-in";
 
 const server = vi.hoisted(() => ({ read: vi.fn(), signOut: vi.fn() }));
 vi.mock("#/features/session/current-session.functions", () => ({ currentSessionFn: server.read }));
+vi.mock("#/features/session/context-rights.functions", () => ({
+    contextRightsFn: async () => ({ permissions: [], references: [] }),
+}));
 vi.mock("#/features/session/sign-out.functions", () => ({ signOutFn: server.signOut }));
 
 const assign = vi.fn();

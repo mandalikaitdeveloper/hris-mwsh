@@ -14,6 +14,9 @@ import { COMPANY } from "../test/mock-api";
 
 const server = vi.hoisted(() => ({ read: vi.fn(), signOut: vi.fn(), receive: vi.fn() }));
 vi.mock("#/features/session/current-session.functions", () => ({ currentSessionFn: server.read }));
+vi.mock("#/features/session/context-rights.functions", () => ({
+    contextRightsFn: async () => ({ permissions: [], references: [] }),
+}));
 vi.mock("#/features/session/sign-out.functions", () => ({ signOutFn: server.signOut }));
 vi.mock("#/features/session/switch.functions", () => ({ receiveSwitchFn: server.receive }));
 

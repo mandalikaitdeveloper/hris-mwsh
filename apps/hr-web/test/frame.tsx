@@ -31,7 +31,16 @@ export const session = (over: Partial<CurrentSession> = {}): CurrentSession => (
 /** A small router around a component, so that links and parameters are real. */
 export async function renderAt(path: string, ui: () => ReactNode, queryClient = new QueryClient()) {
     const root = createRootRoute({ component: Outlet });
-    const paths = ["/", "/c/$companyId", "/group", "/no-access", "/recovery-codes"] as const;
+    const paths = [
+        "/",
+        "/c/$companyId",
+        "/c/$companyId/profile",
+        "/group",
+        "/group/companies",
+        "/group/companies/$companyId",
+        "/no-access",
+        "/recovery-codes",
+    ] as const;
     const routes = paths.map((at) => createRoute({ getParentRoute: () => root, path: at, component: ui }));
     const router = createRouter({
         routeTree: root.addChildren(routes),

@@ -35,6 +35,9 @@ vi.mock("#/features/session/sign-in.functions", () => ({
     finishWithCodeFn: server.code,
     startOverFn: vi.fn(),
 }));
+vi.mock("#/features/session/context-rights.functions", () => ({
+    contextRightsFn: async () => ({ permissions: [], references: [] }),
+}));
 vi.mock("#/features/session/start.functions", () => ({
     sidebarFn: async () => ({ collapsed: false }),
     saveSidebarFn: vi.fn(),

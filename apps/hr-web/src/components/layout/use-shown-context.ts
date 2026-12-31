@@ -4,6 +4,7 @@
  * what the start page would open. An address of a Company that the Account may not use shows none: the last one beside
  * that address would mislead. Nothing but the shell reads this: no request and no link to home uses it.
  */
+import { type ActiveContext, company, group } from "@hris/web-core/active-context";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
@@ -13,9 +14,13 @@ import { startContextQueries } from "#/features/session/current-session.queries"
 
 export const GROUP = "group";
 
+/** BR1 of the module company: "Grup" while the Group has no name. The session answer holds no name yet (T7 adds it). */
+const groupName = SHELL_TEXT.group;
+
 export function useShownContext(session: CurrentSession) {
     const { companyId } = useParams({ strict: false }) as { companyId?: string }; // reason: any route of the layout
-    const inGroup = useRouterState({ select: ({ location }) => location.pathname === "/group" });
+    const inGroup = useRouterState({ select: ({ location }) => location.pathname.split("/")[1] === GROUP });
+    // In the Group mode an id in the address is the opened Company, not the context.
     const active = inGroup ? GROUP : session.companies.find(({ id }) => id === companyId)?.id;
 
     const unknown = companyId !== undefined && !active;
@@ -24,10 +29,12 @@ export function useShownContext(session: CurrentSession) {
     if (active && active !== last) setLast(active);
 
     const start = useQuery({ ...startContextQueries.current(), enabled: !active && !last && !unknown });
-    const context = start.data?.signedIn ? start.data.context : undefined;
-    const opened = context?.kind === "group" ? GROUP : context?.companyId;
+    const first = start.data?.signedIn ? start.data.context : undefined;
+    const opened = first?.kind === "group" ? GROUP : first?.companyId;
 
     const value = unknown ? undefined : (active ?? last ?? opened);
-    const name = value === GROUP ? SHELL_TEXT.group : session.companies.find(({ id }) => id === value)?.name;
-    return { active, unknown, shown: value && name ? { value, name } : undefined };
+    const name = value === GROUP ? groupName : session.companies.find(({ id }) => id === value)?.name;
+    // Only this one goes into a link or a request.
+    const context: ActiveContext | undefined = active === GROUP ? group : active ? company(active) : undefined;
+    return { context, unknown, groupName, shown: value && name ? { value, name } : undefined };
 }

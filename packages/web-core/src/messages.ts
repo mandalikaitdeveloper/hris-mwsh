@@ -53,6 +53,9 @@ export const UI_TEXT = {
     greeting: (name: string) => `Selamat datang, ${name}`,
 } as const;
 
+/** The texts of `SubmitButton`. An edit form without a change shows no line. */
+export const SUBMIT_TEXT = { busy: "Menyimpan...", incomplete: "Lengkapi", unchanged: "" } as const;
+
 export type KnownCode = keyof typeof ERROR_TEXT;
 
 /** Better texts of one feature, in its `labels.ts`: by error code, or by `<field>.<detail code>`. */

@@ -2,11 +2,13 @@
 import { type ActiveContext, company, group } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
 import { ERROR_TEXT } from "@hris/web-core/messages";
+import { can } from "@hris/web-core/rights";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 import { rememberContextFn } from "#/features/session/start.functions";
 import { NotFoundPage, RouteError } from "./route-states";
 import { useSession } from "./session-context";
+import { useRights } from "./use-rights";
 
 /**
  * The next sign-in opens this context (BR34). A write, not a read (FT05): a lost one only costs that convenience. The
@@ -34,7 +36,24 @@ export function CompanyGate({ companyId, children }: { companyId: string; childr
 export function GroupGate({ children }: { children: ReactNode }) {
     const allowed = useSession().group_keys.length > 0;
     useRemember(group, allowed);
-    if (allowed) return children;
+    return allowed ? children : <RefusedPage />;
+}
+
+type OperationGateProps = {
+    context: ActiveContext;
+    /** The operation that fills the page. */
+    operation: Parameters<typeof can>[1];
+    children: ReactNode;
+};
+
+/** A page without its right shows the no-permission page, not an error of its data (DS-M08). */
+export function OperationGate({ context, operation, children }: OperationGateProps) {
+    const { rights, error } = useRights(context);
+    if (rights) return can(rights, operation) ? children : <RefusedPage />;
+    return error ? <RouteError error={error} /> : null;
+}
+
+function RefusedPage() {
     const refused = { status: 403, code: "permission_denied", message: ERROR_TEXT.permission_denied };
     return <RouteError error={new AppError({ ...refused, details: [], requestId: "" })} />;
 }
