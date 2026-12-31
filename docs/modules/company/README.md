@@ -103,6 +103,7 @@ Out of scope: the tax number and the legal name (the owner did not choose them),
 | BR6 | A Company is never deleted | service | planned |
 | BR7 | A new Company opens for the system role only, until somebody holds a Jabatan in it. A Group right sets it up from the Group mode at once | service | planned |
 | BR8 | A logo is a JPEG or PNG of at most 2 MB. The server checks and rewrites it before anybody sees it. Without a logo, the app shows the initials | service | planned |
+| BR10 | The installation holds at most 100 Companies, inactive ones included | service | planned |
 | BR9 | A failed logo upload never blocks a Company or changes its current logo | service, hr-web | planned |
 
 ## Acceptance criteria
@@ -119,6 +120,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC6 | BR6 | Given a Company, then no operation deletes it | - | contract check |
 | AC7 | BR7 | Given Rina adds PT C, then she can fill its Divisions at once; its daily work is 404 for her | group | HTTP test |
 | AC8 | BR8 | Given a text file named `logo.png`, when it is uploaded, then it is refused and the old logo stays | company | HTTP test |
+| AC10 | BR10 | Given 100 Companies, when Rina adds one more, then it is refused with the reason | group | HTTP test |
 | AC9 | BR9 | Given the storage is down, when Rina adds a Company with a logo, then the Company exists with its initials, and the page offers a retry | group | service test |
 
 ## Abuse cases
@@ -191,6 +193,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - Q: which storage does this product use → A: IDCloudHost, with an own bucket and own keys (user). A probe of the signed PUT
   comes first in the plan
 
+- ASSUMPTION: at most 100 Companies (BR10), from the code review: the session and the setup summary read all of them, so the number needs a bound
 - Q: which storage for local tests → A: MinIO on the own machine (user). The probe against IDCloudHost moves before the first deploy
 
 ## Coverage
@@ -200,7 +203,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user |
-| CV4 | Rules and examples | Clear | BR1 to BR9, AC1 to AC9 |
+| CV4 | Rules and examples | Clear | BR1 to BR10, AC1 to AC10 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR5, BR6 |
 | CV6 | States and transitions | Clear | active and inactive (BR5) |
 | CV7 | UX flow and list mode | Clear | The list of Companies is `paged`, the default |

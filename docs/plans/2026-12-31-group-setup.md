@@ -76,6 +76,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | company AC7 | T3, T4, T19 | HTTP test: a Division in the new Company is saved, and its Company context is 404 for the Group admin; UAT |
 | company AC2 to AC6 | T3, T13 | HTTP tests; component test of the field message |
 | company AC8, AC9 | T10, T18 | HTTP test with a false image; the fake storage fails |
+| company AC10 | T3 | HTTP test at the limit, and ten parallel adds |
 | company AB1 to AB3 | T10 | HTTP tests with the fake |
 | company AB4 | T3 | ten parallel changes at one version |
 | organization AC1 to AC4, AC6, AC15 | T4, T14 | HTTP tests; component tests of the messages |
@@ -147,6 +148,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | launch | T12, T13 | claude:opus | 1ef6157 → | dispatch `ctx_1e2336e69de0` | running | `/tmp/group-setup/spec-fe-a.md` |
 | launch | T10, C1, C2 | claude:opus | b498ab3 → | dispatch `ctx_2596adb02763` | running | `/tmp/group-setup/spec-company2.md` |
 | fix | T11, UI-2-1 | claude:sonnet | 39b58f6 → e913271 | ui 124/124, lint, check | 0 | Tooltip of the tree; the coordinator reran the tests |
+| review-CODE | T3, T9 | codex:gpt-6-luna | 29c2f54, c1d7c10 | five slices | 0 | r1: two slices APPROVED, three REVISE; two code findings accepted, one doc finding fixed, one rejected (`docs/reviews/2026-12-31-group-setup-code-be-r1.md`) |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

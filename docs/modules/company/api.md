@@ -12,6 +12,7 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 | GET | `/hr/group/companies/{company_id}` | group | One Company, also an inactive one | `company_setup:read` | 200 | 401, 403, 404 |
 | PATCH | `/hr/group/companies/{company_id}` | group | Change | `company_setup:write` | 200 | 401, 403, 404, 409, 422 |
 | POST | `/hr/group/companies/{company_id}/deactivate`, `/activate` | group | Change the status, with a reason code | `company_setup:change_status` | 200 | 401, 403, 404, 409, 422 |
+| GET | `/hr/group/companies/options` | group: a Group form chooses a Company | At most 20 active Companies: `id`, `label` (name), `hint` (code); query `q` and `ids` | reference `company`: `organization_setup:read`, `account_setup:read`, or `company_setup:read` | 200 | 401, 403, 422, 429, 503, 504 |
 | GET | `/hr/company` | company | Own profile | `company:read` | 200 | 401, 403, 404 |
 | PATCH | `/hr/company` | company | Change the own profile, without the code | `company:write` | 200 | 401, 403, 404, 409, 422 |
 | POST | `/hr/group/companies/{company_id}/logo/uploads`, `/hr/company/logo/uploads` | group, company | Sign a transfer: size and type in, address and headers out | the write key of the mode | 201 | 401, 403, 404, 413, 422, 429, 503 |
@@ -30,6 +31,7 @@ The summary holds counts and names of Companies only, no person. `ui.md` → Gro
 
 ## Error codes
 
+- The 101st Company is 409 `limit_reached`.
 - A taken code is 409 `code_taken` at the path `code`.
 - A completion of an upload that is unknown, expired, of another Account, or of another Company is 404. A second completion is 409
   `invalid_state`.
