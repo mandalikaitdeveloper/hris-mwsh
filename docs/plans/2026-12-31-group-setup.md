@@ -96,6 +96,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | organization AB1 | T4, T5, T7 | isolation test per operation |
 | organization AB2 | T4 | ten rounds of two moves that would form a cycle |
 | organization AB3, AB4 | T5, T6 | HTTP tests |
+| organization AB7 | T7 | HTTP test with and without the second right |
 | organization AB6 | T7 | HTTP test: no link, no end of sessions, no change |
 | organization AB5 | T1, T5 | HTTP test and a raw SQL write |
 
@@ -173,7 +174,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | security | T14 to T16 | claude:opus | d918f18 → 9106cb9 | frontend-security-review | 0 | S1 and S2 low, both accepted: S2 by FF08 |
 | build | T7 | claude:opus | a10eeda → 9f7eaaa | T7 Verification, lint, `sqlc diff`, rules, 18 broken guards | 0 | `/tmp/group-setup/report-people.md` |
 | build | T8 | claude:opus | d5d5b97 → 8f7dbbb | T8 Verification, app, archtest, db, organization, 5 broken guards | 0 | the coordinator reran the contract and takeover tests after the merge |
-| security | T7, T8, T21 | claude:opus | 9f7eaaa | backend-security-review | 0 | P1 accepted, P2 waits for the owner, P3 and P4 accepted risks |
+| security | T7, T8, T21 | claude:opus | 9f7eaaa | backend-security-review | 0 | P1 accepted, P2 decided by the owner: the link needs two rights, P3 and P4 accepted risks |
 | launch | T17, T19, W2, D3, D6 | claude:opus | 6b48602 → | track fe-a | running | `/tmp/group-setup/spec-fe-a3.md` |
 | fix | T10 | claude:opus | a10eeda → 8eb32eb | L1 to L4, T10 Verification, lint, rules | 0 | the worst accepted file takes 2.6 s instead of 37 s |
 | fix | T21 mapping, W1, F2 | claude:opus | a10eeda → 7baf05b | session, layout, company, ui tests | 0 | 7 broken guards |

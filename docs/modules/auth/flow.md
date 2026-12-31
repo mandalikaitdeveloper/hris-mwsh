@@ -116,7 +116,9 @@ A challenge, a wrong attempt, and the issue of a handoff key are no change of th
 
 HR of a Company may issue a link, void it, or end sessions only when both hold: every key of the target in this Company is a key of
 the actor, and the target has no role in another Company and no Group role. Otherwise 403, and a holder of the Group key does it.
-A holder of a Group key may do it for an Account whose Group keys the actor holds.
+"Belongs to this Company" means a Jabatan or a bound Employee here. An Employee of another Company counts as access elsewhere.
+A holder of a Group key may do it for an Account whose Group keys the actor holds. To **issue a link** for an Account with a right in some Company, the actor also
+needs `organization_setup:grant` (owner, 2026-12-31): a link lets its holder set the password, so it gives those rights. To end sessions or a link needs no second right.
 
 The policy of a Company hides the roles in other Companies. So the service works in one transaction, in this order:
 
