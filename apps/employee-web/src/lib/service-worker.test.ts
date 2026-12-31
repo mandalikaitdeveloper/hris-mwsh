@@ -142,4 +142,8 @@ test("AC54: the offline page has no script and no data, and holds the words of t
         expect(page).toContain(text);
     }
     expect(page).not.toContain("Data yang belum disimpan");
+    // Without a network, a file outside the build list does not load. The logo is the only one.
+    const files = [...page.matchAll(/(?:url\(|src=|<link[^>]*href=)"([^"]+)"/g)].map((match) => match[1]);
+    expect(files).toEqual(["/bff/icon/192"]);
+    expect(build().list).toContain(files[0]);
 });
