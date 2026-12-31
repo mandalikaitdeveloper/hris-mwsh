@@ -1,8 +1,9 @@
-# Security Review: be-company, T3
+# Security Review: be-company, T3 and T10
 
 Date: 2026-12-31 · Gate: `backend-security-review` · Author: `claude:opus-5.6`, the building session, so this is a self-review
-Scope: `7e0058b..29c2f54`: `apps/api/internal/modules/company/` and `apps/api/internal/platform/pagination/`. The logo (T10) and `GET /hr/group/setup` (T8) are not in it
-Status: OPEN, two low findings wait for a disposition
+Scope of T3: `7e0058b..29c2f54`: `apps/api/internal/modules/company/` and `apps/api/internal/platform/pagination/`. `GET /hr/group/setup` (T8) is not in it
+Scope of T10: `ca7a9ed..05a15d9`, the logo. It has its own part at the end
+Status: OPEN. C1 and C2 of T3 are fixed. One medium (L4) and three low findings (L1 to L3) of T10 wait for a disposition
 
 Operations reviewed, 11: `get-group-profile`, `rename-group`, `list-companies`, `list-company-options`, `add-company`, `get-company`, `change-company`,
 `deactivate-company`, `activate-company`, `get-own-company`, `change-own-company`.
@@ -11,8 +12,8 @@ Operations reviewed, 11: `get-group-profile`, `rename-group`, `list-companies`, 
 
 | ID | Severity | Location | Rule | Finding and consequence | Proposed fix | Disposition |
 |---|---|---|---|---|---|---|
-| C1 | low | `service_companies.go`, `Change` | S02, D12 | A PATCH without a real change still raises the version and writes `company.changed` with an empty field list. A person with the write right can fill the append-only log with empty entries, and another open form becomes stale without a reason | After the lock, check status and version, and return the present record when `changedFields` is empty. Test: the version and the log stay | open |
-| C2 | low | `dto.go`, `CompanyChangeInput`, `CompanyProfileInput` | H02 | Huma reads `null` for an optional field as a missing one. A client that sends `"address": null` to remove the address gets 200, and the address stays. The contract type allows only a text, so the typed web client cannot send it | Name it in the OpenAPI description of the three fields: "null leaves it as it is". A refusal would need a raw body, which H03 forbids | open |
+| C1 | low | `service_companies.go`, `Change` | S02, D12 | A PATCH without a real change still raises the version and writes `company.changed` with an empty field list. A person with the write right can fill the append-only log with empty entries, and another open form becomes stale without a reason | After the lock, check status and version, and return the present record when `changedFields` is empty. Test: the version and the log stay | accepted, fixed in `8c3f5b5`. Test: `TestAChangeWithoutANewValueKeepsTheVersionAndWritesNoEntry`; it failed before the fix |
+| C2 | low | `dto.go`, `CompanyChangeInput`, `CompanyProfileInput` | H02 | Huma reads `null` for an optional field as a missing one. A client that sends `"address": null` to remove the address gets 200, and the address stays. The contract type allows only a text, so the typed web client cannot send it | Name it in the OpenAPI description of the three fields: "null leaves it as it is". A refusal would need a raw body, which H03 forbids | accepted, fixed in `8c3f5b5`: both change DTOs say it for the address, the phone, and the email |
 
 No high and no medium finding.
 
@@ -56,3 +57,60 @@ No high and no medium finding.
 
 Nine changes of the code through a build overlay: version and status of the profile change, version and old status of the status change, version of the Group name, both limits of the
 options, the Company of the audit entry, and the filter of active options. Each one turned its test red.
+
+## T10: the logo
+
+Operations reviewed, 6: `start-company-logo-upload`, `complete-company-logo-upload`, `remove-company-logo`, and the same three with `own-company`. Also the new
+`logo_url` of the list, the detail, and the profile, and `Service.LogoURLs`.
+
+### Findings of T10
+
+| ID | Severity | Location | Rule | Finding and consequence | Proposed fix | Disposition |
+|---|---|---|---|---|---|---|
+| L4 | medium | `logo_image.go`, `rewrite` | C01, S22 | The pixel limit does not bound the decode time. A progressive JPEG can hold very many almost empty scans, and the decoder walks the whole image for each one. Measured at 4000 x 4000 pixels in gray: 500 scans (21 KB) took 7 s, 2000 scans (84 KB) took 37 s. About 50 000 scans fit into 2 MB, so one file can take about 15 minutes (an estimate from these times, on a busy machine). The decode ignores the end of the request and keeps its slot. Two such files from one person with the write right stop each logo of every Company and use two processor cores | Before the decode, walk the JPEG markers and refuse a file with more than about 30 scans with the 422 of an unreadable image. Give the decoder a reader that returns the error of `ctx`, so an ended request frees its slot. Test both with a made-up file. L1 lowers the repeats. Reported by the automated review of the commit, then measured | open |
+| L1 | low | `service_logo.go`, `CompleteLogo` | S22, C01 | Only the start has a rate limit. A person with the write right can repeat a completion that fails, for the 5 minutes of the upload. Each call reads up to 2 MB and can decode up to 16 million pixels. Two such calls at once hold both slots, so the logos of other Companies wait until 504 | Count the completion with its own limit, for example the numbers of the start. It adds 429 to the contract of the completion | open |
+| L2 | low | `logo_image.go`, `rewrite` | S19, S22 | The 2 MB limit covers the sent file only, not the rewritten one. A noisy JPEG of 4000 x 4000 pixels grew from 424 KB to 845 KB in a measurement, about two times. The worst case of a made-up PNG is not measured. A list of Companies loads each logo at its full size | Refuse a result above a limit with the 422 of too many pixels, or make the image smaller. The number is a decision | open |
+| L3 | low | `errors.go`, `toLogoError`; `filestore/s3.go`, `fail` | E04, OWASP-A09 | `filestore.ErrUnavailable` is an error body, so Huma sends it and nobody logs its cause. The request log shows route and 503 only. An operator cannot tell a wrong key from a storage that is down | Log the cause once where the 503 is made. `platform/filestore` is the better place, because each later upload needs it | open |
+
+No high finding.
+
+### Coverage of T10 (owasp.md)
+
+- Idempotency: not found: the README has an approved row for the start. The completion has one effect: ten parallel calls show the logo once.
+- Race conditions: not found: the completion and the removal lock the row of the Company and check its status again. Ten logos at once leave the shown object and nine
+  delete jobs. Ten removals write one entry.
+- N+1: not found: the signature needs no query and no network call. The list still runs the same statements for 1 and 20 rows.
+- Checked, not found: OWASP-A01, A02, A04 to A08, A10, API1 to API3, API5, API6, API8 to API10
+- OWASP-A03: n/a: no dependency changed
+- OWASP-A09: found: L3
+- API4: found: L1, L2, L4
+- API7: n/a: the API opens no address from a request. The host of the storage comes from the environment
+
+### Checked in T10, no issue
+
+- Access: each operation declares its write key, and its handler checks the same constant first. The access test has a row for each of the six.
+- Isolation: the Company mode has no Company in its input. An upload of another Company or of another Account is 404, also through the path of the Group mode.
+- File: the first bytes choose the format. SVG, HTML, GIF, text, and a broken image are 422. The pixels are checked before the full decode.
+- Rewrite: the EXIF block of a JPEG, a text chunk of a PNG, and bytes behind the image are gone. A PNG keeps its clear background.
+- Size: the announced size is the limit of the read, so a storage that does not check the signature is no way around it.
+- Reused address: the completion never reads the temporary key again, and the final key is written once.
+- Failure: a rollback deletes the new object. `ErrUploadCompleted` and an error of the commit itself never do, because the logo can show it. The clean-up covers the rest.
+- D03: no storage call runs inside a transaction. The delete jobs and the audit entries are inside it.
+- Memory (the time is L4): two rewrites at once per process. An estimate, not measured: a PNG with 16 bits needs 128 MB, and a progressive JPEG without subsampling about 240 MB.
+  So plan about 500 MB for this work in the size of the server.
+- Answers and logs: no answer has a field for a key. The signed address holds the final key, as ADR 0024 decides. No log line and no audit entry holds an address.
+- Not in this review: the rule for the storage provider (`If-None-Match`, signed size) needs the probe against IDCloudHost before the first deploy.
+
+### Abuse-case walk of T10
+
+| Operation | 1 tamper | 2 repeat | 3 access | 4 foreign id | 5 amount | 6 posted | 7 file/CSV |
+|---|---|---|---|---|---|---|---|
+| `POST …/logo/uploads` | ok, no key in the input | ok (approved row, 20 per minute) | ok | ok, 404 | ok (0, -1, above 2 MB) | n/a | ok (two types) |
+| `POST …/logo/uploads/{upload_id}/complete` | ok | ok (409); L1 for a failing one | ok | ok, 404 | ok (413) | n/a | kind ok (422); L4 for the time |
+| `DELETE …/logo` | ok | ok, no second entry | ok | ok, 404 | n/a | n/a | n/a |
+
+### Guards of T10 that failed once when removed
+
+18 changes of the code through a build overlay, each one red: the announced size, the pixels and their exact limit, the slot and the number of slots, the rewrite, the
+three decisions about the new object, the lock of the row, the old key, the status, both limits of the start, the limit of the options per address, the size at the
+start, a storage without signatures, and the Company of the upload.
