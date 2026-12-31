@@ -44,9 +44,9 @@ Most operations have two addresses with one service behind them:
 | Method | Path, Company and Group | Purpose | Permission | Success | Errors |
 |---|---|---|---|---|---|
 | POST | `/hr/accounts/search`, `/hr/group/accounts/search` | List, keyset. A POST, because the text holds names | `account:read`, `account_setup:read` | 200 | 401, 403, 404, 422, 504 |
-| POST | `/hr/accounts`, `/hr/group/accounts` | Add a person; the answer holds the link token once | `account:write`, `account_setup:write` | 201 | 401, 403, 404, 409, 422, 429 |
+| POST | `/hr/accounts`, `/hr/group/accounts` | Add a person; the answer holds the link token once | `account:write`, `account_setup:write` | 201 | 401, 403, 404, 409, 422, 429, 503 |
 | GET | `/hr/accounts/{id}`, `/hr/group/accounts/{id}` | One person | read | 200 | 401, 403, 404 |
-| PATCH | the same | Change name and email | write | 200 | 401, 403, 404, 409, 422 |
+| PATCH | the same | Change name and email. A sent email counts in the limit of adding | write | 200 | 401, 403, 404, 409, 422, 429, 503 |
 | PUT, DELETE | `/hr/accounts/{id}/role`, `/hr/group/accounts/{id}/companies/{company_id}/role` | Give, replace, or take a Jabatan | write; a Jabatan with rights also needs the check below | 200, 204 | 401, 403, 404, 409, 422 |
 | PUT, DELETE | `/hr/group/accounts/{id}/group-role` | Give, replace, or take the Group role | `account_setup:write` | 200, 204 | 401, 403, 404, 409, 422 |
 
@@ -61,6 +61,9 @@ A change that gives or takes rights in the Group mode needs a reason code (BR18)
 **Rules for people**
 
 - Each change of a person sends the `version` of the Account, a change of a Jabatan or a Group role included; a `DELETE` sends it as a query parameter. Each one raises it (D12).
+- Adding a person and changing an email: 30 per minute per Account together (S15).
+- The search finds a part of the name or the start of the username, never an email.
+- When HR of a Company takes the Jabatan of a person without an Employee, that person leaves the list there. Only the Group can add the person again.
 - The own Account is 403 in each change here (BR8). A closed Account is 409 `invalid_state`; only taking a role stays possible.
 - A new person in the Group mode needs a Jabatan or a Group role, else 422 at `roles`. The same Company twice is 422 too.
 - `name_from_employee` says that the name comes from the Employee, so it cannot change here. In the Company mode it speaks of an Employee of this Company only (BR17).

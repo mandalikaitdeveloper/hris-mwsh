@@ -131,7 +131,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 - Team mode: `solo`
 - Positions: `SA=Owner; ARC=Owner; BE=Owner; FE=Owner; QA=Owner`
 - QA report: docs/qa/2026-12-31-group-setup.md, written in T20
-- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3), then `bcac37b` (T4 to T6), `486e8cc` (T21), and the logo operations of T10
+- Contract SHA: `02cebea` (keys, error codes), then `da8b48e` (operations of T3), then `bcac37b` (T4 to T6), `486e8cc` (T21), the logo operations of T10, and `6b48602` (people, setup summary)
 - Fork SHA (track worktrees start here): `de18bf7` for `contract` and `ui`; `7e0058b` (the merge of the contract) for `be-company`, `be-org`, and `be-files`
 - Base commit: `f14700c`
 - Environment per track: `contract` uses `hris_core_group_setup`, Redis 8, API port 3210. `ui` needs no database and no port. The test Redis is 13 for `be-company`, 14 for
@@ -171,7 +171,10 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | build | T15 | claude:opus | 6b4fc0c → 7fc2af8 | T15 Verification | 0 | 172 tests |
 | build | T16 | claude:opus | 7fc2af8 → d918f18 | T16 Verification, lint, check, build, greps | 0 | 191 tests, 17 broken guards; bundle 283 of 300 KB |
 | security | T14 to T16 | claude:opus | d918f18 → 9106cb9 | frontend-security-review | 0 | S1 and S2 low, both accepted: S2 by FF08 |
-| launch | T7, T8 | claude:opus | a10eeda → | dispatch `ctx_cfddd55f6709` | running | `/tmp/group-setup/spec-people.md` |
+| build | T7 | claude:opus | a10eeda → 9f7eaaa | T7 Verification, lint, `sqlc diff`, rules, 18 broken guards | 0 | `/tmp/group-setup/report-people.md` |
+| build | T8 | claude:opus | d5d5b97 → 8f7dbbb | T8 Verification, app, archtest, db, organization, 5 broken guards | 0 | the coordinator reran the contract and takeover tests after the merge |
+| security | T7, T8, T21 | claude:opus | 9f7eaaa | backend-security-review | 0 | P1 accepted, P2 waits for the owner, P3 and P4 accepted risks |
+| launch | T17, T19, W2, D3, D6 | claude:opus | 6b48602 → | track fe-a | running | `/tmp/group-setup/spec-fe-a3.md` |
 | fix | T10 | claude:opus | a10eeda → 8eb32eb | L1 to L4, T10 Verification, lint, rules | 0 | the worst accepted file takes 2.6 s instead of 37 s |
 | fix | T21 mapping, W1, F2 | claude:opus | a10eeda → 7baf05b | session, layout, company, ui tests | 0 | 7 broken guards |
 | build | T18 | claude:opus | 7baf05b → 59bf01a | T18 Verification 211, all of hr-web 608, ui 145, web-core 160, lint, check, build, greps | 0 | bundle 286 of 300 KB; no browser yet |
