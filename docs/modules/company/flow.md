@@ -57,7 +57,8 @@ Each mutation writes one entry in its transaction. An entry holds ids, field nam
 | `company.deactivated`, `company.activated` with the reason code | the status changes | that Company |
 | `company.logo_changed`, `company.logo_removed` | the completion, the removal | that Company |
 
-The start of an upload changes no business data. It writes a log line only.
+The start of an upload also writes one: `company.logo_upload_started`, with the id of the upload. The cleanup job is a system actor and writes its
+counts to the log, as the cleanup of `auth` does.
 
 ## Jobs and cross-module calls
 

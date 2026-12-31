@@ -140,7 +140,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | S11 | No `Idempotency-Key` for the start of an upload | a repeat makes one more temporary row that a job removes; the completion has one effect |
 | S14 | The status has its own key and a reason code | a deactivation stops every person of a Company |
 | S19 | A logo shows inline from a signed address, not as an attachment | it is an image that the server wrote itself (ADR 0024) |
-| D09, T09 | Exception: `GET /hr/group/setup` reads each active Company in turn, at most 100 | row level security has no bypass (ADR 0009, 0025) |
+| D09, T09 | Exception: `GET /hr/group/setup` reads each active Company in turn, at most 100 | approved in ADR 0025: row level security has no bypass, so no single statement can read all |
 
 ## Weak points of the request
 

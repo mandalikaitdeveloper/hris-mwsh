@@ -25,7 +25,9 @@ Technical part:
   policy for reads: the rows of a Jabatan that the set Account holds. It follows the pair of policies of ADR 0022.
 - `db.InCompanies` runs one transaction that sets one Company after the other, never two at once. **Exception to ADR 0008**, which asks
   for one transaction per Company. It has four callers: a new person with several Jabatan, the detail of a person in the Group mode, the
-  setup summary, and the copy of a structure. All four are setup work, and a half result would mislead. A list of callers in a test keeps it
+  setup summary (at most 100 Companies), and the copy of a structure. For these four it is also the exception to D09 and T09: row level security
+  has no bypass (ADR 0009), so one statement cannot read several Companies. The test of each asserts a fixed number of statements per Company.
+  All four are setup work, and a half result would mislead. A list of callers in a test keeps it
   closed.
 - The registry describes each key for the editor: module, level (`read`, `write`, or `action`), and an Indonesian label. The web app shows the
   catalog and never names a key (FS12).
