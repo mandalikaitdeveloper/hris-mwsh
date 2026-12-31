@@ -19,8 +19,8 @@ Check the state that a lock protects again after the lock, in the transaction th
 
 ## Guard
 
-`.agents/skills/backend-dev-flow/references/rules/data.md` (D14) cites L001. The helpers `inHRAccount`, `lockOwnAccount`, and `changeTarget` in
-`apps/api/internal/modules/auth/` lock the Account first and then check its role, its session, or its rights as a target. `signin_role_race_test.go` holds the real interleavings.
+`.agents/skills/backend-dev-flow/references/rules/data.md` (D14) cites L001. The helpers `inHRAccount`, `lockOwnAccount`, and
+`changeTarget` in `apps/api/internal/modules/auth/` lock the Account first. Then they check its role, its session, or its rights as a target. `signin_role_race_test.go` holds the real interleavings.
 
 ## Evidence
 

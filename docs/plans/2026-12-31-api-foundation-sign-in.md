@@ -138,6 +138,7 @@ T8 does not need the module of T7: it writes its own files of the package. `.cla
 | gate | code, round 2 | codex:gpt-6-luna | 84b6b28 | read-only, the delta | 0 | APPROVED: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r2.md` |
 | gate | full gate | claude:opus-5.6 | 84b6b28 | `backend-verify` steps, one by one | 0 | lint, fmt, vet, sqlc diff, contract, rules, govulncheck; `go test -race ./...` in 18 packages; 245 script tests. `web`: n/a, no web package |
 | gate | code, round 3 | codex:gpt-6-luna | 9825455 | read-only, documents only | 0 | REVISE: F1 accepted (text), F2 rejected: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r3.md` |
+| gate | code, round 4 | codex:gpt-6-luna | dce49a7 | read-only, documents only | 0 | APPROVED: `docs/reviews/2026-12-31-api-foundation-sign-in-code-be-r4.md`; `check:lessons` was red at this commit (one long sentence), fixed in the next one |
 
 ## Record
 
