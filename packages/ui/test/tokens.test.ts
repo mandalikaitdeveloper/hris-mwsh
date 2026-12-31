@@ -14,7 +14,9 @@ const documented = [...(design.split("typography:")[0] ?? "").matchAll(/^\s{2}([
 type Rgb = number[];
 
 const rgb = (name: string): Rgb => {
-    const hex = tokens.get(name);
+    // A token may take the value of another one: `--band: var(--accent-foreground);`.
+    const alias = new RegExp(`--${name}: var\\(--([a-z-]+)\\);`).exec(css)?.[1];
+    const hex = tokens.get(alias ?? name);
     if (!hex) throw new Error(`styles.css has no token --${name}`);
     return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 };
@@ -73,6 +75,23 @@ describe("tokens (DS-C01, DS-A01)", () => {
 
     it.each(["card", "background", "muted"])("the border of a control reaches 3:1 on %s", (surface) => {
         expect(contrast(rgb("input"), rgb(surface))).toBeGreaterThanOrEqual(3);
+    });
+
+    it.each(["band-foreground", "band-muted"])("text %s on the band reaches 4.5:1", (text) => {
+        expect(contrast(rgb(text), rgb("band"))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("shows the focus ring at 3:1 on the band (DS-A02)", () => {
+        expect(contrast(rgb("ring"), rgb("band"))).toBeGreaterThanOrEqual(3);
+    });
+
+    it("has the sheet radius, the touch height, and a label as written", () => {
+        for (const name of ["band", "band-foreground", "band-muted"])
+            expect(css).toContain(`--color-${name}: var(--${name});`);
+        expect(css).toContain("--radius-sheet: 1.75rem;");
+        expect(css).toContain("--control-touch: 2.75rem;");
+        expect(css).toContain("--text-label: 0.8125rem;");
+        expect(css).not.toContain("--label-case");
     });
 
     it("shows the active mark of the sidebar at 3:1", () => {
