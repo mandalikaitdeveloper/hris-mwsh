@@ -183,4 +183,4 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 
 ## Record
 
-UAT: PENDING
+UAT: ok, owner, 2026-12-31 (`docs/uat/2026-12-31-sign-in-screens.md`)

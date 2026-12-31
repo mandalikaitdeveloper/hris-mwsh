@@ -3,7 +3,7 @@
 Date: 2026-12-31 · Branch: `feature/sign-in-screens` · Plan: `docs/plans/2026-12-31-sign-in-screens.md`
 Modules: `docs/modules/auth/`
 Tested commit: `508cf31` · Team mode: solo · QA holder: Owner
-Result: PENDING · Sign-off: pending
+Result: PASS · Sign-off: Owner, 2026-12-31
 
 ## Environment
 
@@ -52,4 +52,4 @@ The cases, their results, and the findings are in `docs/uat/2026-12-31-sign-in-s
 
 ## Sign-off
 
-QA: pending · Black box (solo mode): pending
+QA: Owner, 2026-12-31 · Black box (solo mode): Owner, 2026-12-31

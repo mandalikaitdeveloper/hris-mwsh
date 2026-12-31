@@ -2,7 +2,7 @@
 
 Date: 2026-12-31 · Branch: `feature/sign-in-screens` · Plan: [2026-12-31-sign-in-screens](../plans/2026-12-31-sign-in-screens.md)
 Apps: hr-web, employee-web
-Result: passed · Sign-off: pending
+Result: passed · Sign-off: UAT ok, 2026-12-31
 
 ## Environment
 
