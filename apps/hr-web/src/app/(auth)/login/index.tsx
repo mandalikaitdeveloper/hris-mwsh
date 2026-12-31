@@ -18,7 +18,7 @@ function SignInPage() {
     const router = useRouter();
     const appName = use(AppName);
     return (
-        <Frame title={SIGN_IN_TEXT.title} text={SIGN_IN_TEXT.signInTo(appName)}>
+        <Frame title={SIGN_IN_TEXT.title} text={SIGN_IN_TEXT.signInTo(appName)} welcome>
             <SignInForm reason={reason} onNext={(next) => router.history.push(nextAddress(next, redirect))} />
         </Frame>
     );

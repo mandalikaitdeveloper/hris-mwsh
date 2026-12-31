@@ -10,7 +10,7 @@ export function NoAccessCard({ onSignOut, signingOut }: Props) {
     return (
         <Frame title={START_TEXT.noAccessTitle}>
             <p className="text-body text-muted-foreground">{START_TEXT.noAccessHint}</p>
-            <Button variant="outline" size="lg" onClick={onSignOut} disabled={signingOut}>
+            <Button variant="outline" size="lg" className="self-start" onClick={onSignOut} disabled={signingOut}>
                 <LogOut aria-hidden />
                 {SHELL_TEXT.signOut}
             </Button>
