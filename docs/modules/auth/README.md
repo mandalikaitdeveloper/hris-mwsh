@@ -144,7 +144,7 @@ Out of scope:
 | BR39 | A recovery code holds at least 64 random bits | service | implemented |
 | BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | implemented |
 | BR42 | A person changes the own username, and a holder of the right for accounts changes the one of another. The form stays three letters, and a taken one is refused at the field. The change is in the audit log | service, DB constraint | planned (next job: own account, list of Accounts) |
-| BR43 | A page that sets a password shows a meter with four levels (Lemah, Cukup, Kuat, Sangat kuat) and the list of the rules, each one ticked while the person types. The meter helps; the API decides | employee-web; later pages use the same component | implemented |
+| BR43 | A page that sets a password shows a meter with four levels (Lemah, Cukup, Kuat, Sangat kuat) and the list of the rules, each one ticked while the person types. The meter helps; the API decides: it alone knows the name and the common passwords, and after its refusal the meter shows Lemah until the text changes | employee-web; later pages use the same component | implemented |
 | BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | implemented |
 
 ## Acceptance criteria
@@ -211,7 +211,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC56 | BR40 | Given the sign-in page, when the person opens the help, then it names the HR of the own Company and asks for nothing | sign-in | UAT |
 | AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
 | AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
-| AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule of the list never shows more than Lemah | access link | UI test, UAT |
+| AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule other than the length never shows more than Lemah; one of 8 to 14 characters shows at most Cukup, because the page does not know whether the Account has a second factor | access link | UI test, UAT |
 
 ## Abuse cases
 

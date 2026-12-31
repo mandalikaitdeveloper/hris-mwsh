@@ -89,9 +89,48 @@ test("the field tells the browser it is a new password (FF09), with the help, an
     expect(password().className).toContain("min-h-(--control-touch)");
     expect(save().className).toContain("min-h-(--control-touch)");
     expect(save().closest("form")?.getAttribute("method")).toBe("post");
-    screen.getByText(
-        "Minimal 15 karakter, atau 8 karakter jika akun Anda memakai verifikasi dua langkah. Gabungan beberapa kata lebih mudah diingat.",
-    );
+    screen.getByText("Gabungan beberapa kata lebih mudah diingat. Jangan pakai nama Anda.");
+});
+
+const RULES = [
+    "Minimal 15 karakter (8 dengan kode verifikasi)",
+    "Huruf besar dan huruf kecil",
+    "Angka",
+    "Simbol atau spasi",
+    "Tanpa urutan seperti 1111 atau 1234",
+];
+const meter = () => screen.getByRole("status").textContent;
+const ticks = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+const expected = (...met: boolean[]) => RULES.map((rule, i) => `${rule}: ${met[i] ? "terpenuhi" : "belum"}`);
+
+test("AC59: the level and the ticks follow each character", async () => {
+    renderPage();
+    expect(meter()).toBe("");
+    expect(ticks()).toEqual(expected());
+    await userEvent.type(password(), "k");
+    expect(meter()).toBe("Kekuatan: Lemah");
+    expect(ticks()).toEqual(expected(false, false, false, false, true));
+    await userEvent.type(password(), "Opi-7 su");
+    expect(meter()).toBe("Kekuatan: Cukup");
+    expect(ticks()).toEqual(expected(false, true, true, true, true));
+    await userEvent.type(password(), "su!nek");
+    expect(meter()).toBe("Kekuatan: Kuat");
+    expect(ticks()).toEqual(expected(true, true, true, true, true));
+    await userEvent.type(password(), " pagi");
+    expect(meter()).toBe("Kekuatan: Sangat kuat");
+    await userEvent.type(password(), "1111");
+    expect(meter()).toBe("Kekuatan: Lemah");
+    await userEvent.clear(password());
+    expect(meter()).toBe("");
+});
+
+test("AC59: the field names the rules, and the meter never blocks the button", async () => {
+    send.mockResolvedValue(undefined);
+    renderPage();
+    const described = password().getAttribute("aria-describedby")?.split(" ");
+    expect(described).toContain(screen.getByRole("list").id);
+    await send_("x");
+    await screen.findByRole("heading", { name: "Kata sandi disimpan" });
 });
 
 test("AC44: after the save the page says so and shows two buttons", async () => {

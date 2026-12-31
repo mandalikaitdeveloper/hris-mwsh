@@ -199,12 +199,12 @@ Lupa kata sandi? @muted
 ```wireframe
 Buat Kata Sandi
 Kata Sandi Baru | (mata) @muted
-Kekuatan: Kuat | (empat ruas) @muted
+(empat ruas) | Kuat
 (centang) Minimal 15 karakter
 (centang) Huruf besar dan huruf kecil
 (centang) Angka
 (centang) Simbol atau spasi
-(centang) Tidak berulang atau berurutan
+(centang) Tanpa urutan seperti 1111 atau 1234
 Simpan @primary
 ```
 
@@ -296,8 +296,8 @@ Shared by both apps unless a row says otherwise. Shared error texts come from `E
 | Warning, idle | "Anda akan keluar dalam <n menit>" · "Pilih Tetap Masuk agar isian Anda tidak hilang." [Keluar] [Tetap Masuk] | 2 minutes before the idle end |
 | Warning, fixed end | "Anda akan keluar dalam <n menit>" · "Batas waktu masuk 12 jam hampir habis. Simpan pekerjaan Anda, lalu masuk lagi." [Keluar] [Tutup] | 2 minutes before the fixed end |
 | Title of the access link | "Buat Kata Sandi" | always |
-| Meter of a new password | "Kekuatan: Lemah", "Kekuatan: Cukup", "Kekuatan: Kuat", "Kekuatan: Sangat kuat" | the field holds a text |
-| Rules of a new password | "Minimal 15 karakter (8 dengan verifikasi dua langkah)" · "Huruf besar dan huruf kecil" · "Angka" · "Simbol atau spasi" · "Tidak berulang atau berurutan, misalnya 1111 atau 1234" | always, below the field |
+| Meter of a new password | "Lemah", "Cukup", "Kuat", "Sangat kuat"; a screen reader hears "Kekuatan: " before it | the field holds a text |
+| Rules of a new password | "Minimal 15 karakter (8 dengan kode verifikasi)" · "Huruf besar dan huruf kecil" · "Angka" · "Simbol atau spasi" · "Tanpa urutan seperti 1111 atau 1234" | always, below the field |
 | Hint of a new password | "Gabungan beberapa kata lebih mudah diingat. Jangan pakai nama Anda." | always |
 | Refused password | the text of the API at the field | 422 |
 | Lost answer of the access link | "Koneksi terputus sebelum kata sandi terkonfirmasi. Coba masuk dengan kata sandi baru Anda. Jika belum bisa, buka lagi tautan dari WhatsApp." [Masuk ke Aplikasi Karyawan] [Masuk ke Aplikasi HR] | no answer to the save |
