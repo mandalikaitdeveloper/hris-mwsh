@@ -1,7 +1,8 @@
 import { group } from "@hris/web-core/active-context";
 import { createFileRoute } from "@tanstack/react-router";
 import { OperationGate } from "#/components/layout/context-gate";
-import { CompanyPage, CompanySkeleton } from "#/features/company/components/company-page";
+import { CompanyPage } from "#/features/company/components/company-page";
+import { CompanySkeleton } from "#/features/company/components/company-skeleton";
 import { COMPANY_TEXT } from "#/features/company/company.labels";
 import { loadCompany } from "#/features/company/company.route";
 import { pageHead } from "#/lib/page-head";

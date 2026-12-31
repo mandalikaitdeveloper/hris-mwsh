@@ -1,5 +1,4 @@
 import { Alert } from "@hris/ui/alert";
-import { Skeleton } from "@hris/ui/skeleton";
 import { type ActiveContext, group } from "@hris/web-core/active-context";
 import { ERROR_TEXT, type FeatureErrors } from "@hris/web-core/messages";
 import { can } from "@hris/web-core/rights";
@@ -21,6 +20,7 @@ import { DeleteDialog } from "./delete-dialog";
 import { RightsEditor } from "./rights-editor";
 import { RightsFrame } from "./rights-frame";
 import { RightsText } from "./rights-table";
+import { RightsSkeleton } from "./rights-skeleton";
 
 type RoleQuery = ReturnType<typeof organizationQueries.role> | ReturnType<typeof organizationQueries.groupRole>;
 type Shared = {
@@ -216,15 +216,5 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
                 />
             )}
         </>
-    );
-}
-
-/** The shape of the page while its record loads (DS-M04). */
-export function RightsSkeleton() {
-    return (
-        <div className="flex w-full flex-col gap-5">
-            <Skeleton className="h-10 w-72 max-w-full" />
-            <Skeleton className="h-96" />
-        </div>
     );
 }

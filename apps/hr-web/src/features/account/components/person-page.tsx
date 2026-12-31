@@ -1,6 +1,5 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
-import { Skeleton } from "@hris/ui/skeleton";
 import { StatusBadge } from "@hris/ui/status-badge";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
@@ -20,6 +19,7 @@ import type { Person } from "../account.server";
 import { PersonAccess, PersonMenu } from "./person-access";
 import { PersonForm } from "./person-form";
 import { PersonRoles } from "./person-roles";
+import { PersonSkeleton } from "./person-skeleton";
 
 type Props = { context: ActiveContext; id: string };
 
@@ -147,16 +147,5 @@ function PersonFacts({ person }: { person: Person }) {
                 </div>
             ))}
         </dl>
-    );
-}
-
-/** The shape of the page while its record loads (DS-M04). */
-export function PersonSkeleton() {
-    return (
-        <div className="flex w-full flex-col gap-5">
-            <Skeleton className="h-10 w-72 max-w-full" />
-            <Skeleton className="h-48" />
-            <Skeleton className="h-48" />
-        </div>
     );
 }
