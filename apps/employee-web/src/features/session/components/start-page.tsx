@@ -39,11 +39,13 @@ export function StartPage({ session, tabs }: Props) {
     return (
         <BrandPage
             title={UI_TEXT.greeting(session.name)}
+            titleEnd={session.name}
             text={session.company_name}
             action={
                 <Button
-                    variant="outline"
+                    variant="band"
                     size="lg"
+                    className="min-h-11"
                     disabled={signOut.isPending || signOut.isSuccess}
                     onClick={() => signOut.mutate()}
                 >

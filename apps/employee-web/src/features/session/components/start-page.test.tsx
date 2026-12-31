@@ -51,7 +51,8 @@ test("the start page shows the person and the Company in the band, with a 44px s
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     screen.getByRole("heading", { name: "Selamat datang, Budi Santoso" });
     screen.getByText("PT Contoh Satu");
-    expect(signOut().className).toContain("min-h-(--control-touch)");
+    expect(signOut().className).toContain("min-h-11");
+    expect(screen.getByRole("heading", { level: 1 }).querySelector("span.block")?.textContent).toBe("Budi Santoso");
 });
 
 test("AC49: without a role there is no button for the HR app", () => {

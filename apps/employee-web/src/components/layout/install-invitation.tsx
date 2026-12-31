@@ -50,11 +50,24 @@ export function InstallInvitation() {
     return (
         <div className="flex flex-col gap-4 rounded-md bg-muted p-[min(1rem,5vw)]">
             <div className="flex flex-col gap-2">
-                <p>{PWA_TEXT.install}</p>
-                {device.ios && <p>{PWA_TEXT.iosSteps}</p>}
+                <p className="flex gap-2">
+                    <Smartphone aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <span>{PWA_TEXT.install}</span>
+                </p>
+                {device.ios && <p className="pl-7">{PWA_TEXT.iosSteps}</p>}
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="ghost" size="lg" onClick={dismiss}>
+                <Button
+                    variant="ghost"
+                    size="lg"
+                    // Alone at the end (iOS), its room would read as padding of the box: the text lines up with the text above.
+                    className={
+                        device.ios
+                            ? "-mr-[min(1rem,5vw)] -mb-[calc((var(--control-touch)-1.5rem)/2)] px-[min(1rem,5vw)]"
+                            : undefined
+                    }
+                    onClick={dismiss}
+                >
                     <X aria-hidden />
                     Nanti
                 </Button>
