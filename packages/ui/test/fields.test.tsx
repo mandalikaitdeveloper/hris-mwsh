@@ -135,7 +135,7 @@ describe("field messages (DS-N05)", () => {
         render(<Form touch />);
         const input = screen.getByRole("textbox", { name: "Email atau Nama Pengguna" });
         expect(input.className).toContain("h-11");
-        expect(input.className).toContain("text-base");
+        expect(input.className).toContain("text-field");
     });
 });
 

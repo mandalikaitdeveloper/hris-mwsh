@@ -36,7 +36,7 @@ export function NewCodes({ appName, onDone, onCancel }: Props) {
     return (
         <>
             <PageTitle icon={KeyRound}>{FACTOR_TEXT.newTitle}</PageTitle>
-            <p className="text-sm">{FACTOR_TEXT.newText}</p>
+            <p className="text-body">{FACTOR_TEXT.newText}</p>
             <form
                 noValidate
                 method="post"

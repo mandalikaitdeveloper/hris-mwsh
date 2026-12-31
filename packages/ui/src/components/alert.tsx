@@ -17,7 +17,7 @@ export function Alert({ tone = "error", icon, className, children, ...props }: P
         <div
             role={tone === "error" ? "alert" : "status"}
             className={cn(
-                "flex items-center gap-2 rounded-md border p-3 text-sm",
+                "flex items-center gap-2 rounded-md border p-3 text-body",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                 TONES[tone].colors,
                 className,

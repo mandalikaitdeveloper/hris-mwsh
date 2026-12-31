@@ -32,7 +32,7 @@ export function DropdownMenuItem({
     return (
         <Primitive.Item
             className={cn(
-                "flex min-h-9 cursor-default items-center gap-2 rounded-md px-3 text-sm outline-none select-none data-[highlighted]:outline-hidden",
+                "flex min-h-9 cursor-default items-center gap-2 rounded-md px-3 text-body outline-none select-none data-[highlighted]:outline-hidden",
                 "data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
                 className,
             )}

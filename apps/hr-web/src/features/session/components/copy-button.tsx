@@ -23,7 +23,7 @@ export function CopyButton({ text, done }: { text: string; done: string }) {
                 <Copy aria-hidden />
                 Salin
             </Button>
-            <span role="status" className="text-xs text-muted-foreground">
+            <span role="status" className="text-help text-muted-foreground">
                 {refused && FACTOR_TEXT.copyRefused}
             </span>
         </>

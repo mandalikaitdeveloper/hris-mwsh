@@ -54,7 +54,7 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
         <div className="flex h-full w-full flex-col gap-3 bg-sidebar p-2 text-sidebar-foreground">
             <div className="flex h-10 items-center gap-2 px-1">
                 <img src="/bff/icon/192" alt="" width={32} height={32} className="size-8 shrink-0 rounded-md" />
-                <span className={collapsed ? "sr-only" : "truncate text-sm font-bold"}>{appName}</span>
+                <span className={collapsed ? "sr-only" : "truncate text-body font-bold"}>{appName}</span>
             </div>
             <SearchChoice
                 label={SHELL_TEXT.company}
@@ -175,7 +175,7 @@ export function Shell({ children, ...props }: Props) {
                             <CollapseIcon aria-hidden className="size-4" />
                         </Button>
                     </Tooltip>
-                    <div data-testid="breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                    <div data-testid="breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-body">
                         {context.shown && (
                             <>
                                 <span className="truncate font-semibold">{context.shown.name}</span>
@@ -189,7 +189,7 @@ export function Shell({ children, ...props }: Props) {
                         )}
                     </div>
                     {environment !== "production" && (
-                        <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[10px] font-black tracking-widest text-warning">
+                        <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[11px] font-black tracking-widest text-warning">
                             {environment}
                         </span>
                     )}

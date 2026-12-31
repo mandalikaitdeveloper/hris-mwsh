@@ -2,10 +2,9 @@ import { cva } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn, focusRing } from "../cn";
 
-// 16px on a phone, because iOS zooms into smaller text.
 const inputVariants = cva(
     [
-        "w-full min-w-0 rounded-md border border-input bg-card px-3 text-base text-foreground md:text-sm",
+        "w-full min-w-0 rounded-md border border-input bg-card px-3 text-field text-foreground",
         "placeholder:text-muted-foreground disabled:opacity-50 aria-invalid:border-destructive",
         focusRing,
     ],

@@ -172,6 +172,8 @@
     --info-foreground: #ffffff;
 
     --radius: 0.375rem;
+    /* A form label. `employee-web` shows it as written. */
+    --label-case: uppercase;
     --shadow-card-value:
         0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent),
         0 4px 16px -8px color-mix(in srgb, var(--foreground) 10%, transparent);
@@ -218,6 +220,30 @@
     --radius-lg: 8px;
     --shadow-card: var(--shadow-card-value);
     --shadow-elevated: var(--shadow-elevated-value);
+}
+
+/*
+ * The text sizes of DESIGN.md → Typography, with the values of `hr-web`. Not `inline`: each utility reads its variable,
+ * so an app overrides one in its own `:root` after the import.
+ */
+@theme {
+    --text-title: 1rem;
+    --text-title--line-height: 1.5;
+    --text-body: 0.875rem;
+    --text-body--line-height: 1.5;
+    --text-field: 0.875rem;
+    --text-field--line-height: 1.5;
+    --text-label: 0.75rem;
+    --text-label--line-height: 1.4;
+    --text-help: 0.75rem;
+    --text-help--line-height: 1.5;
+}
+
+/* 16px in a field on a phone, because iOS zooms into smaller text. */
+@media (width < 48rem) {
+    :root {
+        --text-field: 1rem;
+    }
 }
 
 @layer base {

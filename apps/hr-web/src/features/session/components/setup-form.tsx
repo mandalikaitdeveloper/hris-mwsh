@@ -34,7 +34,7 @@ function Step({ number, children }: { number: number; children: ReactNode }) {
         <li className="flex gap-3 rounded-md border border-border p-3">
             <span
                 aria-hidden
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary"
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-help font-bold text-primary"
             >
                 {number}
             </span>
@@ -71,7 +71,7 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
     // FS03: an address of another scheme gives no link.
     const appLink = factor.otpauth_url.startsWith("otpauth://") ? factor.otpauth_url : undefined;
     return (
-        <ol className="flex flex-col gap-3 text-sm">
+        <ol className="flex flex-col gap-3 text-body">
             <Step number={1}>
                 <p>{FACTOR_TEXT.stepInstall}</p>
             </Step>

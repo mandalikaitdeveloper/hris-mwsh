@@ -33,7 +33,7 @@ export function SearchChoice(props: Props) {
     const all = pinned ? [pinned, ...options] : options;
     const current = all.find((option) => option.value === value)?.label ?? "";
     // With one entry there is nothing to choose.
-    if (all.length === 1) return <span className={cn("text-sm font-semibold", className)}>{all[0]?.label}</span>;
+    if (all.length === 1) return <span className={cn("text-body font-semibold", className)}>{all[0]?.label}</span>;
 
     const matches = (text: string) =>
         options.filter((option) => option.label.toLowerCase().includes(text.trim().toLowerCase()));
@@ -117,7 +117,7 @@ export function SearchChoice(props: Props) {
                                 onClick={() => choose(option)}
                                 onPointerMove={() => setActive(index)}
                                 className={cn(
-                                    "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm",
+                                    "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-body",
                                     index === active && "bg-accent text-accent-foreground outline-hidden",
                                     pinned?.value === option.value && "border-b border-border",
                                     focusRing,
@@ -132,7 +132,7 @@ export function SearchChoice(props: Props) {
                         ))}
                     </div>
                     {found.length === 0 && (
-                        <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+                        <p role="status" className="px-3 py-2 text-body text-muted-foreground">
                             {emptyText}
                         </p>
                     )}
