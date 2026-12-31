@@ -1,0 +1,91 @@
+import type { components, ErrorBody, Operation } from "@hris/api-client";
+
+type Schemas = components["schemas"];
+
+export const COMPANY = "11111111-1111-4111-8111-111111111111";
+export const OTHER_COMPANY = "22222222-2222-4222-8222-222222222222";
+export const ACCOUNT = "33333333-3333-4333-8333-333333333333";
+
+const ENDS = { expires_at: "2099-01-01T00:00:00Z", idle_ends_at: "2099-01-01T00:00:00Z" };
+const CODES = Array.from({ length: 10 }, (_, i) => `AAAAA-BBBBB-CCC${String(i).padStart(2, "2")}`);
+
+export type Seen = { operation: string; headers: Headers; body: unknown };
+type Reply = { status: number; code: ErrorBody["code"]; details?: ErrorBody["details"] };
+type Options = { companyKeys?: string[]; groupKeys?: string[]; next?: Schemas["HRSignInStep"]["next"] };
+
+const reply = <T>(body: T, status = 200) => Response.json(body, { status });
+
+/** A stand-in for the operations of module auth behind a fake `fetch`: the only boundary that a test mocks (FQ03). */
+export function mockApi({ companyKeys = [], groupKeys = [], next = "code" }: Options = {}) {
+    const seen: Seen[] = [];
+    /** The next call of an operation fails like this. `throw` means a lost answer. */
+    const failures = new Map<Operation, Reply | "throw">();
+    const error = ({ status, code, details }: Reply) =>
+        Response.json({ code, message: "internal text of the API", details, request_id: "req-1" }, { status });
+
+    const answer = (operation: string, request: Request, body: Record<string, unknown>): Response => {
+        const live = request.headers.get("authorization") === "Bearer token-1";
+        switch (operation as Operation) {
+            case "POST /auth/hr/sign-in":
+                if (body.password !== "rahasia") return error({ status: 401, code: "invalid_credentials" });
+                return reply<Schemas["HRSignInStep"]>(
+                    next === "session" ? { next, token: "token-1", ...ENDS } : { next, challenge: "challenge-1" },
+                );
+            case "POST /auth/hr/sign-in/code":
+                return reply<Schemas["HRCodeDone"]>({ token: "token-1", ...ENDS });
+            case "POST /auth/hr/sign-in/setup":
+                return reply<Schemas["FactorSetupDTO"]>({
+                    otpauth_url: "otpauth://totp/HRIS:sari?secret=JBSWY3DPEHPK3PXP",
+                    secret: "JBSWY3DPEHPK3PXP",
+                });
+            case "POST /auth/hr/sign-in/setup/confirm":
+                return reply<Schemas["HRSetupDone"]>({ token: "token-1", recovery_codes: CODES, ...ENDS });
+            case "POST /auth/hr/handoff":
+                return reply<Schemas["HRHandoffStep"]>({
+                    challenge: "challenge-1",
+                    next: "code",
+                    needs_password: false,
+                });
+            case "POST /auth/sign-out":
+                return new Response(null, { status: 204 });
+        }
+        if (!live) return error({ status: 401, code: "unauthenticated" });
+        const company = request.headers.get("x-company-id");
+        if (company !== null && company !== COMPANY) return error({ status: 404, code: "not_found" });
+        switch (operation as Operation) {
+            case "GET /hr/session":
+                return reply<Schemas["HRSessionDTO"]>({
+                    account_id: ACCOUNT,
+                    name: "Sari Wulandari",
+                    username: "sari",
+                    companies: [{ id: COMPANY, name: "PT Contoh Satu" }],
+                    company_keys: company ? companyKeys : [],
+                    group_keys: groupKeys,
+                    employee_app_open: true,
+                    ...ENDS,
+                });
+            case "POST /hr/session/handoff":
+                return reply<Schemas["HandoffKeyDTO"]>({ key: "key-1" }, 201);
+            case "POST /hr/account/recovery-codes":
+                return reply<Schemas["RecoveryCodesDTO"]>({ recovery_codes: CODES });
+        }
+        return error({ status: 404, code: "not_found" });
+    };
+
+    const handle = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const request = new Request(input, init);
+        const operation = `${request.method} ${new URL(request.url).pathname}`;
+        const text = await request.text();
+        const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
+        seen.push({ operation, headers: request.headers, body });
+        const failure = failures.get(operation as Operation);
+        failures.delete(operation as Operation);
+        if (failure && failure !== "throw") return error(failure);
+        const response = answer(operation, request, body);
+        if (failure === "throw") throw new TypeError("connection lost"); // after the effect, like a real lost answer
+        return response;
+    };
+    /** Without the session read, so a test can count the calls of one operation (FQ07). */
+    const calls = () => seen.filter(({ operation }) => operation !== "GET /hr/session");
+    return { handle, seen, calls, failures };
+}
