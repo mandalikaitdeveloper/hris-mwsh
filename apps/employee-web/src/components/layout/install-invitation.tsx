@@ -46,7 +46,7 @@ export function InstallInvitation() {
         setClosed(true);
     };
     return (
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 text-base">
+        <div className="text-body flex flex-col gap-4 rounded-md border border-border bg-card p-4">
             <IconTitle icon={Smartphone}>
                 <p>{PWA_TEXT.install}</p>
                 {device.ios && <p>{PWA_TEXT.iosSteps}</p>}

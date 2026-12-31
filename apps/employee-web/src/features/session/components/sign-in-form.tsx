@@ -90,7 +90,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                 <CircleHelp aria-hidden />
                 {SIGN_IN_TEXT.forgotPasswordAsk}
             </Button>
-            <p id={helpId} hidden={!help} className="text-sm text-muted-foreground">
+            <p id={helpId} hidden={!help} className="text-help text-muted-foreground">
                 {SIGN_IN_TEXT.forgotPassword}
             </p>
         </>

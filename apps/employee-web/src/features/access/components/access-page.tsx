@@ -86,9 +86,9 @@ export function AccessPage({ links }: { links: Links }) {
                 <IconTitle icon={CircleCheck}>
                     <PageTitle key="saved">{ACCESS_TEXT.savedTitle}</PageTitle>
                 </IconTitle>
-                <p className="text-sm">{ACCESS_TEXT.saved}</p>
+                <p className="text-body">{ACCESS_TEXT.saved}</p>
                 <AppButtons links={links} />
-                <p className="text-xs text-muted-foreground">{ACCESS_TEXT.hrOnly}</p>
+                <p className="text-help text-muted-foreground">{ACCESS_TEXT.hrOnly}</p>
             </>
         );
     if (dead)
@@ -97,7 +97,7 @@ export function AccessPage({ links }: { links: Links }) {
                 <IconTitle icon={Unlink}>
                     <PageTitle key="dead">{ACCESS_TEXT.deadTitle}</PageTitle>
                 </IconTitle>
-                <p className="text-sm">{lost ? ACCESS_TEXT.deadAfterLost : ACCESS_TEXT.dead}</p>
+                <p className="text-body">{lost ? ACCESS_TEXT.deadAfterLost : ACCESS_TEXT.dead}</p>
                 {lost && <AppButtons links={links} />}
             </>
         );
