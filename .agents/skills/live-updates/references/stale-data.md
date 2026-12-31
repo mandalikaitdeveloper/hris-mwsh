@@ -2,7 +2,7 @@
 
 ## Tab channel (FD10)
 
-In `packages/web-core` (planned). It knows no identity: the app passes its name and the id of the Account.
+In `packages/web-core`: `tab-sync.ts` exists. It knows no identity: the app passes its name and the id of the Account.
 
 ```ts
 import type { QueryKey } from "@tanstack/react-query";

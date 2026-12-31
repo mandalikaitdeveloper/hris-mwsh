@@ -1,3 +1,4 @@
+import { Copy } from "lucide-react";
 import { Button } from "@hris/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ export function CopyButton({ text, done }: { text: string; done: string }) {
     return (
         <>
             <Button variant="outline" size="sm" onClick={() => void copy()}>
+                <Copy aria-hidden />
                 Salin
             </Button>
             <span role="status" className="text-xs text-muted-foreground">

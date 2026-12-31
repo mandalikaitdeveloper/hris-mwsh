@@ -27,7 +27,8 @@ grep -rnE 'createServerFn\(|handlers:' apps/<app>/src
 - [ ] Each server function has `operation(...)` or `sessionOnly`, and it names the operation that the handler calls.
 - [ ] Each server route calls `requireOperation(...)` or `requireSession()` before other work. It exists only for a stream, a
       file, or a health check (FA10).
-- [ ] Each `// public:` comment is true. Today only sign-in, sign-out, the current session, and health are public.
+- [ ] Each `// public:` comment is true. Public today: the steps of a sign-in, the access link, the change between the apps, sign-out, the current session, the name
+      and the icons of the deployment, the manifest, the width of the sidebar, and health.
 - [ ] No development bypass, fake actor, or environment flag creates a session.
 
 **Active context (FS09, S09)**

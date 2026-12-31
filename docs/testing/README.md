@@ -3,8 +3,7 @@
 This index selects a verification recipe by the layer of the change. The TDD scope follows
 [`docs/conventions/testing-policy.md`](../conventions/testing-policy.md).
 
-The commands name `apps/` and `packages/`, which are planned. The first job of each app creates its scripts and fixes this
-file when a name differs.
+The commands name the scripts of `apps/` and `packages/`. Fix this file when a name changes.
 
 ## Selection matrix
 

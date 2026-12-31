@@ -4,7 +4,7 @@ The one owner of the setup of a new worktree. `start-feature`, `feature-plan`, `
 and `transports.md` §1 point here. A `docs` job that runs no build and no test skips it. The limits are in
 `docs/ai-development-flow.md` §6.4.
 
-The apps are planned. The first job of each app checks the file names and commands below and corrects them.
+`git merge` asks for a permission in a worker, so the coordinator does each merge.
 
 ## Steps
 

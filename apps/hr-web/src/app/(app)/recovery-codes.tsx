@@ -15,7 +15,7 @@ function RecoveryCodesPage() {
     const router = useRouter();
     const toStart = () => router.history.push("/");
     return (
-        <div className="flex max-w-md flex-col gap-4">
+        <div className="flex w-full max-w-105 flex-col gap-4">
             <NewCodes appName={name} onDone={toStart} onCancel={toStart} />
         </div>
     );

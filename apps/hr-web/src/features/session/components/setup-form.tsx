@@ -1,13 +1,15 @@
+import { ArrowRight, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CodeField } from "@hris/ui/code-field";
 import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { PasswordField } from "@hris/ui/password-field";
 import { AppError } from "@hris/web-core/app-error";
 import { applyFormError } from "@hris/web-core/form-error";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useForm } from "react-hook-form";
 import { confirmFactorFn } from "../second-factor.functions";
 import { FACTOR_TEXT } from "../second-factor.labels";
@@ -25,6 +27,21 @@ type Props = {
     /** Answers whether it took the failure over: the save may have happened (DS-M07). */
     onFailure: (cause: unknown) => boolean;
 };
+
+/** One numbered block. The list gives the number to a screen reader, so the drawn one is hidden. */
+function Step({ number, children }: { number: number; children: ReactNode }) {
+    return (
+        <li className="flex gap-3 rounded-md border border-border p-3">
+            <span
+                aria-hidden
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary"
+            >
+                {number}
+            </span>
+            <div className="min-w-0 flex-1">{children}</div>
+        </li>
+    );
+}
 
 /** The three steps of the setup and the first code. */
 export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure }: Props) {
@@ -54,9 +71,11 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
     // FS03: an address of another scheme gives no link.
     const appLink = factor.otpauth_url.startsWith("otpauth://") ? factor.otpauth_url : undefined;
     return (
-        <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm">
-            <li>{FACTOR_TEXT.stepInstall}</li>
-            <li>
+        <ol className="flex flex-col gap-3 text-sm">
+            <Step number={1}>
+                <p>{FACTOR_TEXT.stepInstall}</p>
+            </Step>
+            <Step number={2}>
                 <p id={scanId}>{FACTOR_TEXT.stepScan}</p>
                 <div className="flex flex-col items-start gap-2 pt-2">
                     <QrCode value={factor.otpauth_url} labelledBy={scanId} />
@@ -67,12 +86,15 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
                     </div>
                     {appLink && (
                         <Button asChild variant="outline" className="sm:hidden">
-                            <a href={appLink}>{FACTOR_TEXT.openApp}</a>
+                            <a href={appLink}>
+                                <Smartphone aria-hidden />
+                                {FACTOR_TEXT.openApp}
+                            </a>
                         </Button>
                     )}
                 </div>
-            </li>
-            <li>
+            </Step>
+            <Step number={3}>
                 <p className="pb-2">{FACTOR_TEXT.stepCode}</p>
                 <form
                     noValidate
@@ -85,16 +107,20 @@ export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure
                             control={form.control}
                             name="password"
                             label="Kata Sandi"
+                            icon={Lock}
                             autoComplete="current-password"
                         />
                     )}
-                    <CodeField control={form.control} name="code" label="Kode Verifikasi" />
-                    <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                    <CodeField control={form.control} name="code" label="Kode Verifikasi" icon={ShieldCheck} />
+                    <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                        {form.formState.errors.root?.server?.message}
+                    </FormAlert>
                     <Button type="submit" disabled={!hydrated || busy}>
                         {busy ? "Memproses..." : "Lanjut"}
+                        <ArrowRight aria-hidden />
                     </Button>
                 </form>
-            </li>
+            </Step>
         </ol>
     );
 }

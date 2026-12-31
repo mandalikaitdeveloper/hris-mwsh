@@ -1,3 +1,5 @@
+import { RotateCcw, ShieldCheck, WifiOff } from "lucide-react";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { Skeleton } from "@hris/ui/skeleton";
@@ -60,15 +62,18 @@ export function SetupFlow({ appName, needsPassword, onDone, onRestart, onStartOv
             disabled={startOver.isPending}
             onClick={() => startOver.mutate()}
         >
+            <RotateCcw aria-hidden />
             {FACTOR_TEXT.startOver}
         </Button>
     );
     return (
         <>
-            <PageTitle>{FACTOR_TEXT.setupTitle}</PageTitle>
+            <PageTitle icon={ShieldCheck}>{FACTOR_TEXT.setupTitle}</PageTitle>
             {stopped ? (
                 <>
-                    <Alert>{lost ? FACTOR_TEXT.lostAnswer : errorText(failure)}</Alert>
+                    <Alert icon={lost ? WifiOff : offlineIcon(failure)}>
+                        {lost ? FACTOR_TEXT.lostAnswer : errorText(failure)}
+                    </Alert>
                     {startOverButton}
                 </>
             ) : (

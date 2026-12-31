@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { IconTitle } from "@hris/ui/icon-title";
 import { PasswordField } from "@hris/ui/password-field";
 import { AppError, isUncertain } from "@hris/web-core/app-error";
@@ -124,8 +125,10 @@ export function AccessPage({ links }: { links: Links }) {
                     help={ACCESS_TEXT.help}
                     enterKeyHint="done"
                 />
-                <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
-                <FormAlert>
+                <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                    {form.formState.errors.root?.server?.message}
+                </FormAlert>
+                <FormAlert icon={offlineIcon(send.error)}>
                     {noAnswer && (
                         <>
                             <p>{ACCESS_TEXT.lost}</p>

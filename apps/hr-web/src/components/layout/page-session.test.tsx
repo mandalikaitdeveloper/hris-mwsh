@@ -1,0 +1,87 @@
+import { AppError } from "@hris/web-core/app-error";
+import { createQueryClient } from "@hris/web-core/query-client";
+import { waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ACCOUNT } from "../../../test/mock-api";
+import { createPageSession } from "./page-session";
+
+const assign = vi.fn();
+const reload = vi.fn();
+const heard: unknown[] = [];
+let other: BroadcastChannel;
+
+beforeEach(() => {
+    setUrl("http://localhost:3201/c/1?tab=2");
+    vi.spyOn(window.location, "assign").mockImplementation(assign);
+    vi.spyOn(window.location, "reload").mockImplementation(reload);
+    other = new BroadcastChannel("hris-hr");
+    other.onmessage = ({ data }) => heard.push(data);
+});
+/** happy-dom only: it moves the address of the window without a navigation. */
+const setUrl = (url: string) =>
+    (window as unknown as { happyDOM: { setURL: (to: string) => void } }).happyDOM.setURL(url); // reason: a test global
+
+afterEach(() => {
+    other.close();
+    heard.length = 0;
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
+});
+
+const dead = () =>
+    Promise.reject(
+        new AppError({ status: 401, code: "unauthenticated", message: "x", details: [], requestId: "request-1" }),
+    );
+const TARGET = "/login?reason=ended&redirect=%2Fc%2F1%3Ftab%3D2";
+
+function setup() {
+    const queryClient = createQueryClient(() => page.end("ended"));
+    const page = createPageSession(queryClient);
+    const close = page.open(ACCOUNT);
+    return { queryClient, page, close };
+}
+
+test("five reads with a 401 lead to one sign-in page that returns here (AC33, BR25)", async () => {
+    const { queryClient, close } = setup();
+    queryClient.setQueryData(["secret"], "data of Sari");
+    await Promise.allSettled([1, 2, 3, 4, 5].map((n) => queryClient.query({ queryKey: [n], queryFn: dead })));
+    expect(assign).toHaveBeenCalledExactlyOnceWith(TARGET);
+    expect(queryClient.getQueryData(["secret"])).toBeUndefined();
+    close();
+});
+
+test("the end of a session reaches the other tabs (AC34, FD10)", async () => {
+    const { page, close } = setup();
+    page.end("ended");
+    await waitFor(() => expect(heard).toContainEqual({ account: "", keys: [] }));
+    close();
+});
+
+test("a tab of the same Account keeps its page; a new or ended sign-in loads it again (AB16, AC34)", async () => {
+    const { close } = setup();
+    other.postMessage({ account: ACCOUNT, keys: [] });
+    await new Promise((done) => setTimeout(done, 20));
+    expect(reload).not.toHaveBeenCalled();
+    other.postMessage({ account: "another-account", keys: [] });
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    close();
+});
+
+test("a sign-out clears the cache, tells the tabs, and loads the sign-in page without a reason (AC51, FS14)", async () => {
+    const { queryClient, page, close } = setup();
+    queryClient.setQueryData(["secret"], "data of Sari");
+    page.leaving();
+    // A read that answers 401 while the sign-out runs must not add its own navigation.
+    page.end("ended");
+    const listen = vi.spyOn(window, "addEventListener");
+    page.leave();
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/login");
+    expect(queryClient.getQueryData(["secret"])).toBeUndefined();
+    await waitFor(() => expect(heard).toContainEqual({ account: "", keys: [] }));
+    // Back from the history of the browser: the page loads again and the server decides (AB17).
+    // Only the listener of this sign-out: the tests before this one left their own on the window.
+    const [, restored] = listen.mock.calls.find(([type]) => type === "pageshow") ?? [];
+    (restored as EventListener)(Object.assign(new Event("pageshow"), { persisted: true })); // reason: a function
+    expect(reload).toHaveBeenCalledOnce();
+    close();
+});

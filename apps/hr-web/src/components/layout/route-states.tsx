@@ -1,3 +1,6 @@
+import { CircleAlert, House, RotateCcw, SearchX, ShieldX } from "lucide-react";
+import { offlineIcon } from "@hris/ui/offline-icon";
+import { IconTitle } from "@hris/ui/icon-title";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { AppError, errorText } from "@hris/web-core/app-error";
@@ -10,12 +13,17 @@ export function RouteError({ error }: { error: unknown }) {
     const refused = error instanceof AppError && error.status === 403;
     return (
         <section className="flex flex-col gap-4 p-6">
-            <h1 className="text-2xl font-bold tracking-tight">{refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}</h1>
-            <Alert>
+            <IconTitle icon={refused ? ShieldX : CircleAlert}>
+                <h1 className="text-2xl font-bold tracking-tight">
+                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
+                </h1>
+            </IconTitle>
+            <Alert icon={offlineIcon(error)}>
                 {errorText(error)}
                 {!refused && (
                     // `invalidate` runs the loader again. `reset` alone does not.
                     <Button variant="outline" onClick={() => void router.invalidate()}>
+                        <RotateCcw aria-hidden />
                         Coba Lagi
                     </Button>
                 )}
@@ -27,9 +35,14 @@ export function RouteError({ error }: { error: unknown }) {
 export function NotFoundPage() {
     return (
         <section className="flex flex-col items-start gap-4 p-6">
-            <h1 className="text-2xl font-bold tracking-tight">{UI_TEXT.pageMissing}</h1>
+            <IconTitle icon={SearchX}>
+                <h1 className="text-2xl font-bold tracking-tight">{UI_TEXT.pageMissing}</h1>
+            </IconTitle>
             <Button asChild variant="outline">
-                <Link to="/">Ke Beranda</Link>
+                <Link to="/">
+                    <House aria-hidden />
+                    Ke Beranda
+                </Link>
             </Button>
         </section>
     );

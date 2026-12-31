@@ -1,32 +1,22 @@
 /** The calls of the sign-in. Every token stays on this side: in a cookie or toward the API (FS02, AB18). */
-import { AppError } from "@hris/web-core/app-error";
 import { deviceLabel } from "@hris/web-core/device-label";
-import { appError, log, unwrap } from "@hris/web-core/server";
+import { appError, unwrap } from "@hris/web-core/server";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import {
     apiFor,
     clearChallenge,
-    clearSession,
-    readActor,
     readChallenge,
     readDevice,
-    readToken,
     writeChallenge,
     writeDevice,
     writeSession,
 } from "#/server/session";
+import { endOlderSession } from "./older-session.server";
 import type { CodeRequest, SignInValues } from "./sign-in.schema";
 
-/** An older session of this browser ends at the API first, so none stays behind (AB16). */
+/** The older session ends first (AB16). */
 export async function startSession(requestId: string, token: string, expiresAt: string | null) {
-    if (readToken()) {
-        try {
-            unwrap(await apiFor(requestId).POST("/auth/sign-out"));
-        } catch (cause) {
-            // The sign-in goes on: the old session ends by itself, and the new one replaces its cookie.
-            log("warn", "the older session did not end", { requestId, cause: (cause as Error).name });
-        }
-    }
+    await endOlderSession(requestId);
     writeSession(token, expiresAt);
     clearChallenge();
 }
@@ -67,17 +57,4 @@ export function signInState() {
     if (!started) return null;
     const { next, needs_password } = started;
     return { next, needs_password, has_device: Boolean(readDevice()) };
-}
-
-/** Whether this browser is signed in. The API says so; a dead cookie goes away here (AC35, AC42). */
-export async function hasLiveSession(requestId: string) {
-    if (!readToken()) return false;
-    try {
-        await readActor(requestId);
-        return true;
-    } catch (cause) {
-        if (!(cause instanceof AppError) || cause.status !== 401) throw cause;
-        clearSession();
-        return false;
-    }
 }

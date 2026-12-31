@@ -3,7 +3,7 @@
 Human resource information system for one group with several companies. Go API,
 an HR web app, and an employee PWA (TanStack Start). Native Android, then iOS, come later.
 
-**State:** the development flow exists. The apps are not built yet.
+**State:** the API foundation, and the sign-in with its screens in both apps. The other modules follow.
 
 | Start here | For |
 |---|---|

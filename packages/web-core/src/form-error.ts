@@ -19,5 +19,8 @@ export function applyFormError<T extends FieldValues>(
         ),
     );
     if (known.length === 0 || known.length < details.length)
-        form.setError("root.server", { message: errorText(cause, texts) });
+        form.setError("root.server", {
+            type: cause instanceof AppError ? cause.code : "unknown", // the alert chooses its icon by it
+            message: errorText(cause, texts),
+        });
 }

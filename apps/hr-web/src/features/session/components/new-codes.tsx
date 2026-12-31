@@ -1,7 +1,9 @@
+import { KeyRound, ShieldCheck, X } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CodeField } from "@hris/ui/code-field";
 import { FormAlert } from "@hris/ui/form-alert";
+import { offlineIcon } from "@hris/ui/offline-icon";
 import { applyFormError } from "@hris/web-core/form-error";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
@@ -33,7 +35,7 @@ export function NewCodes({ appName, onDone, onCancel }: Props) {
     const busy = send.isPending || send.isSuccess;
     return (
         <>
-            <PageTitle>{FACTOR_TEXT.newTitle}</PageTitle>
+            <PageTitle icon={KeyRound}>{FACTOR_TEXT.newTitle}</PageTitle>
             <p className="text-sm">{FACTOR_TEXT.newText}</p>
             <form
                 noValidate
@@ -41,13 +43,17 @@ export function NewCodes({ appName, onDone, onCancel }: Props) {
                 className="flex flex-col gap-4"
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
-                <CodeField control={form.control} name="code" label="Kode Verifikasi" />
-                <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                <CodeField control={form.control} name="code" label="Kode Verifikasi" icon={ShieldCheck} />
+                <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
+                    {form.formState.errors.root?.server?.message}
+                </FormAlert>
                 <div className="flex justify-end gap-2">
                     <Button variant="outline" disabled={!hydrated || busy} onClick={onCancel}>
+                        <X aria-hidden />
                         Batal
                     </Button>
                     <Button type="submit" disabled={!hydrated || busy}>
+                        <KeyRound aria-hidden />
                         {busy ? "Memproses..." : "Buat Kode Baru"}
                     </Button>
                 </div>

@@ -29,4 +29,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0020](0020-client-errors-and-web-vitals.md) | Errors and speed as the browser sees them |
 | [0021](0021-digits-font.md) | A second font for digits |
 | [0022](0022-sign-in-and-rights.md) | Sign-in, second factor, and rights |
-| [0023](0023-change-between-web-apps.md) | Proposed: the change between the web apps |
+| [0023](0023-change-between-web-apps.md) | The change between the web apps |

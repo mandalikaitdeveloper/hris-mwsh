@@ -52,9 +52,8 @@ spacing:
 
 # HRIS Design System
 
-This file owns every UI rule and visual token of the web apps. Nothing here is built yet: `packages/ui`,
-`apps/hr-web`, and `apps/employee-web` are planned (ADR 0005). `packages/ui/src/styles.css` owns the token values
-after it exists; the front matter mirrors it. Change both in one commit.
+This file owns every UI rule and visual token of the web apps. `packages/ui`, `apps/hr-web`, and
+`apps/employee-web` hold the parts that a screen needed so far. `packages/ui/src/styles.css` owns the token values; the front matter mirrors it. Change both in one commit.
 
 Each rule has a stable ID (`DS-xxx`) that plans and reviews cite. **MUST** blocks a review. **SHOULD** needs a reason
 to deviate. **[GATED]** marks a rule that `verify-greps.ts` checks. The skill `frontend-design` explains how to apply
@@ -63,7 +62,7 @@ the screen rules. The skill `frontend-ui` explains how to build them.
 | Part | Applies to |
 |---|---|
 | Colors to Writing, Themes, Accessibility, Print | both apps, through `packages/ui` |
-| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, desktop first in use, usable on a phone |
+| Shell of `hr-web` (DS-HR) | `apps/hr-web`: full sidebar, for the desktop. The narrow layout stays simple and gets no QA run (owner, 2026-12-31) |
 | Shell of `employee-web` (DS-EMP) | `apps/employee-web`: mobile-first PWA |
 
 ## Overview
@@ -131,27 +130,33 @@ Poppins is the font of all text, served from the app itself as WOFF2 with `font-
 text. Poppins has no digits of one width, so `tabular-nums` changes nothing in it. `font-mono` therefore maps to **Inter for the ten
 digits** (`unicode-range: U+30-39`), then Poppins (ADR 0021).
 
-| Use | Class |
+The size of a text is a token, because the two apps are read at a different distance: a desk and a hand (owner, 2026-12-31). `packages/ui` uses the utility; the
+`styles.css` of `employee-web` sets the larger values.
+
+| Use | Utility | `hr-web` | `employee-web` |
+|---|---|---|---|
+| Page title | `text-2xl font-bold tracking-tight` | 24px | 24px |
+| Dialog, sheet, and card title | `text-title font-bold` | 16px | 18px |
+| Body, button, alert, menu item, choice | `text-body` | 14px | 16px |
+| Text in a field | `text-field` | 14px, 16px below `md` | 16px |
+| Form label | `text-label font-bold text-muted-foreground` | 12px, uppercase | 14px, as written |
+| Help and message of a field, secondary line | `text-help` | 12px | 14px |
+
+| Use in a table or an overview (`hr-web`) | Class |
 |---|---|
-| Page title | `text-2xl font-bold tracking-tight` |
 | Object page title | `text-lg font-bold md:text-2xl` |
-| Dialog and sheet title | `text-base font-bold text-foreground` |
-| Body, secondary text | `text-sm`, `text-sm text-muted-foreground` |
-| Main cell of a table | `text-sm font-bold text-foreground` |
-| Other table cell | `text-[11px]` |
-| Table metadata | `text-[10px] text-muted-foreground` |
-| Form label | `text-[10px] font-extrabold uppercase text-muted-foreground` |
-| KPI label, value | `text-[10px] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
-| Status badge | `text-[10px] font-black uppercase tracking-widest` |
-| Table header | `text-[10px] font-black uppercase tracking-wider` |
-| Sidebar item, group label | `text-[13px]`, `text-[10px] font-bold uppercase tracking-[0.2em]` |
+| Main cell, other cell | `text-sm font-bold text-foreground`, `text-xs` |
+| Table metadata | `text-[11px] text-muted-foreground` |
+| KPI label, value | `text-[11px] font-black uppercase tracking-widest`, `text-2xl font-bold font-mono tabular-nums` |
+| Status badge, table header | `text-[11px] font-black uppercase tracking-wider` |
+| Sidebar item, group label | `text-[13px]`, `text-[11px] font-bold uppercase tracking-[0.2em]` |
 | Number, code, money | `font-mono tabular-nums` |
 
 - **DS-T01** MUST NOT use another font than Poppins for text and Inter for digits in a column (ADR 0021).
 - **DS-T02** Numbers that the user compares in a column MUST be `font-mono tabular-nums` and right-aligned.
 - **DS-T03** Dates, times, numbers, and money use the shared formatters of `packages/web-core` (FD08). A time of record shows its
   zone: "08.30 WITA".
-- **DS-T04 [GATED]** MUST NOT set text below 10px, and MUST NOT use an `em` text size.
+- **DS-T04 [GATED]** MUST NOT set text below 11px in `hr-web` and `packages/ui`, or below 12px in `employee-web`, and MUST NOT use an `em` text size.
 
 ## Layout
 
@@ -456,7 +461,7 @@ The light theme is decided and is the only one to build. A dark theme is planned
 - [ ] Only semantic tokens; no native control.
 - [ ] Loading, empty, error, and no-permission states exist.
 - [ ] The copy table of `ui.md` is reviewed and equals the screen (DS-W10).
-- [ ] `hr-web`: checked at 390px and 1280px, with the keyboard.
+- [ ] `hr-web`: checked on a desktop only, at 1280px and 1440px, with the keyboard (owner, 2026-12-31).
 - [ ] `employee-web`: checked at 360px and 390px, with touch, without a network, and with large text.
 
 ## Change a rule

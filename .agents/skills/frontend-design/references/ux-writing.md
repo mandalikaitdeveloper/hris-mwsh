@@ -32,7 +32,7 @@ does, and what to do after a problem. Terms come from `docs/product-context.md`.
 | admin, administrator, tim IT | "HR perusahaan Anda": the person whom each user contacts, in both apps (owner, 2026-12-31) |
 | null, N/A, kosong | "—" in a table; "Belum diisi" on an object page |
 
-**Accepted loan words** (closed list): email, filter, status, CSV, PDF, aplikasi, HR, and each term of `docs/product-context.md`. Add
+**Accepted loan words** (closed list): email, filter, status, CSV, PDF, aplikasi, HR, WhatsApp, QR, and each term of `docs/product-context.md`. Add
 one only with the yes of the user.
 
 ## Spelling and case

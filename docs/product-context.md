@@ -11,7 +11,7 @@ Employees use their own data in a separate app, attendance first.
 The product has no built-in organization or brand. The name, logo, and legal data of a group or company are
 data of the deployment. Never write them in code.
 
-**State:** the API foundation and the sign-in API are built, no screen is. The product is not released and no database holds data to keep. A schema change may
+**State:** the API foundation and the sign-in with its screens in both apps are built. No other module is. The product is not released and no database holds data to keep. A schema change may
 replace a table and reset the development database. This ends at the first release or the first deployment.
 
 ## Structure
@@ -38,6 +38,11 @@ One term has one meaning. Code uses the English term. The UI uses the Indonesian
 | Employee | Karyawan | A person who works in one Company. An Employee can have an Account |
 | HR app | Aplikasi HR | `apps/hr-web`, for HR management. Each operation needs a permission key |
 | Employee app | Aplikasi Karyawan | `apps/employee-web`, a PWA where a person sees only the own data. Native Android, then iOS, come later (ADR 0005) |
+| Sign-in name | Nama Pengguna | Three letters that sign an Account in, beside the email |
+| Authenticator app | Aplikasi Autentikator | The app on a phone that shows the verification code |
+| Verification code | Kode Verifikasi | Six digits of the authenticator app for the HR app |
+| Recovery code | Kode Cadangan | A code that works once when the phone is gone |
+| Trusted device | Perangkat Tepercaya | A browser that needs no verification code for 30 days |
 | Permission key | Hak akses | The right to do one task (ADR 0011) |
 
 Add a term in the change that designs its module. Do not add a term for a module that nobody asked for.

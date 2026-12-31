@@ -1,3 +1,4 @@
+import { ArrowRight, Download, KeyRound } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CheckboxField } from "@hris/ui/checkbox-field";
@@ -35,7 +36,9 @@ export function RecoveryCodes({ appName, codes, onDone }: Props) {
     }, [saved]);
     return (
         <>
-            <PageTitle key="codes">{FACTOR_TEXT.codesTitle}</PageTitle>
+            <PageTitle key="codes" icon={KeyRound}>
+                {FACTOR_TEXT.codesTitle}
+            </PageTitle>
             <p className="text-sm">
                 {FACTOR_TEXT.codesUse} {FACTOR_TEXT.codesOnce}
             </p>
@@ -47,12 +50,16 @@ export function RecoveryCodes({ appName, codes, onDone }: Props) {
             <div className="flex flex-wrap items-center gap-2">
                 <CopyButton text={codes.join("\n")} done={FACTOR_TEXT.codesCopied} />
                 <Button variant="outline" size="sm" onClick={() => download(appName, codes)}>
+                    <Download aria-hidden />
                     Unduh
                 </Button>
             </div>
             <form noValidate method="post" className="flex flex-col gap-4" onSubmit={handleSubmit(onDone)}>
                 <CheckboxField control={control} name="saved" label={FACTOR_TEXT.saved} />
-                <Button type="submit">Lanjut</Button>
+                <Button type="submit">
+                    Lanjut
+                    <ArrowRight aria-hidden />
+                </Button>
             </form>
         </>
     );
