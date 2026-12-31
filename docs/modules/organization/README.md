@@ -1,0 +1,135 @@
+# Organization
+
+Status: discovery (no approved plan)
+Code: planned, the module `organization` in `apps/api/internal/modules/`; the rights of an Account stay in `auth`
+Apps: hr-web · Modes in hr-web: company, and group (one place prepares the structure of every Company)
+
+## Purpose
+
+HR builds the structure of each Company and decides what each Jabatan may do. A person gets the rights from the Jabatan, not
+from a personal list.
+
+## Problem and impact
+
+- **Problem:** roles, their rights, and the first HR people exist only as invented data of `cmd/seed`. Nobody can give a person
+  access in the app.
+- **Who has it:** Group admins and Company admins.
+- **Outcome:** an admin builds Divisions and Jabatan, sets their rights, and gives a person access by a link.
+- **Success signal:** a person who may do task A finishes it, also when the form needs a choice of feature B, while B stays closed.
+- **Non-goals:** approval by rank, act-as, the full employee record, a second holder of the system role (BR30 of `auth`).
+- **Affected:** `auth` (role tables, BR10, the account operations), `cmd/seed`, the skill `rbac`, ADR 0022.
+
+## Codebase findings
+
+The research and its sources are in `../company/README.md` → Codebase findings.
+
+- Reuse: the key registry with references (`apps/api/internal/platform/permission/permission.go`). No module uses a reference yet.
+- Reuse: access links, usernames, and the rights check on each request (`docs/modules/auth/README.md`).
+- Affected: `roles` has a free name and no Company (`apps/api/migrations/20261231040002_create_roles.sql`). A Jabatan belongs to a
+  Company, so the table changes.
+
+## Actors and permissions
+
+| Actor | App | Mode | Can | Status |
+|---|---|---|---|---|
+| Group admin | hr-web | group | The Positions, the Group roles, the structure of each Company, a copy between Companies, HR people of each Company | planned |
+| Company admin | hr-web | company | The Divisions, the Jabatan with their rights, and the HR people of the own Company | planned |
+
+## Personal data
+
+| Data | Purpose | Permission to see it | Kept for | Who receives it |
+|---|---|---|---|---|
+| Name and email of an HR person | Sign-in and recognition | the right for HR people | open: the owner decides before the release | nobody outside |
+
+## Business rules
+
+| ID | Rule | Enforced in | Status |
+|---|---|---|---|
+| BR1 | A Division belongs to one Company. It has no parent, or one parent of the same Company. The tree has no cycle and at most 10 levels | service, DB constraint | planned |
+| BR2 | A Division name is unique among the Divisions with the same parent, without a difference of capitals | DB constraint | planned |
+| BR3 | A Position belongs to the Group. The Positions are one ranked list, changed only in the Group mode | service | planned |
+| BR4 | A Jabatan is one Division with one Position, once per pair. Its name is "Division · Position" | DB constraint | planned |
+| BR5 | The rights belong to the Jabatan. Each module has a level: "Tidak ada", "Lihat", or "Kelola". "Kelola" includes "Lihat" | service | planned |
+| BR6 | A sensitive action is a separate right. A permanent delete is always one, never a part of "Kelola" | permission registry | planned |
+| BR7 | The right for feature A is enough to finish A. A choice from feature B shows only an id, a name, and one hint, and B stays closed | service | planned |
+| BR8 | Nobody changes the own rights: not the own Jabatan, not the own Group role, and not the rights inside them | service | planned |
+| BR9 | A Company admin gives and removes only rights that the admin holds in that Company | service | planned |
+| BR18 | A Group admin with the own right "Atur hak akses Company" gives and removes each Company right in each Company. Every such change needs a reason and is in the audit log. BR8 still holds | service | planned |
+| BR10 | A person has at most one Jabatan in each Company, and at most one Group role beside them | DB constraint | planned |
+| BR11 | A Group role has a free name and holds setup rights only. It works for every Company, also a later one. It never opens daily work | service | planned |
+| BR12 | The HR app opens only when a Jabatan or the Group role holds at least one right | service | planned |
+| BR13 | A change of rights works on the next request of each holder | service | planned |
+| BR14 | A copy takes Divisions and Jabatan of one Company to another. An existing one is skipped, never changed. The rights go along only after the admin saw and confirmed them | service | planned |
+| BR15 | A Division with a sub-Division or a Jabatan, a Jabatan with a person, and a Position with a Jabatan cannot be deleted | DB constraint, service | planned |
+| BR16 | An admin adds an HR person with a name, an optional email, and a Jabatan. The person gets one access link. The Group mode can give a Jabatan in several Companies at once | service | planned |
+| BR17 | A Company admin sees only the people with a Jabatan in the own Company, and never learns of their access elsewhere | service | planned |
+
+## Acceptance criteria
+
+PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the admin of PT A. Budi works in PT A.
+
+| ID | Rule | Given / when / then | Screen | Covered by |
+|---|---|---|---|---|
+| AC1 | BR1 | Given Operasional below Direksi in PT A, when Sari moves Direksi below Operasional, then it is refused and nothing changes; a parent of PT B is refused too | company | HTTP test |
+| AC2 | BR2 | Given "Keuangan" in PT A, when Sari adds "keuangan" beside it, then the name is taken; the same name in PT B works | company | HTTP test |
+| AC3 | BR3 | Given Sari, when she tries to rename a Position, then 403 | - | HTTP test |
+| AC4 | BR4 | Given "HR · Manager" in PT A, when it is added again, then it is refused | company | HTTP test |
+| AC5 | BR5 | Given "Kelola" for Divisions, then its holder can read and change them | company | HTTP test |
+| AC6 | BR6 | Given "Kelola" without the delete right, when the holder deletes a Division, then 403 | company | HTTP test |
+| AC7 | BR7 | Given a person with the right for HR people only, when the person adds somebody, then the form offers each Jabatan and saves; the page of Divisions is 403 | company | HTTP test, UAT |
+| AC8 | BR8 | Given Sari, when she changes the rights of her own Jabatan, then 403 | company | HTTP test |
+| AC9 | BR9 | Given Sari without the delete right, when she gives it to another Jabatan, then 403 and nothing changes | company | HTTP test |
+| AC18 | BR18 | Given Rina with "Atur hak akses Company" and no daily right, when she gives "HR · Manager" of PT A a right with a reason, then it is saved and audited; without the reason 422; without that Group right 403 | group | HTTP test |
+| AC10 | BR10 | Given Budi with a Jabatan in PT A, when he gets another there, then it replaces the first; one in PT B is added beside it | group | HTTP test |
+| AC11 | BR11 | Given Rina without a Jabatan in PT A, when she opens the Company context of PT A, then 404 | - | HTTP test |
+| AC12 | BR12 | Given a Jabatan "Gudang · Staff" without a right, when its holder signs in to the HR app, then no session opens; the employee app works for an active Employee | - | HTTP test |
+| AC13 | BR13 | Given a signed-in holder, when a right is removed, then the next request that needs it is 403 | - | HTTP test |
+| AC14 | BR14 | Given PT A with 3 Divisions and PT B with one of the same name, when Rina copies, then PT B has 3 and its own one is unchanged | group | HTTP test |
+| AC15 | BR15 | Given a Jabatan with one person, when it is deleted, then it is refused with the reason; after the person moves, it works | company | HTTP test |
+| AC16 | BR16 | Given Rina adds a person with a Jabatan in PT A and PT B, then one Account and one link exist, and both Companies open after the sign-in | group | HTTP test, UAT |
+| AC17 | BR17 | Given a person with a Jabatan in PT A and PT B, when Sari opens the person, then nothing names PT B | company | HTTP test |
+
+## Abuse cases
+
+| ID | Case | Attack | Expected result | Rule | Status |
+|---|---|---|---|---|---|
+| AB1 | Other Company | Sari sends the id of a Division, Jabatan, or person of PT B | 404 | S09 | planned |
+| AB2 | Race | Two moves that together form a cycle run at once | One is refused | D14 | planned |
+| AB3 | Self service | Sari gives her own Jabatan a right through a copy | 403 | BR8 | planned |
+| AB4 | Detour | Sari deletes a right that she does not hold by removing its Jabatan | 403 | BR9 | planned |
+| AB5 | System role | A request changes the system role or gives it to somebody | refused, also by the database | BR26 of `auth` | planned |
+
+## Clarifications
+
+### Session 2026-12-31
+
+The questions and answers of the owner are in `../company/README.md` → Clarifications.
+
+- ASSUMPTION: at most 10 levels of Divisions (BR1) → no source, a proposal
+- ASSUMPTION: a Company admin does not learn of access in other Companies (BR17) → follows S09
+- ASSUMPTION: the Jabatan belongs to the Account in this job → the employee module decides how an Employee without one gets it
+- Q: which rights may a Group admin give to a Jabatan → A: every Company right, through an own Group right, never to the own
+  Account, with a reason and an audit entry (user). The rest risk is accepted: the admin can give rights to the Account of
+  somebody else
+
+## Coverage
+
+| # | Category | Status | Source |
+|---|---|---|---|
+| CV1 | Problem and outcome | Clear | Problem and impact; user |
+| CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
+| CV3 | Scope and non-goals | Clear | user |
+| CV4 | Rules and examples | Clear | BR1 to BR18, AC1 to AC18 |
+| CV5 | Data, lifecycle, delete strategy | Clear | BR1, BR3, BR4, BR15 |
+| CV6 | States and transitions | N/A | No entity here has a status; an Account keeps the ones of `auth` |
+| CV7 | UX flow and list mode | Clear | The structure is a tree without pages; the list of people is `paged`, the default |
+| CV8 | Edge, failure, and abuse cases | Clear | AB1 to AB5 |
+| CV9 | Integrations and background work | N/A | HR sends the link by hand, as in `auth` |
+| CV10 | Non-functional, privacy, compliance | Clear | Personal data; the retention stays open until the release (`docs/conventions/privacy.md` rule 6) |
+| CV11 | Impact on modules and the contract | Clear | Problem and impact → Affected |
+| CV12 | Terminology | Clear | Division, Position, Jabatan: chosen by the user; added to the vocabulary with the design |
+| CV13 | Completion signal | Clear | Acceptance criteria |
+
+## Ready
+
+Ready: 2026-12-31, user — the Definition of Ready holds (`feature-discovery` step 7).
