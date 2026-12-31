@@ -37,7 +37,8 @@ The summary holds counts and names of Companies only, no person. `ui.md` → Gro
   `invalid_state`.
 - A completion before the file arrived is 409 `invalid_state` and can be repeated. A logo change keeps the `version` of the Company, so an open form stays usable.
 - `logo_url` is null without a logo, and also while the storage is off.
-- A file above 2 MB is 413, at the start by its announced size and at the completion by its bytes. A file that is no readable JPEG or PNG is 422 at the path `file`.
+- A file above 2 MB is 413, at the start by its announced size and at the completion by its bytes. A file that is no readable JPEG or PNG is 422 at the
+  path `file`, and so is a JPEG with more than 30 scans, an image above 16 million pixels, and a result above 2 MB after the rewrite.
 - A storage that does not answer is 503 `unavailable`.
 
 ## List query

@@ -172,11 +172,11 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | build | T16 | claude:opus | 7fc2af8 → d918f18 | T16 Verification, lint, check, build, greps | 0 | 191 tests, 17 broken guards; bundle 283 of 300 KB |
 | security | T14 to T16 | claude:opus | d918f18 → 9106cb9 | frontend-security-review | 0 | S1 and S2 low, both accepted: S2 by FF08 |
 | launch | T7, T8 | claude:opus | a10eeda → | dispatch `ctx_cfddd55f6709` | running | `/tmp/group-setup/spec-people.md` |
-| launch | L1 to L4 of T10 | claude:opus | a10eeda → | dispatch `ctx_1f89d0a7d04a` | running | `/tmp/group-setup/spec-company3.md` |
+| fix | T10 | claude:opus | a10eeda → 8eb32eb | L1 to L4, T10 Verification, lint, rules | 0 | the worst accepted file takes 2.6 s instead of 37 s |
 | launch | T18, mapping of T21, W1, F2 | claude:opus | a10eeda → | dispatch `ctx_23366cfcf2d5` | running | `/tmp/group-setup/spec-fe-a2.md` |
 | review-CODE | T4 to T6 | codex:gpt-6-luna | 214720f | six slices | 0 | r1: three APPROVED, three REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-org-r1.md`) |
 | review-CODE | T14 to T16 | codex:gpt-6-luna | a10eeda | five slices | 0 | r1: four APPROVED, one REVISE by S2, accepted (`docs/reviews/2026-12-31-group-setup-code-fe-b-r1.md`) |
-| launch | S1, S2, 3-F1 of T14 to T16 | claude:opus | ad6163b → | dispatch `ctx_4b2aaf36ecb9` | running | `/tmp/group-setup/spec-fe-b2.md` |
+| fix | T14 to T16 | claude:opus | ad6163b → 9b9fb31 | S1, S2, 3-F1, DS-N06; 230 and 144 tests | 0 | 30 changed guards fail |
 | visual | T12 to T16 | claude:haiku, effort high | ad6163b | live Orca browser, `hris_core_group_setup`, API 3210, hr-web 3221 | running | before the UAT, which comes at the end |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
