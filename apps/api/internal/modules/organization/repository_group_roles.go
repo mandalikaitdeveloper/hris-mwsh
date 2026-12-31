@@ -32,7 +32,7 @@ func countGroupRoles(ctx context.Context, tx pgx.Tx) (int64, error) {
 	return count, nil
 }
 
-func listGroupRoles(ctx context.Context, tx pgx.Tx) ([]GroupRoleDTO, error) {
+func allGroupRoles(ctx context.Context, tx pgx.Tx) ([]GroupRoleDTO, error) {
 	rows, err := store.New(tx).ListGroupRoles(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list group roles: %w", err)
@@ -40,7 +40,7 @@ func listGroupRoles(ctx context.Context, tx pgx.Tx) ([]GroupRoleDTO, error) {
 	return each(rows, toGroupRole), nil
 }
 
-func getGroupRole(ctx context.Context, tx pgx.Tx, id uuid.UUID) (store.GetGroupRoleRow, error) {
+func readGroupRole(ctx context.Context, tx pgx.Tx, id uuid.UUID) (store.GetGroupRoleRow, error) {
 	row, err := store.New(tx).GetGroupRole(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return store.GetGroupRoleRow{}, ErrGroupRoleNotFound
@@ -78,7 +78,7 @@ func lockGroupRole(ctx context.Context, tx pgx.Tx, id uuid.UUID) (store.LockGrou
 	return row, nil
 }
 
-func renameGroupRole(ctx context.Context, tx pgx.Tx, id uuid.UUID, name string) error {
+func setGroupRoleName(ctx context.Context, tx pgx.Tx, id uuid.UUID, name string) error {
 	err := store.New(tx).RenameGroupRole(ctx, store.RenameGroupRoleParams{ID: id, Name: name})
 	if db.IsConstraint(err, groupRoleNameTaken) {
 		return ErrNameTaken

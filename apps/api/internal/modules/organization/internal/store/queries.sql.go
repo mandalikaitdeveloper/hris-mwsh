@@ -273,6 +273,28 @@ func (q *Queries) InsertCompanyRole(ctx context.Context, arg InsertCompanyRolePa
 	return i, err
 }
 
+const insertCompanyRoles = `-- name: InsertCompanyRoles :exec
+INSERT INTO company_roles (id, company_id, division_id, position_id)
+SELECT unnest($1::uuid[]), $2, unnest($3::uuid[]), unnest($4::uuid[])
+`
+
+type InsertCompanyRolesParams struct {
+	Ids         []uuid.UUID
+	CompanyID   uuid.UUID
+	DivisionIds []uuid.UUID
+	PositionIds []uuid.UUID
+}
+
+func (q *Queries) InsertCompanyRoles(ctx context.Context, arg InsertCompanyRolesParams) error {
+	_, err := q.db.Exec(ctx, insertCompanyRoles,
+		arg.Ids,
+		arg.CompanyID,
+		arg.DivisionIds,
+		arg.PositionIds,
+	)
+	return err
+}
+
 const insertDivision = `-- name: InsertDivision :one
 INSERT INTO divisions (id, company_id, parent_id, name) VALUES ($1, $2, $3, $4)
 RETURNING id, parent_id, name, version
@@ -307,6 +329,32 @@ func (q *Queries) InsertDivision(ctx context.Context, arg InsertDivisionParams) 
 		&i.Version,
 	)
 	return i, err
+}
+
+const insertDivisions = `-- name: InsertDivisions :exec
+
+INSERT INTO divisions (id, company_id, parent_id, name)
+SELECT unnest($1::uuid[]), $2,
+    nullif(unnest($3::uuid[]), '00000000-0000-0000-0000-000000000000'::uuid), unnest($4::text[])
+`
+
+type InsertDivisionsParams struct {
+	Ids       []uuid.UUID
+	CompanyID uuid.UUID
+	ParentIds []uuid.UUID
+	Names     []string
+}
+
+// The rows of a copy, with one statement per table (D09).
+// The nil UUID stands for "at the top", because the array holds no NULL. A parent may be a row of the same statement.
+func (q *Queries) InsertDivisions(ctx context.Context, arg InsertDivisionsParams) error {
+	_, err := q.db.Exec(ctx, insertDivisions,
+		arg.Ids,
+		arg.CompanyID,
+		arg.ParentIds,
+		arg.Names,
+	)
+	return err
 }
 
 const insertGroupRole = `-- name: InsertGroupRole :exec
@@ -349,6 +397,22 @@ type InsertKeysOfCompanyRoleParams struct {
 
 func (q *Queries) InsertKeysOfCompanyRole(ctx context.Context, arg InsertKeysOfCompanyRoleParams) error {
 	_, err := q.db.Exec(ctx, insertKeysOfCompanyRole, arg.CompanyID, arg.RoleID, arg.Keys)
+	return err
+}
+
+const insertKeysOfCompanyRoles = `-- name: InsertKeysOfCompanyRoles :exec
+INSERT INTO company_role_keys (company_id, role_id, key)
+SELECT $1, unnest($2::uuid[]), unnest($3::text[])
+`
+
+type InsertKeysOfCompanyRolesParams struct {
+	CompanyID uuid.UUID
+	RoleIds   []uuid.UUID
+	Keys      []string
+}
+
+func (q *Queries) InsertKeysOfCompanyRoles(ctx context.Context, arg InsertKeysOfCompanyRolesParams) error {
+	_, err := q.db.Exec(ctx, insertKeysOfCompanyRoles, arg.CompanyID, arg.RoleIds, arg.Keys)
 	return err
 }
 

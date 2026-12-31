@@ -30,7 +30,7 @@ func (s *Service) Structure(ctx context.Context, caller actor.Actor, companyID u
 		if out.Roles, err = listCompanyRoles(ctx, tx, companyID); err != nil {
 			return err
 		}
-		out.Positions, err = listPositions(ctx, tx)
+		out.Positions, err = allPositions(ctx, tx)
 		return err
 	}))
 	return out, err

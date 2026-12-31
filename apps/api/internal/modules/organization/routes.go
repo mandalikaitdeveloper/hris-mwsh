@@ -18,6 +18,7 @@ func Register(r actor.Routes, svc *Service) {
 	registerPositions(r, h, tags)
 	registerCompanyRights(r, h, tags)
 	registerGroupRoles(r, h, tags)
+	registerCopy(r, h, tags)
 }
 
 func registerStructure(r actor.Routes, h *handlers, tags []string) {
@@ -228,4 +229,20 @@ func registerGroupRoles(r actor.Routes, h *handlers, tags []string) {
 		Extensions: map[string]any{"x-reference": permission.RefGroupRole},
 		Errors:     []int{401, 403, 422, 429, 503, 504},
 	}, h.listGroupRoleOptions)
+}
+
+// registerCopy adds the copy of one structure. Setup reason: it prepares a Company from another one (ADR 0008).
+func registerCopy(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "preview-organization-copy", Method: http.MethodPost, Path: "/organization/copy/preview", Tags: tags,
+		Summary:    "Show what a copy of a structure adds and skips",
+		Extensions: map[string]any{"x-permission": permission.OrganizationSetupWrite},
+		Errors:     []int{400, 401, 403, 404, 422, 504},
+	}, h.previewCopy)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "copy-organization", Method: http.MethodPost, Path: "/organization/copy", Tags: tags,
+		Summary:    "Copy the Divisions and the Jabatan of a Company to another one",
+		Extensions: map[string]any{"x-permission": permission.OrganizationSetupWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.copyStructure)
 }

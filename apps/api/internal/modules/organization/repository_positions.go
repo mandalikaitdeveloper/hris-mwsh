@@ -21,7 +21,7 @@ func lockPositions(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
-func listPositions(ctx context.Context, tx pgx.Tx) ([]PositionDTO, error) {
+func allPositions(ctx context.Context, tx pgx.Tx) ([]PositionDTO, error) {
 	rows, err := store.New(tx).ListPositions(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list positions: %w", err)
@@ -48,9 +48,9 @@ func insertPosition(ctx context.Context, tx pgx.Tx, id uuid.UUID, name string) e
 	return nil
 }
 
-// renamePosition changes the row only when it still has the version that the caller read. The caller knows that the row
+// setPositionName changes the row only when it still has the version that the caller read. The caller knows that the row
 // exists.
-func renamePosition(ctx context.Context, tx pgx.Tx, params store.RenamePositionParams) error {
+func setPositionName(ctx context.Context, tx pgx.Tx, params store.RenamePositionParams) error {
 	count, err := store.New(tx).RenamePosition(ctx, params)
 	if db.IsConstraint(err, positionNameTaken) {
 		return ErrNameTaken

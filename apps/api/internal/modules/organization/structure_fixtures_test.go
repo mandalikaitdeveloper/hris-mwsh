@@ -110,9 +110,12 @@ func answer[T any](t *testing.T, res testkit.Response, status int) T {
 }
 
 func newService(kit *testkit.DB) *organization.Service {
-	return newServiceWithNames(kit, func(context.Context, pgx.Tx, []uuid.UUID) (map[uuid.UUID]organization.Holder, error) {
-		return nil, nil // no name is known
-	})
+	return newServiceWithNames(kit, noNames)
+}
+
+// noNames knows no Account, as the wiring before the operations for people.
+func noNames(context.Context, pgx.Tx, []uuid.UUID) (map[uuid.UUID]organization.Holder, error) {
+	return map[uuid.UUID]organization.Holder{}, nil
 }
 
 func newServiceWithNames(kit *testkit.DB, names organization.HolderNames) *organization.Service {

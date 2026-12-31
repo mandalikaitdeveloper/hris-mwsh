@@ -44,7 +44,12 @@ func structureAccess(m mode) []access {
 }
 
 func groupAccess() []access {
+	pair := body{"source_company_id": anID, "target_company_id": uuid.Max()}
 	return []access{
+		{method: http.MethodPost, path: copyPath + "/preview", key: groupMode.write, body: pair},
+		{method: http.MethodPost, path: copyPath, key: groupMode.write, body: body{
+			"source_company_id": anID, "target_company_id": uuid.Max(), "fingerprint": strings.Repeat("a", 64), "include_keys": false,
+		}},
 		{method: http.MethodGet, path: positionsPath, key: groupMode.read},
 		{method: http.MethodPost, path: positionsPath, key: groupMode.write, body: body{"name": "Manager"}},
 		{method: http.MethodPatch, path: positionsPath + "/" + anID, key: groupMode.write, body: body{"name": "Manager", "version": 1}},

@@ -91,16 +91,21 @@ func TestTheGroupRoleOptionsLeaveOutTheSystemRoleAndStrongerRoles(t *testing.T) 
 }
 
 // S15
-func TestTheOptionsAreLimitedPerAccount(t *testing.T) {
+func TestTheOptionsAreLimitedPerAccountAndPerAddress(t *testing.T) {
 	app := testkit.NewApp(t)
 	ptA := app.NewCompany(t)
-	d := companyMode.desk(t, app, ptA, permission.AccountRead)
-	for range 120 {
-		require.Equal(t, http.StatusOK, d.do(t, http.MethodGet, "/roles/options", nil).Status)
+	refused := func(d desk) {
+		testkit.RequireError(t, d.do(t, http.MethodGet, "/roles/options", nil), http.StatusTooManyRequests, apierror.CodeRateLimited)
 	}
-	testkit.RequireError(t, d.do(t, http.MethodGet, "/roles/options", nil), http.StatusTooManyRequests, apierror.CodeRateLimited)
-	// Another person at the same address still has places: 600 for the address, 121 used.
-	require.Empty(t, companyMode.desk(t, app, app.NewCompany(t), permission.AccountRead).options(t, "?q=tidak-ada"))
+	// Five people at one address use its 600 places. Each one has 120.
+	for range 5 {
+		d := companyMode.desk(t, app, ptA, permission.AccountRead)
+		for range 120 {
+			require.Equal(t, http.StatusOK, d.do(t, http.MethodGet, "/roles/options", nil).Status)
+		}
+		refused(d)
+	}
+	refused(companyMode.desk(t, app, ptA, permission.AccountRead))
 
 	down := testkit.NewApp(t, testkit.WithRedisDown())
 	res := companyMode.desk(t, down, down.NewCompany(t), permission.AccountRead).do(t, http.MethodGet, "/roles/options", nil)

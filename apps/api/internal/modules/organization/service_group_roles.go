@@ -17,7 +17,7 @@ import (
 func (s *Service) GroupRoles(ctx context.Context) (GroupRoleList, error) {
 	var out GroupRoleList
 	err := db.ListRead(ctx, s.pool, uuid.Nil(), func(ctx context.Context, tx pgx.Tx) (err error) {
-		out.Items, err = listGroupRoles(ctx, tx)
+		out.Items, err = allGroupRoles(ctx, tx)
 		return err
 	})
 	return out, err
@@ -38,7 +38,7 @@ func (s *Service) GroupRole(ctx context.Context, caller actor.Actor, id uuid.UUI
 }
 
 func (s *Service) groupRolePage(ctx context.Context, tx pgx.Tx, by giver, id uuid.UUID) (GroupRoleRightsDTO, error) {
-	role, err := getGroupRole(ctx, tx, id)
+	role, err := readGroupRole(ctx, tx, id)
 	if err != nil {
 		return GroupRoleRightsDTO{}, err
 	}
@@ -101,7 +101,7 @@ func (s *Service) RenameGroupRole(ctx context.Context, caller actor.Actor, id uu
 			return ErrStaleVersion
 		}
 		if in.Name != nil && *in.Name != role.Name {
-			if err := renameGroupRole(ctx, tx, id, *in.Name); err != nil {
+			if err := setGroupRoleName(ctx, tx, id, *in.Name); err != nil {
 				return err
 			}
 			err := audit.Record(ctx, tx, audit.Entry{
@@ -111,7 +111,7 @@ func (s *Service) RenameGroupRole(ctx context.Context, caller actor.Actor, id uu
 				return err
 			}
 		}
-		row, err := getGroupRole(ctx, tx, id)
+		row, err := readGroupRole(ctx, tx, id)
 		out = toGroupRole(store.ListGroupRolesRow(row))
 		return err
 	})

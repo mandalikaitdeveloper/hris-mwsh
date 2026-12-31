@@ -120,6 +120,22 @@ DELETE FROM company_role_keys WHERE company_id = @company_id AND role_id = @role
 -- name: DeleteCompanyRole :execrows
 DELETE FROM company_roles WHERE company_id = @company_id AND id = @id;
 
+-- The rows of a copy, with one statement per table (D09).
+
+-- name: InsertDivisions :exec
+-- The nil UUID stands for "at the top", because the array holds no NULL. A parent may be a row of the same statement.
+INSERT INTO divisions (id, company_id, parent_id, name)
+SELECT unnest(@ids::uuid[]), @company_id,
+    nullif(unnest(@parent_ids::uuid[]), '00000000-0000-0000-0000-000000000000'::uuid), unnest(@names::text[]);
+
+-- name: InsertCompanyRoles :exec
+INSERT INTO company_roles (id, company_id, division_id, position_id)
+SELECT unnest(@ids::uuid[]), @company_id, unnest(@division_ids::uuid[]), unnest(@position_ids::uuid[]);
+
+-- name: InsertKeysOfCompanyRoles :exec
+INSERT INTO company_role_keys (company_id, role_id, key)
+SELECT @company_id, unnest(@role_ids::uuid[]), unnest(@keys::text[]);
+
 -- Who holds a Jabatan. The caller of a give or a take holds the row of the Account.
 
 -- name: GetHeldCompanyRole :one

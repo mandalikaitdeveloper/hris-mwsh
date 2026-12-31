@@ -17,7 +17,7 @@ import (
 func (s *Service) Positions(ctx context.Context) (PositionList, error) {
 	var out PositionList
 	err := db.ListRead(ctx, s.pool, uuid.Nil(), func(ctx context.Context, tx pgx.Tx) (err error) {
-		out.Items, err = listPositions(ctx, tx)
+		out.Items, err = allPositions(ctx, tx)
 		return err
 	})
 	return out, err
@@ -38,7 +38,7 @@ func (s *Service) AddPosition(ctx context.Context, caller actor.Actor, in NewPos
 	id := uuid.NewV7()
 	var out PositionDTO
 	err := s.changePositions(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		positions, err := listPositions(ctx, tx)
+		positions, err := allPositions(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -71,7 +71,7 @@ func (s *Service) RenamePosition(ctx context.Context, caller actor.Actor, id uui
 			return nil
 		}
 		// The version in the statement decides between two renames at once (D12).
-		if err := renamePosition(ctx, tx, store.RenamePositionParams{ID: id, Version: in.Version, Name: *in.Name}); err != nil {
+		if err := setPositionName(ctx, tx, store.RenamePositionParams{ID: id, Version: in.Version, Name: *in.Name}); err != nil {
 			return err
 		}
 		if out, err = findPosition(ctx, tx, id); err != nil {
@@ -86,7 +86,7 @@ func (s *Service) RenamePosition(ctx context.Context, caller actor.Actor, id uui
 
 // findPosition reads the whole list, at most 50 rows, because the shown rank is a place in it.
 func findPosition(ctx context.Context, tx pgx.Tx, id uuid.UUID) (PositionDTO, error) {
-	positions, err := listPositions(ctx, tx)
+	positions, err := allPositions(ctx, tx)
 	if err != nil {
 		return PositionDTO{}, err
 	}
@@ -113,7 +113,7 @@ func (s *Service) OrderPositions(ctx context.Context, caller actor.Actor, in Pos
 		if err != nil {
 			return err
 		}
-		if out.Items, err = listPositions(ctx, tx); err != nil || len(moved) == 0 {
+		if out.Items, err = allPositions(ctx, tx); err != nil || len(moved) == 0 {
 			return err
 		}
 		return audit.RecordMany(ctx, tx, audit.Entry{
