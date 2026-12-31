@@ -151,6 +151,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 | task | T3 | claude:sonnet | 897aea6 → 4261a56 | the Verification of T3 and the end checks | 0 | report-T3.md; each guard broken once; read by the coordinator. Run once on `hris_core_dev` with the consent of the user |
 | task | T2, amendment | claude:sonnet | 52731d0 → 66f7abb | test first, the end checks | 0 | `account_id` in `GET /me/session`, for the tab channel (AB16) |
 | fix | body font | claude:sonnet | 0a1dbdc → 5dd9951 | tests and check of `packages/ui`, one Vite build | 0 | an address for the preload; read by the coordinator |
+| task | T7 | claude:sonnet | 0a1dbdc → 820bf1d | the Verification of T7 and the end checks | 0 | report-T7.md; 108 tests, 31 broken guards; read by the coordinator. Visual checks follow |
 
 ## Record
 
