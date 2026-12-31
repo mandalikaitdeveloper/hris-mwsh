@@ -95,4 +95,5 @@ A right that the registry does not know is 422 at the path `keys`. A level witho
 
 | Date | Change | Breaking (H06) |
 |---|---|---|
+| 2026-12-31 | `GET /hr/session` gives the open references: `references` for the claimed Company, `group_references` for the Group mode (S27) | no |
 | 2026-12-31 | New operations. `/hr/session` lists only Companies in which the person holds a right | no: the fields stay |
