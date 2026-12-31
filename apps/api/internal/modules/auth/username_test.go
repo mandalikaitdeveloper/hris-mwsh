@@ -51,7 +51,10 @@ func TestUsernameComesFromTheWordsOfTheName(t *testing.T) {
 		{name: "Budi", want: "bud"},
 		{name: "Budi Santoso", want: "bus"},
 		{name: "Budi Santoso Wijaya", want: "bsw"},
-		{name: "Al", want: "aaa"}, // two letters only: no form of the name
+		{name: "Al", want: "ala"}, // two letters only: they stay at the start
+		{name: "Al", taken: []string{"ala"}, want: "alb"},
+		{name: "O", want: "oaa"},
+		{name: "O", taken: []string{"oaa"}, want: "oab"},
 		{name: "A Budi", want: "abu"},
 		{name: "Nur'aini Putri", want: "nup"},
 		{name: "Éka-Sari Dewi", want: "esd"},

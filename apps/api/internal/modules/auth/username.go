@@ -62,10 +62,35 @@ func usernames(fullName string) iter.Seq[string] {
 			return yield(candidate)
 		}
 		words := nameWords(fullName)
-		if ruleForm(words, offer) && otherForms(words, offer) && ordered(strings.Join(words, ""), offer) {
+		letters := strings.Join(words, "")
+		if ruleForm(words, offer) && otherForms(words, offer) && ordered(letters, offer) && shortForms(letters, offer) {
 			allCombinations(offer)
 		}
 	}
+}
+
+// shortForms offers, for a name of one or two letters, the usernames that keep them at the start and count up from a.
+// It returns false when offer asks to stop.
+func shortForms(letters string, offer func(string) bool) bool {
+	if letters == "" || len(letters) >= usernameLength {
+		return true
+	}
+	if len(letters) == usernameLength-1 {
+		for c := byte('a'); c <= 'z'; c++ {
+			if !offer(letters + string(c)) {
+				return false
+			}
+		}
+		return true
+	}
+	for b := byte('a'); b <= 'z'; b++ {
+		for c := byte('a'); c <= 'z'; c++ {
+			if !offer(letters + string([]byte{b, c})) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // nameWords splits the name at spaces, hyphens, and dots, and keeps the letters a to z of each word. An apostrophe
