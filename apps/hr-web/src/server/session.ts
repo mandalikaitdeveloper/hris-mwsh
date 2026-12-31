@@ -76,3 +76,14 @@ export async function readActor(requestId: string, context?: ActiveContext, back
         references: [], // no operation of this module is a reference
     };
 }
+
+const SWITCH = hostCookie("__Host-hris-hr-switch");
+const SWITCH_SECONDS = 2 * 60;
+
+export const writeSwitchState = (state: string) => write(SWITCH, state, { maxAge: SWITCH_SECONDS });
+/** A state works once: the read removes it (ADR 0023). */
+export function takeSwitchState() {
+    const state = read(SWITCH);
+    remove(SWITCH);
+    return state;
+}

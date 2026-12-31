@@ -1,3 +1,4 @@
+import bodyFont from "@hris/ui/body-font";
 import { Toaster } from "@hris/ui/toaster";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
@@ -17,6 +18,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { title: loaderData?.name ?? "" },
         ],
         links: [
+            { rel: "preload", as: "font", type: "font/woff2", href: bodyFont, crossOrigin: "anonymous" },
             { rel: "stylesheet", href: styles },
             { rel: "icon", type: "image/png", href: "/bff/icon/192" },
             { rel: "apple-touch-icon", href: "/bff/icon/apple-180" },
