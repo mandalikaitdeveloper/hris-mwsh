@@ -403,6 +403,20 @@ test("a Group role asks before its holders lose a right (FF08)", async () => {
     expect(groupServer.replaceGroupRoleKeysFn).toHaveBeenCalledOnce();
 });
 
+test("the delete dialog of a Group role holds only the texts of the copy table (DS-W10)", async () => {
+    const { user } = await openGroupRole();
+    await user.click(await button("Hapus"));
+    const dialog = await screen.findByRole("alertdialog", { name: "Hapus role HR Pusat?" });
+    within(dialog).getByText("Tindakan ini tidak dapat dibatalkan.");
+});
+
+test("the delete dialog of a Jabatan in the Group mode names its Company (DS-HR05)", async () => {
+    const { user } = await openPrepared();
+    await user.click(await button("Hapus"));
+    const dialog = await screen.findByRole("alertdialog", { name: "Hapus jabatan HR · Manager?" });
+    within(dialog).getByText(/^Berlaku untuk 1 Perusahaan: PT A\. Hak akses jabatan ini ikut terhapus\./);
+});
+
 test("AB5: the system role is text only and has no action", async () => {
     groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, is_system: true, people_count: 1 });
     await openGroupRole();

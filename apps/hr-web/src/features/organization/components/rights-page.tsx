@@ -35,6 +35,8 @@ type Shared = {
     removal: {
         title: (name: string) => string;
         effect?: string;
+        /** The Company that a Group action changes (DS-HR05). A Group role has none. */
+        scope?: string;
         run: () => Promise<unknown>;
         texts: { removed: string; uncertain: string };
         inUse: (people: number) => FeatureErrors;
@@ -58,6 +60,7 @@ export function RoleRightsPage({ place, roleId, companyName }: { place: Place; r
     const navigate = useNavigate();
     const operations = operationsOf(place);
     const calls = structureCalls(place);
+    const scope = place.mode === "group" && companyName ? ORGANIZATION_TEXT.scope(companyName) : undefined;
     return (
         <RoleStates role={role}>
             {(read) => (
@@ -72,13 +75,14 @@ export function RoleRightsPage({ place, roleId, companyName }: { place: Place; r
                             <Back />
                         </Link>
                     }
-                    scope={place.mode === "group" && companyName ? ORGANIZATION_TEXT.scope(companyName) : undefined}
+                    scope={scope}
                     peopleText={RIGHTS_TEXT.holdJabatan}
                     replace={(body) => calls.replaceKeys(roleId, body)}
                     refresh={() => refreshKeys(...structureKeys(place.companyId))}
                     removal={{
                         title: ORGANIZATION_TEXT.removeRole,
                         effect: ORGANIZATION_TEXT.removeRoleEffect,
+                        scope,
                         run: () => calls.removeRole(roleId),
                         texts: { removed: ORGANIZATION_TEXT.roleRemoved, uncertain: ORGANIZATION_TEXT.uncertain },
                         inUse: roleInUse,
@@ -197,7 +201,7 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
                 <DeleteDialog
                     title={removal.title(base.name)}
                     effect={removal.effect}
-                    scope={scope}
+                    scope={removal.scope}
                     remove={removal.run}
                     texts={{ ...removal.texts, errors: removal.inUse(latest.people_count) }}
                     refresh={refresh}
