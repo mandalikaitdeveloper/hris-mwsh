@@ -158,6 +158,14 @@ describe("SearchChoice (DS-A09, DS-HR02)", () => {
         expect(onChange).toHaveBeenCalledOnce();
     });
 
+    it("stays closed on an arrow key outside a form: the trigger is a button, not a combobox", async () => {
+        const user = userEvent.setup();
+        render(<Switcher />);
+        screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }).focus();
+        await user.keyboard("{ArrowDown}{ArrowUp}");
+        expect(screen.queryByRole("listbox")).toBeNull();
+    });
+
     it("shows what the search field is for: the name as placeholder and an icon", async () => {
         render(<Switcher />);
         await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }));

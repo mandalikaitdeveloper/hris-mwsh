@@ -137,6 +137,20 @@ describe("form wrappers (FU05, DS-O01, DS-M06)", () => {
         expect(onSubmit.mock.calls[0]?.[0].reason).not.toBe("");
     });
 
+    it.each(["ArrowDown", "ArrowUp"])("opens a searchable choice with %s and does not scroll the page", async (key) => {
+        const user = userEvent.setup();
+        const onKeyDown = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
+        render(<Form />);
+        document.addEventListener("keydown", onKeyDown);
+        screen.getByRole("combobox", { name: "Jabatan: Pilih jabatan" }).focus();
+        await user.keyboard(`{${key}}`);
+        document.removeEventListener("keydown", onKeyDown);
+
+        expect(screen.getAllByRole("option")).toHaveLength(2);
+        expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Cari jabatan" }));
+        expect(onKeyDown).toHaveReturnedWith(true);
+    });
+
     it("gives the focus to the first wrong choice", async () => {
         const user = userEvent.setup();
         function Required() {

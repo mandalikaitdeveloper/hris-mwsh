@@ -1,6 +1,14 @@
 import { Check, ChevronsUpDown, type LucideIcon, Search } from "lucide-react";
 import { Popover } from "radix-ui";
-import { type ComponentProps, type ReactNode, useEffect, useEffectEvent, useId, useState } from "react";
+import {
+    type ComponentProps,
+    type KeyboardEvent,
+    type ReactNode,
+    useEffect,
+    useEffectEvent,
+    useId,
+    useState,
+} from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
 import { FieldBox, fieldPadding } from "./field-box";
@@ -118,6 +126,12 @@ export function SearchChoice(props: Props) {
             ),
         );
     };
+    // Radix opens a popover with a click only, and a combobox opens with the arrows too.
+    const openWithArrow = (event: KeyboardEvent) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault(); // else the page scrolls
+        toggle(true);
+    };
     const search = (text: string) => {
         setQuery(text);
         onSearch?.(text);
@@ -138,7 +152,7 @@ export function SearchChoice(props: Props) {
                 <Button
                     variant="outline"
                     // `aria-required` and `aria-invalid` belong to a combobox, not to a button.
-                    {...(trigger && { role: "combobox", ...trigger })}
+                    {...(trigger && { role: "combobox", onKeyDown: openWithArrow, ...trigger })}
                     aria-label={`${label}: ${current}`}
                     className={cn(
                         "justify-between",
