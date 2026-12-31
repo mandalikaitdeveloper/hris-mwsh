@@ -22,9 +22,18 @@ export type SubmitState = {
     busy: boolean;
     /** There is nothing to save: an edit form without a change, or a save that nothing changed since. */
     unchanged: boolean;
-    /** The labels of the fields that are empty or wrong. */
-    open: string[];
+    /** The labels of the fields that miss a value. */
+    empty: string[];
+    /** The labels of the filled fields that the schema or the server refused. */
+    wrong: string[];
 };
+
+/** Spaces alone are no value: the schemas trim them. */
+const isEmpty = (value: unknown) =>
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "") ||
+    (Array.isArray(value) && value.length === 0);
 
 /**
  * When the submit button is disabled, and why (DS-O04). Give the form `mode: "onTouched"`, so a field shows its message
@@ -52,15 +61,16 @@ export function useSubmitState<T extends FieldValues, O>(options: Options<T, O>)
     const saved = mutation.isSuccess && sent.values === current;
 
     const parsed = schema.safeParse(values);
-    const wrong = new Set<PropertyKey | undefined>([
+    const refused = new Set<PropertyKey | undefined>([
         ...(parsed.success ? [] : (parsed.error?.issues.map((issue) => issue.path[0]) ?? [])),
         ...Object.keys(errors),
     ]);
-    const open = Object.entries<string>(labels)
-        .filter(([name]) => wrong.has(name))
-        .map(([, label]) => label);
+    const open = Object.entries<string>(labels).filter(([name]) => refused.has(name));
+    const labelsOf = (fields: [string, string][]) => fields.map(([, label]) => label);
+    const empty = labelsOf(open.filter(([name]) => isEmpty(values[name])));
+    const wrong = labelsOf(open.filter(([name]) => !isEmpty(values[name])));
 
     const busy = mutation.isPending || isSubmitting;
     const unchanged = saved || (edit && !isDirty);
-    return { blocked: busy || unchanged || open.length > 0, busy, unchanged, open };
+    return { blocked: busy || unchanged || open.length > 0, busy, unchanged, empty, wrong };
 }

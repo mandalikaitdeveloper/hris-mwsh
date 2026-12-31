@@ -66,6 +66,7 @@ test("a new role with a taken name shows it at the field (FF06)", async () => {
     await user.type(name, "HR Pusat");
     await user.click(await button("Tambah"));
     await screen.findByText("Nama ini sudah dipakai di tempat yang sama.");
+    screen.getByText("Perbaiki: Nama.");
     await user.type(name, " 2");
     await user.click(await button("Tambah"));
     await screen.findByText("Role Grup disimpan");

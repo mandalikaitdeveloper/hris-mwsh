@@ -129,8 +129,8 @@ describe("DiscardDialog (DS-O05)", () => {
 });
 
 it("the submit button of an action that ends access is destructive, else it is the save color (DS-B03)", () => {
-    const state = { blocked: false, busy: false, unchanged: false, open: [] };
-    const texts = { busy: "Memproses...", incomplete: "Lengkapi", unchanged: "" };
+    const state = { blocked: false, busy: false, unchanged: false, empty: [], wrong: [] };
+    const texts = { busy: "Memproses...", empty: "Lengkapi", wrong: "Perbaiki", unchanged: "" };
     render(
         <>
             <SubmitButton {...state} texts={texts} variant="destructive">

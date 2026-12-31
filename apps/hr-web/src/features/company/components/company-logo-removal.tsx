@@ -14,7 +14,7 @@ import { useRefreshCompanies } from "./use-refresh-companies";
 
 type Props = { context: ActiveContext; company: CompanyRecord; onClose: () => void; onRemoved: () => void };
 
-const BUTTON = { busy: COMPANY_TEXT.logoRemoving, incomplete: "", unchanged: "" };
+const BUTTON = { busy: COMPANY_TEXT.logoRemoving, empty: "", wrong: "", unchanged: "" };
 
 /** Asks before the removal (FF08, DS-O06). It stays open until the answer. A repeat removes nothing twice. */
 export function CompanyLogoRemoval({ context, company, onClose, onRemoved }: Props) {
@@ -47,7 +47,8 @@ export function CompanyLogoRemoval({ context, company, onClose, onRemoved }: Pro
                         blocked={busy}
                         busy={busy}
                         unchanged={false}
-                        open={[]}
+                        empty={[]}
+                        wrong={[]}
                         texts={BUTTON}
                         icon={Trash2}
                         variant="destructive"

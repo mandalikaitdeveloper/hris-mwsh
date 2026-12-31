@@ -121,7 +121,8 @@ export function RightsEditor({ base, newer, people, scope, onBase, reread, repla
             <SubmitButton
                 {...state}
                 blocked={state.blocked || !changed}
-                open={changed ? state.open : []}
+                empty={changed ? state.empty : []}
+                wrong={changed ? state.wrong : []}
                 texts={SUBMIT_TEXT}
             >
                 Simpan Hak Akses

@@ -184,7 +184,7 @@ test("the button names the open fields until the form is complete (DS-O04)", asy
     expect((await button("Simpan")).hasAttribute("disabled")).toBe(true);
     screen.getByText("Singkatan yang unik, paling banyak 20 karakter. Contoh: PTA.");
     await user.type(await field("Email"), "bukan email");
-    screen.getByText("Lengkapi: Kode, Nama, Email.");
+    screen.getByText("Lengkapi: Kode, Nama. Perbaiki: Email.");
     await user.tab();
     await screen.findByText("Isi email seperti nama@perusahaan.co.id.");
 });

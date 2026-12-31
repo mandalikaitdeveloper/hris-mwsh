@@ -21,7 +21,7 @@ type Props = {
     onDeleted: () => void;
 };
 
-const BUTTON = { busy: "Menghapus...", incomplete: "", unchanged: "" };
+const BUTTON = { busy: "Menghapus...", empty: "", wrong: "", unchanged: "" };
 
 /** Asks before a delete (FF08, DS-O06). It stays open until the answer, so a refusal shows where the person looks. */
 export function DeleteDialog(props: Props) {
@@ -54,7 +54,8 @@ export function DeleteDialog(props: Props) {
                         blocked={busy || isSuccess}
                         busy={busy}
                         unchanged={false}
-                        open={[]}
+                        empty={[]}
+                        wrong={[]}
                         texts={BUTTON}
                         icon={Trash2}
                         variant="destructive"
