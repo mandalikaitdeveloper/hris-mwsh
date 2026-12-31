@@ -1,0 +1,286 @@
+import { group } from "@hris/web-core/active-context";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { COMPANY } from "../../../../test/mock-api";
+import { failure, renderScreen } from "../../../../test/screen";
+import { GROUP_ROLE, GROUP_ROLE_RIGHTS, JABATAN, ROLE_RIGHTS, STRUCTURE } from "../fake-api";
+import * as groupRoles from "../group-roles.functions";
+import * as functions from "../organization.functions";
+import type { RoleRights } from "../organization.server";
+import { GroupRoleRightsPage, RoleRightsPage } from "./rights-page";
+import { StructurePage } from "./structure-page";
+
+vi.mock("../organization.functions");
+vi.mock("../positions.functions");
+vi.mock("../group-roles.functions");
+const server = vi.mocked(functions);
+const groupServer = vi.mocked(groupRoles);
+
+const own = { kind: "company", companyId: COMPANY } as const;
+const COMPANY_ALL = ["organization:read", "organization:write", "organization:delete", "organization:grant"];
+const GROUP_ALL = ["organization_setup:read", "organization_setup:delete", "organization_setup:grant"];
+const GROUP_ROLE_ALL = ["group_role:read", "group_role:delete", "group_role:grant"];
+const { modules, keys, holders } = ROLE_RIGHTS;
+const record: RoleRights = {
+    id: JABATAN,
+    name: "HR · Manager",
+    is_system: false,
+    is_own: false,
+    modules,
+    keys,
+    people_count: 3,
+    holders,
+    version: 5,
+};
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    server.getRoleFn.mockResolvedValue(record);
+    server.getGroupCompanyRoleFn.mockResolvedValue(record);
+    groupServer.getGroupRoleFn.mockResolvedValue(GROUP_ROLE_RIGHTS);
+});
+
+async function show(path: string, ui: () => React.ReactNode, held: string[]) {
+    const view = await renderScreen(path, ui, held);
+    await screen.findByRole("heading", { level: 1 });
+    return { ...view, user: userEvent.setup() };
+}
+const open = (held = COMPANY_ALL) =>
+    show(
+        `/c/${COMPANY}/organization/roles/${JABATAN}`,
+        () => <RoleRightsPage place={{ mode: "company", companyId: COMPANY }} roleId={JABATAN} />,
+        held,
+    );
+const openPrepared = (held = GROUP_ALL) =>
+    show(
+        `/group/organization/roles/${JABATAN}?company=${COMPANY}`,
+        () => <RoleRightsPage place={{ mode: "group", companyId: COMPANY }} roleId={JABATAN} companyName="PT A" />,
+        held,
+    );
+const openGroupRole = (held = GROUP_ROLE_ALL) =>
+    show(`/group/roles/${GROUP_ROLE}`, () => <GroupRoleRightsPage roleId={GROUP_ROLE} />, held);
+
+type User = ReturnType<typeof userEvent.setup>;
+const button = (name: string) => screen.findByRole<HTMLButtonElement>("button", { name });
+const missing = (name: string) => expect(screen.queryByRole("button", { name })).toBeNull();
+const row = (module: string) => within(screen.getByRole("row", { name: new RegExp(`^${module}`) }));
+const level = (module: string, name: string) => row(module).getByRole<HTMLButtonElement>("radio", { name });
+const tick = (name: string) => row("Struktur Organisasi").getByRole<HTMLButtonElement>("checkbox", { name });
+const chosen = (module: string) =>
+    row(module)
+        .getAllByRole("radio")
+        .find((radio) => radio.getAttribute("aria-checked") === "true")
+        ?.closest("label")?.textContent;
+async function reason(user: User, name: string) {
+    await user.click(screen.getByRole("combobox", { name: /^Alasan/ }));
+    await user.click(await screen.findByRole("option", { name }));
+}
+
+test("the page shows the name, the people, and the level of each module (AC5, DS-F03)", async () => {
+    await open();
+    screen.getByRole("heading", { level: 1, name: "HR · Manager" });
+    screen.getByText("3 orang memegang Jabatan ini");
+    expect(chosen("Struktur Organisasi")).toBe("Lihat");
+    expect(chosen("Pengguna")).toBe("Tidak Ada");
+    screen.getByText("Budi Santoso");
+    screen.getByText("dan 2 orang lainnya");
+    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(`/c/${COMPANY}/organization`);
+    expect((await button("Simpan Hak Akses")).disabled).toBe(true);
+    expect(screen.queryByText(/^Lengkapi/)).toBeNull(); // nothing to save yet
+    expect(server.getRoleFn).toHaveBeenCalledOnce();
+});
+
+test("a change needs a reason, names its reach, and sends the complete set with its version (BR5, BR13, FD11)", async () => {
+    server.replaceRoleKeysFn.mockResolvedValue({ ...record, keys: ["tree:see", "tree:edit"], version: 6 });
+    const { user, refresh } = await open();
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    screen.getByText("Lengkapi: Alasan.");
+    screen.getByText("Perubahan langsung berlaku untuk 3 orang.");
+    expect((await button("Simpan Hak Akses")).disabled).toBe(true);
+    await reason(user, "Tugas bertambah");
+    await user.click(await button("Simpan Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    expect(server.replaceRoleKeysFn).toHaveBeenCalledExactlyOnceWith({
+        data: {
+            context: own,
+            id: JABATAN,
+            body: { keys: ["tree:see", "tree:edit"], reason: "duty_added", version: 5 },
+        },
+    });
+    expect(refresh).toHaveBeenCalledWith(
+        ["organization", group, "structure", COMPANY],
+        ["organization", own, "structure", COMPANY],
+    );
+    // The page stays, and the next save sends the new version.
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+    await user.click(level("Struktur Organisasi", "Lihat"));
+    await reason(user, "Tugas berkurang");
+    await user.click(await button("Simpan Hak Akses"));
+    await waitFor(() => expect(server.replaceRoleKeysFn.mock.calls[1]?.[0].data.body.version).toBe(6));
+});
+
+test("the reasons are the ones of the copy table", async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole("combobox", { name: /^Alasan/ }));
+    expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
+        "Penyiapan awal",
+        "Tugas bertambah",
+        "Tugas berkurang",
+        "Perbaikan data",
+        "Lainnya",
+    ]);
+});
+
+test("a tick switches the level to Lihat; Tidak Ada clears the ticks (ui.md)", async () => {
+    server.getRoleFn.mockResolvedValue({ ...record, keys: [] });
+    const { user } = await open();
+    await user.click(tick("Hapus permanen"));
+    expect(chosen("Struktur Organisasi")).toBe("Lihat");
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    expect(tick("Hapus permanen").getAttribute("aria-checked")).toBe("false");
+});
+
+test("AC9, AC19: a right that cannot be given shows disabled with its reason (BR9, BR19)", async () => {
+    await open();
+    expect(tick("Atur hak akses").disabled).toBe(true);
+    expect(level("Pengguna", "Kelola").disabled).toBe(true);
+    expect(level("Pengguna", "Lihat").disabled).toBe(false);
+    expect(screen.getAllByText("Anda tidak memiliki hak ini, jadi Anda tidak dapat memberikannya.")).toHaveLength(2);
+});
+
+test("AC8: the own Jabatan is text only, and says why (BR8)", async () => {
+    server.getRoleFn.mockResolvedValue({ ...record, is_own: true });
+    await open();
+    screen.getByText("Anda tidak dapat mengubah hak akses Anda sendiri.");
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    missing("Simpan Hak Akses");
+    missing("Hapus");
+    row("Struktur Organisasi").getByText("Lihat");
+});
+
+test("a reader sees text without the message of the own Jabatan (FS12, DS-O03)", async () => {
+    await open(["organization:read"]);
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText("Anda tidak dapat mengubah hak akses Anda sendiri.")).toBeNull();
+    missing("Simpan Hak Akses");
+    missing("Hapus");
+});
+
+test("a refused save stays in the form as a message (AC8, AC9, FF06)", async () => {
+    server.replaceRoleKeysFn.mockRejectedValue(
+        failure({ status: 403, code: "permission_denied", message: "Anda tidak memiliki akses untuk tindakan ini." }),
+    );
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    await reason(user, "Lainnya");
+    await user.click(await button("Simpan Hak Akses"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Anda tidak memiliki akses untuk tindakan ini.");
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+});
+
+test("an old version shows the banner and keeps the draft (FD11, DS-M09)", async () => {
+    server.replaceRoleKeysFn.mockRejectedValue(failure({ code: "stale_version", message: "Sudah diubah." }));
+    const { user, queryClient, refresh } = await open();
+    refresh.mockImplementation((...changed) =>
+        changed.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
+    );
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    await reason(user, "Lainnya");
+    server.getRoleFn.mockResolvedValue({ ...record, keys: [], version: 9 });
+    await user.click(await button("Simpan Hak Akses"));
+    expect((await screen.findByRole("status")).textContent).toContain("Data ini sudah berubah.");
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+    await user.click(await button("Muat Ulang"));
+    await user.click(await button("Buang"));
+    expect(chosen("Struktur Organisasi")).toBe("Tidak Ada");
+});
+
+test("a navigation with a changed right asks first (DS-O05)", async () => {
+    const { user, router } = await open();
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    await act(async () => void router.navigate({ to: "/c/$companyId", params: { companyId: COMPANY } }));
+    await screen.findByRole("alertdialog", { name: "Buang perubahan?" });
+    await user.click(await button("Batal"));
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+});
+
+test("a delete asks first, then opens the structure (FF08)", async () => {
+    server.removeRoleFn.mockResolvedValue(undefined);
+    const { user, router } = await open();
+    await user.click(await button("Hapus"));
+    const dialog = await screen.findByRole("alertdialog", { name: "Hapus jabatan HR · Manager?" });
+    expect(server.removeRoleFn).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Hapus" }));
+    await screen.findByText("Jabatan dihapus");
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}/organization`));
+});
+
+test("AC18: the Group mode names the Company and uses its operations (BR18, DS-HR05)", async () => {
+    server.replaceGroupCompanyRoleKeysFn.mockResolvedValue({ ...record, version: 6 });
+    const { user } = await openPrepared();
+    screen.getByText("Berlaku untuk 1 Perusahaan: PT A.");
+    screen.getByText("Grup");
+    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(
+        `/group/organization?company=${COMPANY}`,
+    );
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Penyiapan awal");
+    await user.click(await button("Simpan Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    expect(server.replaceGroupCompanyRoleKeysFn).toHaveBeenCalledExactlyOnceWith({
+        data: {
+            context: group,
+            companyId: COMPANY,
+            id: JABATAN,
+            body: { keys: [], reason: "first_setup", version: 5 },
+        },
+    });
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("a Group role has the same editor with its own operations and texts (BR11)", async () => {
+    groupServer.replaceGroupRoleKeysFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, version: 8 });
+    const { user, refresh } = await openGroupRole();
+    screen.getByRole("heading", { level: 1, name: "HR Pusat" });
+    screen.getByText("2 orang memegang Role Grup ini");
+    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe("/group/roles");
+    await user.click(tick("Hapus permanen"));
+    await reason(user, "Lainnya");
+    await user.click(await button("Simpan Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    expect(groupServer.replaceGroupRoleKeysFn.mock.calls[0]?.[0].data.body).toEqual({
+        keys: ["tree:see", "tree:erase"],
+        reason: "other",
+        version: 7,
+    });
+    expect(refresh).toHaveBeenCalledWith(["organization", group, "group-roles"]);
+});
+
+test("AB5: the system role is text only and has no action", async () => {
+    groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, is_system: true, people_count: 1 });
+    await openGroupRole();
+    screen.getByText("Administrator Sistem tidak dapat diubah.");
+    expect(screen.queryByRole("radio")).toBeNull();
+    missing("Hapus");
+});
+
+test("a role without a holder says so, and promises no reach", async () => {
+    groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, people_count: 0 });
+    await openGroupRole();
+    screen.getByText("Belum ada orang yang memegangnya.");
+    expect(screen.queryByText(/^Perubahan langsung/)).toBeNull();
+});
+
+test("the structure links each Jabatan to its rights page in the same mode", async () => {
+    server.getStructureFn.mockResolvedValue(STRUCTURE);
+    await show(
+        `/c/${COMPANY}/organization`,
+        () => <StructurePage place={{ mode: "company", companyId: COMPANY }} companyName="PT A" />,
+        COMPANY_ALL,
+    );
+    expect((await screen.findByRole("link", { name: "Manager" })).getAttribute("href")).toBe(
+        `/c/${COMPANY}/organization/roles/${JABATAN}`,
+    );
+});
