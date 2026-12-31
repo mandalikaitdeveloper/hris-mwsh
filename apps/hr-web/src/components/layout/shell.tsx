@@ -5,7 +5,7 @@ import { SearchChoice } from "@hris/ui/search-choice";
 import { Sheet } from "@hris/ui/sheet";
 import { Tooltip } from "@hris/ui/tooltip";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { House, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Building2, House, Layers, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
 import type { CurrentSession } from "#/features/session/current-session.functions";
@@ -66,8 +66,10 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
                         ? navigate({ to: "/group" })
                         : navigate({ to: "/c/$companyId", params: { companyId: value } }))
                 }
-                options={session.companies.map(({ id, name }) => ({ value: id, label: name }))}
-                pinned={session.group_keys.length > 0 ? { value: GROUP, label: SHELL_TEXT.group } : undefined}
+                options={session.companies.map(({ id, name }) => ({ value: id, label: name, icon: Building2 }))}
+                pinned={
+                    session.group_keys.length > 0 ? { value: GROUP, label: SHELL_TEXT.group, icon: Layers } : undefined
+                }
                 // Collapsed, only the arrows show; the button keeps its name for a screen reader.
                 className={cn("w-full text-foreground", collapsed && "px-0 [&>span]:sr-only")}
             />

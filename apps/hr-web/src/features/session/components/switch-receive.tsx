@@ -1,3 +1,4 @@
+import { Building2 } from "lucide-react";
 import { readSwitchFragment } from "@hris/web-core/switch-fragment";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,5 +29,5 @@ export function SwitchReceive() {
         }
     });
 
-    return <SwitchWait />;
+    return <SwitchWait icon={Building2} />;
 }

@@ -1,3 +1,6 @@
+import { CircleAlert, House, ShieldX, Smartphone } from "lucide-react";
+import { offlineIcon } from "#/lib/offline-icon";
+import { IconTitle } from "@hris/ui/icon-title";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { AppError, errorText } from "@hris/web-core/app-error";
@@ -29,14 +32,21 @@ export function SwitchSend() {
         }
     });
 
-    if (!failure) return <SwitchWait />;
+    if (!failure) return <SwitchWait icon={Smartphone} />;
     const refused = failure.cause instanceof AppError && failure.cause.status === 403;
     return (
         <CardPage>
-            <h1 className="text-2xl font-bold tracking-tight">{refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}</h1>
-            <Alert>{errorText(failure.cause)}</Alert>
+            <IconTitle icon={refused ? ShieldX : CircleAlert}>
+                <h1 className="text-2xl font-bold tracking-tight">
+                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
+                </h1>
+            </IconTitle>
+            <Alert icon={offlineIcon(failure.cause)}>{errorText(failure.cause)}</Alert>
             <Button asChild variant="outline">
-                <a href="/">Ke Beranda</a>
+                <a href="/">
+                    <House aria-hidden />
+                    Ke Beranda
+                </a>
             </Button>
         </CardPage>
     );

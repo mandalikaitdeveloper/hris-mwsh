@@ -1,3 +1,4 @@
+import { LogIn } from "lucide-react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PageTitle } from "#/features/session/components/page-title";
 import { SignInForm } from "#/features/session/components/sign-in-form";
@@ -17,7 +18,7 @@ function SignInPage() {
     const router = useRouter();
     return (
         <>
-            <PageTitle>{SIGN_IN_TEXT.title}</PageTitle>
+            <PageTitle icon={LogIn}>{SIGN_IN_TEXT.title}</PageTitle>
             <SignInForm reason={reason} onNext={(next) => router.history.push(nextAddress(next, redirect))} />
         </>
     );

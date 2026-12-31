@@ -1,3 +1,4 @@
+import { KeyRound, LogOut } from "lucide-react";
 import { Button } from "@hris/ui/button";
 import { cn } from "@hris/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@hris/ui/dropdown-menu";
@@ -40,10 +41,10 @@ export function AccountMenu({ name, username, onSignOut, signingOut, compact = f
                     <span className="text-sm font-bold">{name}</span>
                     <span className="text-xs text-muted-foreground">{username}</span>
                 </div>
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem asChild icon={KeyRound}>
                     <Link to="/recovery-codes">{SHELL_TEXT.recoveryCodes}</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={onSignOut} disabled={signingOut}>
+                <DropdownMenuItem icon={LogOut} onSelect={onSignOut} disabled={signingOut}>
                     {SHELL_TEXT.signOut}
                 </DropdownMenuItem>
             </DropdownMenuContent>

@@ -1,3 +1,4 @@
+import { Clock, LogIn, LogOut, X } from "lucide-react";
 import { AlertDialog } from "@hris/ui/alert-dialog";
 import { Button } from "@hris/ui/button";
 import type { SessionEnd } from "@hris/web-core/session-end";
@@ -25,15 +26,27 @@ export function SessionWarning({ end, fixedEnd, onStay, onSignOut }: Props) {
                 if (!next && fixed) setClosed(fixedEnd);
             }}
             title={WARNING_TEXT.title(end.minutes)}
+            icon={Clock}
             description={fixed ? WARNING_TEXT.fixed : WARNING_TEXT.idle}
             initialFocus="primary"
             secondary={
                 <Button variant="outline" onClick={onSignOut}>
+                    <LogOut aria-hidden />
                     {SHELL_TEXT.signOut}
                 </Button>
             }
             primary={
-                fixed ? <Button>{WARNING_TEXT.close}</Button> : <Button onClick={onStay}>{WARNING_TEXT.stay}</Button>
+                fixed ? (
+                    <Button>
+                        <X aria-hidden />
+                        {WARNING_TEXT.close}
+                    </Button>
+                ) : (
+                    <Button onClick={onStay}>
+                        <LogIn aria-hidden />
+                        {WARNING_TEXT.stay}
+                    </Button>
+                )
             }
         />
     );

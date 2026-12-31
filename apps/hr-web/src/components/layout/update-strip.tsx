@@ -1,3 +1,4 @@
+import { RotateCcw } from "lucide-react";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { UI_TEXT } from "@hris/web-core/messages";
@@ -17,6 +18,7 @@ export function UpdateStrip() {
         <Alert tone="info">
             {UI_TEXT.newVersion}
             <Button variant="outline" onClick={() => window.location.reload()}>
+                <RotateCcw aria-hidden />
                 Muat Ulang
             </Button>
         </Alert>

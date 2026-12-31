@@ -1,3 +1,4 @@
+import { ShieldCheck } from "lucide-react";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { CodeForm } from "#/features/session/components/code-form";
 import { PageTitle } from "#/features/session/components/page-title";
@@ -32,7 +33,7 @@ function CodePage() {
     };
     return (
         <>
-            <PageTitle>{SIGN_IN_TEXT.codeTitle}</PageTitle>
+            <PageTitle icon={ShieldCheck}>{SIGN_IN_TEXT.codeTitle}</PageTitle>
             <CodeForm
                 needsPassword={started.needs_password}
                 hasDevice={started.has_device}

@@ -1,3 +1,4 @@
+import { ArrowRight, CircleHelp, KeyRound, Lock, RotateCcw, ShieldCheck } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CheckboxField } from "@hris/ui/checkbox-field";
@@ -77,6 +78,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                         control={form.control}
                         name="password"
                         label="Kata Sandi"
+                        icon={Lock}
                         autoComplete="current-password"
                         help={SIGN_IN_TEXT.passwordHelp}
                     />
@@ -86,6 +88,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                         control={form.control}
                         name="code"
                         label="Kode Verifikasi"
+                        icon={ShieldCheck}
                         mode={way}
                         help={way === "totp" ? SIGN_IN_TEXT.codeHelp : SIGN_IN_TEXT.recoveryHelp}
                     />
@@ -101,6 +104,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                 <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
                 <Button type="submit" disabled={!hydrated || busy}>
                     {busy ? "Memproses..." : "Lanjut"}
+                    <ArrowRight aria-hidden />
                 </Button>
             </form>
             <div className="flex flex-wrap justify-between gap-2">
@@ -110,6 +114,7 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                     disabled={!hydrated || busy}
                     onClick={() => switchTo(way === "totp" ? "recovery" : "totp")}
                 >
+                    {way === "totp" ? <KeyRound aria-hidden /> : <ShieldCheck aria-hidden />}
                     {way === "totp" ? "Pakai kode cadangan" : "Pakai kode verifikasi"}
                 </Button>
                 <Button
@@ -118,10 +123,14 @@ export function CodeForm({ needsPassword, hasDevice, onDone, onRestart, onStartO
                     disabled={!hydrated || busy || startOver.isPending}
                     onClick={() => startOver.mutate()}
                 >
+                    <RotateCcw aria-hidden />
                     Masuk dari Awal
                 </Button>
             </div>
-            <p className="text-xs text-muted-foreground">{SIGN_IN_TEXT.lostPhone}</p>
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                <CircleHelp aria-hidden className="size-4 shrink-0" />
+                {SIGN_IN_TEXT.lostPhone}
+            </p>
         </>
     );
 }
