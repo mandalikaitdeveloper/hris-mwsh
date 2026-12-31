@@ -1,12 +1,11 @@
 import { Alert } from "@hris/ui/alert";
-import { Skeleton } from "@hris/ui/skeleton";
 import { type ActiveContext, group } from "@hris/web-core/active-context";
 import { ERROR_TEXT, type FeatureErrors } from "@hris/web-core/messages";
 import { can } from "@hris/web-core/rights";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import { RouteError } from "#/components/layout/route-states";
 import { useRights } from "#/components/layout/use-rights";
 import { useRefresh } from "#/features/session/use-refresh";
@@ -17,10 +16,11 @@ import { GROUP_ROLES, organizationQueries, structureKeys } from "../organization
 import type { RoleRights } from "../organization.server";
 import { GROUP_ROLE_TEXT, groupRoleInUse, RIGHTS_TEXT } from "../rights.labels";
 import type { ReplaceKeysBody } from "../rights.schema";
-import { DeleteDialog } from "./delete-dialog";
+import { DeleteDialog } from "./lazy-overlays";
 import { RightsEditor } from "./rights-editor";
 import { RightsFrame } from "./rights-frame";
 import { RightsText } from "./rights-table";
+import { RightsSkeleton } from "./rights-skeleton";
 
 type RoleQuery = ReturnType<typeof organizationQueries.role> | ReturnType<typeof organizationQueries.groupRole>;
 type Shared = {
@@ -203,28 +203,20 @@ function RightsView({ read, watch, ...props }: Shared & { read: RoleRights }) {
                     </>,
                 )
             )}
-            {removing && (
-                <DeleteDialog
-                    title={removal.title(base.name)}
-                    effect={removal.effect}
-                    scope={removal.scope}
-                    remove={removal.run}
-                    texts={{ ...removal.texts, errors: removal.inUse(latest.people_count) }}
-                    refresh={refresh}
-                    onClose={() => setRemoving(false)}
-                    onDeleted={removal.leave}
-                />
-            )}
+            <Suspense>
+                {removing && (
+                    <DeleteDialog
+                        title={removal.title(base.name)}
+                        effect={removal.effect}
+                        scope={removal.scope}
+                        remove={removal.run}
+                        texts={{ ...removal.texts, errors: removal.inUse(latest.people_count) }}
+                        refresh={refresh}
+                        onClose={() => setRemoving(false)}
+                        onDeleted={removal.leave}
+                    />
+                )}
+            </Suspense>
         </>
-    );
-}
-
-/** The shape of the page while its record loads (DS-M04). */
-export function RightsSkeleton() {
-    return (
-        <div className="flex w-full flex-col gap-5">
-            <Skeleton className="h-10 w-72 max-w-full" />
-            <Skeleton className="h-96" />
-        </div>
     );
 }

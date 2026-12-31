@@ -12,6 +12,7 @@ import {
 import { LOGO_ERRORS, LOGO_PROBLEMS } from "./company.labels";
 import { logoKind } from "./company.schema";
 import type { CompanyRecord } from "./company.server";
+import { isStorageAddress } from "./company.storage";
 import { sendLogo } from "./logo-transfer";
 
 /** The limit of the contract. It only helps the person before a transfer: the API checks the size and the bytes (BR8). */
@@ -24,13 +25,6 @@ class LogoError extends Error {
         super(`logo: ${problem}`);
         this.problem = problem;
     }
-}
-
-/** The storage speaks https. Only this machine may do without (ADR 0024). Anything else gets no file and no image (FS03). */
-export function isStorageAddress(address: string) {
-    if (!URL.canParse(address)) return false;
-    const { protocol, hostname } = new URL(address);
-    return protocol === "https:" || (protocol === "http:" && ["127.0.0.1", "[::1]", "localhost"].includes(hostname));
 }
 
 /** The operations of each mode. The own profile names no Company: the context does (S09). */

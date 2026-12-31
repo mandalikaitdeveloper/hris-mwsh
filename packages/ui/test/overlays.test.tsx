@@ -217,8 +217,8 @@ describe("DropdownMenu (DS-A02)", () => {
 });
 
 describe("Toaster", () => {
-    it("names its region in Indonesian (DS-A01)", () => {
+    it("names its region in Indonesian (DS-A01)", async () => {
         render(<Toaster />);
-        screen.getByRole("region", { name: /^Notifikasi / });
+        await screen.findByRole("region", { name: /^Notifikasi / });
     });
 });

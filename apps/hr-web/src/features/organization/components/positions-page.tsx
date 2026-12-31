@@ -5,9 +5,9 @@ import { group } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ListOrdered, LoaderCircle, Pencil, Plus, Save, Trash2, X } from "lucide-react";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, Suspense, useState } from "react";
 import { flushSync } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useRights } from "#/components/layout/use-rights";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { useRefresh } from "#/features/session/use-refresh";
@@ -17,9 +17,8 @@ import type { Position } from "../organization.server";
 import { addPositionFn, orderPositionsFn, removePositionFn, renamePositionFn } from "../positions.functions";
 import { saveErrorText } from "../save-error";
 import { DataStates, EmptyState } from "./data-states";
-import { DeleteDialog } from "./delete-dialog";
-import { ChangedAlert } from "./edit-sheet";
-import { NameSheet } from "./name-sheet";
+import { ChangedAlert } from "./changed-alert";
+import { DeleteDialog, NameSheet } from "./lazy-overlays";
 import { PageHeader } from "./page-header";
 import { type RowAction, RowMenu } from "./row-menu";
 import { useDeletedFocus } from "./use-deleted-focus";
@@ -193,33 +192,37 @@ export function PositionsPage() {
                     );
                 }}
             </DataStates>
-            {(panel?.kind === "add" || panel?.kind === "rename") && (
-                <NameSheet
-                    title={panel.kind === "add" ? "Tambah Posisi" : "Ubah Posisi"}
-                    icon={ListOrdered}
-                    scope={POSITION_TEXT.scope}
-                    record={panel.kind === "rename" ? panel.position : undefined}
-                    latest={
-                        panel.kind === "rename" ? watched.data?.find(({ id }) => id === panel.position.id) : undefined
-                    }
-                    add={(body) => addPositionFn({ data: { context, body } })}
-                    rename={(id, body) => renamePositionFn({ data: { context, id, body } })}
-                    texts={POSITION_TEXT}
-                    refresh={refresh}
-                    onClose={() => setPanel(undefined)}
-                />
-            )}
-            {panel?.kind === "remove" && (
-                <DeleteDialog
-                    title={POSITION_TEXT.remove(panel.position.name)}
-                    scope={POSITION_TEXT.scope}
-                    remove={() => removePositionFn({ data: { context, id: panel.position.id } })}
-                    texts={{ ...POSITION_TEXT, errors: POSITION_IN_USE }}
-                    refresh={refresh}
-                    onClose={() => setPanel(undefined)}
-                    onDeleted={() => onDeleted(panel.position.id)}
-                />
-            )}
+            <Suspense>
+                {(panel?.kind === "add" || panel?.kind === "rename") && (
+                    <NameSheet
+                        title={panel.kind === "add" ? "Tambah Posisi" : "Ubah Posisi"}
+                        icon={ListOrdered}
+                        scope={POSITION_TEXT.scope}
+                        record={panel.kind === "rename" ? panel.position : undefined}
+                        latest={
+                            panel.kind === "rename"
+                                ? watched.data?.find(({ id }) => id === panel.position.id)
+                                : undefined
+                        }
+                        add={(body) => addPositionFn({ data: { context, body } })}
+                        rename={(id, body) => renamePositionFn({ data: { context, id, body } })}
+                        texts={POSITION_TEXT}
+                        refresh={refresh}
+                        onClose={() => setPanel(undefined)}
+                    />
+                )}
+                {panel?.kind === "remove" && (
+                    <DeleteDialog
+                        title={POSITION_TEXT.remove(panel.position.name)}
+                        scope={POSITION_TEXT.scope}
+                        remove={() => removePositionFn({ data: { context, id: panel.position.id } })}
+                        texts={{ ...POSITION_TEXT, errors: POSITION_IN_USE }}
+                        refresh={refresh}
+                        onClose={() => setPanel(undefined)}
+                        onDeleted={() => onDeleted(panel.position.id)}
+                    />
+                )}
+            </Suspense>
             {unsaved.dialog}
         </div>
     );

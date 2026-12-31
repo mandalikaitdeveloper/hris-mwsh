@@ -1,7 +1,8 @@
 import { group } from "@hris/web-core/active-context";
 import { createFileRoute } from "@tanstack/react-router";
 import { OperationGate } from "#/components/layout/context-gate";
-import { PersonPage, PersonSkeleton } from "#/features/account/components/person-page";
+import { PersonPage } from "#/features/account/components/person-page";
+import { PersonSkeleton } from "#/features/account/components/person-skeleton";
 import { PEOPLE_TEXT } from "#/features/account/account.labels";
 import { accountQueries } from "#/features/account/account.queries";
 import { loadRecord } from "#/features/organization/organization.route";

@@ -13,7 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { changeCompanyFn, changeOwnCompanyFn } from "../company.functions";
 import { COMPANY_ERRORS, COMPANY_TEXT } from "../company.labels";

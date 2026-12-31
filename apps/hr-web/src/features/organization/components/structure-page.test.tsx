@@ -100,7 +100,7 @@ test("Tambah Divisi needs a name, then saves at the top and tells both modes (DS
     server.addDivisionFn.mockResolvedValue(DIVISIONS[0]);
     const { user, refresh } = await open();
     await user.click(await button("Tambah Divisi"));
-    screen.getByText("Lengkapi: Nama.");
+    await screen.findByText("Lengkapi: Nama.");
     expect((await button("Tambah")).disabled).toBe(true);
     await user.type(await name(), " Keuangan ");
     await user.click(await button("Tambah"));
@@ -218,7 +218,7 @@ test("AC4: a Jabatan is a Division with a Position; an existing pair shows at th
     server.addRoleFn.mockRejectedValue(failure({ code: "role_exists", details }));
     const { user } = await open();
     await act_on(user, "HR", "Tambah Jabatan");
-    screen.getByRole("combobox", { name: "Divisi: HR" });
+    await screen.findByRole("combobox", { name: "Divisi: HR" });
     screen.getByText("Lengkapi: Posisi.");
     await pick(user, /^Posisi/, /^Manager/);
     await user.click(await button("Tambah"));
@@ -232,7 +232,7 @@ test("without a Position, Tambah Jabatan says where one comes from", async () =>
     server.getStructureFn.mockResolvedValue({ ...STRUCTURE, positions: [] });
     const { user } = await open();
     await user.click(await button("Tambah Jabatan"));
-    screen.getByText("Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Posisi.");
+    await screen.findByText("Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Posisi.");
 });
 
 test("a delete of a Division asks first, and Batal changes nothing (FF08, DS-W04)", async () => {

@@ -13,7 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Building2, Plus, X } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import { addCompanyFn } from "../company.functions";
 import { COMPANY_ERRORS, COMPANY_TEXT } from "../company.labels";

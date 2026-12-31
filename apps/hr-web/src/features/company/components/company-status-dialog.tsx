@@ -12,7 +12,7 @@ import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { type ReasonForm, reasonForm } from "../company.schema";
 import type { CompanyRecord } from "../company.server";
 import { statusAction } from "./status-action";

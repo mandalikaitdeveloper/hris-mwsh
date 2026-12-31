@@ -4,7 +4,7 @@ import { FormDialog } from "@hris/ui/form-dialog";
 import { SubmitButton } from "@hris/ui/submit-button";
 import { useMutation } from "@tanstack/react-query";
 import { Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { ORGANIZATION_TEXT } from "../organization.labels";
 import { type SaveTexts, saveErrorText } from "../save-error";
 

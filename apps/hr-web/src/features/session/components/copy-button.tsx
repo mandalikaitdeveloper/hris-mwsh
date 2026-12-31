@@ -1,7 +1,7 @@
 import { Copy } from "lucide-react";
 import { Button } from "@hris/ui/button";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { FACTOR_TEXT } from "../second-factor.labels";
 
 /** A refused clipboard is no success, so it says so beside the button and not in a toast (DS-M01). */

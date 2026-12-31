@@ -1,4 +1,3 @@
-import { Skeleton } from "@hris/ui/skeleton";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +9,7 @@ import type { CompanyRecord } from "../company.server";
 import { CompanyEditor } from "./company-editor";
 import { CompanyFacts } from "./company-facts";
 import { CompanyFrame } from "./company-frame";
+import { CompanySkeleton } from "./company-skeleton";
 
 // Loaded when it opens, so the page stays small (FA16).
 const CompanyStatusDialog = lazy(() =>
@@ -75,15 +75,5 @@ function CompanyView({ context, read }: { context: ActiveContext; read: CompanyR
                 )}
             </Suspense>
         </>
-    );
-}
-
-/** The shape of the page while its record loads (DS-M04). */
-export function CompanySkeleton() {
-    return (
-        <div className="flex w-full flex-col gap-5">
-            <Skeleton className="h-10 w-72 max-w-full" />
-            <Skeleton className="h-96" />
-        </div>
     );
 }

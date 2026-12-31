@@ -13,12 +13,11 @@ import { COMPANY_TEXT } from "#/features/company/company.labels";
 import { COPY_ERRORS } from "../copy.labels";
 import { companiesForm, type CopyCompanies } from "../copy.schema";
 import { organizationQueries } from "../organization.queries";
-import type { Checked } from "./copy-wizard";
 import { useCompanySearch } from "./use-company-search";
 
 type Props = {
     form: UseFormReturn<CopyCompanies, unknown, CopyCompanies>;
-    check: UseMutationResult<Checked, Error, CopyCompanies>;
+    check: UseMutationResult<unknown, Error, CopyCompanies>;
 };
 
 const LABELS = { source_company_id: "Dari", target_company_id: "Ke" };

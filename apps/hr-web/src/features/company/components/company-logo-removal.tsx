@@ -6,7 +6,7 @@ import type { ActiveContext } from "@hris/web-core/active-context";
 import { errorText } from "@hris/web-core/app-error";
 import { useMutation } from "@tanstack/react-query";
 import { Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { COMPANY_TEXT } from "../company.labels";
 import { removeLogo } from "../company.logo";
 import type { CompanyRecord } from "../company.server";

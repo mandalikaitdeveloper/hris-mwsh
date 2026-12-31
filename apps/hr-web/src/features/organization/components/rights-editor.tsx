@@ -9,14 +9,14 @@ import { useSubmitState } from "@hris/web-core/submit-state";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@hris/ui/toaster";
 import { useUnsaved } from "#/components/layout/use-unsaved";
 import type { RoleRights } from "../organization.server";
 import { heldRights, toRights } from "../rights";
 import { REASON_OPTIONS, RIGHTS_TEXT } from "../rights.labels";
 import { changeReason, type ReplaceKeysBody, type RightsForm, rightsForm } from "../rights.schema";
 import { applySaveError } from "../save-error";
-import { ChangedAlert } from "./edit-sheet";
+import { ChangedAlert } from "./changed-alert";
 import { RevokeDialog } from "./revoke-dialog";
 import { RightsFields } from "./rights-table";
 

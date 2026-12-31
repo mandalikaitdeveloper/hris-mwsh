@@ -1,7 +1,8 @@
 import { company } from "@hris/web-core/active-context";
 import { createFileRoute } from "@tanstack/react-router";
 import { OperationGate } from "#/components/layout/context-gate";
-import { RightsSkeleton, RoleRightsPage } from "#/features/organization/components/rights-page";
+import { RoleRightsPage } from "#/features/organization/components/rights-page";
+import { RightsSkeleton } from "#/features/organization/components/rights-skeleton";
 import { ORGANIZATION_TEXT } from "#/features/organization/organization.labels";
 import { organizationQueries } from "#/features/organization/organization.queries";
 import { loadRecord } from "#/features/organization/organization.route";

@@ -1,7 +1,8 @@
 import { group } from "@hris/web-core/active-context";
 import { createFileRoute } from "@tanstack/react-router";
 import { OperationGate } from "#/components/layout/context-gate";
-import { GroupRoleRightsPage, RightsSkeleton } from "#/features/organization/components/rights-page";
+import { GroupRoleRightsPage } from "#/features/organization/components/rights-page";
+import { RightsSkeleton } from "#/features/organization/components/rights-skeleton";
 import { organizationQueries } from "#/features/organization/organization.queries";
 import { loadRecord } from "#/features/organization/organization.route";
 import { GROUP_ROLE_TEXT } from "#/features/organization/rights.labels";
