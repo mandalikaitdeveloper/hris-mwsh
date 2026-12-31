@@ -133,3 +133,16 @@ test("AC56: the help for a forgotten password opens, and no request leaves the p
     expect(fetch).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
 });
+
+test("the alert of the reason goes away when an error shows, and stays away on the next try", async () => {
+    send.mockRejectedValueOnce(failure(401, "invalid_credentials")).mockReturnValue(new Promise(() => {}));
+    renderForm("ended");
+    await fill();
+    await userEvent.click(submit());
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("status")).toBeNull();
+    await userEvent.type(password(), "rahasia");
+    await userEvent.click(submit());
+    await screen.findByRole("button", { name: "Memproses..." });
+    expect(screen.queryByRole("status")).toBeNull();
+});
