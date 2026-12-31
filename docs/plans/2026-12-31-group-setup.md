@@ -205,6 +205,8 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | fix | UAT 7b X2 | claude:opus | 0f278a3 → bf37f34 | arrow keys open a searchable choice in a form; RED 2, GREEN 29 | 0 | the same run |
 | gate | backend | claude:opus-5.6 | d86ac32 | `go test -race ./...` 22 packages, golangci-lint, fmt, `sqlc diff`, `govulncheck`, openapi without a diff | 0 | the tests ran on 2399788 with the same tree `apps/api` d206987 |
 | gate | frontend | claude:opus-5.6 | d86ac32 | `lint:web`, type checks, build, greps, bundle, `bun audit`; tests: hr-web 857, employee-web 218, web-core 168, ui 150 | 0 | in the parallel run two hr-web tests passed the 5 second limit (known Q2 of the sign-in QA); alone at the normal limit all pass |
+| review-CODE | branch r2 | codex:gpt-6-luna | 95179a3..d86ac32 | the late fixes | 0 | APPROVED, no finding |
+| UAT retest | Group mode | claude:haiku, effort high | d86ac32 | 12 cases, `hris_core_dev_uat_retest` | 0 | 10 pass, 2 not reached (AC19, AB7: HTTP tests); four findings rejected |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

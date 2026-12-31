@@ -2,7 +2,7 @@
 
 Date: 2027-01-01 · Branch: `feature/group-company-setup` · Plan: [2026-12-31-group-setup](../plans/2026-12-31-group-setup.md)
 Apps: hr-web; employee-web for the page of the access link only
-Result: in progress · Sign-off: pending
+Result: passed, waits for the owner · Sign-off: pending
 
 ## Environment
 
@@ -61,16 +61,37 @@ Runner: claude:haiku, effort high, a new session without the code, the plan, or 
 
 ## Retest of the Group mode
 
-Running.
+Runner: claude:haiku, effort high, a new session. Commit d86ac32, database `hris_core_dev_uat_retest`, made from the seed. People: RUH, DEA, MAP, RIK, AGS, and a new person.
+
+| Case | AC | Result | Screenshot |
+|---|---|---|---|
+| R1, R2: the Group mode opens in a new browser, then the last context; RIK gets a Company | auth AC60, AC47 | passed | - |
+| R3: a choice in a form with Tab, the arrows, and Enter; no scroll | X2 | passed | [png](2027-01-01-group-setup/r3-keyboard-choice-1280.png) |
+| R4: a Group admin gives a right with a reason; without the right the page is closed | organization AC18 | passed | - |
+| R5: a right that the Group admin does not hold | organization AC19 | not tested: DEA holds each right. HTTP test only | - |
+| R6: "Administrator Sistem" is not changed and not offered | AB5 | passed | - |
+| R7: a link for a person with Company rights | AB7 | not tested: MAP has no right for links, so the button is hidden. HTTP test only | - |
+| R8: a removed right closes the page at the next click | organization AC13 | passed | - |
+| R9: a changed source asks for a new check, then the copy skips what exists | organization AC14 | passed | [png](2027-01-01-group-setup/r9-copy-stale-1280.png) |
+| R10: a person with the right for people only | organization AC7 | passed | - |
+| R11: the initials "CS", "CD", "ET" | O1 | passed | - |
+| R12: Escape and "Batal" ask; the search text is gone after Back and a refresh | DS | passed, see F1 | - |
+
+- F1 (medium): the search text of the people is not kept → rejected: it holds names, so it stays out of the URL (FS11, `ui.md` → List state).
+- F2 (low): the field "Perusahaan" stays "Pilih perusahaan" after a choice → rejected: it adds one more Company, and each chosen one has its own block below.
+- F3 (low): the link button is hidden without a reason → rejected: an action without its right is hidden.
+- F4 (low): "Halaman tidak ditemukan" against "Anda tidak memiliki akses" → rejected: AGS lost the last right in the Company, so the Company is unknown to that person (S09).
 
 ## Runs
 
 | Run | Commit | Cases | Passed | Failed | Untraced |
 |---|---|---|---|---|---|
 | 1 (7a) | 19b23bf | 19 | 17 | 2, both rejected as defects | 0 |
+| 2 (7b) | 19b23bf | exploratory | - | 2 findings fixed | - |
+| 3 (retest) | d86ac32 | 12 | 10 | 0 | 2, HTTP tests only |
 
 ## Evidence check
 
 - [x] Each PNG was checked: no password, token, cookie, reset link, or real person is visible. The link in the dialog was hidden before the picture.
 - [x] No trace, HTML report, or JSON file was committed or uploaded.
-- Not verified in the browser: a storage that is down (company AC9), an answer that is lost, the rights by a direct call (AC13, AC18, AC19, AB6, AB7 have HTTP tests), a phone, the provider IDCloudHost.
+- Not verified in the browser: a storage that is down (company AC9), an answer that is lost, the refusals of AC19 and AB7 (HTTP tests exist), a phone, the provider IDCloudHost.
