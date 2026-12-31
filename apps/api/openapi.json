@@ -550,6 +550,10 @@
       "MySessionDTO": {
         "additionalProperties": false,
         "properties": {
+          "account_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "company_name": {
             "type": "string"
           },
@@ -576,6 +580,7 @@
           }
         },
         "required": [
+          "account_id",
           "name",
           "company_name",
           "hr_app_open",

@@ -37,6 +37,7 @@ type hrSession struct {
 }
 
 type mySession struct {
+	AccountID   uuid.UUID  `json:"account_id"`
 	Name        string     `json:"name"`
 	CompanyName string     `json:"company_name"`
 	ExpiresAt   *time.Time `json:"expires_at"`
@@ -152,6 +153,19 @@ func TestMySessionNamesThePersonAndWhetherTheHRAppIsOpen(t *testing.T) {
 
 	a.GiveCompanyRole(t, session.AccountID, companyID)
 	require.True(t, getMySession(t, a, session.Token).HRAppOpen)
+}
+
+// AB16, S05: the employee app tells its other tabs that another person signed in, so the answer names the Account
+// of the session and no other one.
+func TestAB16MySessionNamesTheAccountOfTheSession(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	companyID := a.NewCompany(t)
+	first := a.Employee(t, companyID, a.NewEmployee(t, companyID))
+	second := a.Employee(t, companyID, a.NewEmployee(t, companyID))
+
+	require.Equal(t, first.AccountID, getMySession(t, a, first.Token).AccountID)
+	require.Equal(t, second.AccountID, getMySession(t, a, second.Token).AccountID)
 }
 
 func TestAGroupRoleAloneAlsoOpensTheHRApp(t *testing.T) {
