@@ -12,6 +12,157 @@ import (
 	"uuid"
 )
 
+const countCompanyRoles = `-- name: CountCompanyRoles :one
+SELECT count(*) FROM company_roles WHERE company_id = $1
+`
+
+func (q *Queries) CountCompanyRoles(ctx context.Context, companyID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countCompanyRoles, companyID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteCompanyRole = `-- name: DeleteCompanyRole :execrows
+DELETE FROM company_roles WHERE company_id = $1 AND id = $2
+`
+
+type DeleteCompanyRoleParams struct {
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DeleteCompanyRole(ctx context.Context, arg DeleteCompanyRoleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCompanyRole, arg.CompanyID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteDivision = `-- name: DeleteDivision :execrows
+DELETE FROM divisions WHERE company_id = $1 AND id = $2
+`
+
+type DeleteDivisionParams struct {
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DeleteDivision(ctx context.Context, arg DeleteDivisionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDivision, arg.CompanyID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteKeysOfCompanyRole = `-- name: DeleteKeysOfCompanyRole :exec
+DELETE FROM company_role_keys WHERE company_id = $1 AND role_id = $2 AND key = ANY($3::text[])
+`
+
+type DeleteKeysOfCompanyRoleParams struct {
+	CompanyID uuid.UUID
+	RoleID    uuid.UUID
+	Keys      []string
+}
+
+func (q *Queries) DeleteKeysOfCompanyRole(ctx context.Context, arg DeleteKeysOfCompanyRoleParams) error {
+	_, err := q.db.Exec(ctx, deleteKeysOfCompanyRole, arg.CompanyID, arg.RoleID, arg.Keys)
+	return err
+}
+
+const deletePosition = `-- name: DeletePosition :execrows
+DELETE FROM positions WHERE id = $1
+`
+
+func (q *Queries) DeletePosition(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePosition, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const insertCompanyRole = `-- name: InsertCompanyRole :one
+WITH added AS (
+    INSERT INTO company_roles (id, company_id, division_id, position_id)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, division_id, position_id, version
+)
+SELECT a.id, a.division_id, a.position_id, a.version, coalesce(p.name, '')::text AS position_name
+FROM added a LEFT JOIN positions p ON p.id = a.position_id
+`
+
+type InsertCompanyRoleParams struct {
+	ID         uuid.UUID
+	CompanyID  uuid.UUID
+	DivisionID uuid.UUID
+	PositionID uuid.UUID
+}
+
+type InsertCompanyRoleRow struct {
+	ID           uuid.UUID
+	DivisionID   uuid.UUID
+	PositionID   uuid.UUID
+	Version      int32
+	PositionName string
+}
+
+func (q *Queries) InsertCompanyRole(ctx context.Context, arg InsertCompanyRoleParams) (InsertCompanyRoleRow, error) {
+	row := q.db.QueryRow(ctx, insertCompanyRole,
+		arg.ID,
+		arg.CompanyID,
+		arg.DivisionID,
+		arg.PositionID,
+	)
+	var i InsertCompanyRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.DivisionID,
+		&i.PositionID,
+		&i.Version,
+		&i.PositionName,
+	)
+	return i, err
+}
+
+const insertDivision = `-- name: InsertDivision :one
+INSERT INTO divisions (id, company_id, parent_id, name) VALUES ($1, $2, $3, $4)
+RETURNING id, parent_id, name, version
+`
+
+type InsertDivisionParams struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+	ParentID  *uuid.UUID
+	Name      string
+}
+
+type InsertDivisionRow struct {
+	ID       uuid.UUID
+	ParentID *uuid.UUID
+	Name     string
+	Version  int32
+}
+
+func (q *Queries) InsertDivision(ctx context.Context, arg InsertDivisionParams) (InsertDivisionRow, error) {
+	row := q.db.QueryRow(ctx, insertDivision,
+		arg.ID,
+		arg.CompanyID,
+		arg.ParentID,
+		arg.Name,
+	)
+	var i InsertDivisionRow
+	err := row.Scan(
+		&i.ID,
+		&i.ParentID,
+		&i.Name,
+		&i.Version,
+	)
+	return i, err
+}
+
 const insertGroupRoleHolder = `-- name: InsertGroupRoleHolder :exec
 INSERT INTO account_group_roles (account_id, role_id) VALUES ($1, $2)
 `
@@ -23,6 +174,20 @@ type InsertGroupRoleHolderParams struct {
 
 func (q *Queries) InsertGroupRoleHolder(ctx context.Context, arg InsertGroupRoleHolderParams) error {
 	_, err := q.db.Exec(ctx, insertGroupRoleHolder, arg.AccountID, arg.RoleID)
+	return err
+}
+
+const insertPosition = `-- name: InsertPosition :exec
+INSERT INTO positions (id, name, rank) SELECT $1, $2, coalesce(max(rank), 0) + 1 FROM positions
+`
+
+type InsertPositionParams struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) InsertPosition(ctx context.Context, arg InsertPositionParams) error {
+	_, err := q.db.Exec(ctx, insertPosition, arg.ID, arg.Name)
 	return err
 }
 
@@ -85,7 +250,7 @@ func (q *Queries) ListAccountCompanyIDsWithKey(ctx context.Context, arg ListAcco
 
 const listCompanyRoleKeys = `-- name: ListCompanyRoleKeys :many
 
-SELECT k.key
+SELECT r.role_id, k.key
 FROM account_company_roles r
 LEFT JOIN company_role_keys k ON k.company_id = r.company_id AND k.role_id = r.role_id
 WHERE r.company_id = $1 AND r.account_id = $2
@@ -97,21 +262,112 @@ type ListCompanyRoleKeysParams struct {
 	AccountID uuid.UUID
 }
 
+type ListCompanyRoleKeysRow struct {
+	RoleID uuid.UUID
+	Key    *string
+}
+
 // Rights of an Account. The caller reads them as the Account, which the policies show in every Company (ADR 0025).
 // No row means no Jabatan. A Jabatan without keys gives one row with a NULL key.
-func (q *Queries) ListCompanyRoleKeys(ctx context.Context, arg ListCompanyRoleKeysParams) ([]*string, error) {
+func (q *Queries) ListCompanyRoleKeys(ctx context.Context, arg ListCompanyRoleKeysParams) ([]ListCompanyRoleKeysRow, error) {
 	rows, err := q.db.Query(ctx, listCompanyRoleKeys, arg.CompanyID, arg.AccountID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []*string
+	var items []ListCompanyRoleKeysRow
 	for rows.Next() {
-		var key *string
-		if err := rows.Scan(&key); err != nil {
+		var i ListCompanyRoleKeysRow
+		if err := rows.Scan(&i.RoleID, &i.Key); err != nil {
 			return nil, err
 		}
-		items = append(items, key)
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCompanyRoles = `-- name: ListCompanyRoles :many
+SELECT r.id, r.division_id, r.position_id, p.name AS position_name, r.version,
+    (SELECT count(*) FROM account_company_roles h
+     WHERE h.company_id = r.company_id AND h.role_id = r.id)::int AS people_count,
+    ARRAY(SELECT k.key FROM company_role_keys k
+          WHERE k.company_id = r.company_id AND k.role_id = r.id)::text[] AS keys
+FROM company_roles r
+JOIN positions p ON p.id = r.position_id
+WHERE r.company_id = $1
+ORDER BY p.rank, r.id
+`
+
+type ListCompanyRolesRow struct {
+	ID           uuid.UUID
+	DivisionID   uuid.UUID
+	PositionID   uuid.UUID
+	PositionName string
+	Version      int32
+	PeopleCount  int32
+	Keys         []string
+}
+
+func (q *Queries) ListCompanyRoles(ctx context.Context, companyID uuid.UUID) ([]ListCompanyRolesRow, error) {
+	rows, err := q.db.Query(ctx, listCompanyRoles, companyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCompanyRolesRow
+	for rows.Next() {
+		var i ListCompanyRolesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DivisionID,
+			&i.PositionID,
+			&i.PositionName,
+			&i.Version,
+			&i.PeopleCount,
+			&i.Keys,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDivisions = `-- name: ListDivisions :many
+SELECT id, parent_id, name, version FROM divisions WHERE company_id = $1 ORDER BY lower(name), id
+`
+
+type ListDivisionsRow struct {
+	ID       uuid.UUID
+	ParentID *uuid.UUID
+	Name     string
+	Version  int32
+}
+
+func (q *Queries) ListDivisions(ctx context.Context, companyID uuid.UUID) ([]ListDivisionsRow, error) {
+	rows, err := q.db.Query(ctx, listDivisions, companyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDivisionsRow
+	for rows.Next() {
+		var i ListDivisionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ParentID,
+			&i.Name,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -120,7 +376,7 @@ func (q *Queries) ListCompanyRoleKeys(ctx context.Context, arg ListCompanyRoleKe
 }
 
 const listGroupRoleKeys = `-- name: ListGroupRoleKeys :many
-SELECT ro.is_system, k.key
+SELECT ro.id AS role_id, ro.is_system, k.key
 FROM account_group_roles r
 JOIN group_roles ro ON ro.id = r.role_id
 LEFT JOIN group_role_keys k ON k.role_id = r.role_id
@@ -129,6 +385,7 @@ ORDER BY k.key
 `
 
 type ListGroupRoleKeysRow struct {
+	RoleID   uuid.UUID
 	IsSystem bool
 	Key      *string
 }
@@ -142,7 +399,103 @@ func (q *Queries) ListGroupRoleKeys(ctx context.Context, accountID uuid.UUID) ([
 	var items []ListGroupRoleKeysRow
 	for rows.Next() {
 		var i ListGroupRoleKeysRow
-		if err := rows.Scan(&i.IsSystem, &i.Key); err != nil {
+		if err := rows.Scan(&i.RoleID, &i.IsSystem, &i.Key); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKeysOfCompanyRole = `-- name: ListKeysOfCompanyRole :many
+SELECT key FROM company_role_keys WHERE company_id = $1 AND role_id = $2 ORDER BY key
+`
+
+type ListKeysOfCompanyRoleParams struct {
+	CompanyID uuid.UUID
+	RoleID    uuid.UUID
+}
+
+func (q *Queries) ListKeysOfCompanyRole(ctx context.Context, arg ListKeysOfCompanyRoleParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listKeysOfCompanyRole, arg.CompanyID, arg.RoleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		items = append(items, key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPositions = `-- name: ListPositions :many
+SELECT id, name, version, (row_number() OVER (ORDER BY rank))::int AS shown_rank FROM positions ORDER BY rank
+`
+
+type ListPositionsRow struct {
+	ID        uuid.UUID
+	Name      string
+	Version   int32
+	ShownRank int32
+}
+
+// A delete leaves a gap in the stored ranks, so the shown rank is counted.
+func (q *Queries) ListPositions(ctx context.Context) ([]ListPositionsRow, error) {
+	rows, err := q.db.Query(ctx, listPositions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPositionsRow
+	for rows.Next() {
+		var i ListPositionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Version,
+			&i.ShownRank,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPositionsForOrder = `-- name: ListPositionsForOrder :many
+SELECT id, version FROM positions ORDER BY rank FOR NO KEY UPDATE
+`
+
+type ListPositionsForOrderRow struct {
+	ID      uuid.UUID
+	Version int32
+}
+
+// NO KEY: a new Jabatan that names a Position does not wait for the order.
+func (q *Queries) ListPositionsForOrder(ctx context.Context) ([]ListPositionsForOrderRow, error) {
+	rows, err := q.db.Query(ctx, listPositionsForOrder)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPositionsForOrderRow
+	for rows.Next() {
+		var i ListPositionsForOrderRow
+		if err := rows.Scan(&i.ID, &i.Version); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -177,6 +530,58 @@ func (q *Queries) ListSystemRoleHolders(ctx context.Context) ([]uuid.UUID, error
 	return items, nil
 }
 
+const lockCompanyRole = `-- name: LockCompanyRole :one
+SELECT id, division_id, position_id, version FROM company_roles
+WHERE company_id = $1 AND id = $2 FOR UPDATE
+`
+
+type LockCompanyRoleParams struct {
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+}
+
+type LockCompanyRoleRow struct {
+	ID         uuid.UUID
+	DivisionID uuid.UUID
+	PositionID uuid.UUID
+	Version    int32
+}
+
+// Each change of the rights of a Jabatan, and its delete. Whoever gives the Jabatan holds the row FOR SHARE.
+func (q *Queries) LockCompanyRole(ctx context.Context, arg LockCompanyRoleParams) (LockCompanyRoleRow, error) {
+	row := q.db.QueryRow(ctx, lockCompanyRole, arg.CompanyID, arg.ID)
+	var i LockCompanyRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.DivisionID,
+		&i.PositionID,
+		&i.Version,
+	)
+	return i, err
+}
+
+const lockPositions = `-- name: LockPositions :exec
+
+SELECT pg_advisory_xact_lock(hashtextextended('organization.positions', 0))
+`
+
+// The Positions of the Group. An add, a delete, and a new order take LockPositions first.
+func (q *Queries) LockPositions(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPositions)
+	return err
+}
+
+const lockStructure = `-- name: LockStructure :exec
+
+SELECT pg_advisory_xact_lock(hashtextextended('organization.structure:' || $1::uuid::text, 0))
+`
+
+// The structure of a Company. Every change takes LockStructure first, before its rows (flow.md → Locks).
+func (q *Queries) LockStructure(ctx context.Context, companyID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockStructure, companyID)
+	return err
+}
+
 const lockSystemRole = `-- name: LockSystemRole :one
 
 SELECT id, first_held_at FROM group_roles WHERE is_system FOR NO KEY UPDATE
@@ -197,6 +602,53 @@ func (q *Queries) LockSystemRole(ctx context.Context) (LockSystemRoleRow, error)
 	return i, err
 }
 
+const renamePosition = `-- name: RenamePosition :execrows
+UPDATE positions SET name = $1, version = version + 1, updated_at = now()
+WHERE id = $2 AND version = $3
+`
+
+type RenamePositionParams struct {
+	Name    string
+	ID      uuid.UUID
+	Version int32
+}
+
+func (q *Queries) RenamePosition(ctx context.Context, arg RenamePositionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renamePosition, arg.Name, arg.ID, arg.Version)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setPositionOrder = `-- name: SetPositionOrder :many
+UPDATE positions p SET rank = o.place::int, version = p.version + 1, updated_at = now()
+FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, place)
+WHERE p.id = o.id AND p.rank <> o.place
+RETURNING p.id
+`
+
+// The place in the list is the new rank. A Position that keeps its rank keeps its version.
+func (q *Queries) SetPositionOrder(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, setPositionOrder, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setSystemRoleFirstHeld = `-- name: SetSystemRoleFirstHeld :execrows
 UPDATE group_roles SET first_held_at = now(), updated_at = now() WHERE id = $1 AND first_held_at IS NULL
 `
@@ -208,4 +660,43 @@ func (q *Queries) SetSystemRoleFirstHeld(ctx context.Context, id uuid.UUID) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const updateDivision = `-- name: UpdateDivision :one
+UPDATE divisions SET parent_id = $1, name = $2, version = version + 1, updated_at = now()
+WHERE company_id = $3 AND id = $4 AND version = $5
+RETURNING id, parent_id, name, version
+`
+
+type UpdateDivisionParams struct {
+	ParentID  *uuid.UUID
+	Name      string
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+	Version   int32
+}
+
+type UpdateDivisionRow struct {
+	ID       uuid.UUID
+	ParentID *uuid.UUID
+	Name     string
+	Version  int32
+}
+
+func (q *Queries) UpdateDivision(ctx context.Context, arg UpdateDivisionParams) (UpdateDivisionRow, error) {
+	row := q.db.QueryRow(ctx, updateDivision,
+		arg.ParentID,
+		arg.Name,
+		arg.CompanyID,
+		arg.ID,
+		arg.Version,
+	)
+	var i UpdateDivisionRow
+	err := row.Scan(
+		&i.ID,
+		&i.ParentID,
+		&i.Name,
+		&i.Version,
+	)
+	return i, err
 }

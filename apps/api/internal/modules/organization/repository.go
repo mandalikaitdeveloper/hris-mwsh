@@ -11,20 +11,33 @@ import (
 	"hris/api/internal/platform/permission"
 )
 
-// companyRoleKeys returns the stored keys of the Jabatan of the Account in the Company. The second result is false
-// without a Jabatan there.
-func companyRoleKeys(ctx context.Context, tx pgx.Tx, companyID, accountID uuid.UUID) ([]permission.Key, bool, error) {
+// storedCompanyRole is the Jabatan of an Account in one Company as the tables hold it.
+type storedCompanyRole struct {
+	ID   uuid.UUID
+	Held bool // false without a Jabatan there
+	Keys []permission.Key
+}
+
+func findCompanyRole(ctx context.Context, tx pgx.Tx, companyID, accountID uuid.UUID) (storedCompanyRole, error) {
 	rows, err := store.New(tx).ListCompanyRoleKeys(ctx, store.ListCompanyRoleKeysParams{
 		CompanyID: companyID, AccountID: accountID,
 	})
 	if err != nil {
-		return nil, false, fmt.Errorf("list company role keys: %w", err)
+		return storedCompanyRole{}, fmt.Errorf("list company role keys: %w", err)
 	}
-	return toKeys(rows), len(rows) > 0, nil
+	found := storedCompanyRole{Held: len(rows) > 0}
+	keys := make([]*string, len(rows))
+	for i, row := range rows {
+		found.ID = row.RoleID
+		keys[i] = row.Key
+	}
+	found.Keys = toKeys(keys)
+	return found, nil
 }
 
 // storedGroupRole is the Group role of an Account as the tables hold it.
 type storedGroupRole struct {
+	ID           uuid.UUID
 	Held, System bool
 	Keys         []permission.Key
 }
@@ -37,7 +50,7 @@ func findGroupRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (storedG
 	found := storedGroupRole{Held: len(rows) > 0}
 	keys := make([]*string, len(rows))
 	for i, row := range rows {
-		found.System = row.IsSystem
+		found.ID, found.System = row.RoleID, row.IsSystem
 		keys[i] = row.Key
 	}
 	found.Keys = toKeys(keys)
@@ -55,6 +68,15 @@ func toKeys(rows []*string) []permission.Key {
 	return keys
 }
 
+// keyNames never returns nil: the audit log and the answers hold a list.
+func keyNames(keys []permission.Key) []string {
+	names := make([]string, len(keys))
+	for i, key := range keys {
+		names[i] = string(key)
+	}
+	return names
+}
+
 func accountCompanyIDs(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) ([]uuid.UUID, error) {
 	ids, err := store.New(tx).ListAccountCompanyIDs(ctx, accountID)
 	if err != nil {
@@ -66,12 +88,8 @@ func accountCompanyIDs(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) ([]u
 func accountCompanyIDsWithKey(
 	ctx context.Context, tx pgx.Tx, accountID uuid.UUID, known []permission.Key,
 ) ([]uuid.UUID, error) {
-	names := make([]string, len(known))
-	for i, key := range known {
-		names[i] = string(key)
-	}
 	ids, err := store.New(tx).ListAccountCompanyIDsWithKey(ctx, store.ListAccountCompanyIDsWithKeyParams{
-		AccountID: accountID, KnownKeys: names,
+		AccountID: accountID, KnownKeys: keyNames(known),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list companies with a right of the account: %w", err)

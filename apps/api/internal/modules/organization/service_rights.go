@@ -29,11 +29,11 @@ type GroupRights struct {
 // CompanyRights returns the rights of the Jabatan in the Company. It does not look at the system role: KeysInCompany
 // does.
 func (s *Service) CompanyRights(ctx context.Context, tx pgx.Tx, companyID, accountID uuid.UUID) (CompanyRights, error) {
-	keys, held, err := companyRoleKeys(ctx, tx, companyID, accountID)
+	role, err := findCompanyRole(ctx, tx, companyID, accountID)
 	if err != nil {
 		return CompanyRights{}, err
 	}
-	return CompanyRights{Held: held, Keys: ofScope(keys, permission.Company)}, nil
+	return CompanyRights{Held: role.Held, Keys: ofScope(role.Keys, permission.Company)}, nil
 }
 
 // GroupRights returns the rights of the Group role. The system role gives every Group key of the registry.
