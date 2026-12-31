@@ -2,8 +2,9 @@ import { Tooltip } from "@hris/ui/tooltip";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { Link } from "@tanstack/react-router";
 import { House, type LucideIcon } from "lucide-react";
+import { useId } from "react";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
-import { addressOf, entriesOf, homeOf } from "./navigation";
+import { addressOf, entriesOf, homeOf, NAV_GROUPS } from "./navigation";
 import { useRights } from "./use-rights";
 
 type ItemProps = { to: string; label: string; icon: LucideIcon; collapsed: boolean; exact?: boolean };
@@ -34,28 +35,52 @@ function NavItem({ to, label, icon: Icon, collapsed, exact = false }: ItemProps)
     );
 }
 
-/** The menu of the context in the address. Without one, `/` chooses it. */
+/** The menu of the context in the address. Without one, `/` chooses it. A group without a visible entry hides. */
 export function NavList({ context, collapsed }: { context: ActiveContext | undefined; collapsed: boolean }) {
     const { rights } = useRights(context);
+    const id = useId(); // the sidebar and its Sheet can both be in the page
+    const entries = context ? entriesOf(context, rights) : [];
     return (
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
-            <NavItem
-                to={context ? homeOf(context) : "/"}
-                label={SHELL_TEXT.home}
-                icon={House}
-                collapsed={collapsed}
-                exact
-            />
-            {context &&
-                entriesOf(context, rights).map((entry) => (
-                    <NavItem
-                        key={entry.screen}
-                        to={addressOf(entry, context)}
-                        label={entry.label}
-                        icon={entry.icon}
-                        collapsed={collapsed}
-                    />
-                ))}
+        <nav className="flex flex-1 flex-col gap-3 overflow-y-auto">
+            {NAV_GROUPS.map((group) => {
+                const own = entries.filter((entry) => entry.group === group);
+                if (group !== "main" && own.length === 0) return null;
+                const label = `${id}-${group}`;
+                return (
+                    <div key={group} role="group" aria-labelledby={label} className="flex flex-col gap-1">
+                        {collapsed && <hr aria-hidden className="mx-2 border-sidebar-muted/30" />}
+                        <p
+                            id={label}
+                            className={
+                                collapsed
+                                    ? "sr-only"
+                                    : "px-3 text-[0.6875rem] font-extrabold tracking-widest text-sidebar-muted uppercase"
+                            }
+                        >
+                            {SHELL_TEXT.menuGroups[group]}
+                        </p>
+                        {group === "main" && (
+                            <NavItem
+                                to={context ? homeOf(context) : "/"}
+                                label={SHELL_TEXT.home}
+                                icon={House}
+                                collapsed={collapsed}
+                                exact
+                            />
+                        )}
+                        {context &&
+                            own.map((entry) => (
+                                <NavItem
+                                    key={entry.screen}
+                                    to={addressOf(entry, context)}
+                                    label={entry.label}
+                                    icon={entry.icon}
+                                    collapsed={collapsed}
+                                />
+                            ))}
+                    </div>
+                );
+            })}
         </nav>
     );
 }

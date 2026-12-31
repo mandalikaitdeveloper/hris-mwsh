@@ -151,6 +151,19 @@ test("the account menu holds the name, Kode Cadangan, and Keluar (AC51)", async 
     expect(props.onSignOut).toHaveBeenCalledOnce();
 });
 
+test("the foot of the sidebar shows the name and the username", async () => {
+    await open(`/c/${COMPANY}`);
+    const [foot] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    within(foot as HTMLElement).getByText("Sari Wulandari"); // reason: the sidebar comes first
+    within(foot as HTMLElement).getByText("sari"); // reason: the same
+});
+
+test("without a username the foot shows the name only", async () => {
+    await open(`/c/${COMPANY}`, { session: session({ username: "" }) });
+    const [foot] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    expect(foot?.textContent).toBe("SWSari Wulandari");
+});
+
 test("a navigation puts the focus on the title of the new page (DS-A07)", async () => {
     const { router } = await open(`/c/${COMPANY}`, { children: <h1 tabIndex={-1}>Judul</h1> });
     await act(() => router.navigate({ to: "/c/$companyId", params: { companyId: OTHER_COMPANY } }));

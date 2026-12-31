@@ -4,13 +4,19 @@
  */
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { can, type Rights } from "@hris/web-core/rights";
-import { Building2, ListOrdered, type LucideIcon, Network, ShieldCheck, Users } from "lucide-react";
+import { Building2, type LucideIcon, Network, ShieldCheck, Users } from "lucide-react";
 import type { FileRouteTypes } from "#/routeTree.gen";
+
+export type NavGroup = "main" | "organization" | "access";
+
+/** The groups of the menu, in the order of the work (DS-L06). Beranda leads the first one. */
+export const NAV_GROUPS: readonly NavGroup[] = ["main", "organization", "access"];
 
 export type NavEntry = {
     /** The same list has the same name in both modes, so a switch of the context can keep it (DS-HR04). */
     screen: string;
     label: string;
+    group: NavGroup;
     icon: LucideIcon;
     operation: Parameters<typeof can>[1];
     to: FileRouteTypes["to"];
@@ -20,6 +26,7 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
     group: [
         {
             screen: "companies",
+            group: "main",
             label: "Perusahaan",
             icon: Building2,
             operation: "GET /hr/group/companies",
@@ -27,20 +34,15 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
         },
         {
             screen: "organization",
+            group: "organization",
             label: "Struktur Organisasi",
             icon: Network,
             operation: "GET /hr/group/companies/{company_id}/organization",
             to: "/group/organization",
         },
         {
-            screen: "positions",
-            label: "Posisi",
-            icon: ListOrdered,
-            operation: "GET /hr/group/positions",
-            to: "/group/positions",
-        },
-        {
             screen: "accounts",
+            group: "access",
             label: "Pengguna",
             icon: Users,
             operation: "POST /hr/group/accounts/search",
@@ -48,6 +50,7 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
         },
         {
             screen: "group-roles",
+            group: "access",
             label: "Role Grup",
             icon: ShieldCheck,
             operation: "GET /hr/group/roles",
@@ -57,6 +60,7 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
     company: [
         {
             screen: "profile",
+            group: "main",
             label: "Profil Perusahaan",
             icon: Building2,
             operation: "GET /hr/company",
@@ -64,6 +68,7 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
         },
         {
             screen: "organization",
+            group: "organization",
             label: "Struktur Organisasi",
             icon: Network,
             operation: "GET /hr/organization",
@@ -71,6 +76,7 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
         },
         {
             screen: "accounts",
+            group: "access",
             label: "Pengguna",
             icon: Users,
             operation: "POST /hr/accounts/search",

@@ -2,7 +2,7 @@
 import { company, group } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
 import { createQueryClient } from "@hris/web-core/query-client";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { StartPage } from "#/features/session/components/start-page";
@@ -78,18 +78,52 @@ test("a Company shows its own entry, and only with the read right there (FS12)",
     await waitFor(() => expect(link("Profil Perusahaan")).toBeNull());
 });
 
-test("Pengguna stands between Posisi and Role Grup, and in a Company after the structure (S27)", async () => {
+/** Each group of the menu: its label, then its entries. */
+const groups = () =>
+    within(screen.getByRole("navigation"))
+        .getAllByRole("group")
+        .map((part) => [
+            document.getElementById(part.getAttribute("aria-labelledby") ?? "")?.textContent,
+            ...within(part)
+                .getAllByRole("link")
+                .map((entry) => entry.textContent),
+        ]);
+
+test("the menu stands in groups with a label, in both modes, and Posisi is no entry (DS-L06, S27)", async () => {
     const keys = ["company_setup:read", "organization_setup:read", "account_setup:read", "group_role:read"];
     const { unmount } = await open("/group", session({ group_keys: keys }));
-    const names = () => screen.getAllByRole("link").map((entry) => entry.textContent);
-    expect(names()).toEqual(["Beranda", "Perusahaan", "Struktur Organisasi", "Posisi", "Pengguna", "Role Grup"]);
+    expect(groups()).toEqual([
+        ["Utama", "Beranda", "Perusahaan"],
+        ["Organisasi", "Struktur Organisasi"],
+        ["Akses", "Pengguna", "Role Grup"],
+    ]);
     expect(link("Pengguna")?.getAttribute("href")).toBe("/group/accounts");
     unmount();
     inCompanies({ [COMPANY]: ["company:read", "organization:read", "account:read"] });
     await open(`/c/${COMPANY}`);
     await screen.findByRole("link", { name: "Pengguna" });
-    expect(names()).toEqual(["Beranda", "Profil Perusahaan", "Struktur Organisasi", "Pengguna"]);
+    expect(groups()).toEqual([
+        ["Utama", "Beranda", "Profil Perusahaan"],
+        ["Organisasi", "Struktur Organisasi"],
+        ["Akses", "Pengguna"],
+    ]);
     expect(link("Pengguna")?.getAttribute("href")).toBe(`/c/${COMPANY}/accounts`);
+});
+
+test("a group without a visible entry hides (FS12)", async () => {
+    await open("/group", session({ group_keys: ["group_role:read"] }));
+    expect(groups()).toEqual([
+        ["Utama", "Beranda"],
+        ["Akses", "Role Grup"],
+    ]);
+});
+
+test("a collapsed sidebar shows a line in place of each label, and keeps the label for a screen reader", async () => {
+    await open("/group", session({ group_keys: ["company_setup:read", "group_role:read"] }), true);
+    expect(groups().map(([label]) => label)).toEqual(["Utama", "Akses"]);
+    const lines = screen.getByRole("navigation").querySelectorAll("hr");
+    expect(lines).toHaveLength(2);
+    expect(screen.getByText("Utama").className).toBe("sr-only");
 });
 
 test("an unknown Company asks for no rights and shows no entry (DS-HR06)", async () => {
