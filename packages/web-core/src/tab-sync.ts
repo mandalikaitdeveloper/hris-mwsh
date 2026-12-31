@@ -2,6 +2,12 @@ import type { QueryKey } from "@tanstack/react-query";
 
 type TabMessage = { account: string; keys: readonly QueryKey[] };
 
+/** A tab of another release can send another shape (FT03). No Zod: this file is a part of the first load. */
+function isTabMessage(data: unknown): data is TabMessage {
+    const { account, keys } = (data ?? {}) as Partial<Record<keyof TabMessage, unknown>>; // reason: checked below
+    return typeof account === "string" && Array.isArray(keys) && keys.every((key) => Array.isArray(key));
+}
+
 /**
  * Tells the other tabs of one app which query keys changed (FD10). A message holds the account id and keys, never data.
  * A message of another account means a new sign-in or a sign-out: this tab loads again.
@@ -21,7 +27,8 @@ export function createTabSync(
         open = false;
         channel.close();
     };
-    channel.onmessage = ({ data }: MessageEvent<TabMessage>) => {
+    channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+        if (!isTabMessage(data)) return; // a reload could drop a draft
         if (data.account === account) return onKeys(data.keys);
         close(); // one reload is enough
         onReload?.();
