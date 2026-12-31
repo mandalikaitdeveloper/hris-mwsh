@@ -37,7 +37,7 @@ test("a row shows initials, name as a link, code, and status (DS-G02)", async ()
     await open();
     const link = await screen.findByRole("link", { name: "PT Contoh Satu" });
     expect(link.getAttribute("href")).toBe(`/group/companies/${COMPANY}`);
-    screen.getByText("PC");
+    screen.getByText("CS");
     screen.getByRole("cell", { name: "PTA" });
     screen.getByRole("cell", { name: "Aktif" });
     screen.getByRole("heading", { level: 1, name: "Perusahaan" });
@@ -51,7 +51,7 @@ test("a row shows its logo instead of the initials, and the link keeps the name 
     await open();
     const link = await screen.findByRole("link", { name: "PT Contoh Satu" });
     expect(link.querySelector("img")?.getAttribute("src")).toBe(logo_url);
-    expect(screen.queryByText("PC")).toBeNull();
+    expect(screen.queryByText("CS")).toBeNull();
 });
 
 test("the pager and the status write the address, and a filter drops the cursor (FD04, FU06)", async () => {

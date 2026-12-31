@@ -56,8 +56,8 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
     // Each Company shows its initials beside its name (BR8). The Group keeps its icon.
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
         "Grup",
-        "PCPT Contoh Satu",
-        "PCPT Contoh Dua",
+        "CSPT Contoh Satu",
+        "CDPT Contoh Dua",
     ]);
     await userEvent.click(screen.getByRole("option", { name: "PT Contoh Dua" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}`));
@@ -127,7 +127,7 @@ test("one entry is plain text, without Grup (DS-HR02)", async () => {
     expect(entry?.className).not.toContain("text-foreground");
     expect(
         within(entry as HTMLElement)
-            .getByText("PC")
+            .getByText("CS")
             .closest("[aria-hidden]"),
     ).not.toBeNull(); // reason: the same
 });
