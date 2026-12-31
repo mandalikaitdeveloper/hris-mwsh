@@ -2,7 +2,7 @@
 
 Status: implemented (API). The screens of BR25 are planned (the sign-in screens)
 Code: `apps/api/internal/modules/auth/`
-Apps: both. This job builds the API only. The screens follow in later jobs
+Apps: both
 Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md)
 
 ## Purpose
@@ -46,6 +46,18 @@ Company, and with which rights. Every later module depends on it.
   Authentication). It is below AAL2 of NIST, which wants two factors at each authentication. The owner chose it with this known.
 - Weak point 3: a WhatsApp link can be forwarded. BR12 to BR14 limit the damage. HR sees the state of the link.
 
+- Practice: a sign-in accepts a paste and a password manager in each field, the 6-digit code in one field included.
+  <https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html> (WCAG 2.2, 3.3.8, read 2026-12-31).
+- Practice: `current-password`, `new-password`, and `one-time-code` as `autocomplete`, one password field with a button that shows it.
+  <https://web.dev/articles/sign-in-form-best-practices> (read 2026-12-31).
+- Practice: a saved recovery code has at least 64 random bits. NIST SP 800-63B-4 §4.2, <https://pages.nist.gov/800-63-4/sp800-63b.html>, and the OWASP
+  Multifactor Authentication cheat sheet (read 2026-12-31). The codes of the first job have 10 characters, about 50 bits
+  (`apps/api/internal/modules/auth/recovery.go`). Nobody holds one yet, so BR39 changes them now [Certain].
+- Practice: NIST also asks for a notice after the use of a recovery code. No channel to the person exists yet: the audit log holds the event. Revisit with
+  the first message channel.
+- Exists for the screens: every operation of `api.md`; the example app in `.agents/skills/frontend-dev-flow/templates/example/`; the PWA files in
+  `templates/pwa/` [Certain]. Missing: `GET /hr/session` does not say whether the employee app is open to the Account, which BR35 needs [Certain].
+
 ## Actors and permissions
 
 | Actor | App | Mode | Can | Permission key | References (S27, `rbac`) | Row scope (S05) | Status |
@@ -77,10 +89,13 @@ In scope:
 - Sign-in for both apps, second factor, the change between the apps, sign-out, own sessions, password change.
 - Access links for activation and reset.
 - Roles per Company and Group roles as data, with the check on each request. The first administrator comes from `cmd/bootstrap`.
+- Sign-in screens (2026-12-31, second job): both web apps with their shared packages, sign-in, setup of the second factor, recovery codes, access link,
+  change between the apps, sign-out, end of a session, a simple start page, the installable employee app, and invented data for a local database.
 - A basic Company record and a basic Employee record: number, name, phone, Company, active status.
 
 Out of scope:
-- Screens of both apps: the next jobs.
+- Screens for the own Account (password change, trusted devices, new recovery codes, other sessions) and for HR (issue a link, end sessions, reset a
+  factor): later jobs. The second group needs the list of Employees.
 - Operations for Companies, Employees, and roles, the system role included (BR30): their own modules, when the owner names them.
 - Sending email or WhatsApp by the server: HR sends the link from the own WhatsApp.
 
@@ -118,6 +133,17 @@ Out of scope:
 | BR18 | After 10 failed attempts for one name and client in 15 minutes, the next ones wait. The same holds after 100 failed attempts of one client address over all names, and after 10 wrong codes for one Account and client. The Account is never locked for its owner on other clients | service | implemented |
 | BR19 | When an Employee becomes inactive, the Account closes: every session of both apps ends at once, and no new one starts | service | implemented |
 | BR20 | A password change ends all other sessions of the Account | service | implemented |
+| BR31 | Each app has its own sign-in page with one name field and a password. A person who is signed in and opens it goes to the start page | both web apps | planned (the sign-in screens) |
+| BR32 | Every access link opens one page in the employee app. After the new password, the page offers the sign-in of both apps. It signs nobody in | employee-web | planned (the sign-in screens) |
+| BR33 | The recovery codes show once, with a copy and a download. The person goes on only after ticking that the codes are saved | hr-web | planned (the sign-in screens) |
+| BR34 | After an HR sign-in, the app opens the Company that this browser used last. Without one, or when the Account may no longer use it, the first one by name opens. An Account with a Group role only opens the Group mode. An Account without any role sees a page without access | hr-web | planned (the sign-in screens) |
+| BR35 | A button opens the other app (BR8, BR9). It shows only when the other app is open to this Account | both web apps, service | planned (the sign-in screens) |
+| BR36 | A sign-out ends the session of one app in all its tabs. The other app and the trust of the device stay | both web apps | planned (the sign-in screens) |
+| BR37 | The HR app warns 2 minutes before a session ends. "Tetap Masuk" moves the idle end. The fixed end of 12 hours cannot move, and the warning says so | hr-web | planned (the sign-in screens) |
+| BR38 | The employee app can be installed on a phone. The invitation comes after the first sign-in. Without a network it says so, and it stores no personal data on the phone | employee-web | planned (the sign-in screens) |
+| BR39 | A recovery code holds at least 64 random bits | service | planned (the sign-in screens) |
+| BR40 | A person who forgot the password, or lost the phone and the codes, reads on the sign-in page to contact the HR of the own Company. The page asks for no name and tells nothing about an Account | both web apps | planned (the sign-in screens) |
+| BR41 | The name and the icon of each app come from the deployment. The defaults are "HRIS" and "HRIS Karyawan" | both web apps | planned (the sign-in screens) |
 
 ## Acceptance criteria
 
@@ -166,6 +192,22 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC27 | BR21 | Given the name Budi Santoso, then the username has three letters of that name; given a second Budi Santoso, then he gets another one; `bd1`, `bdss`, and `b s` are refused | - | service test |
 | AC28 | BR22 | Given Sari lost her phone, when a holder of the Group right resets her factor, then her sessions end and her next HR sign-in opens the setup; the same reset on the own Account is refused, and HR of PT A without a Group role is refused | - | HTTP test |
 | AC26 | BR20 | Given Sari with three sessions, when she changes her password, then the session in use stays and two end | - | HTTP test |
+| AC42 | BR31 | Given Sari with a live HR session, when she opens the sign-in page of the HR app, then the start page opens | sign-in | UAT |
+| AC43 | BR31 | Given Budi (PT A, no role) on the sign-in page of the HR app with his right password, then he reads the same text as for a wrong password | sign-in | UAT, server test |
+| AC44 | BR32 | Given Budi's activation link, when he sets 15 characters, then the page says that the password is saved and shows two buttons, and he is signed in nowhere | access link | UAT |
+| AC45 | BR32 | Given a link that was used, when it opens and he sends a password, then the page says to ask HR of his Company for a new link | access link | UAT |
+| AC46 | BR33 | Given Sari just confirmed her first code, when she has not ticked the box, then "Lanjut" says what is missing and stays; after the tick the start page opens | recovery codes | UI test, UAT |
+| AC47 | BR34 | Given Rina with roles in PT A and PT B who last used PT B in this browser, when she signs in, then PT B opens. In another browser PT A opens | start | server test, UAT |
+| AC48 | BR34 | Given Rina last used PT B and her role there is gone, when she signs in, then PT A opens and nothing names PT B | start | server test |
+| AC49 | BR35 | Given Budi without a role, then the employee app shows no button for the HR app. Given Rudi without an Employee, then the HR app shows no button for the employee app | start | HTTP and UI test |
+| AC50 | BR35 | Given Sari typed her password 9 hours ago in the employee app, when she presses the button, then the HR app asks for password and code; 2 hours ago, for the code only | code step | UAT |
+| AC51 | BR36 | Given Sari signed in to both apps, when she signs out of the HR app, then its second tab shows the sign-in page and the employee app still works | sign-in | UAT |
+| AC52 | BR37 | Given an HR session of 08.00 without use since 10.00, then the warning shows at 10.28; after "Tetap Masuk" at 10.29 the idle end is 10.59 | warning | UI test |
+| AC53 | BR37 | Given the same session in use at 19.58, then the warning says that she must sign in again at 20.00 and offers no way to stay | warning | UI test |
+| AC54 | BR38 | Given a phone without a network, when the employee app opens, then a page says so without a name or data; after a sign-out the storage of the browser holds build files only | offline page | UAT |
+| AC55 | BR39 | Given a new set of codes, then each has 15 characters of the 31 letters and digits, which is 74 bits | - | service test |
+| AC56 | BR40 | Given the sign-in page, when the person opens the help, then it names the HR of the own Company and asks for nothing | sign-in | UAT |
+| AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
 
 ## Abuse cases
 
@@ -183,6 +225,12 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AB8 | Link in a log | The token shows up in a log or an audit row | It is in neither | S03 | log test | implemented |
 | AB10 | Copied trust | The device token of Sari is sent with the name and password of Rina, or after it ended | The code is asked; the answer does not say why | BR23 | HTTP test | implemented |
 | AB9 | Handoff theft | The one-time key of BR8 is used twice, or after one minute | Refused | BR8 | HTTP test | implemented |
+| AB13 | Redirect to a foreign site | A link opens the sign-in page with a target on another site | The start page opens after the sign-in | FS04 | server test | planned |
+| AB14 | Token in an address | A link or handoff token shows in the address bar, the history, a log, or the Referer | It sits in the fragment, and the page removes it at once | FS11, S03 | browser test | planned |
+| AB15 | Sign-in from a foreign site | Another site posts the sign-in form or the handoff to sign a person in to the Account of an attacker | 403 by the origin check | FS07 | server test | planned |
+| AB16 | Another person in the same browser | Budi signs in, or a handoff arrives, while tabs of Sari are open | The old session ends for the browser, each tab loads again, no data of Sari shows | FD05, FS14 | UAT | planned |
+| AB17 | Shared computer | After the sign-out somebody presses Back, or opens the storage of the browser | No page with data, no token, no codes | FS14 | UAT | planned |
+| AB18 | Token in the browser code | A script reads the session, the started sign-in, or the device token | All three sit in HttpOnly cookies; no server function returns one | FS02 | server test | planned |
 
 ## SOP decisions
 
@@ -204,7 +252,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | CV4 | Rules and examples | Clear | user, 2026-12-31 |
 | CV5 | Data, lifecycle, delete strategy | Clear | design sets D11 per table; retention after employment stays an open decision |
 | CV6 | States and transitions | Clear | BR5, BR12 to BR14, BR19 |
-| CV7 | UX flow and list mode | N/A | no screen in this job |
+| CV7 | UX flow and list mode | Clear | BR25, BR31 to BR41; the design writes `ui.md`. No list |
 | CV8 | Edge, failure, and abuse cases | Clear | table above |
 | CV9 | Integrations and background work | Clear | no outside service; a cleanup job for ended sessions and links |
 | CV10 | Non-functional, privacy, compliance | Clear | table above; no legal rule is implemented |
@@ -213,6 +261,20 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | CV13 | Completion signal | Clear | AC and AB rows |
 
 ## Clarifications
+
+### Session 2026-12-31, sign-in screens
+
+- Q: Scope? → A: the sign-in of both apps first; the page of the own Account is the next job (user)
+- Q: Where does the WhatsApp link open? → A: one page in the employee app, then two buttons (user)
+- Q: What opens after an HR sign-in with several Companies? → A: the last one of this browser (user)
+- Q: Invented data in `hris_core_dev`? → A: yes, with a command that refuses a database that is not local (user)
+- Q: Recovery codes? → A: the person must tick that they are saved (user)
+- Q: Name of the apps? → A: "HRIS" and "HRIS Karyawan", changeable by a setting (user)
+- Q: Installable employee app? → A: now, the basics, without offline work (user)
+- Q: Start page without modules? → A: a simple one, without a menu or invented numbers (user)
+- ASSUMPTION: the first sign-in after a link asks for the name and the new password again → BR14 already says that a link signs nobody in
+- ASSUMPTION: a reload of the page with the recovery codes loses them, because the API shows them once → the page warns before it closes; new codes come
+  with the page of the own Account
 
 ### Session 2026-12-31
 
@@ -246,7 +308,9 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 
 ## Ready
 
-Ready: 2026-12-31, user; confirmed again the same day with BR23 and BR24 — the Definition of Ready holds (`feature-discovery` step 7).
+Sign-in screens (BR25, BR31 to BR41): Ready 2026-12-31, user.
+
+Sign-in API: Ready 2026-12-31, user; confirmed again the same day with BR23 and BR24 — the Definition of Ready holds (`feature-discovery` step 7).
 
 ## Open questions
 
