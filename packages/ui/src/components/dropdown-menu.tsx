@@ -1,4 +1,5 @@
-import { DropdownMenu as Primitive } from "radix-ui";
+import type { LucideIcon } from "lucide-react";
+import { DropdownMenu as Primitive, Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "../cn";
 
@@ -22,7 +23,12 @@ export function DropdownMenuContent({ className, ...props }: ComponentProps<type
 }
 
 /** The highlight is the focus of the keyboard: Radix moves it with the arrows. */
-export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof Primitive.Item>) {
+export function DropdownMenuItem({
+    className,
+    icon: Icon,
+    children,
+    ...props
+}: ComponentProps<typeof Primitive.Item> & { icon?: LucideIcon }) {
     return (
         <Primitive.Item
             className={cn(
@@ -31,6 +37,10 @@ export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof 
                 className,
             )}
             {...props}
-        />
+        >
+            {Icon && <Icon aria-hidden className="size-4 shrink-0" />}
+            {/* With `asChild` the child is the item, and the icon goes inside it. */}
+            <Slot.Slottable>{children}</Slot.Slottable>
+        </Primitive.Item>
     );
 }

@@ -7,6 +7,7 @@ const buttonVariants = cva(
     [
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-sm font-semibold",
         "focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+        "[&_svg]:size-4 [&_svg]:shrink-0",
         focusRing,
     ],
     {

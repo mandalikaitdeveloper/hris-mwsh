@@ -1,6 +1,7 @@
 import { type FieldValues, useController } from "react-hook-form";
 import { cn } from "../cn";
 import { Field, useFieldAria } from "./field";
+import { FieldBox, fieldPadding } from "./field-box";
 import { Input } from "./input";
 import type { FieldInputProps } from "./text-field";
 
@@ -17,26 +18,28 @@ type Props<T extends FieldValues> = Omit<
 
 /** One field, not one box per digit: a paste and the autofill of the phone work. */
 export function CodeField<T extends FieldValues>(props: Props<T>) {
-    const { control, name, label, help, required, size = "default", mode = "totp", className, ...input } = props;
+    const { control, name, label, help, required, size = "default", mode = "totp", icon, className, ...input } = props;
     const { field, fieldState } = useController({ control, name });
     const error = fieldState.error?.message;
     const aria = useFieldAria({ help, error, required });
     const { drop, length, ...keyboard } = MODES[mode];
     return (
         <Field label={label} aria={aria} help={help} error={error}>
-            <Input
-                {...input}
-                {...field}
-                {...aria}
-                {...keyboard}
-                spellCheck={false}
-                size={size === "touch" ? "touch" : "field"}
-                className={cn("font-mono tabular-nums", className)}
-                // No `maxLength`: the browser would cut a paste with spaces before this filter sees it.
-                onChange={(event) =>
-                    field.onChange(event.target.value.toUpperCase().replace(drop, "").slice(0, length))
-                }
-            />
+            <FieldBox icon={icon}>
+                <Input
+                    {...input}
+                    {...field}
+                    {...aria}
+                    {...keyboard}
+                    spellCheck={false}
+                    size={size === "touch" ? "touch" : "field"}
+                    className={cn("font-mono tabular-nums", className, fieldPadding(!!icon))}
+                    // No `maxLength`: the browser would cut a paste with spaces before this filter sees it.
+                    onChange={(event) =>
+                        field.onChange(event.target.value.toUpperCase().replace(drop, "").slice(0, length))
+                    }
+                />
+            </FieldBox>
         </Field>
     );
 }
