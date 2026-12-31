@@ -82,6 +82,7 @@ test("the first step needs two different Companies (DS-O04, DS-F05)", async () =
     await pick(user, /^Dari/, /PT B/);
     await user.tab();
     await screen.findByText("Pilih Perusahaan yang berbeda.");
+    screen.getByText("Perbaiki: Dari.");
     expect((await button("Lanjut")).disabled).toBe(true);
     await pick(user, /^Dari/, /PT A/);
     expect((await button("Lanjut")).disabled).toBe(false);

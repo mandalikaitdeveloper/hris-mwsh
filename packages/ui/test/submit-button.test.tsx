@@ -7,7 +7,7 @@ import { Button } from "../src/components/button";
 import { SubmitButton } from "../src/components/submit-button";
 import { TextField } from "../src/components/text-field";
 
-const texts = { busy: "Menyimpan...", incomplete: "Lengkapi", unchanged: "Belum ada perubahan." };
+const texts = { busy: "Menyimpan...", empty: "Lengkapi", wrong: "Perbaiki", unchanged: "Belum ada perubahan." };
 // This package has no Zod: the hook only asks `safeParse` for the paths of the issues.
 const schema = {
     safeParse: (values: unknown) => {
@@ -44,7 +44,7 @@ const button = (name = "Simpan") => screen.getByRole<HTMLButtonElement>("button"
 const line = () => document.getElementById(button().getAttribute("aria-describedby") ?? "");
 
 describe("SubmitButton (DS-O04)", () => {
-    it("names the open fields, tied to the button, without a live region", async () => {
+    it("names the empty fields, tied to the button, without a live region", async () => {
         const user = userEvent.setup();
         render(<Form send={vi.fn()} />);
         expect(button().disabled).toBe(true);
@@ -78,13 +78,13 @@ describe("SubmitButton (DS-O04)", () => {
 
     it("shows its icon before the text, or after it for a step forward (DS-N06)", () => {
         const { rerender } = render(
-            <SubmitButton blocked={false} busy={false} unchanged={false} open={[]} texts={texts}>
+            <SubmitButton blocked={false} busy={false} unchanged={false} empty={[]} wrong={[]} texts={texts}>
                 Lanjut
             </SubmitButton>,
         );
         expect(button("Lanjut").firstElementChild).toBe(button("Lanjut").firstChild);
         rerender(
-            <SubmitButton blocked={false} busy={false} unchanged={false} open={[]} texts={texts} iconAfter>
+            <SubmitButton blocked={false} busy={false} unchanged={false} empty={[]} wrong={[]} texts={texts} iconAfter>
                 Lanjut
             </SubmitButton>,
         );
@@ -92,9 +92,25 @@ describe("SubmitButton (DS-O04)", () => {
         expect(button("Lanjut").lastElementChild).toBe(button("Lanjut").lastChild);
     });
 
+    it("names the wrong fields too, in the same line", () => {
+        const fields = { blocked: true, busy: false, unchanged: false, texts };
+        const { rerender } = render(
+            <SubmitButton {...fields} empty={["Nama", "Kode"]} wrong={["Email"]}>
+                Simpan
+            </SubmitButton>,
+        );
+        expect(line()?.textContent).toBe("Lengkapi: Nama, Kode. Perbaiki: Email.");
+        rerender(
+            <SubmitButton {...fields} empty={[]} wrong={["Email", "Telepon"]}>
+                Simpan
+            </SubmitButton>,
+        );
+        expect(line()?.textContent).toBe("Perbaiki: Email, Telepon.");
+    });
+
     it("says why an unchanged form cannot be saved", () => {
         render(
-            <SubmitButton blocked busy={false} unchanged open={[]} texts={texts}>
+            <SubmitButton blocked busy={false} unchanged empty={[]} wrong={[]} texts={texts}>
                 Simpan
             </SubmitButton>,
         );

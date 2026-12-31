@@ -1,7 +1,8 @@
 import { group } from "@hris/web-core/active-context";
+import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { COMPANY } from "../../../../test/mock-api";
 import { failure, renderScreen } from "../../../../test/screen";
 import { GROUP_ROLE, GROUP_ROLE_RIGHTS, JABATAN, ROLE_RIGHTS, STRUCTURE } from "../fake-api";
@@ -40,6 +41,8 @@ beforeEach(() => {
     server.getGroupCompanyRoleFn.mockResolvedValue(record);
     groupServer.getGroupRoleFn.mockResolvedValue(GROUP_ROLE_RIGHTS);
 });
+
+afterEach(() => onlineManager.setOnline(true));
 
 async function show(path: string, ui: () => React.ReactNode, held: string[]) {
     const view = await renderScreen(path, ui, held);
@@ -178,6 +181,71 @@ test("somebody who received the role while the page is open counts, although its
     await user.click(await button("Simpan Hak Akses"));
     await question(1);
     expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("a save that takes a right reads the role again, so a holder that the page does not know counts (FF08)", async () => {
+    server.getRoleFn.mockResolvedValue({ ...record, people_count: 0, holders: [] });
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    server.getRoleFn.mockResolvedValue({ ...record, people_count: 1 });
+    await user.click(await button("Simpan Hak Akses"));
+    await question(1);
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("Batal returns the focus to the button, although a browser drops it from a disabled one (DS-A07)", async () => {
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    server.getRoleFn.mockImplementation(async () => {
+        screen.getByRole("heading", { level: 1 }).focus(); // happy-dom cannot blur a disabled button
+        return record;
+    });
+    await user.click(await button("Simpan Hak Akses"));
+    await question(3);
+    await user.click(await button("Batal"));
+    await waitFor(async () => expect(document.activeElement).toBe(await button("Simpan Hak Akses")));
+});
+
+test("a role that changed before such a save shows the banner; nothing is asked or sent (DS-M09, FD11)", async () => {
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    server.getRoleFn.mockResolvedValue({ ...record, keys: ["tree:see", "tree:edit"], version: 9 });
+    await user.click(await button("Simpan Hak Akses"));
+    expect((await screen.findByRole("status")).textContent).toContain("Data ini sudah berubah.");
+    await button("Simpan Hak Akses"); // no longer busy
+    noQuestion();
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+    expect(chosen("Struktur Organisasi")).toBe("Tidak Ada");
+});
+
+test("when that read fails, the form says so, keeps the draft, and can try again (FF06)", async () => {
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    server.getRoleFn.mockRejectedValueOnce(
+        failure({ status: 500, code: "internal", message: "Terjadi kendala di sistem. Coba lagi." }),
+    );
+    await user.click(await button("Simpan Hak Akses"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Terjadi kendala di sistem. Coba lagi.");
+    noQuestion();
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+    expect(chosen("Struktur Organisasi")).toBe("Tidak Ada");
+    await user.click(await button("Simpan Hak Akses"));
+    await question(3);
+});
+
+test("without a network that read fails at once, and the form does not wait (DS-M04)", async () => {
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    onlineManager.setOnline(false);
+    server.getRoleFn.mockRejectedValue(failure({ status: 503, code: "unavailable", message: "Tidak tersambung." }));
+    await user.click(await button("Simpan Hak Akses"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Tidak tersambung.");
+    expect((await button("Simpan Hak Akses")).disabled).toBe(false);
 });
 
 test("the reasons are the ones of the copy table", async () => {
@@ -328,10 +396,25 @@ test("a Group role asks before its holders lose a right (FF08)", async () => {
     await reason(user, "Tugas berkurang");
     await user.click(await button("Simpan Hak Akses"));
     within(await question(2)).getByText(/Orang yang memegang HR Pusat langsung kehilangan hak yang dicabut\.$/);
+    expect(groupServer.getGroupRoleFn).toHaveBeenCalledTimes(2); // the page, then the save
     expect(groupServer.replaceGroupRoleKeysFn).not.toHaveBeenCalled();
     await user.click(await button("Cabut Hak Akses"));
     await screen.findByText("Hak akses disimpan");
     expect(groupServer.replaceGroupRoleKeysFn).toHaveBeenCalledOnce();
+});
+
+test("the delete dialog of a Group role holds only the texts of the copy table (DS-W10)", async () => {
+    const { user } = await openGroupRole();
+    await user.click(await button("Hapus"));
+    const dialog = await screen.findByRole("alertdialog", { name: "Hapus role HR Pusat?" });
+    within(dialog).getByText("Tindakan ini tidak dapat dibatalkan.");
+});
+
+test("the delete dialog of a Jabatan in the Group mode names its Company (DS-HR05)", async () => {
+    const { user } = await openPrepared();
+    await user.click(await button("Hapus"));
+    const dialog = await screen.findByRole("alertdialog", { name: "Hapus jabatan HR · Manager?" });
+    within(dialog).getByText(/^Berlaku untuk 1 Perusahaan: PT A\. Hak akses jabatan ini ikut terhapus\./);
 });
 
 test("AB5: the system role is text only and has no action", async () => {

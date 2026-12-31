@@ -7,7 +7,7 @@ import { useSubmitState } from "./submit-state";
 
 afterEach(cleanup);
 
-const schema = z.object({ name: z.string().min(1), code: z.string().min(1).max(3) });
+const schema = z.object({ name: z.string().trim().min(1), code: z.string().min(1).max(3) });
 const labels = { name: "Nama", code: "Kode" };
 type Values = z.infer<typeof schema>;
 type Mutation = { isPending: boolean; isSuccess: boolean; submittedAt: number };
@@ -34,21 +34,35 @@ const serverError = (view: ReturnType<typeof setup>, name: keyof Values | "root.
 
 describe("useSubmitState (DS-O04)", () => {
     it("is open for a complete new form", () => {
-        expect(setup().result.current.state).toEqual({ blocked: false, busy: false, unchanged: false, open: [] });
+        expect(setup().result.current.state).toEqual({
+            blocked: false,
+            busy: false,
+            unchanged: false,
+            empty: [],
+            wrong: [],
+        });
     });
 
-    it("blocks an empty or wrong field and names each one in the order of the labels", () => {
+    it("separates empty and wrong fields, each in the order of the labels", () => {
         const view = setup({ values: { name: "", code: "TERLALU" } });
-        expect(view.result.current.state).toMatchObject({ blocked: true, open: ["Nama", "Kode"] });
+        expect(view.result.current.state).toMatchObject({ blocked: true, empty: ["Nama"], wrong: ["Kode"] });
         change(view, "name", "PT Satu");
-        expect(view.result.current.state.open).toEqual(["Kode"]);
+        expect(view.result.current.state).toMatchObject({ blocked: true, empty: [], wrong: ["Kode"] });
         change(view, "code", "PTS");
         expect(view.result.current.state.blocked).toBe(false);
+        change(view, "name", "");
+        change(view, "code", "");
+        expect(view.result.current.state).toMatchObject({ blocked: true, empty: ["Nama", "Kode"], wrong: [] });
+    });
+
+    it("counts a field with only spaces as empty, as the schema trims it", () => {
+        const view = setup({ values: { name: "  ", code: "PTS" } });
+        expect(view.result.current.state).toMatchObject({ blocked: true, empty: ["Nama"], wrong: [] });
     });
 
     it("blocks an edit form without a change", () => {
         const view = setup({ edit: true });
-        expect(view.result.current.state).toMatchObject({ blocked: true, unchanged: true, open: [] });
+        expect(view.result.current.state).toMatchObject({ blocked: true, unchanged: true, empty: [], wrong: [] });
         change(view, "name", "PT Dua");
         expect(view.result.current.state).toMatchObject({ blocked: false, unchanged: false });
         change(view, "name", "PT Satu");
@@ -88,17 +102,17 @@ describe("useSubmitState (DS-O04)", () => {
     it("never blocks for the form message of the server", () => {
         const view = setup();
         serverError(view, "root.server");
-        expect(view.result.current.state).toMatchObject({ blocked: false, open: [] });
+        expect(view.result.current.state).toMatchObject({ blocked: false, empty: [], wrong: [] });
     });
 
-    it("blocks a field that the server refused until that field changes", () => {
+    it("blocks a filled field that the server refused as a wrong one until that field changes", () => {
         const view = setup();
         serverError(view, "code");
-        expect(view.result.current.state).toMatchObject({ blocked: true, open: ["Kode"] });
+        expect(view.result.current.state).toMatchObject({ blocked: true, empty: [], wrong: ["Kode"] });
         change(view, "name", "PT Dua");
-        expect(view.result.current.state.open).toEqual(["Kode"]);
+        expect(view.result.current.state).toMatchObject({ empty: [], wrong: ["Kode"] });
         change(view, "code", "PTD");
-        expect(view.result.current.state).toMatchObject({ blocked: false, open: [] });
+        expect(view.result.current.state).toMatchObject({ blocked: false, empty: [], wrong: [] });
         expect(view.result.current.errors.code).toBeUndefined();
     });
 });

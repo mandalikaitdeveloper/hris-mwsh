@@ -344,7 +344,7 @@ test("without the reference, the choice of the Company is 403; no text of a key 
 });
 
 test("the choice sends its ids as one value, as the contract joins them", async () => {
-    // The mapping of the open references comes with T21, so this calls the server code directly.
+    // This calls the server code directly: the guard of the choice has its own test above.
     const { searches } = answerWith(useMockApi(), {
         "GET /hr/group/companies/options": {
             status: 200,

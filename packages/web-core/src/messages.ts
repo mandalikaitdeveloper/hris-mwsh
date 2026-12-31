@@ -54,7 +54,7 @@ export const UI_TEXT = {
 } as const;
 
 /** The texts of `SubmitButton`. An edit form without a change shows no line. */
-export const SUBMIT_TEXT = { busy: "Menyimpan...", incomplete: "Lengkapi", unchanged: "" } as const;
+export const SUBMIT_TEXT = { busy: "Menyimpan...", empty: "Lengkapi", wrong: "Perbaiki", unchanged: "" } as const;
 
 export type KnownCode = keyof typeof ERROR_TEXT;
 
