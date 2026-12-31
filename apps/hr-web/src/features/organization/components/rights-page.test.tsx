@@ -76,6 +76,9 @@ async function reason(user: User, name: string) {
     await user.click(screen.getByRole("combobox", { name: /^Alasan/ }));
     await user.click(await screen.findByRole("option", { name }));
 }
+const question = (people: number) =>
+    screen.findByRole("alertdialog", { name: `Cabut hak akses dari ${people} orang?` });
+const noQuestion = () => expect(screen.queryByRole("alertdialog")).toBeNull();
 
 test("the page shows the name, the people, and the level of each module (AC5, DS-F03)", async () => {
     await open();
@@ -117,7 +120,64 @@ test("a change needs a reason, names its reach, and sends the complete set with 
     await user.click(level("Struktur Organisasi", "Lihat"));
     await reason(user, "Tugas berkurang");
     await user.click(await button("Simpan Hak Akses"));
+    await user.click(await button("Cabut Hak Akses"));
     await waitFor(() => expect(server.replaceRoleKeysFn.mock.calls[1]?.[0].data.body.version).toBe(6));
+});
+
+test("a save that takes a right from holders asks first; Batal sends nothing and keeps the draft (FF08, DS-O06)", async () => {
+    server.replaceRoleKeysFn.mockResolvedValue({ ...record, keys: [], version: 6 });
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    await user.click(await button("Simpan Hak Akses"));
+    within(await question(3)).getByText("Orang yang memegang HR · Manager langsung kehilangan hak yang dicabut.");
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+    await user.click(await button("Batal"));
+    noQuestion();
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+    expect(chosen("Struktur Organisasi")).toBe("Tidak Ada");
+    expect(document.activeElement).toBe(await button("Simpan Hak Akses")); // DS-A07
+    await user.click(await button("Simpan Hak Akses"));
+    await user.dblClick(await button("Cabut Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    expect(server.replaceRoleKeysFn).toHaveBeenCalledExactlyOnceWith({
+        data: { context: own, id: JABATAN, body: { keys: [], reason: "duty_removed", version: 5 } },
+    });
+});
+
+test("a save that gives one right and takes another asks too (FF08)", async () => {
+    server.getRoleFn.mockResolvedValue({ ...record, keys: ["tree:see", "tree:erase"] });
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    await user.click(tick("Hapus permanen"));
+    await reason(user, "Lainnya");
+    await user.click(await button("Simpan Hak Akses"));
+    await question(3);
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("without a holder, a save that takes a right asks nothing (DS-M03)", async () => {
+    server.getRoleFn.mockResolvedValue({ ...record, people_count: 0, holders: [] });
+    server.replaceRoleKeysFn.mockResolvedValue({ ...record, keys: [], people_count: 0, holders: [], version: 6 });
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    await user.click(await button("Simpan Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    noQuestion();
+    expect(server.replaceRoleKeysFn).toHaveBeenCalledOnce();
+});
+
+test("somebody who received the role while the page is open counts, although its version stays (FF08)", async () => {
+    server.getRoleFn.mockResolvedValue({ ...record, people_count: 0, holders: [] });
+    const { user, queryClient } = await open();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    server.getRoleFn.mockResolvedValue({ ...record, people_count: 1 });
+    await act(() => queryClient.invalidateQueries());
+    await user.click(await button("Simpan Hak Akses"));
+    await question(1);
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
 });
 
 test("the reasons are the ones of the copy table", async () => {
@@ -228,6 +288,9 @@ test("AC18: the Group mode names the Company and uses its operations (BR18, DS-H
     await user.click(level("Struktur Organisasi", "Tidak Ada"));
     await reason(user, "Penyiapan awal");
     await user.click(await button("Simpan Hak Akses"));
+    within(await question(3)).getByText(/^Berlaku untuk 1 Perusahaan: PT A\. Orang yang memegang HR · Manager /);
+    expect(server.replaceGroupCompanyRoleKeysFn).not.toHaveBeenCalled();
+    await user.click(await button("Cabut Hak Akses"));
     await screen.findByText("Hak akses disimpan");
     expect(server.replaceGroupCompanyRoleKeysFn).toHaveBeenCalledExactlyOnceWith({
         data: {
@@ -256,6 +319,19 @@ test("a Group role has the same editor with its own operations and texts (BR11)"
         version: 7,
     });
     expect(refresh).toHaveBeenCalledWith(["organization", group, "group-roles"]);
+});
+
+test("a Group role asks before its holders lose a right (FF08)", async () => {
+    groupServer.replaceGroupRoleKeysFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, keys: [], version: 8 });
+    const { user } = await openGroupRole();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    await reason(user, "Tugas berkurang");
+    await user.click(await button("Simpan Hak Akses"));
+    within(await question(2)).getByText(/Orang yang memegang HR Pusat langsung kehilangan hak yang dicabut\.$/);
+    expect(groupServer.replaceGroupRoleKeysFn).not.toHaveBeenCalled();
+    await user.click(await button("Cabut Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    expect(groupServer.replaceGroupRoleKeysFn).toHaveBeenCalledOnce();
 });
 
 test("AB5: the system role is text only and has no action", async () => {

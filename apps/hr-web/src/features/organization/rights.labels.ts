@@ -16,6 +16,8 @@ export const RIGHTS_TEXT = {
     notYours: "Anda tidak memiliki hak ini, jadi Anda tidak dapat memberikannya.",
     own: "Anda tidak dapat mengubah hak akses Anda sendiri.",
     atOnce: (people: number) => `Perubahan langsung berlaku untuk ${people} orang.`,
+    revoke: (people: number) => `Cabut hak akses dari ${people} orang?`,
+    revokeEffect: (name: string) => `Orang yang memegang ${name} langsung kehilangan hak yang dicabut.`,
     saved: "Hak akses disimpan",
     uncertain: "Status penyimpanan belum pasti. Periksa hak akses dahulu.",
     holders: "Pemegang",
