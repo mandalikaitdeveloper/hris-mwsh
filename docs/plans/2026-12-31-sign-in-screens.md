@@ -138,6 +138,7 @@ The UAT runs each row marked UAT in the browser on the real stack. A test or a U
 |---|---|---|---|---|---|---|
 | task | T0 | claude:opus-5.6 | c2e79be → e0d4d8a | install, audit, lint, dry run of turbo, 245 script tests | 0 | no vulnerability in 538 packages; the web apps get no secret of the API |
 | task | T2 | claude:sonnet | e0d4d8a → 0e01691 | the Verification of T2 and the end checks | 0 | report-T2.md; read by the coordinator. Contract lock |
+| task | T1 | claude:sonnet | 8721344 → ff712ce | the Verification of T1 and the end checks | 0 | report-T1.md; read by the coordinator |
 
 ## Record
 
