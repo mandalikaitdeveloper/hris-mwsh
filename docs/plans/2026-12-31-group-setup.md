@@ -161,6 +161,7 @@ and AB rows into `Covered by` of its report, and the coordinator copies it into 
 | launch | T21 | claude:opus | 7fbcbde → | dispatch `ctx_ffca21ab865b` | running | `/tmp/group-setup/spec-session.md` |
 | launch | T22 | claude:opus | bcac37b → | dispatch `ctx_c46ee85108f0` | running | `/tmp/group-setup/spec-org2.md` |
 | launch | T14, T15, T16 | claude:opus | 28e8a69 → | dispatch `ctx_8994ef8b9b2c` | running | `/tmp/group-setup/spec-fe-b.md` |
+| review-CODE | T4 to T6 | codex:gpt-6-luna | 214720f | six slices | 0 | r1: three APPROVED, three REVISE by one finding, rejected with evidence (`docs/reviews/2026-12-31-group-setup-code-org-r1.md`) |
 
 No separate smoke test ran: `transports.md` §4 has no row yet. The first report of each worker (commit, tools, `worker_done`) is the probe, before any
 further launch of that model.

@@ -78,6 +78,8 @@ The Positions of the form "Tambah Jabatan" come with `GET …/organization`: the
 
 ## Error codes
 
+Each operation with an id in its path also answers 422 for a malformed one, and each long read 504. The tables leave both out.
+
 | Code | Status | Meaning |
 |---|---|---|
 | `name_taken` | 409 | Division among its siblings, Position, or Group role |
