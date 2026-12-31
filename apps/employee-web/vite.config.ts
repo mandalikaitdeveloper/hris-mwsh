@@ -3,6 +3,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+import { serviceWorker } from "./service-worker.plugin";
 
 const build = process.env.BUILD_ID ?? Date.now().toString(36);
 
@@ -17,5 +18,6 @@ export default defineConfig({
         tanstackStart({ router: { routesDirectory: "app" } }),
         nitro({ preset: "bun" }),
         react(),
+        serviceWorker(), // last: it lists the files that the others made
     ],
 });

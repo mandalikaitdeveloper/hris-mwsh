@@ -1,8 +1,12 @@
 import { AppError } from "@hris/web-core/app-error";
+import { onlineManager } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import { createRouterContext } from "./router-context";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+    vi.restoreAllMocks();
+    onlineManager.setOnline(true);
+});
 
 const refused = () =>
     Promise.reject(
@@ -26,6 +30,15 @@ test("a 401 of a query ends the session once, on the one path (BR25, FS14)", asy
     expect(assign).toHaveBeenCalledWith("/login?reason=ended&redirect=%2Fprofil%3Ftab%3D1");
     expect(queryClient.getQueryData(["me"])).toBeUndefined();
 });
+
+test("AC54: a save without a network fails at once and never waits to look saved (DS-EMP05)", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    onlineManager.setOnline(false);
+    const { queryClient } = createRouterContext();
+    const mutation = queryClient.getMutationCache().build(queryClient, { mutationFn: () => Promise.resolve("sent") });
+    await expect(mutation.execute(undefined)).resolves.toBe("sent");
+    expect(mutation.state.isPaused).toBe(false);
+}, 1000);
 
 test("the sign-in page shows its dead session itself, without a loop (AC35)", async () => {
     const assign = at("/login");

@@ -3,20 +3,33 @@ import { Button } from "@hris/ui/button";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { NEW_BUILD_EVENT } from "@hris/web-core/server-fn-fetch";
 import { useEffect, useState } from "react";
+import { watchAppUpdate } from "#/lib/app-update";
 
-/** The server runs a newer release than this tab. The app never reloads by itself: a form can be open (FA15). */
+/**
+ * A newer release shows here: a service worker that waits, or a server that answered from a newer build. The app never
+ * reloads by itself: a form can be open (FA14, FA15, DS-EMP06).
+ */
 export function UpdateStrip() {
-    const [visible, setVisible] = useState(false);
+    const [serverNewer, setServerNewer] = useState(false);
+    const [waiting, setWaiting] = useState<{ activate: () => void }>();
     useEffect(() => {
-        const show = () => setVisible(true);
+        const show = () => setServerNewer(true);
         window.addEventListener(NEW_BUILD_EVENT, show);
-        return () => window.removeEventListener(NEW_BUILD_EVENT, show);
+        const stop = watchAppUpdate((activate) => setWaiting({ activate }));
+        return () => {
+            window.removeEventListener(NEW_BUILD_EVENT, show);
+            stop();
+        };
     }, []);
-    if (!visible) return null;
+    if (!serverNewer && !waiting) return null;
     return (
         <Alert tone="info">
             {UI_TEXT.newVersion}
-            <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
+            <Button
+                variant="outline"
+                size="lg"
+                onClick={() => (waiting ? waiting.activate() : window.location.reload())}
+            >
                 Muat Ulang
             </Button>
         </Alert>

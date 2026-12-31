@@ -16,6 +16,8 @@ export default defineConfig({
                     fsModuleCache: false,
                     environment: "node",
                     include: ["src/**/*.test.ts"],
+                    // Vitest empties CSS imports. The manifest reads the color tokens from this file (`?raw`).
+                    css: { include: [/packages\/ui\/src\/styles\.css/] },
                     setupFiles: ["test/env.ts"],
                 },
             },

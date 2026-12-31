@@ -15,6 +15,12 @@ export type RouterContext = {
 export function createRouterContext(): RouterContext {
     const tabs: RouterContext["tabs"] = {};
     const queryClient: QueryClient = createQueryClient(() => endSession("ended"));
+    // A paused save would look like one that is on its way. Without a network it fails at once, with its text (DS-EMP05).
+    const { mutations } = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({
+        ...queryClient.getDefaultOptions(),
+        mutations: { ...mutations, networkMode: "always" },
+    });
     const endSession = createEndSession({
         queryClient,
         // Without a signed-in layout, a channel of no account tells the other tabs.
