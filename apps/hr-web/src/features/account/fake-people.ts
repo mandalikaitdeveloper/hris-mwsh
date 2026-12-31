@@ -1,9 +1,12 @@
 /** Test only: invented people, as the API answers them. */
 import type { components } from "@hris/api-client";
-import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
 import type { Person } from "./account.server";
 
 type Schemas = components["schemas"];
+
+/** The two Companies of `test/mock-api.ts`. Only a test file may import across folders (FA05). */
+const COMPANY = "11111111-1111-4111-8111-111111111111";
+const OTHER_COMPANY = "22222222-2222-4222-8222-222222222222";
 
 export const PERSON = "dddddddd-dddd-4ddd-8ddd-ddddddddddd1";
 export const HR_MANAGER = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";

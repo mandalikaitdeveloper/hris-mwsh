@@ -9,6 +9,8 @@ import { changeReason } from "#/features/organization/rights.schema";
 import { PEOPLE_TEXT, PERSON_ERRORS } from "../account.labels";
 import { peopleCalls } from "../account.mode";
 import { groupPersonFields, type NewGroupPersonForm, newGroupPersonForm } from "../account.schema";
+// The link comes once. Loaded with this sheet, its dialog is there before the save.
+import "./access-link-dialog";
 import { CompanyChoice, GroupRoleField, RoleField } from "./choices";
 import type { AddSheetProps } from "./person-add-sheet";
 import { ProfileFields } from "./profile-fields";

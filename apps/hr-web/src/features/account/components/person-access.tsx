@@ -41,6 +41,8 @@ export function PersonAccess({ context, person }: Props) {
     const issue = useMutation({
         // No answer: the cache of mutations would keep the link. A repeat replaces a link that got lost.
         mutationFn: async () => {
+            // The link comes once, so the dialog that shows it must be there first.
+            await import("./access-link-dialog");
             setLink({ ...(await calls.issueLink(person.id)), person: person.name });
         },
     });

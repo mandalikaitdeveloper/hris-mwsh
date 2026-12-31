@@ -333,6 +333,7 @@ test("a reader sees text and no action (FS12)", async () => {
 });
 
 test("a new link shows once with its own lifetime, and stays out of every cache and the address (FS11, FS14)", async () => {
+    const stored = vi.spyOn(Storage.prototype, "setItem");
     server.issueGroupLinkFn.mockResolvedValue(LINK);
     const { user, queryClient, router } = await open(group);
     screen.getByText("Tautan baru menggantikan tautan sebelumnya.");
@@ -342,7 +343,8 @@ test("a new link shows once with its own lifetime, and stays out of every cache 
     within(shown).getByText(LINK.url);
     const states = [...queryClient.getQueryCache().getAll(), ...queryClient.getMutationCache().getAll()];
     expect(JSON.stringify(states.map(({ state }) => state)) + router.state.location.href).not.toContain(TOKEN);
-    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toContain(TOKEN);
+    expect(stored).not.toHaveBeenCalled(); // in no storage of the browser
+    stored.mockRestore();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(document.body.textContent).not.toContain(TOKEN);

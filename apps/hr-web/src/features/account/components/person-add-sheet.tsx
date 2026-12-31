@@ -6,6 +6,8 @@ import { EditSheet } from "#/features/organization/components/edit-sheet";
 import { PEOPLE_TEXT, PERSON_ERRORS } from "../account.labels";
 import { peopleCalls } from "../account.mode";
 import { type NewPersonForm, newPersonForm } from "../account.schema";
+// The link comes once. Loaded with this sheet, its dialog is there before the save.
+import "./access-link-dialog";
 import type { ShownLink } from "./access-link-dialog";
 import { RoleField } from "./choices";
 import { ProfileFields } from "./profile-fields";
