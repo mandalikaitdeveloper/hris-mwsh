@@ -1,16 +1,11 @@
-import { IconTitle } from "@hris/ui/icon-title";
 import { UI_TEXT } from "@hris/web-core/messages";
-import { LogIn } from "lucide-react";
-import { SignInCard } from "#/components/layout/sign-in-card";
-import { PageTitle } from "./page-title";
+import { BrandPage } from "#/components/layout/brand-page";
 
-/** The pages of the change are outside the sign-in layout, so they draw its card themselves. */
+/** The wait screen of the change. The line for a screen reader also tells it that the app is at work (DS-M09). */
 export const SwitchWait = () => (
-    <SignInCard>
-        <IconTitle icon={LogIn}>
-            <div role="status">
-                <PageTitle>{UI_TEXT.switching}</PageTitle>
-            </div>
-        </IconTitle>
-    </SignInCard>
+    <BrandPage title={UI_TEXT.switching}>
+        <p role="status" className="sr-only">
+            {UI_TEXT.switching}
+        </p>
+    </BrandPage>
 );

@@ -1,12 +1,11 @@
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
-import { IconTitle } from "@hris/ui/icon-title";
 import { AppError, errorText } from "@hris/web-core/app-error";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { Link, useRouter } from "@tanstack/react-router";
-import { CircleAlert, House, RotateCcw, SearchX, ShieldX } from "lucide-react";
-import { BrandCard } from "./sign-in-card";
+import { House, RotateCcw } from "lucide-react";
+import { BrandPage } from "./brand-page";
 
 function HomeButton() {
     return (
@@ -24,12 +23,7 @@ export function RouteError({ error }: { error: unknown }) {
     const router = useRouter();
     const refused = error instanceof AppError && error.status === 403;
     return (
-        <BrandCard>
-            <IconTitle icon={refused ? ShieldX : CircleAlert}>
-                <h1 className="text-2xl font-bold tracking-tight">
-                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
-                </h1>
-            </IconTitle>
+        <BrandPage title={refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}>
             <Alert icon={offlineIcon(error)}>{errorText(error)}</Alert>
             {refused ? (
                 <HomeButton />
@@ -40,17 +34,14 @@ export function RouteError({ error }: { error: unknown }) {
                     Coba Lagi
                 </Button>
             )}
-        </BrandCard>
+        </BrandPage>
     );
 }
 
 export function NotFoundPage() {
     return (
-        <BrandCard>
-            <IconTitle icon={SearchX}>
-                <h1 className="text-2xl font-bold tracking-tight">{UI_TEXT.pageMissing}</h1>
-            </IconTitle>
+        <BrandPage title={UI_TEXT.pageMissing}>
             <HomeButton />
-        </BrandCard>
+        </BrandPage>
     );
 }

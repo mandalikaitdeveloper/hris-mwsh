@@ -37,10 +37,12 @@ function RootDocument() {
                 <HeadContent />
             </head>
             <body className="bg-background text-foreground">
-                {/* One column of at most 640px (DS-EMP02), inside the safe areas of the phone (DS-EMP04). */}
-                <div className="text-body mx-auto flex min-h-dvh w-full max-w-160 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wrap-anywhere">
-                    <NetworkStrip />
-                    <UpdateStrip />
+                {/* One column of at most 640px (DS-EMP02). The brand frame keeps the top and bottom safe areas (DS-EMP04). */}
+                <div className="mx-auto flex min-h-dvh w-full max-w-160 flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-body text-pretty wrap-anywhere">
+                    <div className="flex flex-col gap-2 bg-card px-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 empty:hidden">
+                        <NetworkStrip />
+                        <UpdateStrip />
+                    </div>
                     <Outlet />
                 </div>
                 <Toaster />

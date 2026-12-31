@@ -1,13 +1,12 @@
 import { offlineIcon } from "@hris/ui/offline-icon";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
-import { IconTitle } from "@hris/ui/icon-title";
 import { AppError, errorText } from "@hris/web-core/app-error";
-import { CircleAlert, House, ShieldX } from "lucide-react";
+import { House } from "lucide-react";
 import { UI_TEXT } from "@hris/web-core/messages";
 import { readSwitchState } from "@hris/web-core/switch-fragment";
 import { useState } from "react";
-import { SignInCard } from "#/components/layout/sign-in-card";
+import { BrandPage } from "#/components/layout/brand-page";
 import { sendSwitchFn } from "#/features/session/switch.functions";
 import { SwitchWait } from "./switch-card";
 import { takeFragment, useRunOnce } from "./switch-once";
@@ -35,12 +34,7 @@ export function SwitchSend() {
     if (!failure) return <SwitchWait />;
     const refused = failure.cause instanceof AppError && failure.cause.status === 403;
     return (
-        <SignInCard>
-            <IconTitle icon={refused ? ShieldX : CircleAlert}>
-                <h1 className="text-2xl font-bold tracking-tight">
-                    {refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}
-                </h1>
-            </IconTitle>
+        <BrandPage title={refused ? UI_TEXT.pageRefused : UI_TEXT.pageFailed}>
             <Alert icon={offlineIcon(failure.cause)}>{errorText(failure.cause)}</Alert>
             <Button asChild variant="outline" size="lg">
                 <a href="/">
@@ -48,6 +42,6 @@ export function SwitchSend() {
                     Ke Beranda
                 </a>
             </Button>
-        </SignInCard>
+        </BrandPage>
     );
 }
