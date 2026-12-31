@@ -1,0 +1,100 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@hris/ui/button";
+import { CodeField } from "@hris/ui/code-field";
+import { FormAlert } from "@hris/ui/form-alert";
+import { PasswordField } from "@hris/ui/password-field";
+import { AppError } from "@hris/web-core/app-error";
+import { applyFormError } from "@hris/web-core/form-error";
+import { useMutation } from "@tanstack/react-query";
+import { useHydrated } from "@tanstack/react-router";
+import { useId } from "react";
+import { useForm } from "react-hook-form";
+import { confirmFactorFn } from "../second-factor.functions";
+import { FACTOR_TEXT } from "../second-factor.labels";
+import { confirmFields, type ConfirmValues } from "../second-factor.schema";
+import { CODE_ERRORS } from "../sign-in.labels";
+import { CopyButton } from "./copy-button";
+import { QrCode } from "./qr-code";
+import { useSignedIn } from "./use-signed-in";
+
+type Props = {
+    factor: { secret: string; otpauth_url: string };
+    needsPassword: boolean;
+    onCodes: (codes: string[]) => void;
+    onRestart: () => void;
+    /** Answers whether it took the failure over: the save may have happened (DS-M07). */
+    onFailure: (cause: unknown) => boolean;
+};
+
+/** The three steps of the setup and the first code. */
+export function SetupForm({ factor, needsPassword, onCodes, onRestart, onFailure }: Props) {
+    const hydrated = useHydrated();
+    const signedIn = useSignedIn();
+    const scanId = useId();
+    const form = useForm<ConfirmValues>({
+        resolver: zodResolver(confirmFields(needsPassword)),
+        defaultValues: { code: "", password: "" },
+    });
+    const send = useMutation({
+        // The codes go to the state of the page and stay out of the mutation cache.
+        mutationFn: async ({ code, password }: ConfirmValues) => {
+            const answer = await confirmFactorFn({ data: { code, password: needsPassword ? password : undefined } });
+            if (answer.next === "restart") return onRestart();
+            // No guard may run from here on: the session is live, and the codes are still on the screen.
+            signedIn();
+            onCodes(answer.recovery_codes);
+        },
+        onError: (cause) => {
+            if (onFailure(cause)) return;
+            applyFormError(form, cause, CODE_ERRORS);
+            if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
+        },
+    });
+    const busy = send.isPending || send.isSuccess;
+    // FS03: an address of another scheme gives no link.
+    const appLink = factor.otpauth_url.startsWith("otpauth://") ? factor.otpauth_url : undefined;
+    return (
+        <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm">
+            <li>{FACTOR_TEXT.stepInstall}</li>
+            <li>
+                <p id={scanId}>{FACTOR_TEXT.stepScan}</p>
+                <div className="flex flex-col items-start gap-2 pt-2">
+                    <QrCode value={factor.otpauth_url} labelledBy={scanId} />
+                    <p className="text-muted-foreground">{FACTOR_TEXT.byHand}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <code className="font-mono break-all">{factor.secret.match(/.{1,4}/g)?.join(" ")}</code>
+                        <CopyButton text={factor.secret} done={FACTOR_TEXT.keyCopied} />
+                    </div>
+                    {appLink && (
+                        <Button asChild variant="outline" className="sm:hidden">
+                            <a href={appLink}>{FACTOR_TEXT.openApp}</a>
+                        </Button>
+                    )}
+                </div>
+            </li>
+            <li>
+                <p className="pb-2">{FACTOR_TEXT.stepCode}</p>
+                <form
+                    noValidate
+                    method="post"
+                    className="flex flex-col gap-4"
+                    onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
+                >
+                    {needsPassword && (
+                        <PasswordField
+                            control={form.control}
+                            name="password"
+                            label="Kata Sandi"
+                            autoComplete="current-password"
+                        />
+                    )}
+                    <CodeField control={form.control} name="code" label="Kode Verifikasi" />
+                    <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                    <Button type="submit" disabled={!hydrated || busy}>
+                        {busy ? "Memproses..." : "Lanjut"}
+                    </Button>
+                </form>
+            </li>
+        </ol>
+    );
+}

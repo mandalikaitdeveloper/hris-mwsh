@@ -1,11 +1,11 @@
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, type LucideIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useId, useState } from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
 import { Input } from "./input";
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; icon?: LucideIcon };
 
 type Props = {
     /** The name of the choice. The button says it with the current value. */
@@ -118,12 +118,15 @@ export function SearchChoice(props: Props) {
                                 onPointerMove={() => setActive(index)}
                                 className={cn(
                                     "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm",
-                                    index === active && "bg-accent text-accent-foreground",
+                                    index === active && "bg-accent text-accent-foreground outline-hidden",
                                     pinned?.value === option.value && "border-b border-border",
                                     focusRing,
                                 )}
                             >
-                                {option.label}
+                                <span className="flex min-w-0 items-center gap-2">
+                                    {option.icon && <option.icon aria-hidden className="size-4 shrink-0" />}
+                                    {option.label}
+                                </span>
                                 {option.value === value && <Check aria-hidden className="size-4 shrink-0" />}
                             </button>
                         ))}

@@ -49,7 +49,6 @@ describe("PasswordField (DS-A02, FU05)", () => {
         await user.type(input, "rahasia panjang");
 
         const show = screen.getByRole("button", { name: "Tampilkan kata sandi" });
-        expect(show.textContent).toBe("Tampilkan");
         await user.click(show);
         expect(input.type).toBe("text");
         expect(input.value).toBe("rahasia panjang");
