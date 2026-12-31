@@ -1,6 +1,101 @@
 package company
 
-import "hris/api/internal/platform/actor"
+import (
+	"net/http"
 
-// Register adds the operations of the module. It has none yet.
-func Register(_ actor.Routes, _ *Service) {}
+	"github.com/danielgtaylor/huma/v2"
+
+	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/permission"
+)
+
+// Register adds the operations. Each one declares its access; the route group and the handler check it (S01, H08).
+func Register(r actor.Routes, svc *Service) {
+	h := &handlers{svc: svc}
+	tags := []string{"company"}
+	registerGroupProfile(r, h, tags)
+	registerCompanies(r, h, tags)
+	registerStatus(r, h, tags)
+	registerOwnProfile(r, h, tags)
+}
+
+func registerGroupProfile(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-group-profile", Method: http.MethodGet, Path: "/profile", Tags: tags,
+		Summary:    "Get the name of the Group",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupRead},
+		Errors:     []int{401, 403, 504},
+	}, h.groupProfile)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "rename-group", Method: http.MethodPut, Path: "/profile", Tags: tags,
+		Summary:    "Change the name of the Group",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupWrite},
+		Errors:     []int{400, 401, 403, 409, 422, 504},
+	}, h.renameGroup)
+}
+
+func registerCompanies(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "list-companies", Method: http.MethodGet, Path: "/companies", Tags: tags,
+		Summary:    "List the Companies of the Group, also the inactive ones",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupRead},
+		Errors:     []int{401, 403, 422, 504},
+	}, h.list)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "list-company-options", Method: http.MethodGet, Path: "/companies/options", Tags: tags,
+		Summary:    "List active Companies as choices for a form, at most 20",
+		Extensions: map[string]any{"x-reference": permission.RefCompany},
+		Errors:     []int{401, 403, 422, 429, 503, 504},
+	}, h.options)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "add-company", Method: http.MethodPost, Path: "/companies", Tags: tags,
+		Summary:       "Add a Company",
+		Extensions:    map[string]any{"x-permission": permission.CompanySetupWrite},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{400, 401, 403, 409, 422, 504},
+	}, h.add)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-company", Method: http.MethodGet, Path: "/companies/{company_id}", Tags: tags,
+		Summary:    "Get one Company, also an inactive one",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupRead},
+		Errors:     []int{401, 403, 404, 422, 504},
+	}, h.get)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "change-company", Method: http.MethodPatch, Path: "/companies/{company_id}", Tags: tags,
+		Summary:    "Change the sent fields of an active Company",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.change)
+}
+
+func registerStatus(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "deactivate-company", Method: http.MethodPost, Path: "/companies/{company_id}/deactivate", Tags: tags,
+		Summary:       "Close a Company to everybody in both apps",
+		Extensions:    map[string]any{"x-permission": permission.CompanySetupChangeStatus},
+		DefaultStatus: http.StatusOK,
+		Errors:        []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.deactivate)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "activate-company", Method: http.MethodPost, Path: "/companies/{company_id}/activate", Tags: tags,
+		Summary:       "Open an inactive Company again",
+		Extensions:    map[string]any{"x-permission": permission.CompanySetupChangeStatus},
+		DefaultStatus: http.StatusOK,
+		Errors:        []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.activate)
+}
+
+func registerOwnProfile(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "get-own-company", Method: http.MethodGet, Path: "/company", Tags: tags,
+		Summary:    "Get the profile of the active Company",
+		Extensions: map[string]any{"x-permission": permission.CompanyRead},
+		Errors:     []int{401, 403, 404, 422, 504},
+	}, h.ownProfile)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "change-own-company", Method: http.MethodPatch, Path: "/company", Tags: tags,
+		Summary:    "Change the sent fields of the active Company. The code belongs to the Group mode",
+		Extensions: map[string]any{"x-permission": permission.CompanyWrite},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.changeOwnProfile)
+}

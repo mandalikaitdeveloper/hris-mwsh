@@ -11,20 +11,139 @@ import (
 	"uuid"
 )
 
-const getCompany = `-- name: GetCompany :one
-SELECT id, name, status FROM companies WHERE id = $1
+const changeCompanyStatus = `-- name: ChangeCompanyStatus :one
+UPDATE companies
+SET status = $1, version = version + 1, updated_at = now()
+WHERE id = $2 AND version = $3 AND status = $4
+RETURNING id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key
 `
 
-type GetCompanyRow struct {
-	ID     uuid.UUID
-	Name   string
-	Status string
+type ChangeCompanyStatusParams struct {
+	NewStatus string
+	ID        uuid.UUID
+	Version   int32
+	OldStatus string
 }
 
-func (q *Queries) GetCompany(ctx context.Context, id uuid.UUID) (GetCompanyRow, error) {
+func (q *Queries) ChangeCompanyStatus(ctx context.Context, arg ChangeCompanyStatusParams) (Company, error) {
+	row := q.db.QueryRow(ctx, changeCompanyStatus,
+		arg.NewStatus,
+		arg.ID,
+		arg.Version,
+		arg.OldStatus,
+	)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Address,
+		&i.Phone,
+		&i.Email,
+		&i.LogoKey,
+	)
+	return i, err
+}
+
+const getCompany = `-- name: GetCompany :one
+SELECT id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key FROM companies WHERE id = $1
+`
+
+func (q *Queries) GetCompany(ctx context.Context, id uuid.UUID) (Company, error) {
 	row := q.db.QueryRow(ctx, getCompany, id)
-	var i GetCompanyRow
-	err := row.Scan(&i.ID, &i.Name, &i.Status)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Address,
+		&i.Phone,
+		&i.Email,
+		&i.LogoKey,
+	)
+	return i, err
+}
+
+const getGroupProfile = `-- name: GetGroupProfile :one
+SELECT name, version FROM group_profile
+`
+
+type GetGroupProfileRow struct {
+	Name    string
+	Version int32
+}
+
+func (q *Queries) GetGroupProfile(ctx context.Context) (GetGroupProfileRow, error) {
+	row := q.db.QueryRow(ctx, getGroupProfile)
+	var i GetGroupProfileRow
+	err := row.Scan(&i.Name, &i.Version)
+	return i, err
+}
+
+const insertCompany = `-- name: InsertCompany :one
+INSERT INTO companies (id, code, name, address, phone, email)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key
+`
+
+type InsertCompanyParams struct {
+	ID      uuid.UUID
+	Code    string
+	Name    string
+	Address *string
+	Phone   *string
+	Email   *string
+}
+
+func (q *Queries) InsertCompany(ctx context.Context, arg InsertCompanyParams) (Company, error) {
+	row := q.db.QueryRow(ctx, insertCompany,
+		arg.ID,
+		arg.Code,
+		arg.Name,
+		arg.Address,
+		arg.Phone,
+		arg.Email,
+	)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Address,
+		&i.Phone,
+		&i.Email,
+		&i.LogoKey,
+	)
+	return i, err
+}
+
+const insertGroupProfile = `-- name: InsertGroupProfile :one
+INSERT INTO group_profile (name) VALUES ($1)
+ON CONFLICT (id) DO NOTHING
+RETURNING name, version
+`
+
+type InsertGroupProfileRow struct {
+	Name    string
+	Version int32
+}
+
+func (q *Queries) InsertGroupProfile(ctx context.Context, name string) (InsertGroupProfileRow, error) {
+	row := q.db.QueryRow(ctx, insertGroupProfile, name)
+	var i InsertGroupProfileRow
+	err := row.Scan(&i.Name, &i.Version)
 	return i, err
 }
 
@@ -84,4 +203,96 @@ func (q *Queries) ListActiveCompaniesByIDs(ctx context.Context, ids []uuid.UUID)
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockCompany = `-- name: LockCompany :one
+SELECT id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key FROM companies WHERE id = $1 FOR NO KEY UPDATE
+`
+
+// NO KEY: nobody changes the id, so a record that names the Company need not wait.
+func (q *Queries) LockCompany(ctx context.Context, id uuid.UUID) (Company, error) {
+	row := q.db.QueryRow(ctx, lockCompany, id)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Address,
+		&i.Phone,
+		&i.Email,
+		&i.LogoKey,
+	)
+	return i, err
+}
+
+const updateActiveCompany = `-- name: UpdateActiveCompany :one
+UPDATE companies
+SET code = $1, name = $2, address = $3, phone = $4, email = $5,
+    version = version + 1, updated_at = now()
+WHERE id = $6 AND version = $7 AND status = 'active'
+RETURNING id, code, name, status, version, created_at, updated_at, address, phone, email, logo_key
+`
+
+type UpdateActiveCompanyParams struct {
+	Code    string
+	Name    string
+	Address *string
+	Phone   *string
+	Email   *string
+	ID      uuid.UUID
+	Version int32
+}
+
+func (q *Queries) UpdateActiveCompany(ctx context.Context, arg UpdateActiveCompanyParams) (Company, error) {
+	row := q.db.QueryRow(ctx, updateActiveCompany,
+		arg.Code,
+		arg.Name,
+		arg.Address,
+		arg.Phone,
+		arg.Email,
+		arg.ID,
+		arg.Version,
+	)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Address,
+		&i.Phone,
+		&i.Email,
+		&i.LogoKey,
+	)
+	return i, err
+}
+
+const updateGroupProfile = `-- name: UpdateGroupProfile :one
+UPDATE group_profile SET name = $1, version = version + 1, updated_at = now()
+WHERE version = $2
+RETURNING name, version
+`
+
+type UpdateGroupProfileParams struct {
+	Name    string
+	Version int32
+}
+
+type UpdateGroupProfileRow struct {
+	Name    string
+	Version int32
+}
+
+func (q *Queries) UpdateGroupProfile(ctx context.Context, arg UpdateGroupProfileParams) (UpdateGroupProfileRow, error) {
+	row := q.db.QueryRow(ctx, updateGroupProfile, arg.Name, arg.Version)
+	var i UpdateGroupProfileRow
+	err := row.Scan(&i.Name, &i.Version)
+	return i, err
 }
