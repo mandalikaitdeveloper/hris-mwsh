@@ -4,14 +4,13 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { expect, test, vi } from "vitest";
 import { NotFoundPage, RouteError } from "./route-states";
-import { BrandCard } from "./sign-in-card";
 
 const invalidate = vi.fn();
 // Only the router context is missing in a component test: everything else of the package stays real.
 vi.mock("@tanstack/react-router", async (original) => ({
     ...(await original<typeof import("@tanstack/react-router")>()),
     useRouter: () => ({ invalidate }),
-    getRouteApi: () => ({ useLoaderData: () => "HRIS Karyawan" }), // the brand of the root loader
+    getRouteApi: () => ({ useLoaderData: () => "HRIS Karyawan" }), // the line below the title
     Link: ({ to, children, ...props }: ComponentProps<"a"> & { to: string }) => (
         <a href={to} {...props}>
             {children}
@@ -50,23 +49,14 @@ test("a defect shows no raw message", () => {
 test.each([
     ["the error page", <RouteError key="error" error={failure(500, "internal")} />],
     ["the not-found page", <NotFoundPage key="missing" />],
-])("%s is the centered card with the brand and one button", (_, page) => {
+])("%s is in the brand frame with one button", (_, page) => {
     render(page);
-    expect(screen.getByRole("main").textContent).toContain("HRIS Karyawan");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    screen.getByText("HRIS Karyawan");
     expect([...screen.queryAllByRole("button"), ...screen.queryAllByRole("link")]).toHaveLength(1);
 });
 
 test("a refused page has a way back", () => {
     render(<RouteError error={failure(403, "permission_denied")} />);
     expect(screen.getByRole("link", { name: "Ke Beranda" }).getAttribute("href")).toBe("/");
-});
-
-test("an error inside a card does not draw a second card", () => {
-    render(
-        <BrandCard>
-            <RouteError error={failure(500, "internal")} />
-        </BrandCard>,
-    );
-    expect(screen.getAllByRole("main")).toHaveLength(1);
-    expect(screen.getAllByText("HRIS Karyawan")).toHaveLength(1);
 });

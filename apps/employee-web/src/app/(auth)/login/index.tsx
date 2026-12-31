@@ -1,13 +1,12 @@
-import { IconTitle } from "@hris/ui/icon-title";
 import { safeRedirect } from "@hris/web-core/safe-redirect";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { LogIn } from "lucide-react";
-import { PageTitle } from "#/features/session/components/page-title";
+import { BrandPage } from "#/components/layout/brand-page";
 import { SignInForm } from "#/features/session/components/sign-in-form";
 import { liveSessionFn } from "#/features/session/sign-in.functions";
 import { SIGN_IN_TEXT } from "#/features/session/sign-in.labels";
 import { signInSearch } from "#/features/session/sign-in.schema";
 import { pageHead } from "#/lib/page-head";
+import { useAppName } from "#/lib/use-app-name";
 
 export const Route = createFileRoute("/(auth)/login/")({
     validateSearch: signInSearch,
@@ -22,12 +21,10 @@ export const Route = createFileRoute("/(auth)/login/")({
 function SignInPage() {
     const { reason, redirect: target } = Route.useSearch();
     const router = useRouter();
+    const appName = useAppName();
     return (
-        <>
-            <IconTitle icon={LogIn}>
-                <PageTitle>{SIGN_IN_TEXT.title}</PageTitle>
-            </IconTitle>
+        <BrandPage title={SIGN_IN_TEXT.welcome} text={SIGN_IN_TEXT.into(appName)}>
             <SignInForm reason={reason} onSignedIn={() => router.history.push(safeRedirect(target))} />
-        </>
+        </BrandPage>
     );
 }

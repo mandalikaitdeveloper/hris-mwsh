@@ -1,5 +1,4 @@
 import { Button } from "@hris/ui/button";
-import { IconTitle } from "@hris/ui/icon-title";
 import { useHydrated } from "@tanstack/react-router";
 import { Smartphone, X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
@@ -49,13 +48,11 @@ export function InstallInvitation() {
         setClosed(true);
     };
     return (
-        <div className="text-body flex flex-col gap-4 rounded-md border border-border bg-card p-[min(1rem,5vw)]">
-            <IconTitle icon={Smartphone}>
-                <div className="flex flex-col gap-2">
-                    <p>{PWA_TEXT.install}</p>
-                    {device.ios && <p>{PWA_TEXT.iosSteps}</p>}
-                </div>
-            </IconTitle>
+        <div className="flex flex-col gap-4 rounded-md bg-muted p-[min(1rem,5vw)]">
+            <div className="flex flex-col gap-2">
+                <p>{PWA_TEXT.install}</p>
+                {device.ios && <p>{PWA_TEXT.iosSteps}</p>}
+            </div>
             <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" size="lg" onClick={dismiss}>
                     <X aria-hidden />

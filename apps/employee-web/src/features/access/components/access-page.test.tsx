@@ -9,6 +9,7 @@ import { createRouterContext } from "#/lib/router-context";
 import { redeemFn } from "../access.functions";
 import { AccessPage } from "./access-page";
 
+vi.mock("#/lib/use-app-name", () => ({ useAppName: () => "HRIS Karyawan" }));
 vi.mock("../access.functions", () => ({ redeemFn: vi.fn() }));
 const send = vi.mocked(redeemFn);
 
@@ -85,8 +86,8 @@ test("the field tells the browser it is a new password (FF09), with the help, an
     renderPage();
     screen.getByRole("heading", { name: "Buat Kata Sandi" });
     expect(password().autocomplete).toBe("new-password");
-    expect(password().className).toContain("h-11");
-    expect(save().className).toContain("h-11");
+    expect(password().className).toContain("min-h-(--control-touch)");
+    expect(save().className).toContain("min-h-(--control-touch)");
     expect(save().closest("form")?.getAttribute("method")).toBe("post");
     screen.getByText(
         "Minimal 15 karakter, atau 8 karakter jika akun Anda memakai verifikasi dua langkah. Gabungan beberapa kata lebih mudah diingat.",

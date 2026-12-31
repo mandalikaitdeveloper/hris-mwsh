@@ -8,6 +8,7 @@ import { receiveSwitchFn, sendSwitchFn } from "../switch.functions";
 import { SwitchReceive } from "./switch-receive";
 import { SwitchSend } from "./switch-send";
 
+vi.mock("#/lib/use-app-name", () => ({ useAppName: () => "HRIS Karyawan" }));
 vi.mock("../switch.functions", () => ({ sendSwitchFn: vi.fn(), receiveSwitchFn: vi.fn() }));
 
 const send = vi.mocked(sendSwitchFn);

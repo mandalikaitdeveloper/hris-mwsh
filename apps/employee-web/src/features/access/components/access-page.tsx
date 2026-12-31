@@ -2,16 +2,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { FormAlert } from "@hris/ui/form-alert";
 import { offlineIcon } from "@hris/ui/offline-icon";
-import { IconTitle } from "@hris/ui/icon-title";
 import { PasswordField } from "@hris/ui/password-field";
 import { AppError, isUncertain } from "@hris/web-core/app-error";
 import { applyFormError } from "@hris/web-core/form-error";
 import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
-import { Building2, CircleCheck, Lock, Save, Smartphone, Unlink } from "lucide-react";
+import { Building2, Lock, Save, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { PageTitle } from "#/features/session/components/page-title";
+import { BrandPage } from "#/components/layout/brand-page";
 import { redeemFn } from "../access.functions";
 import { ACCESS_TEXT } from "../access.labels";
 import { accessForm, type AccessValues, linkToken } from "../access.schema";
@@ -22,13 +21,13 @@ function AppButtons({ links }: { links: Links }) {
     // Plain links with a full load: the sign-in page starts without anything of this page.
     return (
         <div className="flex w-full flex-col gap-2">
-            <Button asChild size="lg" className="wrap-anywhere">
+            <Button asChild size="lg" className="px-2">
                 <a href={links.employee}>
                     <Smartphone aria-hidden />
                     Masuk ke Aplikasi Karyawan
                 </a>
             </Button>
-            <Button asChild size="lg" variant="outline" className="wrap-anywhere">
+            <Button asChild size="lg" variant="outline" className="px-2">
                 <a href={links.hr}>
                     <Building2 aria-hidden />
                     Masuk ke Aplikasi HR
@@ -82,37 +81,28 @@ export function AccessPage({ links }: { links: Links }) {
 
     if (send.isSuccess)
         return (
-            <>
-                <IconTitle icon={CircleCheck}>
-                    <PageTitle key="saved">{ACCESS_TEXT.savedTitle}</PageTitle>
-                </IconTitle>
+            <BrandPage title={ACCESS_TEXT.savedTitle}>
                 <p className="text-body">{ACCESS_TEXT.saved}</p>
                 <AppButtons links={links} />
                 <p className="text-help text-muted-foreground">{ACCESS_TEXT.hrOnly}</p>
-            </>
+            </BrandPage>
         );
     if (dead)
         return (
-            <>
-                <IconTitle icon={Unlink}>
-                    <PageTitle key="dead">{ACCESS_TEXT.deadTitle}</PageTitle>
-                </IconTitle>
+            <BrandPage title={ACCESS_TEXT.deadTitle}>
                 <p className="text-body">{lost ? ACCESS_TEXT.deadAfterLost : ACCESS_TEXT.dead}</p>
                 {lost && <AppButtons links={links} />}
-            </>
+            </BrandPage>
         );
     // A lost answer of this try or of an earlier one. A new try hides it until its answer.
     const noAnswer = lost && send.isError && isUncertain(send.error);
     return (
-        <>
-            <IconTitle icon={Lock}>
-                <PageTitle key="form">{ACCESS_TEXT.title}</PageTitle>
-            </IconTitle>
+        <BrandPage title={ACCESS_TEXT.title}>
             {/* `post`: a submit before the scripts run must put no value into the address. */}
             <form
                 noValidate
                 method="post"
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-5"
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
                 <PasswordField
@@ -136,11 +126,16 @@ export function AccessPage({ links }: { links: Links }) {
                         </>
                     )}
                 </FormAlert>
-                <Button type="submit" size="lg" disabled={!hydrated || token === undefined || send.isPending}>
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="mt-1"
+                    disabled={!hydrated || token === undefined || send.isPending}
+                >
                     <Save aria-hidden />
                     {send.isPending ? "Memproses..." : "Simpan"}
                 </Button>
             </form>
-        </>
+        </BrandPage>
     );
 }

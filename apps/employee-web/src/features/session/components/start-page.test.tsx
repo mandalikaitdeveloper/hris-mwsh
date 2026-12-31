@@ -9,6 +9,7 @@ import type { CurrentSession } from "../session.server";
 import { signOutFn } from "../session.functions";
 import { StartPage } from "./start-page";
 
+vi.mock("#/lib/use-app-name", () => ({ useAppName: () => "HRIS Karyawan" }));
 vi.mock("../session.functions", () => ({ signOutFn: vi.fn() }));
 const send = vi.mocked(signOutFn);
 let replace: ReturnType<typeof vi.spyOn>;
@@ -38,19 +39,19 @@ function renderPage(change: Partial<CurrentSession> = {}) {
     const ended = vi.fn();
     render(
         <QueryClientProvider client={queryClient}>
-            <StartPage session={{ ...session, ...change }} appName="HRIS Karyawan" tabs={{ current: { ended } }} />
+            <StartPage session={{ ...session, ...change }} tabs={{ current: { ended } }} />
         </QueryClientProvider>,
     );
     return { queryClient, ended };
 }
 const signOut = () => screen.getByRole("button", { name: "Keluar" });
 
-test("the start page shows the app, the person, and the Company, with a 44px sign-out", () => {
+test("the start page shows the person and the Company in the band, with a 44px sign-out", () => {
     renderPage();
-    screen.getByText("HRIS Karyawan");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     screen.getByRole("heading", { name: "Selamat datang, Budi Santoso" });
     screen.getByText("PT Contoh Satu");
-    expect(signOut().className).toContain("h-11");
+    expect(signOut().className).toContain("min-h-(--control-touch)");
 });
 
 test("AC49: without a role there is no button for the HR app", () => {
@@ -63,7 +64,7 @@ test("AC49: with a role the button opens the change of the HR app", () => {
     renderPage({ hr_app_href: "http://hr.test/switch" });
     const link = screen.getByRole("link", { name: "Buka Aplikasi HR" });
     expect(link.getAttribute("href")).toBe("http://hr.test/switch");
-    expect(link.className).toContain("h-11");
+    expect(link.className).toContain("min-h-(--control-touch)");
 });
 
 test("AC54: after a sign-in the start page invites to install, under the button, until Nanti", async () => {

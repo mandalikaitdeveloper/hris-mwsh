@@ -10,7 +10,7 @@ import { applyFormError } from "@hris/web-core/form-error";
 import { createTabSync } from "@hris/web-core/tab-sync";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
-import { CircleHelp, Lock, LogIn, User } from "lucide-react";
+import { ArrowRight, Lock, User } from "lucide-react";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { TAB_APP } from "#/lib/tab-channel";
@@ -40,7 +40,12 @@ export function SignInForm({ reason, onSignedIn }: Props) {
             setAnswered(true);
             applyFormError(form, cause);
             // Only a refusal empties the password. After 429 or a lost answer the person sends it again.
-            if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
+            if (cause instanceof AppError && cause.status === 401) {
+                form.setValue("password", "");
+                // The answer does not say which one is wrong: both get the border of an error, without a text of their own.
+                form.setError("name", { type: "refused", message: "" });
+                form.setError("password", { type: "refused", message: "" });
+            }
         },
     });
     const busy = send.isPending || send.isSuccess;
@@ -51,7 +56,10 @@ export function SignInForm({ reason, onSignedIn }: Props) {
             <form
                 noValidate
                 method="post"
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-5"
+                onChange={() => {
+                    if (form.getFieldState("name").error?.type === "refused") form.clearErrors(["name", "password"]);
+                }}
                 onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
             >
                 <TextField
@@ -59,6 +67,7 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                     name="name"
                     label="Email atau Nama Pengguna"
                     icon={User}
+                    placeholder="nama@perusahaan.com"
                     size="touch"
                     autoComplete="username"
                     autoCapitalize="none"
@@ -77,20 +86,19 @@ export function SignInForm({ reason, onSignedIn }: Props) {
                 <FormAlert icon={offlineIcon(form.formState.errors.root?.server)}>
                     {form.formState.errors.root?.server?.message}
                 </FormAlert>
-                <Button type="submit" size="lg" disabled={!hydrated || busy}>
-                    <LogIn aria-hidden />
+                <Button type="submit" size="lg" className="mt-1" disabled={!hydrated || busy}>
                     {busy ? "Memproses..." : "Masuk"}
+                    <ArrowRight aria-hidden />
                 </Button>
             </form>
             <Button
                 variant="link"
                 size="lg"
-                className="self-center text-muted-foreground"
+                className="self-center"
                 aria-expanded={help}
                 aria-controls={helpId}
                 onClick={() => setHelp(!help)}
             >
-                <CircleHelp aria-hidden />
                 {SIGN_IN_TEXT.forgotPasswordAsk}
             </Button>
             <p id={helpId} hidden={!help} className="text-help text-muted-foreground">
