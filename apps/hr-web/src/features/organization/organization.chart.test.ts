@@ -7,6 +7,7 @@ import {
     hitsOf,
     isFolded,
     matchesName,
+    pathOf,
     stepZoom,
     totalsOf,
 } from "./organization.chart";
@@ -67,4 +68,9 @@ test("Pas Layar shows the whole chart, never above 100% and never below 50% (L6)
     expect(fitZoom(size(800, 600), size(200, 100))).toBe(100);
     expect(fitZoom(size(800, 600), size(9000, 100))).toBe(50);
     expect(fitZoom(size(0, 0), size(0, 0))).toBe(100);
+});
+
+test("the path of a Division runs from the top (L8)", () => {
+    expect(pathOf(STRUCTURE.divisions, HR)).toEqual(["Direksi", "HR"]);
+    expect(pathOf(STRUCTURE.divisions, "gone")).toEqual([]);
 });

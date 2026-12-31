@@ -45,6 +45,15 @@ export function stepZoom(zoom: number, direction: -1 | 1): number {
     return Math.min(max, Math.max(min, next * step));
 }
 
+/** The names from the top of the tree to a Division. */
+export function pathOf(divisions: { id: string; parent_id: string | null; name: string }[], id: string): string[] {
+    const byId = new Map(divisions.map((division) => [division.id, division]));
+    const names: string[] = [];
+    for (let at = byId.get(id); at; at = at.parent_id === null ? undefined : byId.get(at.parent_id))
+        names.unshift(at.name);
+    return names;
+}
+
 type Size = { width: number; height: number };
 
 /** The zoom at which the whole chart shows. It never enlarges. `content` is the size at 100%. */
