@@ -248,7 +248,7 @@ func TestAC49TheHRSessionTellsWhetherTheEmployeeAppIsOpen(t *testing.T) {
 func TestTheStatementsOfTheHRSessionDoNotGrowWithTheCompanies(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New(), Organization: organization.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
 	count := func(companies int) int64 {
 		home := a.NewCompany(t)
 		session := a.HR(t, home, permission.AccountAccess)

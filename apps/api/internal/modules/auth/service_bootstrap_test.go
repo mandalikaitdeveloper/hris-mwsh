@@ -15,7 +15,7 @@ import (
 
 func bootstrap(t *testing.T, kit *testkit.DB, name, email string) (auth.FirstHolder, error) {
 	t.Helper()
-	return auth.New(auth.Deps{Organization: organization.New()}).GiveFirstSystemRole(t.Context(), kit.Owner, name, email)
+	return auth.New(auth.Deps{Organization: organization.New(organization.Deps{})}).GiveFirstSystemRole(t.Context(), kit.Owner, name, email)
 }
 
 func systemHolders(t *testing.T, kit *testkit.DB) int {
@@ -160,7 +160,7 @@ func TestARunAfterTheLastHolderIsGoneChangesNothing(t *testing.T) {
 func TestTheRoleOfTheAPICannotBootstrap(t *testing.T) {
 	kit := testkit.NewDB(t)
 
-	_, err := auth.New(auth.Deps{Organization: organization.New()}).GiveFirstSystemRole(t.Context(), kit.App, "Rudi Hartono", "")
+	_, err := auth.New(auth.Deps{Organization: organization.New(organization.Deps{})}).GiveFirstSystemRole(t.Context(), kit.App, "Rudi Hartono", "")
 
 	require.ErrorContains(t, err, "permission denied")
 	require.Equal(t, [4]int{}, bootstrapRows(t, kit))

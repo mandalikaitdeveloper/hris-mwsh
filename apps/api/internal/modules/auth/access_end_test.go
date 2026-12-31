@@ -116,7 +116,7 @@ func sessionAccount(t *testing.T, a *testkit.App, token string) (id uuid.UUID) {
 
 // closeByService runs CloseAccount as the later employee module does: in its own transaction.
 func closeByService(ctx context.Context, a *testkit.App, accountID uuid.UUID) error {
-	svc := auth.New(auth.Deps{Pool: a.App, Organization: organization.New()})
+	svc := auth.New(auth.Deps{Pool: a.App, Organization: organization.New(organization.Deps{})})
 	return db.InTx(ctx, a.App, func(ctx context.Context, tx pgx.Tx) error {
 		return svc.CloseAccount(ctx, tx, actor.System(uuid.Nil()), accountID)
 	})

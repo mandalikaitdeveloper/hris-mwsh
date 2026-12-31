@@ -6,9 +6,11 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
@@ -60,13 +62,19 @@ func New(deps Deps) (*App, error) {
 	api := humago.New(mux, humaConfig())
 
 	// The order follows the dependencies (A06).
+	limiter := ratelimit.New(deps.Redis, deps.RateLimitKey)
+	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter})
+	organizations := organization.New(organization.Deps{
+		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: noHolderNames,
+	})
 	auths := auth.New(auth.Deps{
-		Pool: deps.Pool, Companies: company.New(), Employees: employee.New(), Organization: organization.New(),
-		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey,
-		Limiter: ratelimit.New(deps.Redis, deps.RateLimitKey),
+		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations,
+		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,
 	})
 
 	routes := actor.NewRoutes(api, auths.Authenticate)
+	company.Register(routes, companies)
+	organization.Register(routes, organizations)
 	auth.Register(routes, auths)
 
 	return &App{
@@ -76,6 +84,11 @@ func New(deps Deps) (*App, error) {
 		Routes:  routes,
 		auths:   auths,
 	}, nil
+}
+
+// noHolderNames knows no Account. The module auth gives the real function with its operations for people.
+func noHolderNames(context.Context, pgx.Tx, []uuid.UUID) (map[uuid.UUID]organization.Holder, error) {
+	return map[uuid.UUID]organization.Holder{}, nil
 }
 
 func humaConfig() huma.Config {

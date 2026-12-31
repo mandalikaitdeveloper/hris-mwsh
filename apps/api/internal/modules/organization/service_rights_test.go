@@ -33,7 +33,7 @@ func giveSystemRole(t *testing.T, kit *testkit.DB, accountID uuid.UUID) {
 
 func TestCompanyRightsAreThoseOfTheOwnJabatanInThatCompany(t *testing.T) {
 	kit := testkit.NewDB(t)
-	svc := organization.New()
+	svc := organization.New(organization.Deps{})
 	a, b, c := kit.NewCompany(t), kit.NewCompany(t), kit.NewCompany(t)
 	accountID, colleague := kit.NewAccount(t), kit.NewAccount(t)
 	kit.GiveCompanyRole(t, accountID, a, permission.AccountAccess, unknownKey, permission.AccountSetupAccess)
@@ -76,7 +76,7 @@ func TestCompanyRightsAreThoseOfTheOwnJabatanInThatCompany(t *testing.T) {
 
 func TestGroupRightsAndTheSystemRole(t *testing.T) {
 	kit := testkit.NewDB(t)
-	svc := organization.New()
+	svc := organization.New(organization.Deps{})
 	company := kit.NewCompany(t)
 	system, ordinary, none := kit.NewAccount(t), kit.NewAccount(t), kit.NewAccount(t)
 	giveSystemRole(t, kit, system)
@@ -111,7 +111,7 @@ func TestGroupRightsAndTheSystemRole(t *testing.T) {
 // BR12: one known right of the matching scope is enough, and nothing else counts.
 func TestHasAnyRight(t *testing.T) {
 	kit := testkit.NewDB(t)
-	svc := organization.New()
+	svc := organization.New(organization.Deps{})
 	for name, test := range map[string]struct {
 		give func(accountID uuid.UUID)
 		want bool
@@ -139,7 +139,7 @@ func TestHasAnyRight(t *testing.T) {
 
 func TestTheFirstHolderOfTheSystemRole(t *testing.T) {
 	kit := testkit.NewDB(t)
-	svc := organization.New()
+	svc := organization.New(organization.Deps{})
 	first, second := kit.NewAccount(t), kit.NewAccount(t)
 	hold := func(accountID uuid.UUID) error {
 		return db.InTx(t.Context(), kit.Owner, func(ctx context.Context, tx pgx.Tx) error {

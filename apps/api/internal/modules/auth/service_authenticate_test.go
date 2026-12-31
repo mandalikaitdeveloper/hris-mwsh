@@ -373,7 +373,7 @@ func TestAnEmployeeSessionWithoutAnEmployeeIsRefused(t *testing.T) {
 func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New(), Organization: organization.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
 	companyID := a.NewCompany(t)
 	many := make([]permission.Key, 20)
 	for i := range many {
@@ -396,7 +396,7 @@ func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 func TestAnUnknownAudienceIsRefused(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New(), Organization: organization.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
 	hr := a.HR(t, a.NewCompany(t))
 
 	_, err := service.Authenticate(t.Context(), actor.Credentials{Token: hr.Token, Audience: "other"})

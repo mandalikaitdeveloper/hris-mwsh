@@ -67,7 +67,7 @@ func TestNewSessionStoresTheHashAndTheEndOfTheAudience(t *testing.T) {
 	_, err := a.Owner.Exec(t.Context(), `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
 		accountID, companyID, a.NewEmployee(t, companyID))
 	require.NoError(t, err)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New(), Organization: organization.New()})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
 	for audience, token := range map[actor.Audience]string{actor.AudienceHR: hrToken, actor.AudienceEmployee: employeeToken} {
 		found, err := service.Authenticate(t.Context(), actor.Credentials{Token: token, Audience: audience})
 		require.NoError(t, err)
