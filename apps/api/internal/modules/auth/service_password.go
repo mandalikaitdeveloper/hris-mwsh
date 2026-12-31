@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/audit"
@@ -31,7 +32,11 @@ func (s *Service) ChangePassword(ctx context.Context, caller actor.Actor, curren
 	if err != nil {
 		return err
 	}
-	if err := newPasswordError(next, proven.factors); err != nil {
+	names, err := s.passwordNames(ctx, caller.AccountID)
+	if err != nil {
+		return err
+	}
+	if err := newPasswordError(next, proven.factors, names); err != nil {
 		return err
 	}
 	if normalize(next) == normalize(current) {
@@ -55,7 +60,7 @@ func (s *Service) ChangePassword(ctx context.Context, caller actor.Actor, curren
 		if err != nil {
 			return err
 		}
-		if err := newPasswordError(next, has); err != nil {
+		if err := newPasswordError(next, has, names); err != nil {
 			return err
 		}
 		return replacePassword(ctx, tx, caller, hash)
@@ -96,6 +101,37 @@ func (s *Service) checkCurrentPassword(ctx context.Context, caller actor.Actor, 
 		err = errWrongPassword
 	}
 	return proven, err
+}
+
+// passwordNames returns the names that a new password of the Account must not hold (BR16): its username, its
+// display name, and the name of its Employee. It runs outside the lock of the Account: a lock protects none of them,
+// so the check under the lock takes the same names. The Account proved itself by its session or by its link.
+func (s *Service) passwordNames(ctx context.Context, accountID uuid.UUID) ([]string, error) {
+	var username, displayName string
+	var bound store.GetBoundEmployeeRow
+	err := db.InAccount(ctx, s.pool, accountID, func(ctx context.Context, tx pgx.Tx) (err error) {
+		if username, displayName, err = accountProfile(ctx, tx, accountID); err != nil {
+			return err
+		}
+		bound, err = findBoundEmployee(ctx, tx, accountID)
+		return err
+	})
+	if errors.Is(err, errNotBound) {
+		return []string{username, displayName}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var name string
+	err = db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
+		person, err := s.employees.Get(ctx, tx, bound.CompanyID, bound.EmployeeID)
+		name = person.Name
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return []string{username, displayName, name}, nil
 }
 
 // factorsOfAccount says whether the Account has a confirmed second factor, which decides the shortest password.

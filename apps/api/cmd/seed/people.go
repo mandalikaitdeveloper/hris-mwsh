@@ -8,7 +8,7 @@ import (
 )
 
 // The password of each seed person. It is in the source on purpose: the seed runs on a local database only.
-const firstPassword = "sandi contoh lokal 2026" //nolint:gosec // no secret, see above
+const firstPassword = "Sandi contoh lokal 2026" //nolint:gosec // no secret, see above
 
 // Every row of the seed has a fixed id, so a second run knows its own rows (N8). All names are invented.
 type seedCompany struct {

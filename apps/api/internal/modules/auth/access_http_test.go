@@ -74,13 +74,13 @@ func TestANewLinkVoidsTheEarlierOne(t *testing.T) {
 
 	second := requireIssued(t, hr.issue(t, a, p.accountID))
 
-	testkit.RequireError(t, redeem(t, a, first.Token, "sandi baru yang panjang 1"), http.StatusNotFound, apierror.CodeNotFound)
+	testkit.RequireError(t, redeem(t, a, first.Token, newPassword), http.StatusNotFound, apierror.CodeNotFound)
 	expireLink(t, a, p.accountID, "-1 minute")
 	require.Equal(t, accessState{State: "active"}, requireState(t, hr.state(t, a, p.accountID)), "an expired link is not open")
 	third := requireIssued(t, hr.issue(t, a, p.accountID))
 	require.NotEqual(t, second.Token, third.Token)
 	require.Equal(t, 1, openLinks(t, a, p.accountID))
-	requireDone(t, redeem(t, a, third.Token, "sandi baru yang panjang 1"))
+	requireDone(t, redeem(t, a, third.Token, newPassword))
 }
 
 func TestVoidEndsTheOpenLink(t *testing.T) {
@@ -93,7 +93,7 @@ func TestVoidEndsTheOpenLink(t *testing.T) {
 
 	require.Zero(t, openLinks(t, a, p.accountID))
 	require.Equal(t, accessState{State: "active"}, requireState(t, hr.state(t, a, p.accountID)))
-	testkit.RequireError(t, redeem(t, a, link.Token, "sandi baru yang panjang 1"), http.StatusNotFound, apierror.CodeNotFound)
+	testkit.RequireError(t, redeem(t, a, link.Token, newPassword), http.StatusNotFound, apierror.CodeNotFound)
 	require.Equal(t, 1, auditCount(t, a, "auth.link_voided"))
 	testkit.RequireError(t, hr.void(t, a, p.accountID), http.StatusConflict, apierror.CodeInvalidState)
 	requireIssued(t, hr.issue(t, a, p.accountID))
@@ -280,15 +280,15 @@ func TestTheTokenOfALinkIsInNoLogAndNoAuditRow(t *testing.T) {
 	hr := companyHR(t, a, p.companyID)
 
 	link := requireIssued(t, hr.issue(t, a, p.accountID))
-	requireDone(t, redeem(t, a, link.Token, "sandi baru yang panjang 1"))
-	testkit.RequireError(t, redeem(t, a, link.Token, "sandi baru yang panjang 1"), http.StatusNotFound, apierror.CodeNotFound)
+	requireDone(t, redeem(t, a, link.Token, newPassword))
+	testkit.RequireError(t, redeem(t, a, link.Token, newPassword), http.StatusNotFound, apierror.CodeNotFound)
 
 	lock.Lock()
 	logged := output.String()
 	lock.Unlock()
 	require.NotEmpty(t, logged)
 	require.NotContains(t, logged, link.Token)
-	require.NotContains(t, logged, "sandi baru yang panjang 1")
+	require.NotContains(t, logged, newPassword)
 	require.Zero(t, a.Count(t, `SELECT count(*) FROM audit_logs a WHERE strpos(to_jsonb(a)::text, $1) > 0`, link.Token))
 }
 

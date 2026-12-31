@@ -169,7 +169,11 @@ func (s *Service) RedeemAccessLink(ctx context.Context, in RedeemLinkInput, clie
 	if err != nil {
 		return err
 	}
-	if err := newPasswordError(password, link.Factors); err != nil {
+	names, err := s.passwordNames(ctx, link.AccountID)
+	if err != nil {
+		return err
+	}
+	if err := newPasswordError(password, link.Factors, names); err != nil {
 		return err
 	}
 	// Before the transaction: a hash takes long, and the lock of the Account row would wait for it.
@@ -178,13 +182,15 @@ func (s *Service) RedeemAccessLink(ctx context.Context, in RedeemLinkInput, clie
 		return err
 	}
 	return db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		return usePasswordLink(ctx, tx, link.AccountID, tokenHash, password, passwordHash)
+		// The factor may have changed since the first check; the names are the ones of that check.
+		check := func(has factors) error { return newPasswordError(password, has, names) }
+		return usePasswordLink(ctx, tx, link.AccountID, tokenHash, check, passwordHash)
 	})
 }
 
 // usePasswordLink reads the link again under the lock of the Account: another redeem, a void, a close, or a change
 // of the second factor that ran first is seen here (D14).
-func usePasswordLink(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, tokenHash []byte, password, passwordHash string) error {
+func usePasswordLink(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, tokenHash []byte, check func(factors) error, passwordHash string) error {
 	if _, err := lockAccount(ctx, tx, accountID); err != nil {
 		return err
 	}
@@ -192,7 +198,7 @@ func usePasswordLink(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, tokenH
 	if err != nil {
 		return err
 	}
-	if err := newPasswordError(password, link.Factors); err != nil {
+	if err := check(link.Factors); err != nil {
 		return err
 	}
 	if err := useAccessLink(ctx, tx, link.ID); err != nil {

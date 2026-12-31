@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -9,29 +10,84 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// AC22 and BR16.
+// AC22 and BR16. Each case shows a reason or its near miss.
 func TestPasswordPolicy(t *testing.T) {
+	budi := []string{"bus", "Budi Santoso"}
 	cases := []struct {
 		name     string
 		password string
 		factors  factors
+		names    []string
 		want     passwordReason
 	}{
-		{"14 characters without a factor", "kuda-laut-biru", passwordOnly, passwordTooShort},
-		{"15 characters without a factor", "kuda-laut-biru1", passwordOnly, ""},
-		{"7 characters with a factor", "kuda-bi", withSecondFactor, passwordTooShort},
-		{"8 characters with a factor", "kuda-bir", withSecondFactor, ""},
-		{"128 characters", strings.Repeat("kuda-lau", 16), passwordOnly, ""},
-		{"129 characters", strings.Repeat("kuda-lau", 16) + "t", passwordOnly, passwordTooLong},
-		{"128 characters of more bytes", strings.Repeat("é", 128), passwordOnly, ""},
-		{"8 characters of more bytes", strings.Repeat("é", 7), withSecondFactor, passwordTooShort},
-		{"common", "passwordpassword", passwordOnly, passwordTooCommon},
-		{"common with other capitals", "PassWordPASSword", passwordOnly, passwordTooCommon},
-		{"common with a factor", "Password123", withSecondFactor, passwordTooCommon},
-		{"no rule about character kinds", "aaaaaaaaaaaaaaaaaaaaaaaaaaab", passwordOnly, ""},
+		{"14 characters without a factor", "Kuda-laut-bir1", passwordOnly, nil, passwordTooShort},
+		{"15 characters without a factor", "Kuda-laut-biru1", passwordOnly, nil, ""},
+		{"7 characters with a factor", "Kud-a1b", withSecondFactor, nil, passwordTooShort},
+		{"8 characters with a factor", "Kud-a1bz", withSecondFactor, nil, ""},
+		{"128 characters", "Kuda-1au" + strings.Repeat("kuda-lau", 15), passwordOnly, nil, ""},
+		{"129 characters", "Kuda-1au" + strings.Repeat("kuda-lau", 15) + "t", passwordOnly, nil, passwordTooLong},
+		{"128 characters of more bytes", "É1-" + strings.Repeat("éèê", 41) + "é-", passwordOnly, nil, ""},
+		{"129 characters of more bytes", "É1-" + strings.Repeat("éèê", 42), passwordOnly, nil, passwordTooLong},
+		{"8 characters of more bytes", "É1-ééè", withSecondFactor, nil, passwordTooShort},
+
+		{"no small letter", "KUDA-LAUT-BIRU1", passwordOnly, nil, passwordMissingKind},
+		{"no capital letter", "kuda-laut-biru1", passwordOnly, nil, passwordMissingKind},
+		{"no digit", "Kuda-laut-birux", passwordOnly, nil, passwordMissingKind},
+		{"no symbol", "Kudalautbiru123x", passwordOnly, nil, passwordMissingKind},
+		{"a space is a symbol", "Kuda laut biru 1", passwordOnly, nil, ""},
+		{"an accented letter is a small letter", "KUDA-é-LAUT-BIRU1", passwordOnly, nil, ""},
+		{"an accented letter is no symbol", "Kudaélautébiru1", passwordOnly, nil, passwordMissingKind},
+
+		{"4 equal characters", "Kuda-laut-1-zzzz", passwordOnly, nil, passwordTooSimple},
+		{"4 equal characters with capitals", "Aaaaa-bbbb-cccc-1", passwordOnly, nil, passwordTooSimple},
+		{"3 equal characters", "Kuda-laut-1-zzZ", passwordOnly, nil, ""},
+		{"4 letters up", "Kuda-laut-1-AbCd", passwordOnly, nil, passwordTooSimple},
+		{"4 letters down", "Kuda-laut-1-dcba", passwordOnly, nil, passwordTooSimple},
+		{"3 letters up", "Kuda-laut-1-abc", passwordOnly, nil, ""},
+		{"4 digits up", "Sepeda-12345-biru", passwordOnly, nil, passwordTooSimple},
+		{"4 digits down", "Sepeda-4321-biru", passwordOnly, nil, passwordTooSimple},
+		{"a turn is no count", "Sepeda-1232-biru", passwordOnly, nil, ""},
+		{"5 keys of the top row", "Kuda-laut-1-Qwert", passwordOnly, nil, passwordTooSimple},
+		{"5 keys backwards", "Kuda-laut-1-lkjhg", passwordOnly, nil, passwordTooSimple},
+		{"5 keys of the bottom row", "Kuda-laut-1-vbnm,zxcvb", passwordOnly, nil, passwordTooSimple},
+		{"4 keys", "Kuda-laut-1-qwer", passwordOnly, nil, ""},
+
+		{"a name word", "Kopi-Santoso-77", passwordOnly, budi, passwordHasName},
+		{"a name word inside a word", "Kopi-xsantosox-77", passwordOnly, budi, passwordHasName},
+		{"a name word with accents", "Kopi-Sántoso-77", passwordOnly, budi, passwordHasName},
+		{"a name with accents", "Kopi-Rene-laut-77", passwordOnly, []string{"René"}, passwordHasName},
+		{"a username as a word", "Bus-kota-biru-7", passwordOnly, budi, passwordHasName},
+		{"a username inside a word", "Robust-kota-7x-ya", passwordOnly, budi, ""},
+		{"a username inside another word", "Kota-mambusuk-7", passwordOnly, budi, ""},
+		{"a word of 4 letters anywhere", "Kota-mambusuk-7", passwordOnly, []string{"busu"}, passwordHasName},
+		{"a count inside a word", "Kota-burstunder-7", passwordOnly, nil, passwordTooSimple}, // r, s, t, u
+		{"a word of 2 letters", "Al-kota-biru-777x", passwordOnly, []string{"Al"}, ""},
+
+		{"common", "Passwordpassword1!", passwordOnly, nil, passwordTooCommon},
+		{"common letters with a factor", "Password!2026", withSecondFactor, nil, passwordTooCommon},
+		{"common letters under 8", "Qazwsx!2026", withSecondFactor, nil, ""},
+
+		{"kinds come before simple", "aaaaaaaaaaaaaaaa", passwordOnly, nil, passwordMissingKind},
+		{"simple comes before name", "Santoso-aaaa-77x", passwordOnly, budi, passwordTooSimple},
+		{"name comes before common", "Password!2026-80", passwordOnly, []string{"Password"}, passwordHasName},
 	}
 	for _, c := range cases {
-		require.Equal(t, c.want, checkPassword(c.password, c.factors), c.name)
+		require.Equal(t, c.want, checkPassword(c.password, c.factors, c.names), c.name)
+	}
+}
+
+// The message names only what is missing.
+func TestMissingKindMessage(t *testing.T) {
+	for password, want := range map[string]string{
+		"kuda-laut-biru1": "Tambahkan huruf besar.",
+		"Kuda-laut-birux": "Tambahkan angka.",
+		"kuda-laut-birux": "Tambahkan huruf besar dan angka.",
+		"kudalautbiruxxy": "Tambahkan huruf besar, angka, dan simbol.",
+		"123456789098765": "Tambahkan huruf kecil, huruf besar, dan simbol.",
+	} {
+		refused, ok := errors.AsType[*passwordError](newPasswordError(password, passwordOnly, nil))
+		require.True(t, ok, password)
+		require.Equal(t, want, refused.message(), password)
 	}
 }
 
