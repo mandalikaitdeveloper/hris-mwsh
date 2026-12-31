@@ -211,7 +211,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC56 | BR40 | Given the sign-in page, when the person opens the help, then it names the HR of the own Company and asks for nothing | sign-in | UAT |
 | AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
 | AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
-| AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule of the list never shows more than Lemah | access link | UI test, UAT |
+| AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule other than the length never shows more than Lemah; one of 8 to 14 characters shows at most Cukup, because the page does not know whether the Account has a second factor | access link | UI test, UAT |
 
 ## Abuse cases
 
