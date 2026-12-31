@@ -12,6 +12,8 @@ type Props = {
     /** The text of the button. */
     children: ReactNode;
     icon?: LucideIcon;
+    /** `destructive` for an action that ends access or destroys data (DS-B03). */
+    variant?: "success" | "destructive";
     /** Buttons at the left of it, such as "Batal" (DS-B02). */
     secondary?: ReactNode;
 };
@@ -21,7 +23,17 @@ type Props = {
  * region, so a screen reader is not interrupted while the person types.
  */
 export function SubmitButton(props: Props) {
-    const { blocked, busy, unchanged, open, texts, children, icon: Icon = Save, secondary } = props;
+    const {
+        blocked,
+        busy,
+        unchanged,
+        open,
+        texts,
+        children,
+        icon: Icon = Save,
+        variant = "success",
+        secondary,
+    } = props;
     const id = useId();
     const why = busy
         ? undefined
@@ -39,7 +51,7 @@ export function SubmitButton(props: Props) {
             )}
             <div className="flex flex-wrap justify-end gap-2">
                 {secondary}
-                <Button type="submit" variant="success" disabled={blocked} aria-describedby={why ? id : undefined}>
+                <Button type="submit" variant={variant} disabled={blocked} aria-describedby={why ? id : undefined}>
                     {busy ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Icon aria-hidden />}
                     {busy ? texts.busy : children}
                 </Button>
