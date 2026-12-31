@@ -10,17 +10,17 @@ defects that did not exist.
 
 ## Cause
 
-The coordinator watched the memory only, as L002 says: 57% was free. Each worker ran its whole test suite after each step, some in several shards at once, and the user
-built another project at the same time.
+The coordinator watched the memory only, as L002 says: 57% was free. Each worker ran its whole test suite after each step. Some ran several shards at once. The
+user also built another project.
 
 ## Rule
 
-Limit the load of each worker in its spec: one heavy command at a time, with a limit of parallel tests, and the whole module once at the end.
+Give each parallel worker one heavy command at a time, with a limit of parallel tests.
 
 ## Guard
 
-`docs/ai-development-flow.md` §6.1 → The limit cites L003: the load average, one heavy command, and the flags. `orchestrator/references/worker-spec.md` → Constraints has the line for
-each spec.
+`docs/ai-development-flow.md` §6.1 → The limit cites L003. It names the load average and the flags. `orchestrator/references/worker-spec.md` → Constraints has the
+line for each spec.
 
 ## Evidence
 
