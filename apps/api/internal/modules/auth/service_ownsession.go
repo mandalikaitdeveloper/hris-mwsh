@@ -35,6 +35,10 @@ func (s *Service) HRSession(ctx context.Context, caller actor.Actor) (HRSessionD
 	if err != nil {
 		return HRSessionDTO{}, err
 	}
+	employeeAppOpen, err := s.employeeAppOpen(ctx, caller.AccountID)
+	if err != nil {
+		return HRSessionDTO{}, err
+	}
 	var companyKeys []permission.Key
 	if caller.CompanyID != uuid.Nil() {
 		for _, key := range permission.All(permission.Company) {
@@ -46,6 +50,7 @@ func (s *Service) HRSession(ctx context.Context, caller actor.Actor) (HRSessionD
 	return HRSessionDTO{
 		AccountID: caller.AccountID, Name: name, Username: own.username, SessionEnds: own.ends,
 		Companies: toChoices(own.companies), GroupKeys: keyNames(own.groupKeys), CompanyKeys: keyNames(companyKeys),
+		EmployeeAppOpen: employeeAppOpen,
 	}, nil
 }
 
@@ -76,6 +81,15 @@ func (s *Service) readOwnAccount(ctx context.Context, caller actor.Actor) (ownAc
 		return err
 	})
 	return own, err
+}
+
+// employeeAppOpen asks the check of the handoff, so the button shows only when the handoff works (BR10, BR35).
+func (s *Service) employeeAppOpen(ctx context.Context, accountID uuid.UUID) (bool, error) {
+	err := s.requireApp(ctx, accountID, actor.AudienceEmployee)
+	if errors.Is(err, errBadCredentials) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // companiesOf returns the active Companies that the Account may work in: all of them for the system role (BR26).

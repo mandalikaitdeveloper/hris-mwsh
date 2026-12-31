@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -8,6 +9,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"hris/api/internal/modules/auth"
+	"hris/api/internal/modules/company"
+	"hris/api/internal/modules/employee"
+	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
@@ -27,6 +32,8 @@ type hrSession struct {
 	Companies   []companyChoice `json:"companies"`
 	GroupKeys   []string        `json:"group_keys"`
 	CompanyKeys []string        `json:"company_keys"`
+	// A pointer tells a missing field from false.
+	EmployeeAppOpen *bool `json:"employee_app_open"`
 }
 
 type mySession struct {
@@ -174,4 +181,70 @@ func TestTheAnswerHoldsTheIdleEndThatThisReadLeaves(t *testing.T) {
 
 	require.WithinDuration(t, time.Now().Add(20*24*time.Hour), background.IdleEndsAt, time.Minute)
 	require.WithinDuration(t, time.Now().Add(30*24*time.Hour), normal.IdleEndsAt, time.Minute)
+}
+
+// AC49, BR35: the HR app offers the employee app only to an Account with an active Employee in an active Company.
+func TestAC49TheHRSessionTellsWhetherTheEmployeeAppIsOpen(t *testing.T) {
+	cases := []struct {
+		name     string
+		bind     bool
+		inactive string
+		open     bool
+	}{
+		{name: "with an Employee", bind: true, open: true},
+		{name: "without an Employee"},
+		{name: "with an inactive Employee", bind: true, inactive: "employees"},
+		{name: "with an Employee of an inactive Company", bind: true, inactive: "companies"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			parallel(t)
+			a := testkit.NewApp(t)
+			// The role is in another Company, so an inactive Company of the Employee leaves the HR session alive.
+			roleCompany, home := a.NewCompany(t), a.NewCompany(t)
+			session := a.HR(t, roleCompany)
+			if tc.bind {
+				employeeID := a.NewEmployee(t, home)
+				run(t, a.DB, `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
+					session.AccountID, home, employeeID)
+				switch tc.inactive {
+				case "employees":
+					run(t, a.DB, `UPDATE employees SET status = 'inactive' WHERE id = $1`, employeeID)
+				case "companies":
+					run(t, a.DB, `UPDATE companies SET status = 'inactive' WHERE id = $1`, home)
+				}
+			}
+
+			for _, companyID := range []uuid.UUID{uuid.Nil(), roleCompany} {
+				found := getHRSession(t, a, session.Token, companyID)
+
+				require.NotNil(t, found.EmployeeAppOpen)
+				require.Equal(t, tc.open, *found.EmployeeAppOpen)
+			}
+		})
+	}
+}
+
+// T09, AC49: the field costs no query per Company.
+func TestTheStatementsOfTheHRSessionDoNotGrowWithTheCompanies(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(), Employees: employee.New()})
+	count := func(companies int) int64 {
+		home := a.NewCompany(t)
+		session := a.HR(t, home)
+		run(t, a.DB, `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
+			session.AccountID, home, a.NewEmployee(t, home))
+		for range companies - 1 {
+			a.GiveCompanyRole(t, session.AccountID, a.NewCompany(t))
+		}
+		caller := actor.Actor{AccountID: session.AccountID, SessionID: session.SessionID, Audience: actor.AudienceHR}
+		return testkit.CountStatements(t.Context(), func(ctx context.Context) {
+			found, err := service.HRSession(ctx, caller)
+			require.NoError(t, err)
+			require.Len(t, found.Companies, companies)
+		})
+	}
+
+	require.Equal(t, count(1), count(20))
 }
