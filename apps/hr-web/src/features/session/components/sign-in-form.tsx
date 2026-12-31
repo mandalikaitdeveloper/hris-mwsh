@@ -1,0 +1,83 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Alert } from "@hris/ui/alert";
+import { Button } from "@hris/ui/button";
+import { FormAlert } from "@hris/ui/form-alert";
+import { PasswordField } from "@hris/ui/password-field";
+import { TextField } from "@hris/ui/text-field";
+import { AppError } from "@hris/web-core/app-error";
+import { applyFormError } from "@hris/web-core/form-error";
+import { useMutation } from "@tanstack/react-query";
+import { useHydrated } from "@tanstack/react-router";
+import { useId, useState } from "react";
+import { useForm } from "react-hook-form";
+import { signInFn } from "../sign-in.functions";
+import { SIGN_IN_TEXT } from "../sign-in.labels";
+import { signInForm, type SignInValues } from "../sign-in.schema";
+import { useSignedIn } from "./use-signed-in";
+
+type Next = Awaited<ReturnType<typeof signInFn>>["next"];
+type Props = { reason?: keyof typeof SIGN_IN_TEXT.alerts; onNext: (next: Next) => void };
+
+export function SignInForm({ reason, onNext }: Props) {
+    const hydrated = useHydrated();
+    const signedIn = useSignedIn();
+    const helpId = useId();
+    const [help, setHelp] = useState(false);
+    const form = useForm({ resolver: zodResolver(signInForm), defaultValues: { name: "", password: "" } });
+    const send = useMutation({
+        mutationFn: (data: SignInValues) => signInFn({ data }),
+        onSuccess: ({ next }) => {
+            signedIn(next === "session");
+            onNext(next);
+        },
+        onError: (cause) => {
+            applyFormError(form, cause);
+            // Only a refusal empties the password. After 429 or a lost answer the person sends it again.
+            if (cause instanceof AppError && cause.status === 401) form.setValue("password", "");
+        },
+    });
+    const busy = send.isPending || send.isSuccess;
+    return (
+        <>
+            {reason && <Alert tone="info">{SIGN_IN_TEXT.alerts[reason]}</Alert>}
+            {/* `post`: a submit before the scripts run must put no value into the address. */}
+            <form
+                noValidate
+                method="post"
+                className="flex flex-col gap-4"
+                onSubmit={form.handleSubmit((values) => send.mutateAsync(values).catch(() => {}))}
+            >
+                <TextField
+                    control={form.control}
+                    name="name"
+                    label="Email atau Nama Pengguna"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                />
+                <PasswordField
+                    control={form.control}
+                    name="password"
+                    label="Kata Sandi"
+                    autoComplete="current-password"
+                />
+                <FormAlert>{form.formState.errors.root?.server?.message}</FormAlert>
+                <Button type="submit" disabled={!hydrated || busy}>
+                    {busy ? "Memproses..." : "Masuk"}
+                </Button>
+            </form>
+            <Button
+                variant="link"
+                className="self-center text-muted-foreground"
+                aria-expanded={help}
+                aria-controls={helpId}
+                onClick={() => setHelp(!help)}
+            >
+                {SIGN_IN_TEXT.forgotPasswordAsk}
+            </Button>
+            <p id={helpId} hidden={!help} className="text-sm text-muted-foreground">
+                {SIGN_IN_TEXT.forgotPassword}
+            </p>
+        </>
+    );
+}

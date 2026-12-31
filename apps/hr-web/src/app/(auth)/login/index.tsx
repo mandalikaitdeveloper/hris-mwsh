@@ -1,12 +1,24 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { PageTitle } from "#/features/session/components/page-title";
+import { SignInForm } from "#/features/session/components/sign-in-form";
+import { nextAddress } from "#/features/session/sign-in.address";
+import { SIGN_IN_TEXT } from "#/features/session/sign-in.labels";
+import { signInSearch } from "#/features/session/sign-in.schema";
 import { pageHead } from "#/lib/page-head";
 
-/** A placeholder. The sign-in form, its search schema, and its alerts come with T7. */
 export const Route = createFileRoute("/(auth)/login/")({
+    validateSearch: signInSearch,
     head: ({ matches }) => pageHead("Masuk", matches),
-    component: SignInPlaceholder,
+    component: SignInPage,
 });
 
-function SignInPlaceholder() {
-    return <h1 className="text-2xl font-bold tracking-tight">Masuk ke Aplikasi HR</h1>;
+function SignInPage() {
+    const { reason, redirect } = Route.useSearch();
+    const router = useRouter();
+    return (
+        <>
+            <PageTitle>{SIGN_IN_TEXT.title}</PageTitle>
+            <SignInForm reason={reason} onNext={(next) => router.history.push(nextAddress(next, redirect))} />
+        </>
+    );
 }
