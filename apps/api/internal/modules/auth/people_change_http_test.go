@@ -323,7 +323,15 @@ func TestTenParallelChangesAtOneVersionHaveOneWinner(t *testing.T) {
 	for i := range roles {
 		roles[i] = a.NewCompanyRole(t, companyID)
 	}
+	rina, groupRoles := peopleGroup(t, a), make([]uuid.UUID, 10)
+	for i := range groupRoles {
+		groupRoles[i] = a.NewGroupRole(t)
+	}
 	for name, call := range map[string]func(id uuid.UUID, i int) testkit.Response{
+		"take": func(id uuid.UUID, _ int) testkit.Response { return sari.take(t, a, id, companyID, 1, "") },
+		"give Group role": func(id uuid.UUID, i int) testkit.Response {
+			return rina.send(t, a, http.MethodPut, rina.path(id, "/group-role"), fields{"group_role_id": groupRoles[i], "version": 1})
+		},
 		"change": func(id uuid.UUID, i int) testkit.Response {
 			return sari.change(t, a, id, fields{"name": "Budi " + string(rune('a'+i)), "version": 1})
 		},
@@ -333,12 +341,19 @@ func TestTenParallelChangesAtOneVersionHaveOneWinner(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			budi := namedHolder(t, a, "Budi", companyID, a.NewCompanyRole(t, companyID))
+			if name == "take" {
+				bindEmployee(t, a, budi, companyID) // without it, the others get 404: the person left the Company
+			}
 
 			statuses := statusesOf(10, func(i int) int { return call(budi, i).Status })
 
-			require.Equal(t, map[int]int{http.StatusOK: 1, http.StatusConflict: 9}, statuses)
+			won, held := http.StatusOK, 1
+			if name == "take" {
+				won, held = http.StatusNoContent, 0
+			}
+			require.Equal(t, map[int]int{won: 1, http.StatusConflict: 9}, statuses)
 			require.Equal(t, 2, versionOf(t, a, budi))
-			require.Len(t, heldIn(t, a, budi, companyID), 1)
+			require.Len(t, heldIn(t, a, budi, companyID), held)
 		})
 	}
 }
