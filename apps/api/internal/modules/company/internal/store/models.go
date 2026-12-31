@@ -3,3 +3,23 @@
 //   sqlc v1.32.0
 
 package store
+
+import (
+	"time"
+
+	"uuid"
+)
+
+type Company struct {
+	ID        uuid.UUID
+	Code      string
+	Name      string
+	Status    string
+	Version   int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Address   *string
+	Phone     *string
+	Email     *string
+	LogoKey   *string
+}
