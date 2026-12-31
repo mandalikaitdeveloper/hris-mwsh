@@ -11,6 +11,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -51,6 +52,6 @@ func run(ctx context.Context, args []string, url string, out io.Writer) error {
 		return err
 	}
 	_, err = fmt.Fprintf(out, "Nama pengguna: %s\nToken tautan aktivasi: %s\nToken hanya tampil sekali dan berlaku 24 jam.\n",
-		holder.Username, holder.Token)
+		strings.ToUpper(holder.Username), holder.Token)
 	return err
 }

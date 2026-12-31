@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"unicode/utf8"
 	"uuid"
@@ -188,11 +189,11 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, []string{
-		"bud|budi@contoh.test|Budi Santoso|SATU|-|-",
-		"dew|dewi@contoh.test|Dewi Anggraini|-|-|group",
-		"rin|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU|-",
-		"rud|rudi@contoh.test|Rudi Hartono|-|-|system",
-		"sar|sari@contoh.test|Sari Wulandari|SATU|SATU|-",
+		"bus|budi@contoh.test|Budi Santoso|SATU|-|-",
+		"dea|dewi@contoh.test|Dewi Anggraini|-|-|group",
+		"rik|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU|-",
+		"ruh|rudi@contoh.test|Rudi Hartono|-|-|system",
+		"saw|sari@contoh.test|Sari Wulandari|SATU|SATU|-",
 	}, people)
 
 	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM companies WHERE code = 'TIGA' AND status = 'inactive'`))
@@ -215,7 +216,7 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	require.GreaterOrEqual(t, utf8.RuneCountInString(firstPassword), 15)
 	require.Contains(t, out, firstPassword)
 	for _, person := range seedPeople {
-		require.Contains(t, out, person.username)
+		require.Contains(t, out, strings.ToUpper(person.username()))
 		require.Contains(t, out, person.name)
 	}
 	// The seed never shows a hash.
@@ -239,19 +240,19 @@ func TestEachPersonSignsInToTheAppsOfTheirRights(t *testing.T) {
 	}
 
 	// The HR app: an HR person has no second factor yet, so each one sees the setup.
-	for _, name := range []string{"rud", "sar", "rin", "dew"} {
+	for _, name := range []string{"ruh", "saw", "rik", "dea"} {
 		status, next := answer("/auth/hr/sign-in", name)
 		require.Equal(t, http.StatusOK, status, name)
 		require.Equal(t, "setup", next, name)
 	}
-	status, _ := answer("/auth/hr/sign-in", "bud")
+	status, _ := answer("/auth/hr/sign-in", "bus")
 	require.Equal(t, http.StatusUnauthorized, status)
 
-	for _, name := range []string{"sar", "rin", "bud"} {
+	for _, name := range []string{"saw", "rik", "bus"} {
 		status, _ := answer("/auth/employee/sign-in", name)
 		require.Equal(t, http.StatusOK, status, name)
 	}
-	for _, name := range []string{"rud", "dew"} { // no Employee
+	for _, name := range []string{"ruh", "dea"} { // no Employee
 		status, _ := answer("/auth/employee/sign-in", name)
 		require.Equal(t, http.StatusUnauthorized, status, name)
 	}
@@ -320,7 +321,7 @@ func TestResetAccessGivesTheSeedPeopleTheFirstPasswordAndNothingElse(t *testing.
 	require.NotEqual(t, before["audit_logs"], after["audit_logs"])
 	res := a.Do(t, testkit.Request{
 		Method: http.MethodPost, Path: "/auth/employee/sign-in",
-		Body: map[string]any{"name": "sar", "password": firstPassword},
+		Body: map[string]any{"name": "saw", "password": firstPassword},
 	})
 	require.Equal(t, http.StatusOK, res.Status, "body: %s", res.Body)
 }

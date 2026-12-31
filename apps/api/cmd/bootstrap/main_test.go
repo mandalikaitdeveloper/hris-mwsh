@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"log/slog"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -25,12 +26,12 @@ func TestTheCommandPrintsTheLinkOfTheFirstHolderOnce(t *testing.T) {
 	err := run(t.Context(), []string{"-name", "Rudi Hartono", "-email", "rudi@contoh.id"}, ownerURL(kit), &out)
 
 	require.NoError(t, err)
-	printed := regexp.MustCompile(`Nama pengguna: ([a-z]{3})\nToken tautan aktivasi: (\S+)\n`).FindStringSubmatch(out.String())
+	printed := regexp.MustCompile(`Nama pengguna: ([A-Z]{3})\nToken tautan aktivasi: (\S+)\n`).FindStringSubmatch(out.String())
 	require.Len(t, printed, 3, "output: %s", out.String())
 	hash := sha256.Sum256([]byte(printed[2]))
 	require.Equal(t, 1, kit.Count(t, `
 		SELECT count(*) FROM access_links l JOIN accounts a ON a.id = l.account_id
-		WHERE a.username = $1 AND l.token_hash = $2`, printed[1], hash[:]))
+		WHERE a.username = $1 AND l.token_hash = $2`, strings.ToLower(printed[1]), hash[:]))
 	require.NotContains(t, logged.String(), printed[2])
 
 	out.Reset()

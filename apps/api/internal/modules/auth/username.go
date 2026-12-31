@@ -6,6 +6,7 @@ package auth
 import (
 	"iter"
 	"strings"
+	"unicode"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -42,8 +43,14 @@ func newUsername(fullName string, taken func(string) bool) (string, bool) {
 	return "", false
 }
 
-// usernames yields each allowed username once, in one order: first the letters of the name in their order, the ones
-// that start with its first letter before the others, then each remaining combination from aaa to zzz.
+// FirstUsername is the username that a name gets when nobody has one yet (BR21).
+func FirstUsername(fullName string) string {
+	first, _ := newUsername(fullName, func(string) bool { return false })
+	return first
+}
+
+// usernames yields each allowed username once, in one order: the form of the rule, then other choices that keep the
+// first letter of the first word, then the letters of the name in their order, then each combination from aaa to zzz.
 func usernames(fullName string) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		seen := map[string]bool{}
@@ -54,21 +61,75 @@ func usernames(fullName string) iter.Seq[string] {
 			seen[candidate] = true
 			return yield(candidate)
 		}
-		if ordered(nameLetters(fullName), offer) {
+		words := nameWords(fullName)
+		if ruleForm(words, offer) && otherForms(words, offer) && ordered(strings.Join(words, ""), offer) {
 			allCombinations(offer)
 		}
 	}
 }
 
-// nameLetters keeps the letters a to z of the name. The decomposed form splits an accented letter into the plain
-// letter and its accent, which is then dropped.
-func nameLetters(fullName string) string {
-	return strings.Map(func(r rune) rune {
-		if r < 'a' || r > 'z' {
-			return -1
+// nameWords splits the name at spaces, hyphens, and dots, and keeps the letters a to z of each word. An apostrophe
+// does not split. The decomposed form splits an accented letter into the plain letter and its accent, which is then
+// dropped.
+func nameWords(fullName string) []string {
+	var words []string
+	for _, part := range strings.FieldsFunc(norm.NFD.String(fullName), func(r rune) bool {
+		return unicode.IsSpace(r) || r == '-' || r == '.'
+	}) {
+		word := strings.Map(func(r rune) rune {
+			if r < 'a' || r > 'z' {
+				return -1
+			}
+			return r
+		}, strings.ToLower(part))
+		if word != "" {
+			words = append(words, word)
 		}
-		return r
-	}, strings.ToLower(norm.NFD.String(fullName)))
+	}
+	return words
+}
+
+// ruleForm offers the form of the rule, if the words have enough letters for it: the first three letters of one word,
+// two letters of the first word and one of the second, or the first letter of the first three words. A first word of
+// one letter takes two of the second. It returns false when offer asks to stop.
+func ruleForm(words []string, offer func(string) bool) bool {
+	var form string
+	switch {
+	case len(words) >= usernameLength:
+		form = words[0][:1] + words[1][:1] + words[2][:1]
+	case len(words) == 2 && len(words[0]) == 1:
+		form = words[0] + words[1][:min(2, len(words[1]))]
+	case len(words) == 2:
+		form = words[0][:2] + words[1][:1]
+	case len(words) == 1:
+		form = words[0][:min(usernameLength, len(words[0]))]
+	}
+	return len(form) != usernameLength || offer(form)
+}
+
+// otherForms offers the choices of a name of two words or more that keep its first letter and use the last word: two
+// letters of the first word and a later letter of the last word, then the first letter and two letters of the last
+// word in their order. It returns false when offer asks to stop.
+func otherForms(words []string, offer func(string) bool) bool {
+	if len(words) < 2 {
+		return true
+	}
+	first, last := words[0], words[len(words)-1]
+	if len(first) > 1 {
+		for i := 1; i < len(last); i++ {
+			if !offer(first[:2] + last[i:i+1]) {
+				return false
+			}
+		}
+	}
+	for i := 0; i < len(last); i++ {
+		for j := i + 1; j < len(last); j++ {
+			if !offer(first[:1] + last[i:i+1] + last[j:j+1]) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ordered offers each choice of three letters in the order of the name. It returns false when offer asks to stop.

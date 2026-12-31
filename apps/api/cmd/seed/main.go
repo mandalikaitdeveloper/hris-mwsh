@@ -95,7 +95,7 @@ func printPeople(out io.Writer) error {
 	_, _ = fmt.Fprintln(table, "Nama pengguna\tNama\tPeran\tPerusahaan\tKaryawan")
 	for _, person := range seedPeople {
 		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\n",
-			person.username, person.name, person.roleName(), person.roleCompanies(), person.employeeCompany())
+			strings.ToUpper(person.username()), person.name, person.roleName(), person.roleCompanies(), person.employeeCompany())
 	}
 	_, _ = fmt.Fprintf(table, "\nKata sandi awal semua orang: %s\n", firstPassword)
 	return table.Flush()

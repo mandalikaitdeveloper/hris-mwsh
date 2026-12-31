@@ -31,7 +31,7 @@ func inOrder(username, letters string) bool {
 func TestUsernameComesFromTheName(t *testing.T) {
 	first, ok := newUsername("Budi Santoso", none)
 	require.True(t, ok)
-	require.Equal(t, "bud", first)
+	require.Equal(t, "bus", first)
 
 	second, ok := newUsername("Budi Santoso", takenOf(first))
 	require.True(t, ok)
@@ -39,6 +39,44 @@ func TestUsernameComesFromTheName(t *testing.T) {
 	require.Regexp(t, threeLetters, second)
 	require.True(t, inOrder(second, "budisantoso"), second)
 	require.Equal(t, byte('b'), second[0])
+}
+
+// BR21, AC27.
+func TestUsernameComesFromTheWordsOfTheName(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		taken []string
+		want  string
+	}{
+		{name: "Budi", want: "bud"},
+		{name: "Budi Santoso", want: "bus"},
+		{name: "Budi Santoso Wijaya", want: "bsw"},
+		{name: "Al", want: "aaa"}, // two letters only: no form of the name
+		{name: "A Budi", want: "abu"},
+		{name: "Nur'aini Putri", want: "nup"},
+		{name: "Éka-Sari Dewi", want: "esd"},
+		{name: "  budi   santo ", want: "bus"},
+		{name: "M. Rizky", want: "mri"},
+		{name: "Siti Nur Aisyah Putri", want: "sna"},
+		{name: "Budi Santoso", taken: []string{"bus"}, want: "bua"},
+		{name: "Budi", taken: []string{"bud"}, want: "bui"},
+		{name: "Asep Suparman", want: "asp"}, // the form "ass" and the next one "asu" are offensive
+	} {
+		got, ok := newUsername(tc.name, takenOf(tc.taken...))
+		require.True(t, ok, tc.name)
+		require.Equal(t, tc.want, got, "%q, taken %v", tc.name, tc.taken)
+	}
+}
+
+// BR21: after the form of the rule, two letters of the first word with one of the last word, then the first letter
+// with two letters of the last word.
+func TestTheOtherChoicesKeepTheFirstLetterAndUseTheLastWord(t *testing.T) {
+	got := slices.Collect(usernames("Budi Santo"))
+	require.Equal(t, []string{
+		"bus", "bua", "bun", "but", "buo",
+		"bsa", "bsn", "bst", "bso", "ban", "bat", "bao", "bnt", "bno", "bto",
+		"bud",
+	}, got[:16])
 }
 
 // AC27.

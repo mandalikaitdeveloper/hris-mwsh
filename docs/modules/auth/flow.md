@@ -169,7 +169,7 @@ An `/me/*` request also checks on each call that the Employee is active, so a mi
    way in.
 3. Set `first_held_at`, make the Account without a password, give it the role, make an activation link, and write the audit entries. Steps 1 to 3
    are one transaction.
-4. Print the username and the link token once.
+4. Print the username, in capital letters, and the link token once.
 
 The API has no operation for this. The person then sets the password with the link and the second factor at the first sign-in.
 
