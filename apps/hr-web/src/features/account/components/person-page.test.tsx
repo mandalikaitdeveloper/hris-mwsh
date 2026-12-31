@@ -350,12 +350,12 @@ test("a new link shows once with its own lifetime, and stays out of every cache 
     expect(document.body.textContent).not.toContain(TOKEN);
 });
 
-test("a refused link in the Group names the right in a Company", async () => {
+test("a refused link in the Group says that the person holds a right that the user cannot give", async () => {
     server.issueGroupLinkFn.mockRejectedValue(failure({ status: 403, code: "permission_denied", message: "Umum." }));
     const { user } = await open(group);
     await user.click(await button("Buat Tautan"));
     expect((await screen.findByRole("alert")).textContent).toBe(
-        "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses di Perusahaan.",
+        "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses yang tidak dapat Anda berikan.",
     );
 });
 

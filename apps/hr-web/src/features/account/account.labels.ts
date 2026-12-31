@@ -77,11 +77,11 @@ export const PERSON_ERRORS = {
     group: EMAIL_TAKEN,
 } satisfies Record<"company" | "group", FeatureErrors>;
 
-/** In the Group mode, a link for a person with a right in a Company needs one more right. */
+/** In the Group mode, nobody makes a link for a person with a right that they cannot give. */
 export const LINK_ERRORS = {
     company: PERSON_ERRORS.company,
     group: {
         permission_denied:
-            "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses di Perusahaan.",
+            "Anda tidak dapat membuat tautan untuk orang ini, karena ia memiliki hak akses yang tidak dapat Anda berikan.",
     },
 } satisfies Record<"company" | "group", FeatureErrors>;
