@@ -342,7 +342,8 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-G02** The identifier is the first data column, bold, and always visible.
 - **DS-G03** Text, codes, and status align left. Numbers align right. A header aligns like its cells.
 - **DS-G04** The action column is last. Several actions go into one `DropdownMenu`, the main one first. A row shows at
-  most two buttons. A destructive item is last, after a separator. Hide an action that the user cannot use.
+  most two buttons. A destructive item is last, after a separator. Hide an action that the user cannot use. Exception: a list that
+  the person puts in order shows "Naik" and "Turun" beside the menu.
 - **DS-G05** MUST NOT disable a row checkbox. Disable a bulk action when no selected row qualifies. A partial run warns
   first with the counts.
 - **DS-G06** Each empty case has its own text: no record yet, no match, load failed, filter needed.
@@ -360,7 +361,8 @@ A list has no total count and no page number (ADR 0004). The footer of a `paged`
   enable it is clear.
 - **DS-O04** The submit button MUST be disabled in four cases (owner, 2026-12-31): a required field is empty or a field has an error, an edit
   form has no change, the request runs, and the save succeeded and nothing changed since. The page always says why. A field shows its message when the
-  person leaves it, and the message says how to fix it. One line above the button names the open fields: "Lengkapi: Nama, Kode." An error from the
+  person leaves it, and the message says how to fix it. One line above the button names the empty fields, "Lengkapi: Nama, Kode.", and the wrong ones,
+  "Perbaiki: Email." An error from the
   server never locks the form: the change of that field opens the button again. The server still checks everything.
   Exception: the pages of the brand frame, such as the sign-in, disable the button only while the request runs and after the success. A
   browser can fill a password without telling the page. DS-M07 owns a lost answer.

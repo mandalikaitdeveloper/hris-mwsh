@@ -114,6 +114,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | Logo removed | "Logo dihapus" | after the answer |
 | Logo, lost answer | "Status logo belum pasti. Periksa logo di halaman ini, atau coba lagi." · [Coba Lagi] | the answer of the completion is lost (DS-M07) |
 | Logo failed | "Logo belum tersimpan. Data Perusahaan tidak berubah." · [Coba Lagi] | storage or network failure |
+| Submit | "Tambah" for a new Company, "Simpan" for a change | forms |
 | Status | "Aktif", "Nonaktif" | badge and filter |
 | Filter row | "Cari" · "Cari nama atau kode"; "Status" · "Semua Status"; "Hapus Filter" | always; the last one with an active filter |
 | Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Alamat maksimal 500 karakter.", "Telepon maksimal 30 karakter.", "Email maksimal 254 karakter.", "Isi email seperti nama@perusahaan.co.id.", "Pilih alasan." | the field is empty or wrong |
@@ -156,7 +157,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | status | `reason` | 409 `invalid_state` → message |
 
 Every form and every dialog with a reason follows DS-O04: the button stays disabled until the input is complete, and after the save. The line above it is "Lengkapi:
-<label>, <label>." An edit form without a change shows no line.
+<label>, <label>." for empty fields and "Perbaiki: <label>." for wrong ones. An edit form without a change shows no line.
 
 ## States
 
