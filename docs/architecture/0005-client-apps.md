@@ -1,6 +1,6 @@
 # 0005 Client apps
 
-Status: Accepted 2026-12-30 (owner). Not built yet.
+Status: Accepted 2026-12-30 (owner). Built 2026-12-31.
 
 ## Context
 

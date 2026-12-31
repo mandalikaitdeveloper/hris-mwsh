@@ -1,7 +1,7 @@
 # Bootstrap: The First `apps/api` Job
 
 **Done on 2026-12-31.** The real files in `apps/api` win over the code of this page. Read it for the reasons and for a part that is not
-built yet: `pagination`, `idempotency`, `localtime` (with its `date` override in `sqlc.yaml`), `cmd/seed`. All code of this page and of the files that it
+built yet: `pagination`, `idempotency`, `localtime` (with its `date` override in `sqlc.yaml`). All code of this page and of the files that it
 names was compiled, linted, and tested on 2026-12-31 with Go 1.27.5 and PostgreSQL 18.4, in a scratch module `hris/api`. Copy it, then
 check the versions again (`AGENTS.md` → Stack). `division`, `employee`, and `balance` are examples: do not ship them, unless the owner
 chose that module.
@@ -19,7 +19,7 @@ chose that module.
 | 7 | `platform/testkit`, `internal/archtest`, contract and schema tests | `backend-testing` → `references/http-helpers.md`, `rules/architecture.md` | `go test -race ./...` |
 | 8 | Sign-in and sessions | `backend-auth` | 401 tests in both directions |
 
-`cmd/seed` comes with the first screen that needs data. It refuses a database that is not local, and it makes invented people only.
+`cmd/seed` fills a local database with invented people. It refuses any other one, and a database with data that it did not make.
 
 ## `go.mod`
 

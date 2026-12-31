@@ -52,9 +52,8 @@ spacing:
 
 # HRIS Design System
 
-This file owns every UI rule and visual token of the web apps. Nothing here is built yet: `packages/ui`,
-`apps/hr-web`, and `apps/employee-web` are planned (ADR 0005). `packages/ui/src/styles.css` owns the token values
-after it exists; the front matter mirrors it. Change both in one commit.
+This file owns every UI rule and visual token of the web apps. `packages/ui`, `apps/hr-web`, and
+`apps/employee-web` hold the parts that a screen needed so far. `packages/ui/src/styles.css` owns the token values; the front matter mirrors it. Change both in one commit.
 
 Each rule has a stable ID (`DS-xxx`) that plans and reviews cite. **MUST** blocks a review. **SHOULD** needs a reason
 to deviate. **[GATED]** marks a rule that `verify-greps.ts` checks. The skill `frontend-design` explains how to apply

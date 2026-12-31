@@ -1,7 +1,7 @@
 # RBAC: web apps
 
 A web app never names a key (FS12). It names the operation that it calls. The key comes from the contract, so it cannot
-differ from the API. All parts are planned.
+differ from the API. The guards and `can` exist in `packages/web-core`.
 
 ## The typed map
 

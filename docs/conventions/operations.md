@@ -54,6 +54,7 @@ The order holds from the first deployment. Before it, the development database m
 
 | Point | Rule |
 |---|---|
+| Variables | `.env.example` of each app names them. `APP_NAME` and the folder `APP_ICON_DIR` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon-apple-180.png`) carry the brand of the deployment. `HR_APP_URL` and `EMPLOYEE_APP_URL` must be the public addresses: the change between the apps uses them (ADR 0023). `APP_ENV` other than `production` shows a badge |
 | Origin | Each app has its own host name. HTTPS always: the `__Host-` cookie and the service worker need it |
 | Time limits | browser > web server > API request (30 s) > statement (10 s) > wait for a connection (3 s). The inner limit ends first, so the outer layer gets a clear answer (C09) |
 | Client address | The API trusts it only together with the secret of the web server (S15, ADR 0010) |

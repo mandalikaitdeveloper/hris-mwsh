@@ -1,9 +1,6 @@
 {
   "paths": [
-    "apps/hr-web/src",
-    "apps/employee-web/src",
-    "packages/ui/src/components",
-    "packages/web-core/src",
+    "packages/ui/src/components/print",
     ".github"
   ],
   "scripts": []

@@ -1,6 +1,6 @@
 # Auth — Flows
 
-Status of every flow: implemented in the API. The web server steps are planned (docs/plans/2026-12-31-sign-in-screens.md).
+Status of every flow: implemented.
 
 ## Sign-in to the HR app
 
@@ -63,7 +63,7 @@ sequenceDiagram
     end
 ```
 
-- The state proves that the target app itself started the change (ADR 0023, planned with the sign-in screens).
+- The state proves that the target app itself started the change (ADR 0023).
 - A key works once, for one target audience, and only while the session that made it is live.
 - With a live device token, the password alone also finishes the challenge. The key alone never does (BR24).
 - The new session copies `password_at`. When the password was typed again, it gets the new time.
@@ -108,6 +108,7 @@ or phone.
 | `auth.password_changed`, `auth.link_redeemed` | with the count of ended sessions |
 | `auth.link_issued`, `auth.link_voided`, `auth.sessions_ended`, `auth.second_factor_reset`, `auth.account_closed` | by HR or the system; actor and target |
 | `auth.system_role_given` | by `cmd/bootstrap`; the actor is the system |
+| `company.seeded`, `employee.seeded`, `auth.seed_role_made`, `auth.seed_role_keys`, `auth.seed_account`, `auth.seed_access_reset` | by `cmd/seed` on a local database only |
 
 A challenge, a wrong attempt, and the issue of a handoff key are no change of the business data. They go to the log with their outcome (S30).
 

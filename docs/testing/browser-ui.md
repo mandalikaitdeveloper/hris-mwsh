@@ -2,7 +2,7 @@
 
 Use this recipe for a change to a route, component, form, table, dialog, permission visibility, or responsive behavior.
 The rules come from `docs/DESIGN.md` and the skills `frontend-design` and `frontend-ui`. `<app>` is `hr-web` or
-`employee-web`; both are planned (ADR 0005).
+`employee-web` (ADR 0005).
 
 ## Browser runs (FQ06)
 

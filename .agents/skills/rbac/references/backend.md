@@ -1,6 +1,6 @@
 # RBAC: API
 
-The registry is `apps/api/internal/platform/permission/` (planned). It imports no module. The code below was compiled with
+The registry is `apps/api/internal/platform/permission/`. It imports no module. The code below was compiled with
 Go 1.27 and Huma 2.41 on 2026-12-30; its keys are examples.
 
 ## Registry

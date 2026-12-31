@@ -14,7 +14,8 @@ This skill decides **which pattern** a screen uses. `frontend-ui` decides **how 
 `docs/DESIGN.md` is right; fix this skill in the same change.
 
 **Scope.** Both web apps. A row marked **HR** holds for `apps/hr-web`, a row marked **EMP** for `apps/employee-web`.
-Nothing is built yet, so the first screen of each app also sets the shared parts. Business rules stay in the API.
+The frame and the sign-in screens exist; a new screen follows them. Icons: DS-N06, and one action keeps its icon of
+`docs/modules/auth/ui.md` → Icons. Business rules stay in the API.
 
 ## Steps
 

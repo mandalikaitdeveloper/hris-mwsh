@@ -1,6 +1,6 @@
 # 0023 Change between the web apps
 
-Status: Proposed 2026-12-31. The start bundle of the sign-in screens approves it.
+Status: Accepted 2026-12-31 (owner, start bundle of the sign-in screens). Built.
 
 ## Context
 

@@ -8,9 +8,8 @@ description: 'Frontend session of hr-web and employee-web: session cookie, src/s
 Rules: FA07, FA09, FD05, FD10, FS01, FS02, FS04, FS07, FS08, FS11, FS14. Decisions: ADR 0005, 0010. Permission checks: `rbac`.
 Working code: `../frontend-dev-flow/templates/example/apps/hr-web/src/` → `server/`, `start.ts`, `features/session/`.
 
-**The API exists; the screens do not.** Read `docs/modules/auth/api.md` and `flow.md` first (ADR 0022). HR: 12 hours, 30 minutes idle, a second
-factor. Employee: 30 days idle, `expires_at` is null. The example calls `/auth/sign-in`: the real paths are `/auth/hr/sign-in` with its next
-steps and `/auth/employee/sign-in`. BR25 lists what must hold when a session ends.
+**Built in both apps.** Read `docs/modules/auth/ui.md`, `flow.md`, and ADR 0022, 0023 first. HR: 12 hours, 30 minutes idle, a second factor. Employee: 30 days idle,
+`expires_at` is null. The code: `src/server/session.ts`, `src/features/session/`, and in `packages/web-core` `end-session.ts`, `session-watch.ts`, `tab-sync.ts`.
 
 ## Two apps, two sessions
 
@@ -79,8 +78,10 @@ export const requireSession = createServerOnlyFn(() =>
   `/login?reason=ended&redirect=<page>`. `createQueryClient` does this in one place. A draft is lost there, so the
   app warns 2 minutes before the end (ADR 0019, `reliability.md` of `frontend-dev-flow`). A background read must not keep an idle session alive.
 - **Another account in a second tab:** the tab channel loads the open tabs again (FD10).
-- `currentSessionFn` returns the name, the rights, and the Companies for the navigation. Never the token, the email of another
-  person, or the expiry.
+- `currentSessionFn` returns the name, the rights, the Companies, and both ends with the clock of the server (ADR 0019). Never the token or the email of another
+  person. The watch of the end reads it with the background mark, so it never moves the idle end (S31).
+- One name of the tab channel per app, one constant. Two names once hid a new sign-in from the open tabs.
+- A new way into an app ends the older session of the browser first, and only after the new one is proven (AB16).
 
 ## Check
 

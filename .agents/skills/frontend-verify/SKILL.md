@@ -23,7 +23,7 @@ Run it from the repo root. Stop at the first failure and fix it.
 # 0. Contract, when openapi.json changed (FD01)
 bun turbo run build --filter=@hris/api-client
 
-# 1. Lint and format, one run from the root (planned with the first web app)
+# 1. Lint and format, one run from the root 
 bun run lint:web
 
 # 2. Build, types, tests of the packages and both web apps

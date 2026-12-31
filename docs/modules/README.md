@@ -21,4 +21,4 @@ The owner names each module (`docs/prd/README.md`).
 
 | Module | Apps | Status |
 |---|---|---|
-| [auth](auth/README.md) | both | API implemented, screens planned |
+| [auth](auth/README.md) | both | implemented |
