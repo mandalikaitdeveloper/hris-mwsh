@@ -70,14 +70,16 @@ export function PersonForm({ context, base, newer, onNewer, onSaved }: Props) {
                     }
                 />
             )}
-            {base.name_from_employee && (
-                <div className="flex flex-col gap-1">
-                    <p className="field-label">{LABELS.name}</p>
-                    <p className="text-body wrap-anywhere">{base.name}</p>
-                    <p className="text-help text-muted-foreground">{PEOPLE_TEXT.fromEmployee}</p>
-                </div>
-            )}
-            <ProfileFields control={form.control} readOnly={state.busy} withName={!base.name_from_employee} />
+            <div className="grid gap-4 lg:grid-cols-2">
+                {base.name_from_employee && (
+                    <div className="flex flex-col gap-1">
+                        <p className="field-label">{LABELS.name}</p>
+                        <p className="text-body wrap-anywhere">{base.name}</p>
+                        <p className="text-help text-muted-foreground">{PEOPLE_TEXT.fromEmployee}</p>
+                    </div>
+                )}
+                <ProfileFields control={form.control} readOnly={state.busy} withName={!base.name_from_employee} />
+            </div>
             <FormAlert icon={offlineIcon(failed)}>{failed?.message}</FormAlert>
             <SubmitButton {...state} texts={SUBMIT_TEXT}>
                 Simpan

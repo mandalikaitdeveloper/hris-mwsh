@@ -30,7 +30,10 @@ export function CompanyFields({ control, withCode, readOnly }: Props) {
                 <TextField {...shared} name="code" label={FIELD_LABELS.code} help={COMPANY_TEXT.codeHelp} required />
             )}
             <TextField {...shared} name="name" label={FIELD_LABELS.name} required />
-            <TextareaField {...shared} name="address" label={FIELD_LABELS.address} />
+            {/* Over both columns where the parent is a grid (DS-L07). */}
+            <div className="lg:col-span-2">
+                <TextareaField {...shared} name="address" label={FIELD_LABELS.address} />
+            </div>
             <TextField {...shared} name="phone" label={FIELD_LABELS.phone} type="tel" />
             <TextField {...shared} name="email" label={FIELD_LABELS.email} type="email" />
         </>
