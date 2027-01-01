@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FolderTree } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { PANEL_TEXT } from "../chart.labels";
 import { DIVISION_ERRORS, ORGANIZATION_TEXT } from "../organization.labels";
 import { type Place, structureCalls } from "../organization.mode";
 import { organizationQueries } from "../organization.queries";
@@ -43,6 +44,10 @@ export const divisionOptions = (divisions: Division[]) => {
         hint: parent_id === null ? undefined : names.get(parent_id),
     }));
 };
+
+/** The choice of a parent: "di bawah" keeps the two names apart. */
+export const parentOptions = (divisions: Division[]) =>
+    divisionOptions(divisions).map(({ hint, ...option }) => ({ ...option, hint: hint && PANEL_TEXT.below(hint) }));
 
 export function DivisionSheet(props: Props) {
     const { place, scope, divisions, division, parentId = "", moving = false, refresh, onClose } = props;
@@ -104,7 +109,7 @@ export function DivisionSheet(props: Props) {
                         emptyText="Divisi tidak ditemukan"
                         options={[
                             { value: "", label: "Tanpa divisi induk" },
-                            ...divisionOptions(divisions).filter(({ value }) => value !== base?.id),
+                            ...parentOptions(divisions).filter(({ value }) => value !== base?.id),
                         ]}
                         disabled={busy}
                     />

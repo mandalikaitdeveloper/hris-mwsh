@@ -51,4 +51,5 @@ export const PANEL_TEXT = {
     roleBlocked: (people: number) => `Pindahkan ${people} orang ke jabatan lain sebelum menghapus.`,
     noParent: "Tanpa divisi induk",
     company: "Perusahaan",
+    below: (parent: string) => `di bawah ${parent}`,
 } as const;

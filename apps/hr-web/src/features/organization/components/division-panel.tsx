@@ -13,7 +13,7 @@ import { organizationQueries } from "../organization.queries";
 import { type DivisionForm, divisionForm } from "../organization.schema";
 import type { CompanyRole, Division } from "../organization.server";
 import { roleName } from "../organization.tree";
-import { divisionOptions } from "./division-sheet";
+import { parentOptions } from "./division-sheet";
 import { EditSheet } from "./edit-sheet";
 import { PanelSection, PanelSheet } from "./panel-sheet";
 
@@ -119,7 +119,7 @@ function DivisionFormPanel(props: Props) {
                             emptyText="Divisi tidak ditemukan"
                             options={[
                                 { value: "", label: PANEL_TEXT.noParent },
-                                ...divisionOptions(divisions).filter(({ value }) => value !== base.id),
+                                ...parentOptions(divisions).filter(({ value }) => value !== base.id),
                             ]}
                             disabled={busy}
                         />

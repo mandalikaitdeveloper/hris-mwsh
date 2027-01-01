@@ -331,6 +331,16 @@ test("L8, AC1: the panel changes name and parent; a move below itself is refused
     });
 });
 
+test("an option of Divisi Induk says below which Division it stands, so it is not read as one name", async () => {
+    const { user } = await open(COMPANY_ALL, `?division=${DIREKSI}`);
+    await screen.findByRole("dialog", { name: "Direksi" });
+    await user.click(screen.getByRole("combobox", { name: /^Divisi Induk/ }));
+    expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
+        "Tanpa divisi induk",
+        "HRdi bawah Direksi",
+    ]);
+});
+
 test("a Division cannot choose itself as its parent, can go to the top, and the panel closes", async () => {
     server.changeDivisionFn.mockResolvedValue(DIVISIONS[1]);
     const { user, router } = await open(COMPANY_ALL, `?division=${HR}`);
