@@ -12,13 +12,21 @@ export type NavGroup = "main" | "organization" | "access";
 /** The groups of the menu, in the order of the work (DS-L06). Beranda leads the first one. */
 export const NAV_GROUPS: readonly NavGroup[] = ["main", "organization", "access"];
 
+type Operation = Parameters<typeof can>[1];
+
+/** A page with more than one operation opens with any of them: each part of it checks its own. */
+export type Operations = Operation | readonly Operation[];
+
+export const canAny = (rights: Rights, operations: Operations) =>
+    [operations].flat().some((operation) => can(rights, operation));
+
 export type NavEntry = {
     /** The same list has the same name in both modes, so a switch of the context can keep it (DS-HR04). */
     screen: string;
     label: string;
     group: NavGroup;
     icon: LucideIcon;
-    operation: Parameters<typeof can>[1];
+    operation: Operations;
     to: FileRouteTypes["to"];
 };
 
@@ -37,7 +45,7 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
             group: "organization",
             label: "Struktur Organisasi",
             icon: Network,
-            operation: "GET /hr/group/companies/{company_id}/organization",
+            operation: ["GET /hr/group/companies/{company_id}/organization", "GET /hr/group/roles"],
             to: "/group/organization",
         },
         {
@@ -83,7 +91,7 @@ export const addressOf = ({ to }: Pick<NavEntry, "to">, context: ActiveContext):
     context.kind === "group" ? to : to.replace("$companyId", context.companyId);
 
 export const entriesOf = (context: ActiveContext, rights: Rights | undefined) =>
-    rights ? NAVIGATION[context.kind].filter(({ operation }) => can(rights, operation)) : [];
+    rights ? NAVIGATION[context.kind].filter(({ operation }) => canAny(rights, operation)) : [];
 
 /** The entry of an address, also on a page below it. */
 export const entryAt = (context: ActiveContext, path: string) =>
@@ -101,5 +109,5 @@ export async function switchAddress(
     const same = NAVIGATION[target.kind].find(({ screen }) => screen === from?.screen);
     if (!same) return homeOf(target);
     const rights = await rightsOf(target);
-    return rights && can(rights, same.operation) ? addressOf(same, target) : homeOf(target);
+    return rights && canAny(rights, same.operation) ? addressOf(same, target) : homeOf(target);
 }

@@ -118,6 +118,14 @@ test("a group without a visible entry hides (FS12)", async () => {
     ]);
 });
 
+test("the structure entry of the Group opens with the read right for the Group roles too (L14)", async () => {
+    await open("/group", session({ group_keys: ["group_role:read"] }));
+    expect(groups()).toEqual([
+        ["Utama", "Beranda"],
+        ["Organisasi", "Struktur Organisasi"],
+    ]);
+});
+
 test("a collapsed sidebar shows a line in place of each label, and keeps the label for a screen reader", async () => {
     await open("/group", session({ group_keys: ["company_setup:read", "account_setup:read"] }), true);
     expect(groups().map(([label]) => label)).toEqual(["Utama", "Akses"]);
@@ -269,4 +277,26 @@ test("the start page links to the menu entries of the person", async () => {
         `/c/${COMPANY}/profile`,
     );
     expect(screen.queryByText("Belum ada menu untuk perusahaan ini")).toBeNull();
+});
+
+test("a page that takes either of two rights opens with one of them, and is closed with neither (L14)", async () => {
+    const page = (keys: string[]) =>
+        gate(
+            "/group/organization",
+            <OperationGate
+                context={group}
+                operation={["GET /hr/group/companies/{company_id}/organization", "GET /hr/group/roles"]}
+            >
+                <p>isi struktur</p>
+            </OperationGate>,
+            session({ group_keys: keys }),
+        );
+    for (const key of ["organization_setup:read", "group_role:read"]) {
+        const { unmount } = await page([key]);
+        screen.getByText("isi struktur");
+        unmount();
+    }
+    await page(["account_setup:read"]);
+    await screen.findByRole("heading", { level: 1, name: "Anda tidak memiliki akses ke halaman ini" });
+    expect(screen.queryByText("isi struktur")).toBeNull();
 });

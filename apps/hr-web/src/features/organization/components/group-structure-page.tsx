@@ -45,10 +45,25 @@ export function GroupStructurePage({ search, onSearch }: Props) {
     const { rights } = useRights(group);
     const mayPositions = rights !== undefined && can(rights, "GET /hr/group/positions");
     const titleRef = useRef<HTMLHeadingElement>(null);
-    const first = useQuery(organizationQueries.companies(""));
-    const copy = rights !== undefined && can(rights, "POST /hr/group/organization/copy/preview");
+    // Without the right for the structure the chart holds the box of the Group only, and asks for nothing else (L14).
+    const mayStructure = rights !== undefined && can(rights, "GET /hr/group/companies/{company_id}/organization");
+    const first = useQuery({ ...organizationQueries.companies(""), enabled: mayStructure });
+    const copy =
+        mayStructure && rights !== undefined && can(rights, "POST /hr/group/organization/copy/preview");
     const tab = mayPositions && search.tab ? search.tab : "chart";
-    const chartTab = <ChartTab search={search} onSearch={onSearch} titleRef={titleRef} />;
+    const chartTab = mayStructure ? (
+        <ChartTab search={search} onSearch={onSearch} titleRef={titleRef} />
+    ) : (
+        <ListCard>
+            <div className="flex justify-center">
+                <GroupBox
+                    companies={undefined}
+                    onOpen={() => onSearch({ of: "group" })}
+                    onRole={(id) => onSearch({ group_role: id })}
+                />
+            </div>
+        </ListCard>
+    );
     return (
         <div className="flex w-full flex-col gap-5">
             <PageHeader title={ORGANIZATION_TEXT.title} hint={ORGANIZATION_TEXT.hint} titleRef={titleRef}>

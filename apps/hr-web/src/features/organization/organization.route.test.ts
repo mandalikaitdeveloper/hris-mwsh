@@ -2,8 +2,12 @@ import { AppError } from "@hris/web-core/app-error";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { isNotFound } from "@tanstack/react-router";
 import { expect, test, vi } from "vitest";
+import { session } from "../../../test/frame";
 import { JABATAN } from "./fake-api";
-import { loadRecord } from "./organization.route";
+import * as functions from "./organization.functions";
+import { loadCompanies, loadRecord } from "./organization.route";
+
+vi.mock("./organization.functions");
 
 const refused = (status: number) =>
     new AppError({ status, code: "not_found", message: "Pesan", details: [], requestId: "" });
@@ -26,4 +30,12 @@ test("an unknown record, and an id that is none, are the not-found page (FD03)",
 
 test("another failure reaches the error page", async () => {
     await expect(load(JABATAN, () => Promise.reject(refused(503)))).rejects.toMatchObject({ status: 503 });
+});
+
+test("the loader of the structure asks for the Companies only with the right for the structure (L14)", async () => {
+    const asked = vi.mocked(functions.companyOptionsFn).mockResolvedValue([]);
+    await loadCompanies(new QueryClient(), session({ group_keys: ["group_role:read"] }));
+    expect(asked).not.toHaveBeenCalled();
+    await loadCompanies(new QueryClient(), session({ group_keys: ["organization_setup:read"] }));
+    expect(asked).toHaveBeenCalledOnce();
 });

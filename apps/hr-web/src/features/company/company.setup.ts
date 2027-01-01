@@ -1,4 +1,4 @@
-import type { NavEntry } from "#/components/layout/navigation";
+import type { NavEntry, Operations } from "#/components/layout/navigation";
 import { SETUP_TEXT } from "./company.labels";
 import type { GroupSetup } from "./company.server";
 
@@ -8,6 +8,8 @@ type Step = {
     state: string;
     /** The entry of the menu that the step opens. The name of the Group opens its sheet. */
     screen?: NavEntry["screen"];
+    /** The right that the step needs, when its screen also opens without it. */
+    needs?: Operations;
     /** The first Company that is left. */
     company?: string;
 };
@@ -39,6 +41,7 @@ export function stepsOf({ group_name, active_companies, without_structure, witho
             title: "Struktur Organisasi",
             ...perCompany(active_companies, without_structure),
             screen: "organization",
+            needs: "GET /hr/group/companies/{company_id}/organization",
             company: without_structure[0]?.id,
         },
         { title: "Pengguna", ...perCompany(active_companies, without_people), screen: "accounts" },

@@ -2,10 +2,10 @@
 import { type ActiveContext, company, group } from "@hris/web-core/active-context";
 import { AppError } from "@hris/web-core/app-error";
 import { ERROR_TEXT } from "@hris/web-core/messages";
-import { can } from "@hris/web-core/rights";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 import { rememberContextFn } from "#/features/session/start.functions";
+import { canAny, type Operations } from "./navigation";
 import { NotFoundPage, RouteError } from "./route-states";
 import { useSession } from "./session-context";
 import { useRights } from "./use-rights";
@@ -41,15 +41,15 @@ export function GroupGate({ children }: { children: ReactNode }) {
 
 type OperationGateProps = {
     context: ActiveContext;
-    /** The operation that fills the page. */
-    operation: Parameters<typeof can>[1];
+    /** The operation that fills the page, or each one that fills a part of it. */
+    operation: Operations;
     children: ReactNode;
 };
 
 /** A page without its right shows the no-permission page, not an error of its data (DS-M08). */
 export function OperationGate({ context, operation, children }: OperationGateProps) {
     const { rights, error } = useRights(context);
-    if (rights) return can(rights, operation) ? children : <RefusedPage />;
+    if (rights) return canAny(rights, operation) ? children : <RefusedPage />;
     return error ? <RouteError error={error} /> : null;
 }
 

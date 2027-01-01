@@ -6,10 +6,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { COMPANY, OTHER_COMPANY } from "../../../../test/mock-api";
 import { failure, renderScreen } from "../../../../test/screen";
-import { GROUP_ROLE, GROUP_ROLE_RIGHTS, GROUP_ROLES, STRUCTURE } from "../fake-api";
+import { GROUP_ROLE, GROUP_ROLE_RIGHTS, GROUP_ROLES, JABATAN, STRUCTURE } from "../fake-api";
 import * as roleFunctions from "../group-roles.functions";
 import * as functions from "../organization.functions";
 import { structureSearch } from "../organization.schema";
+import * as positions from "../positions.functions";
 import { GroupStructurePage } from "./group-structure-page";
 import { viewport } from "./structure-fixtures";
 
@@ -237,4 +238,31 @@ test("a chart of one chosen Company has no box of the Group", async () => {
     await open(`?company=${COMPANY}`);
     await button("HR, 1 jabatan · 3 orang");
     missing("HR Pusat, 2 orang");
+});
+
+test("without the right for the structure: the box of the Group only, and no request that it refuses (S27)", async () => {
+    await open(`?company=${COMPANY}&tab=positions&of=${COMPANY}&role=${JABATAN}`, ["group_role:read"]);
+    await button("HR Pusat, 2 orang");
+    await button("Grup");
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    missing(/^Perusahaan:/);
+    missing("Tambah Divisi");
+    expect(screen.queryByRole("link", { name: "Salin dari Perusahaan Lain" })).toBeNull();
+    expect(server.companyOptionsFn).not.toHaveBeenCalled();
+    expect(server.getGroupStructureFn).not.toHaveBeenCalled();
+    expect(positions.listPositionsFn).not.toHaveBeenCalled();
+});
+
+test("without the right for the Group roles: no roles in the box, and no request for them", async () => {
+    await open(`?of=group&group_role=${GROUP_ROLE}`, STRUCTURE_KEYS);
+    await button("PT A, 2 divisi · 2 jabatan");
+    screen.getByText("Grup", { selector: "p" });
+    screen.getByText("2 Perusahaan");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    missing(/^Grup/);
+    missing(/^HR Pusat/);
+    expect(roles.listGroupRolesFn).not.toHaveBeenCalled();
+    expect(roles.getGroupRoleFn).not.toHaveBeenCalled();
 });
