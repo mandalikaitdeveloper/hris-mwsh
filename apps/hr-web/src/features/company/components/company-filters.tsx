@@ -61,8 +61,8 @@ export function CompanyFilters({ search, onSearch }: Props) {
         write({ q: undefined, status: undefined, cursor: undefined });
     };
     return (
-        <div className="flex flex-col gap-4 rounded-md border border-border bg-muted/50 p-4 md:flex-row md:items-center">
-            <div className="md:w-72">
+        <>
+            <div className="md:flex-1">
                 <FieldBox icon={Search}>
                     <Input
                         size="field"
@@ -92,6 +92,6 @@ export function CompanyFilters({ search, onSearch }: Props) {
                     Hapus Filter
                 </Button>
             )}
-        </div>
+        </>
     );
 }

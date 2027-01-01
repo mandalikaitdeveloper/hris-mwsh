@@ -1,5 +1,6 @@
 import { Button } from "@hris/ui/button";
 import { cn, focusRing } from "@hris/ui/cn";
+import { CodeBadge } from "@hris/ui/code-badge";
 import { columnHelper, DataTable } from "@hris/ui/data-table";
 import { StatusBadge } from "@hris/ui/status-badge";
 import { group } from "@hris/web-core/active-context";
@@ -10,6 +11,8 @@ import { Link } from "@tanstack/react-router";
 import { Building2, Plus, SearchX } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
+import { ListCard } from "#/components/layout/list-card";
+import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
 import { COMPANY_STATUS, COMPANY_TEXT, STATUS_TONE } from "../company.labels";
 import { companyQueries } from "../company.queries";
@@ -29,6 +32,7 @@ type Props = {
 
 const column = columnHelper<CompanyRow>();
 const columns = column.columns([
+    column.accessor("code", { header: "Kode", cell: ({ getValue }) => <CodeBadge>{getValue()}</CodeBadge> }),
     column.accessor("name", {
         header: "Nama",
         cell: ({ row: { original }, getValue }) => (
@@ -45,7 +49,6 @@ const columns = column.columns([
             </Link>
         ),
     }),
-    column.accessor("code", { header: "Kode", cell: ({ getValue }) => getValue() }),
     column.accessor("status", {
         header: "Status",
         cell: ({ getValue }) => <StatusBadge tone={STATUS_TONE[getValue()]}>{COMPANY_STATUS[getValue()]}</StatusBadge>,
@@ -67,37 +70,30 @@ export function CompanyList({ search, onSearch }: Props) {
     return (
         <div className="flex w-full flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h1 tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
-                            {COMPANY_TEXT.listTitle}
-                        </h1>
-                        <ContextBadge />
-                    </div>
-                    <p className="text-body text-muted-foreground">{COMPANY_TEXT.listHint}</p>
-                </div>
+                <PageTitle title={COMPANY_TEXT.listTitle} badge={<ContextBadge />} hint={COMPANY_TEXT.listHint} />
                 {mayAdd && addButton}
             </div>
-            <CompanyFilters search={search} onSearch={onSearch} />
-            <DataTable
-                label={COMPANY_TEXT.listTitle}
-                columns={columns}
-                rows={companies.data?.items}
-                getRowId={(row) => row.id}
-                pager={{
-                    hasPrevious: search.cursor !== undefined,
-                    nextCursor: companies.data?.next_cursor,
-                    onFirst: () => onSearch({ cursor: undefined }),
-                    onNext: (cursor) => onSearch({ cursor }),
-                }}
-                busy={companies.isPlaceholderData}
-                error={
-                    companies.error
-                        ? { text: errorText(companies.error), onRetry: () => void companies.refetch() }
-                        : undefined
-                }
-                empty={<Empty filtered={filtered} mayAdd={mayAdd} />}
-            />
+            <ListCard filters={<CompanyFilters search={search} onSearch={onSearch} />}>
+                <DataTable
+                    label={COMPANY_TEXT.listTitle}
+                    columns={columns}
+                    rows={companies.data?.items}
+                    getRowId={(row) => row.id}
+                    pager={{
+                        hasPrevious: search.cursor !== undefined,
+                        nextCursor: companies.data?.next_cursor,
+                        onFirst: () => onSearch({ cursor: undefined }),
+                        onNext: (cursor) => onSearch({ cursor }),
+                    }}
+                    busy={companies.isPlaceholderData}
+                    error={
+                        companies.error
+                            ? { text: errorText(companies.error), onRetry: () => void companies.refetch() }
+                            : undefined
+                    }
+                    empty={<Empty filtered={filtered} mayAdd={mayAdd} />}
+                />
+            </ListCard>
             <Suspense>{adding && <CompanyAddSheet onClose={() => setAdding(false)} />}</Suspense>
         </div>
     );

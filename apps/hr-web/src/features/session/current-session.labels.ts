@@ -13,6 +13,8 @@ export const SHELL_TEXT = {
     recoveryCodes: "Kode Cadangan",
     signOut: "Keluar",
     openEmployeeApp: "Buka Aplikasi Karyawan",
+    /** The labels of the menu groups (`docs/modules/organization/ui.md`). CSS makes them uppercase. */
+    menuGroups: { main: "Utama", organization: "Organisasi", access: "Akses" },
 } as const;
 
 export const START_TEXT = {

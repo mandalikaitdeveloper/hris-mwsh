@@ -11,7 +11,7 @@ type Props = {
     username: string;
     onSignOut: () => void;
     signingOut: boolean;
-    /** Only the initials show; the name stays for a screen reader. */
+    /** Only the initials show; the name stays for a screen reader. The full form stands on the dark sidebar. */
     compact?: boolean;
     className?: string;
 };
@@ -20,14 +20,25 @@ export function AccountMenu({ name, username, onSignOut, signingOut, compact = f
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className={cn("min-w-0 justify-start px-2", className)}>
+                <Button variant="ghost" className={cn("min-w-0 justify-start px-2 text-left", className)}>
                     <span
                         aria-hidden
                         className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground"
                     >
                         {initials(name)}
                     </span>
-                    <span className={compact ? "sr-only" : "truncate"}>{name}</span>
+                    {compact ? (
+                        <span className="sr-only">{name}</span>
+                    ) : (
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate">{name}</span>
+                            {username && (
+                                <span className="truncate text-help font-normal text-sidebar-muted uppercase">
+                                    {username}
+                                </span>
+                            )}
+                        </span>
+                    )}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
