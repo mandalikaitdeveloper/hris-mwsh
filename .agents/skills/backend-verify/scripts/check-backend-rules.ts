@@ -155,11 +155,14 @@ const splitArgs = (code: string): string[] => {
     return args.map((a) => a.trim()).filter((a) => a !== "");
 };
 
-/** Bodies of the functions and methods of a file by name. gofmt puts the closing brace at the start of a line. */
-const functionsOf = (file: Source): Map<string, string> => {
+/**
+ * Bodies of the methods of `*handlers` in a file by name. A Service method or a query function may have the same name, so
+ * only the receiver tells the handler. gofmt puts the closing brace at the start of a line.
+ */
+const handlersOf = (file: Source): Map<string, string> => {
     const bodies = new Map<string, string>();
     const all = file.text.join("\n");
-    for (const m of all.matchAll(/^func (?:\([^)]*\) )?(\w+)[\s\S]*?^}/gm)) if (m[1]) bodies.set(m[1], m[0]);
+    for (const m of all.matchAll(/^func \(\w+ \*handlers\) (\w+)[\s\S]*?^}/gm)) if (m[1]) bodies.set(m[1], m[0]);
     return bodies;
 };
 
@@ -180,7 +183,7 @@ const checkOperations = (file: Source, siblings: Source[], hits: Hit[]): void =>
     for (const m of code.matchAll(/\bhuma\.(Get|Post|Put|Patch|Delete|Head)\(/g)) {
         add("H01", lineAt(m.index), `huma.${m[1]} invents the operation id; use huma.Register with an Operation`);
     }
-    const handlers = new Map(siblings.flatMap((s) => [...functionsOf(s)]));
+    const handlers = new Map(siblings.flatMap((s) => [...handlersOf(s)]));
     for (const m of code.matchAll(/\bhuma\.Register\(/g)) {
         const line = lineAt(m.index);
         const open = m.index + m[0].length - 1;
@@ -214,7 +217,7 @@ const checkOperations = (file: Source, siblings: Source[], hits: Hit[]): void =>
             } else if (!key && refName && handler && !requiredRef) {
                 add("H08", line, `${name} documents the reference ${refName}, but its handler calls no RequireReference`);
             }
-            if (!handler) add("H08", line, `${name}: handler not found in the module; use a method, not a function literal`);
+            if (!handler) add("H08", line, `${name}: handler not found in the module; use a method of *handlers, not a function literal`);
         } else if ((group === "me" || group === "account") && key && key !== "session") {
             add("H08", line, `${name} is an operation of the own rows and declares ${key}; its group checks a session only (S20)`);
         } else if (group === "public" && key !== "public") {

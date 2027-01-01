@@ -238,6 +238,23 @@ describe("operations", () => {
         expect(run(operation("r.HR", key("permission.LeaveWrite")), `\t// ${require("LeaveWrite").trim().replaceAll("\n", " ")}\n`)).toEqual(["H08 modules/leave/routes.go:4"]);
     });
 
+    test("H08 reads the handler, not another function with its name in the module", () => {
+        const route = routes(operation("r.HR", key("permission.LeaveRead")));
+        // The order of readdir differs between machines. 20 such files make it unlikely that handlers_hr.go comes last.
+        const module = (handlerCheck: string, otherCheck: string) => ({
+            "internal/modules/leave/routes.go": route,
+            "internal/modules/leave/handlers_hr.go": handler(handlerCheck),
+            ...Object.fromEntries(
+                Array.from({ length: 20 }, (_, i) => [
+                    `internal/modules/leave/${String.fromCharCode(97 + i)}_store.go`,
+                    `package leave\n\nfunc (s *store${i}) list(act actor.Actor) error {\n${otherCheck}\treturn nil\n}\n`,
+                ]),
+            ),
+        });
+        expect(ids(module(require("LeaveRead"), ""))).toEqual([]);
+        expect(ids(module("", require("LeaveRead")))).toEqual(["H08 modules/leave/routes.go:4"]);
+    });
+
     test("H08 checks a reference", () => {
         const reference = '\t\tExtensions: map[string]any{"x-reference": permission.RefLeave},\n';
         const check = "\tif err := act.RequireReference(permission.RefLeave); err != nil {\n\t\treturn nil, err\n\t}\n";
