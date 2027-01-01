@@ -80,4 +80,9 @@ describe("LevelButtons (DS-F09, DS-A02)", () => {
         await user.click(radio("Kelola"));
         expect(onChange).not.toHaveBeenCalled();
     });
+
+    it("names the text that explains it", () => {
+        render(<LevelButtons label="Modul" aria-describedby="why" value="none" onChange={() => {}} options={levels} />);
+        expect(screen.getByRole("radiogroup", { name: "Modul" }).getAttribute("aria-describedby")).toBe("why");
+    });
 });

@@ -10,13 +10,17 @@ type Props = {
     options: RadioOption[];
     disabled?: boolean;
     className?: string;
+    /** The text that explains the levels, or why one is closed. */
+    "aria-describedby"?: string;
 };
 
 /** One row of buttons for one level, such as the rights of a module (DS-F09). Tab enters the row, the arrows choose. */
-export function LevelButtons({ label, value, onChange, options, disabled, className }: Props) {
+export function LevelButtons(props: Props) {
+    const { label, value, onChange, options, disabled, className } = props;
     return (
         <Primitive.Root
             aria-label={label}
+            aria-describedby={props["aria-describedby"]}
             value={value}
             onValueChange={onChange}
             disabled={disabled}
