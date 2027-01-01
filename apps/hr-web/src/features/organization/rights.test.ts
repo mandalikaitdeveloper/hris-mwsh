@@ -1,6 +1,19 @@
 import { expect, test } from "vitest";
 import { MODULES } from "./fake-api";
-import { chooseLevel, heldRights, levelChoices, levelOf, NO_LEVEL, type Rights, toggleOpen, toRights } from "./rights";
+import {
+    chooseLevel,
+    copyRights,
+    countOf,
+    diffOf,
+    heldRights,
+    levelChoices,
+    levelOf,
+    NO_LEVEL,
+    type Rights,
+    searchModules,
+    toggleOpen,
+    toRights,
+} from "./rights";
 import { replaceKeysBody } from "./rights.schema";
 
 const [tree, people] = MODULES;
@@ -62,4 +75,50 @@ test("the request holds opaque keys, a reason of the list, and a version", () =>
     expect(replaceKeysBody.safeParse(body).success).toBe(true);
     expect(replaceKeysBody.safeParse({ ...body, reason: "x" }).success).toBe(false);
     expect(replaceKeysBody.safeParse({ ...body, keys: Array(101).fill(see) }).success).toBe(false);
+});
+
+test("the count of a module is its level and its actions that are held, of all of them", () => {
+    expect(countOf(tree, rights())).toEqual({ held: 0, all: 3 });
+    expect(countOf(tree, rights(edit, erase))).toEqual({ held: 2, all: 3 });
+    expect(countOf(people, rights("people:see"))).toEqual({ held: 1, all: 1 });
+});
+
+test("the difference counts the keys that the draft adds and takes", () => {
+    expect(diffOf(MODULES, [see], rights(see))).toEqual({ added: 0, removed: 0 });
+    expect(diffOf(MODULES, [see, erase], rights(see, edit))).toEqual({ added: 1, removed: 1 });
+    // A tick alone brings the level that it needs.
+    expect(diffOf(MODULES, [], { ...rights(), [erase]: true })).toEqual({ added: 2, removed: 0 });
+});
+
+test("the search finds a module by its name, and an extra right by its name", () => {
+    const found = (text: string) =>
+        searchModules(MODULES, text).map(({ label, actions }) => [label, actions.map((action) => action.label)]);
+    expect(found(" ")).toHaveLength(2);
+    expect(found("struktur")).toEqual([["Struktur Organisasi", ["Hapus permanen", "Atur hak akses"]]]);
+    expect(found("PERMANEN")).toEqual([["Struktur Organisasi", ["Hapus permanen"]]]);
+    expect(found("kelola").map(([label]) => label)).toEqual(["Struktur Organisasi", "Pengguna"]);
+    expect(found("zzz")).toEqual([]);
+});
+
+test("a copy takes each right that the actor may give from the source (L11)", () => {
+    const copied = copyRights(MODULES, rights(see, erase), [see, edit]);
+    expect(held(copied.rights)).toEqual([edit, see]);
+    expect(copied.kept).toEqual([]);
+});
+
+test("a copy keeps the target value of a right that the actor may not give, and names it (BR9, BR19)", () => {
+    const kept = copyRights(MODULES, rights(see, give), ["people:see", "people:edit"]);
+    // "Atur hak akses" stays, so the level that it needs stays too.
+    expect(held(kept.rights)).toEqual(["people:see", give, see].sort());
+    expect(kept.kept).toEqual(["Struktur Organisasi: Atur hak akses", "Pengguna: Kelola"]);
+});
+
+test("a copy leaves out a right that needs one the actor may not give", () => {
+    const module = {
+        ...tree,
+        levels: tree.levels.map((level) => ({ ...level, grantable: false })),
+    };
+    const copied = copyRights([module], toRights([module], []), [see, erase]);
+    expect(heldRights([module], copied.rights)).toEqual([]);
+    expect(copied.kept).toEqual(["Struktur Organisasi: Lihat", "Struktur Organisasi: Hapus permanen"]);
 });

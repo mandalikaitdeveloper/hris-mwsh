@@ -76,3 +76,65 @@ export function summaryOf(modules: RightsModule[], keys: readonly string[]) {
         return names.length > 0 ? [{ label: module.label, text: names.join(", ") }] : [];
     });
 }
+
+/** The level and the extra rights that a module gives, of all that it has: the "n/m" of the navigation. */
+export function countOf(module: RightsModule, rights: Rights) {
+    const held = heldIn(module, rights);
+    const level = levelOf(module, rights) === NO_LEVEL ? 0 : 1;
+    return {
+        held: level + module.actions.filter(({ key }) => held.has(key)).length,
+        all: (module.levels.length > 0 ? 1 : 0) + module.actions.length,
+    };
+}
+
+/** How many keys the draft adds to the stored ones, and how many it takes. */
+export function diffOf(modules: RightsModule[], keys: readonly string[], rights: Rights) {
+    const chosen = heldRights(modules, rights);
+    return {
+        added: chosen.filter((key) => !keys.includes(key)).length,
+        removed: keys.filter((key) => !chosen.includes(key)).length,
+    };
+}
+
+/** A module by its name keeps every extra right; else only the ones that match. */
+export function searchModules(modules: RightsModule[], text: string): RightsModule[] {
+    const wanted = text.trim().toLowerCase();
+    const has = (value: string) => value.toLowerCase().includes(wanted);
+    return modules.flatMap((module) => {
+        if (has(module.label)) return [module];
+        const actions = module.actions.filter(({ label, help }) => has(label) || has(help));
+        const level = module.levels.some(({ label, help }) => has(label) || has(help));
+        return actions.length > 0 || level ? [{ ...module, actions }] : [];
+    });
+}
+
+/** Whether a key, or one that it needs, is a key that `blocked` names. */
+function needs(module: RightsModule, key: string, blocked: (key: string) => boolean): boolean {
+    const right = everyRight(module).find((one) => one.key === key);
+    return blocked(key) || (right?.requires.some((needed) => needs(module, needed, blocked)) ?? false);
+}
+
+/**
+ * The rights of another role in the draft (L11). A right that the actor may give takes the value of the source; each
+ * other one keeps the value of the target. `kept` names the ones that therefore differ from the source.
+ */
+export function copyRights(modules: RightsModule[], target: Rights, source: readonly string[]) {
+    const wanted = toRights(modules, source);
+    const rights: Rights = { ...target };
+    const kept: string[] = [];
+    for (const module of modules) {
+        const [old, from] = [heldIn(module, target), heldIn(module, wanted)];
+        const closed = (key: string) => {
+            const right = everyRight(module).find((one) => one.key === key);
+            return right?.grantable === false && !old.has(key);
+        };
+        for (const { key, label, grantable } of everyRight(module)) {
+            // A right that needs a closed one would be refused by the API.
+            rights[key] = grantable ? from.has(key) && !needs(module, key, closed) : old.has(key);
+            // Named: a closed right that differs, and a right of the source that a closed one keeps out.
+            const differs = grantable ? from.has(key) && !rights[key] : old.has(key) !== from.has(key);
+            if (differs) kept.push(`${module.label}: ${label}`);
+        }
+    }
+    return { rights, kept };
+}

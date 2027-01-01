@@ -2,17 +2,16 @@ import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
 import { can } from "@hris/web-core/rights";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ShieldCheck, Trash2 } from "lucide-react";
+import { Copy, Eye, ShieldCheck, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { useRights } from "#/components/layout/use-rights";
 import { PANEL_TEXT } from "../chart.labels";
 import { ORGANIZATION_TEXT } from "../organization.labels";
-import { contextOf, type Place, roleLink } from "../organization.mode";
+import { contextOf, type Place } from "../organization.mode";
 import { organizationQueries } from "../organization.queries";
 import type { CompanyRole, Structure } from "../organization.server";
 import { summaryOf } from "../rights";
-import { RIGHTS_TEXT } from "../rights.labels";
+import { COPY_FROM, RIGHTS_TEXT } from "../rights.labels";
 import { DataStates } from "./data-states";
 import { HolderList } from "./holder-list";
 import { PanelSection, PanelSheet } from "./panel-sheet";
@@ -27,11 +26,14 @@ type Props = {
     onRemove: (() => void) | undefined;
     /** Whether the person may change the rights. */
     mayGrant: boolean;
+    /** Opens the rights dialog; `copy` opens the choice of another Jabatan with it. */
+    onRights: (copy: boolean) => void;
     onClose: () => void;
 };
 
 /** The panel of a Jabatan: what it is, what it may do, who holds it, and its delete (L9). */
-export function RolePanel({ place, role, name, path, structure, onRemove, mayGrant, onClose }: Props) {
+export function RolePanel(props: Props) {
+    const { place, role, name, path, structure, onRemove, mayGrant, onRights, onClose } = props;
     const read = useQuery(organizationQueries.role(place, role.id));
     const context = contextOf(place);
     const { rights } = useRights(context);
@@ -80,12 +82,23 @@ export function RolePanel({ place, role, name, path, structure, onRemove, mayGra
                                         ))}
                                     </ul>
                                 )}
-                                {mayGrant && !data.is_own && (
-                                    <Button asChild className="self-start">
-                                        <Link {...roleLink(place, role.id)}>
+                                {mayGrant && !data.is_own ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button onClick={() => onRights(false)}>
                                             <ShieldCheck aria-hidden />
                                             {PANEL_TEXT.grant}
-                                        </Link>
+                                        </Button>
+                                        {structure.roles.length > 1 && (
+                                            <Button variant="outline" onClick={() => onRights(true)}>
+                                                <Copy aria-hidden />
+                                                {COPY_FROM.jabatan.button}
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <Button variant="outline" className="self-start" onClick={() => onRights(false)}>
+                                        <Eye aria-hidden />
+                                        {RIGHTS_TEXT.view}
                                     </Button>
                                 )}
                             </PanelSection>

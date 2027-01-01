@@ -14,9 +14,10 @@ import { addGroupRoleFn, removeGroupRoleFn, renameGroupRoleFn } from "../group-r
 import type { GroupRole } from "../group-roles.server";
 import { count } from "../organization.labels";
 import { GROUP_ROLES, organizationQueries } from "../organization.queries";
+import type { RoleSearch } from "../organization.schema";
 import { GROUP_ROLE_TEXT, groupRoleInUse } from "../rights.labels";
 import { DataStates, EmptyState } from "./data-states";
-import { DeleteDialog, NameSheet } from "./lazy-overlays";
+import { DeleteDialog, GroupRoleRightsDialog, NameSheet } from "./lazy-overlays";
 import { PageHeader } from "./page-header";
 import { type RowAction, RowMenu } from "./row-menu";
 import { useDeletedFocus } from "./use-deleted-focus";
@@ -24,8 +25,14 @@ import { useDeletedFocus } from "./use-deleted-focus";
 type Panel = { kind: "add" } | { kind: "rename"; role: GroupRole } | { kind: "remove"; role: GroupRole };
 const context = { kind: "group" } as const;
 
+type Props = {
+    /** The role whose rights are open, from the address (L10). */
+    search: RoleSearch;
+    onSearch: (next: RoleSearch, replace?: boolean) => void;
+};
+
 /** The roles of the setup work. They hold Group rights only (BR11). */
-export function GroupRolesPage() {
+export function GroupRolesPage({ search, onSearch }: Props) {
     const [panel, setPanel] = useState<Panel>();
     const { rights } = useRights(group);
     const refreshKeys = useRefresh();
@@ -85,8 +92,8 @@ export function GroupRolesPage() {
                                             <TableRow key={role.id}>
                                                 <TableCell>
                                                     <Link
-                                                        to="/group/roles/$roleId"
-                                                        params={{ roleId: role.id }}
+                                                        to="/group/roles"
+                                                        search={{ role: role.id }}
                                                         className={cn(
                                                             "inline-flex min-h-6 items-center rounded-md border border-transparent text-sm font-bold wrap-anywhere underline-offset-4 hover:underline",
                                                             focusRing,
@@ -124,6 +131,12 @@ export function GroupRolesPage() {
                     )}
                 </DataStates>
             </ListCard>
+            <Suspense>
+                {/* An id that the list does not hold opens nothing. */}
+                {roles.data?.some(({ id }) => id === search.role) && search.role && (
+                    <GroupRoleRightsDialog key={search.role} roleId={search.role} onClose={() => onSearch({}, true)} />
+                )}
+            </Suspense>
             <Suspense>
                 {(panel?.kind === "add" || panel?.kind === "rename") && (
                     <NameSheet

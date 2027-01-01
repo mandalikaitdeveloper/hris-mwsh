@@ -1,10 +1,12 @@
 import { group } from "@hris/web-core/active-context";
-import { screen, within } from "@testing-library/react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { failure, renderScreen } from "../../../../test/screen";
-import { GROUP_ROLE, GROUP_ROLES } from "../fake-api";
+import { GROUP_ROLE, GROUP_ROLE_RIGHTS, GROUP_ROLES } from "../fake-api";
 import * as functions from "../group-roles.functions";
+import { roleSearch } from "../organization.schema";
 import { GroupRolesPage } from "./group-roles-page";
 
 vi.mock("../organization.functions");
@@ -16,10 +18,17 @@ const ALL = ["read", "write", "delete"].map((action) => `group_role:${action}`);
 beforeEach(() => {
     vi.resetAllMocks();
     server.listGroupRolesFn.mockResolvedValue(GROUP_ROLES);
+    server.getGroupRoleFn.mockResolvedValue(GROUP_ROLE_RIGHTS);
 });
 
-async function open(keys = ALL) {
-    const view = await renderScreen("/group/roles", () => <GroupRolesPage />, keys);
+function Page() {
+    const search = roleSearch.parse(useSearch({ strict: false }));
+    const navigate = useNavigate();
+    return <GroupRolesPage search={search} onSearch={(next) => void navigate({ to: ".", search: next })} />;
+}
+
+async function open(keys = ALL, query = "") {
+    const view = await renderScreen(`/group/roles${query}`, () => <Page />, keys);
     await screen.findByRole("heading", { level: 1, name: "Role Grup" });
     return { ...view, user: userEvent.setup() };
 }
@@ -38,7 +47,29 @@ test("each role shows its people and its rights; the system role holds every rig
     expect(cells(/^HR Pusat/)).toEqual(["HR Pusat", "2", "3 modul"]);
     missing("Aksi Administrator Sistem");
     await button("Aksi HR Pusat");
-    expect(screen.getByRole("link", { name: "HR Pusat" }).getAttribute("href")).toBe(`/group/roles/${GROUP_ROLE}`);
+    expect(screen.getByRole("link", { name: "HR Pusat" }).getAttribute("href")).toBe(`/group/roles?role=${GROUP_ROLE}`);
+});
+
+test("a row opens the rights dialog by the address, and closing it leaves the list (L10)", async () => {
+    const { user, router } = await open();
+    await user.click(await screen.findByRole("link", { name: "HR Pusat" }));
+    await screen.findByRole("dialog", { name: "Hak Akses · HR Pusat" });
+    expect(router.state.location.search).toEqual({ role: GROUP_ROLE });
+    await user.click(await button("Tutup"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(router.state.location.search).toEqual({});
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("HR Pusat"));
+});
+
+test("a shared address opens the dialog; an id of no role opens none (L5)", async () => {
+    const view = await open(ALL, `?role=${GROUP_ROLE}`);
+    await screen.findByRole("dialog", { name: "Hak Akses · HR Pusat" });
+    view.unmount();
+    server.getGroupRoleFn.mockClear();
+    await open(ALL, "?role=99999999-9999-4999-8999-999999999999");
+    await screen.findByText("HR Pusat");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(server.getGroupRoleFn).not.toHaveBeenCalled();
 });
 
 test("a reader has no action (FS12)", async () => {
@@ -93,7 +124,8 @@ test("AC15: a delete asks first, and a held role says by how many (FF08)", async
     const { user } = await open();
     await user.click(await button("Aksi HR Pusat"));
     await user.click(await screen.findByRole("menuitem", { name: "Hapus" }));
-    await screen.findByRole("alertdialog", { name: "Hapus role HR Pusat?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Hapus role HR Pusat?" });
+    within(dialog).getByText("Tindakan ini tidak dapat dibatalkan.");
     expect(server.removeGroupRoleFn).not.toHaveBeenCalled();
     await user.click(await button("Hapus"));
     expect((await screen.findByRole("alert")).textContent).toBe("Role ini masih dipegang 2 orang.");

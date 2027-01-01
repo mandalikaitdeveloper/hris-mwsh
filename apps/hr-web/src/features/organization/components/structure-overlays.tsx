@@ -10,11 +10,20 @@ import { organizationQueries, structureKeys } from "../organization.queries";
 import type { CompanyRole, Division, Structure } from "../organization.server";
 import type { PanelSearch } from "../organization.schema";
 import { roleName } from "../organization.tree";
-import { CompanyPanel, DeleteDialog, DivisionPanel, DivisionSheet, RolePanel, RoleSheet } from "./lazy-overlays";
+import {
+    CompanyPanel,
+    DeleteDialog,
+    DivisionPanel,
+    DivisionSheet,
+    RolePanel,
+    RoleRightsDialog,
+    RoleSheet,
+} from "./lazy-overlays";
 
 type Action =
     | { kind: "division"; parentId?: string }
     | { kind: "role"; divisionId: string }
+    | { kind: "rights"; roleId: string; copy: boolean }
     | { kind: "remove-division"; division: Division }
     | { kind: "remove-role"; role: CompanyRole; name: string };
 
@@ -63,20 +72,24 @@ export function StructureOverlays({ place, companyName, panel, onOpen, onClose, 
                     refresh={refresh}
                 />
             )}
-            {data && action && (
-                <Opened
-                    action={action}
-                    place={place}
-                    data={data}
-                    scope={scope}
-                    refresh={refresh}
-                    onClose={() => setAction(undefined)}
-                    onDeleted={(id) => {
-                        onDeleted(id);
-                        onClose();
-                    }}
-                />
-            )}
+            {/* Its own boundary: the panel stays while the part of the action loads. */}
+            <Suspense>
+                {data && action && (
+                    <Opened
+                        action={action}
+                        place={place}
+                        data={data}
+                        companyName={companyName}
+                        scope={scope}
+                        refresh={refresh}
+                        onClose={() => setAction(undefined)}
+                        onDeleted={(id) => {
+                            onDeleted(id);
+                            onClose();
+                        }}
+                    />
+                )}
+            </Suspense>
         </Suspense>
     );
 }
@@ -112,6 +125,7 @@ function Panel(props: PanelProps) {
                 path={path}
                 structure={data}
                 mayGrant={may("replaceKeys")}
+                onRights={(copy) => setAction({ kind: "rights", roleId: role.id, copy })}
                 onRemove={may("removeRole") ? () => setAction({ kind: "remove-role", role, name }) : undefined}
                 onClose={onClose}
             />
@@ -141,13 +155,24 @@ type OpenedProps = {
     action: Action;
     place: Place;
     data: Structure;
+    companyName: string | undefined;
     scope: string | undefined;
     refresh: () => void;
     onClose: () => void;
     onDeleted: (id: string) => void;
 };
 
-function Opened({ action, place, data, scope, refresh, onClose, onDeleted }: OpenedProps) {
+/** The other Jabatan of the Company, as sources of a copy (L11). */
+const sourcesOf = ({ divisions, roles }: Structure, roleId: string) =>
+    roles.flatMap((role) => {
+        const division = divisions.find(({ id }) => id === role.division_id);
+        return role.id !== roleId && division
+            ? [{ id: role.id, name: roleName(division.name, role.position_name) }]
+            : [];
+    });
+
+function Opened(props: OpenedProps) {
+    const { action, place, data, companyName, scope, refresh, onClose, onDeleted } = props;
     const shared = { scope, onClose, refresh };
     const calls = structureCalls(place);
     const { uncertain } = ORGANIZATION_TEXT;
@@ -156,6 +181,17 @@ function Opened({ action, place, data, scope, refresh, onClose, onDeleted }: Ope
             return <DivisionSheet {...shared} place={place} divisions={data.divisions} parentId={action.parentId} />;
         case "role":
             return <RoleSheet {...shared} place={place} structure={data} divisionId={action.divisionId} />;
+        case "rights":
+            return (
+                <RoleRightsDialog
+                    place={place}
+                    roleId={action.roleId}
+                    companyName={companyName}
+                    sources={sourcesOf(data, action.roleId)}
+                    copy={action.copy}
+                    onClose={onClose}
+                />
+            );
         case "remove-division":
             return (
                 <DeleteDialog

@@ -45,6 +45,8 @@ type Props = {
     /** A separate entry above the list. The filter keeps it (DS-HR02). */
     pinned?: SearchOption;
     className?: string;
+    /** Opens the list when the choice appears, for a caller whose button asked for it. */
+    defaultOpen?: boolean;
     /** More classes for the plain text of one entry, for example its color on a dark surface. */
     plainClassName?: string;
     /**
@@ -71,9 +73,9 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 export function SearchChoice(props: Props) {
     const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName, trigger } =
         props;
-    const { placeholder = "", onSearch, busy = false } = props;
+    const { placeholder = "", onSearch, busy = false, defaultOpen = false } = props;
     const id = useId();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen);
     const [query, setQuery] = useState("");
     const [pointed, setActive] = useState(0);
     // An answer of the server may leave the chosen option out. The button still names it.

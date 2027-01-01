@@ -190,9 +190,39 @@ test("L9: the panel of a Jabatan shows its Position, order, people, rights, and 
     );
     within(panel).getByRole("link", { name: "Budi Santoso" });
     within(panel).getByText("dan 2 orang lainnya");
-    expect(within(panel).getByRole("link", { name: "Atur Hak Akses" }).getAttribute("href")).toBe(
-        `${ADDRESS}/roles/${JABATAN}`,
-    );
+    within(panel).getByRole("button", { name: "Atur Hak Akses" });
+});
+
+test("L9: Atur Hak Akses opens the dialog above the panel, and closing it returns to the button (DS-A07)", async () => {
+    const { user, router } = await open(COMPANY_ALL, `?role=${JABATAN}`);
+    await user.click(await button("Atur Hak Akses"));
+    await screen.findByRole("dialog", { name: "Hak Akses · HR · Manager" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Hak Akses/ })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Atur Hak Akses" })));
+    expect(router.state.location.search).toEqual({ role: JABATAN });
+});
+
+test("L9, L11: Salin dari Jabatan Lain opens the dialog with the other Jabatan to choose", async () => {
+    const { user } = await open(COMPANY_ALL, `?role=${JABATAN}`);
+    await user.click(await button("Salin dari Jabatan Lain"));
+    await screen.findByRole("combobox", { name: "Cari jabatan" });
+    expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual(["Direksi · Direktur"]);
+});
+
+test("a navigation that closes the panel asks first when the dialog has a draft (DS-O05)", async () => {
+    const { user, router } = await open();
+    await user.click(await button("HR · Manager, 3 orang"));
+    await user.click(await button("Atur Hak Akses"));
+    const dialog = await screen.findByRole("dialog", { name: "Hak Akses · HR · Manager" });
+    const module = within(dialog).getByRole("region", { name: "Struktur Organisasi" });
+    await user.click(within(module).getByRole("radio", { name: "Kelola" }));
+    // The memory history of a test blocks no Back; a browser blocks both the same way.
+    await act(async () => void router.navigate({ to: ".", search: {} }));
+    await screen.findByRole("alertdialog", { name: "Buang perubahan?" });
+    await user.click(await button("Buang"));
+    await closed();
+    expect(router.state.location.search).toEqual({});
 });
 
 test("the own Jabatan is text only, without the way to change its rights (BR8)", async () => {
@@ -200,7 +230,9 @@ test("the own Jabatan is text only, without the way to change its rights (BR8)",
     await open(COMPANY_ALL, `?role=${JABATAN}`);
     await screen.findByText("Anda tidak dapat mengubah hak akses Anda sendiri.");
     screen.getByText("Belum ada hak akses");
-    expect(screen.queryByRole("link", { name: "Atur Hak Akses" })).toBeNull();
+    missing("Atur Hak Akses");
+    missing("Salin dari Jabatan Lain");
+    await button("Lihat Hak Akses");
 });
 
 test("AC15: a Jabatan with people cannot be deleted, and the panel says why", async () => {
@@ -449,7 +481,12 @@ test("AC6: each action shows only with its own right (FS12)", async () => {
     const role = await open(["organization:read"], `?role=${JABATAN}`);
     await screen.findByRole("dialog", { name: "HR · Manager" });
     missing("Hapus Jabatan");
-    expect(screen.queryByRole("link", { name: "Atur Hak Akses" })).toBeNull();
+    missing("Atur Hak Akses");
+    missing("Salin dari Jabatan Lain");
+    await role.user.click(await button("Lihat Hak Akses"));
+    const dialog = await screen.findByRole("dialog", { name: "Hak Akses · HR · Manager" });
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Simpan Hak Akses" })).toBeNull();
     role.unmount();
     await open(["organization:read"]);
     await chart();

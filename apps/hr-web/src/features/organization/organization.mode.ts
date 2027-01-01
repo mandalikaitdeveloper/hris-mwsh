@@ -58,20 +58,11 @@ const OPERATIONS = {
 
 export const operationsOf = ({ mode }: Place) => OPERATIONS[mode];
 
-/** The address of the structure, and of the rights page of one Jabatan. */
+/** The address of the structure. */
 export const structureLink = ({ mode, companyId }: Place) =>
     mode === "group"
         ? linkOptions({ to: "/group/organization", search: { company: companyId } })
         : linkOptions({ to: "/c/$companyId/organization", params: { companyId } });
-export const roleLink = ({ mode, companyId }: Place, roleId: string) =>
-    mode === "group"
-        ? linkOptions({
-              to: "/group/organization/roles/$roleId",
-              params: { roleId },
-              search: { company: companyId },
-          })
-        : linkOptions({ to: "/c/$companyId/organization/roles/$roleId", params: { companyId, roleId } });
-
 function ownCalls(companyId: string) {
     const context = { kind: "company", companyId } as const;
     return {

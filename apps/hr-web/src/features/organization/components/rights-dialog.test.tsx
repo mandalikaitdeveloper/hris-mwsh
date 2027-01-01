@@ -1,15 +1,17 @@
+// The rights dialog of a Jabatan (both modes) and of a Group role (L10, L11).
 import { group } from "@hris/web-core/active-context";
 import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { COMPANY } from "../../../../test/mock-api";
 import { failure, renderScreen } from "../../../../test/screen";
-import { GROUP_ROLE, GROUP_ROLE_RIGHTS, JABATAN, ROLE_RIGHTS } from "../fake-api";
+import { GROUP_ROLE, GROUP_ROLE_RIGHTS, GROUP_ROLES, JABATAN, ROLE_RIGHTS } from "../fake-api";
 import * as groupRoles from "../group-roles.functions";
 import * as functions from "../organization.functions";
 import type { RoleRights } from "../organization.server";
-import { GroupRoleRightsPage, RoleRightsPage } from "./rights-page";
+import { GroupRoleRightsDialog, type RightsSource, RoleRightsDialog } from "./rights-dialog";
 
 vi.mock("../organization.functions");
 vi.mock("../positions.functions");
@@ -43,37 +45,64 @@ beforeEach(() => {
 
 afterEach(() => onlineManager.setOnline(true));
 
-async function show(path: string, ui: () => React.ReactNode, held: string[]) {
-    const view = await renderScreen(path, ui, held);
-    await screen.findByRole("heading", { level: 1 });
-    return { ...view, user: userEvent.setup() };
-}
-const open = (held = COMPANY_ALL) =>
-    show(
-        `/c/${COMPANY}/organization/roles/${JABATAN}`,
-        () => <RoleRightsPage place={{ mode: "company", companyId: COMPANY }} roleId={JABATAN} />,
-        held,
+const SOURCE = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
+const SOURCES: RightsSource[] = [{ id: SOURCE, name: "Direksi · Direktur" }];
+
+/** The dialog opens from a button, so it has a place to give the focus back to. */
+function Opener({ children }: { children: (close: () => void) => ReactNode }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <button type="button" onClick={() => setOpen(true)}>
+                Buka dialog
+            </button>
+            {open && children(() => setOpen(false))}
+        </>
     );
+}
+async function show(path: string, ui: (close: () => void) => ReactNode, held: string[]) {
+    const view = await renderScreen(path, () => <Opener>{ui}</Opener>, held);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Buka dialog" }));
+    await screen.findByRole("dialog", { name: /^Hak Akses · / });
+    await screen.findByRole("region", { name: "Pengguna" });
+    return { ...view, user };
+}
+const jabatan =
+    (over: Partial<Parameters<typeof RoleRightsDialog>[0]> = {}) =>
+    (close: () => void) => (
+        <RoleRightsDialog
+            place={{ mode: "company", companyId: COMPANY }}
+            roleId={JABATAN}
+            sources={SOURCES}
+            onClose={close}
+            {...over}
+        />
+    );
+const open = (held = COMPANY_ALL, over: Parameters<typeof jabatan>[0] = {}) =>
+    show(`/c/${COMPANY}/organization`, jabatan(over), held);
 const openPrepared = (held = GROUP_ALL) =>
     show(
-        `/group/organization/roles/${JABATAN}?company=${COMPANY}`,
-        () => <RoleRightsPage place={{ mode: "group", companyId: COMPANY }} roleId={JABATAN} companyName="PT A" />,
+        `/group/organization?company=${COMPANY}`,
+        jabatan({ place: { mode: "group", companyId: COMPANY }, companyName: "PT A" }),
         held,
     );
 const openGroupRole = (held = GROUP_ROLE_ALL) =>
-    show(`/group/roles/${GROUP_ROLE}`, () => <GroupRoleRightsPage roleId={GROUP_ROLE} />, held);
+    show("/group/roles", (close) => <GroupRoleRightsDialog roleId={GROUP_ROLE} onClose={close} />, held);
 
 type User = ReturnType<typeof userEvent.setup>;
 const button = (name: string) => screen.findByRole<HTMLButtonElement>("button", { name });
 const missing = (name: string) => expect(screen.queryByRole("button", { name })).toBeNull();
-const row = (module: string) => within(screen.getByRole("row", { name: new RegExp(`^${module}`) }));
-const level = (module: string, name: string) => row(module).getByRole<HTMLButtonElement>("radio", { name });
-const tick = (name: string) => row("Struktur Organisasi").getByRole<HTMLButtonElement>("checkbox", { name });
+const part = (module: string) => within(screen.getByRole("region", { name: module }));
+const level = (module: string, name: string) => part(module).getByRole<HTMLButtonElement>("radio", { name });
+const tick = (name: string) => part("Struktur Organisasi").getByRole<HTMLButtonElement>("checkbox", { name });
 const chosen = (module: string) =>
-    row(module)
+    part(module)
         .getAllByRole("radio")
-        .find((radio) => radio.getAttribute("aria-checked") === "true")
-        ?.closest("label")?.textContent;
+        .find((radio) => radio.getAttribute("aria-checked") === "true")?.textContent;
+const nav = (name: RegExp) =>
+    within(screen.getByRole("navigation", { name: "Modul" })).getByRole<HTMLButtonElement>("button", { name });
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 async function reason(user: User, name: string) {
     await user.click(screen.getByRole("combobox", { name: /^Alasan/ }));
     await user.click(await screen.findByRole("option", { name }));
@@ -82,37 +111,54 @@ const question = (people: number) =>
     screen.findByRole("alertdialog", { name: `Cabut hak akses dari ${people} orang?` });
 const noQuestion = () => expect(screen.queryByRole("alertdialog")).toBeNull();
 
-test("the page shows the name, the people, and the level of each module (AC5, DS-F03)", async () => {
+test("the dialog shows the name, the reach, and the level of each module (AC5, DS-F09)", async () => {
     await open();
-    screen.getByRole("heading", { level: 1, name: "HR · Manager" });
-    screen.getByText("3 orang memegang Jabatan ini");
+    screen.getByRole("dialog", { name: "Hak Akses · HR · Manager" });
+    screen.getByText("Perubahan berlaku untuk 3 orang setelah disimpan.");
+    expect(screen.queryByText(/^Berlaku untuk/)).toBeNull();
     expect(chosen("Struktur Organisasi")).toBe("Lihat");
     expect(chosen("Pengguna")).toBe("Tidak Ada");
-    screen.getByText("Budi Santoso");
-    screen.getByText("dan 2 orang lainnya");
-    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(`/c/${COMPANY}/organization`);
+    screen.getByText("Belum ada perubahan");
     expect((await button("Simpan Hak Akses")).disabled).toBe(true);
     expect(screen.queryByText(/^Lengkapi/)).toBeNull(); // nothing to save yet
     expect(server.getRoleFn).toHaveBeenCalledOnce();
 });
 
-test("a holder is a link to the person only with the read right for people, in both modes (S27, FS12)", async () => {
-    const href = () => screen.queryByRole("link", { name: "Budi Santoso" })?.getAttribute("href");
-    const id = holders[0]?.account_id;
-    const views = [
-        () => open(COMPANY_ALL),
-        () => open([...COMPANY_ALL, "account:read"]),
-        () => openPrepared(GROUP_ALL),
-        () => openPrepared([...GROUP_ALL, "account_setup:read"]),
-    ];
-    const found = [];
-    for (const show of views) {
-        const { unmount } = await show();
-        screen.getByText("Budi Santoso");
-        found.push(href());
-        unmount();
-    }
-    expect(found).toEqual([undefined, `/c/${COMPANY}/accounts/${id}`, undefined, `/group/accounts/${id}`]);
+test("the navigation counts each module, and shows one of them or all", async () => {
+    const { user } = await open();
+    nav(/^Semua Modul$/);
+    expect(nav(/^Struktur Organisasi\s*1\/3$/).getAttribute("aria-pressed")).toBe("false");
+    await user.click(nav(/^Pengguna\s*0\/1$/));
+    expect(screen.queryByRole("region", { name: "Struktur Organisasi" })).toBeNull();
+    await user.click(level("Pengguna", "Lihat"));
+    nav(/^Pengguna\s*1\/1$/);
+    await user.click(nav(/^Semua Modul$/));
+    screen.getByRole("region", { name: "Struktur Organisasi" });
+});
+
+test("the search finds modules and rights, and says when nothing matches", async () => {
+    const { user } = await open();
+    const search = screen.getByRole("textbox", { name: "Cari modul atau hak akses" });
+    await user.type(search, "permanen{Enter}");
+    tick("Hapus permanen");
+    expect(screen.queryByRole("checkbox", { name: "Atur hak akses" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Pengguna" })).toBeNull();
+    await user.clear(search);
+    await user.type(search, "zzz");
+    screen.getByText("Tidak ada hak akses yang cocok");
+    screen.getByText("Ubah pencarian, atau pilih Semua Modul.");
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("the footer counts what the draft adds and takes", async () => {
+    const { user } = await open();
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    screen.getByText("Perubahan belum disimpan");
+    screen.getByText("+1 ditambahkan");
+    expect(screen.queryByText(/dicabut$/)).toBeNull();
+    await user.click(level("Struktur Organisasi", "Tidak Ada"));
+    screen.getByText("−1 dicabut");
+    expect(screen.queryByText(/ditambahkan$/)).toBeNull();
 });
 
 test("a change needs a reason, names its reach, and sends the complete set with its version (BR5, BR13, FD11)", async () => {
@@ -120,7 +166,7 @@ test("a change needs a reason, names its reach, and sends the complete set with 
     const { user, refresh } = await open();
     await user.click(level("Struktur Organisasi", "Kelola"));
     screen.getByText("Lengkapi: Alasan.");
-    screen.getByText("Perubahan langsung berlaku untuk 3 orang.");
+    screen.getByText("Perubahan berlaku untuk 3 orang setelah disimpan.");
     expect((await button("Simpan Hak Akses")).disabled).toBe(true);
     await reason(user, "Tugas bertambah");
     await user.click(await button("Simpan Hak Akses"));
@@ -136,7 +182,7 @@ test("a change needs a reason, names its reach, and sends the complete set with 
         ["organization", group, "structure", COMPANY],
         ["organization", own, "structure", COMPANY],
     );
-    // The page stays, and the next save sends the new version.
+    // The dialog stays, and the next save sends the new version.
     expect(chosen("Struktur Organisasi")).toBe("Kelola");
     await user.click(level("Struktur Organisasi", "Lihat"));
     await reason(user, "Tugas berkurang");
@@ -217,7 +263,7 @@ test("Batal returns the focus to the button, although a browser drops it from a 
     await user.click(level("Struktur Organisasi", "Tidak Ada"));
     await reason(user, "Tugas berkurang");
     server.getRoleFn.mockImplementation(async () => {
-        screen.getByRole("heading", { level: 1 }).focus(); // happy-dom cannot blur a disabled button
+        screen.getByRole("textbox", { name: "Cari modul atau hak akses" }).focus(); // happy-dom cannot blur a disabled button
         return record;
     });
     await user.click(await button("Simpan Hak Akses"));
@@ -301,9 +347,10 @@ test("AC8: the own Jabatan is text only, and says why (BR8)", async () => {
     screen.getByText("Anda tidak dapat mengubah hak akses Anda sendiri.");
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
     missing("Simpan Hak Akses");
-    missing("Hapus");
-    row("Struktur Organisasi").getByText("Lihat");
+    part("Struktur Organisasi").getByText("Lihat");
+    screen.getByText("3 orang memegang Jabatan ini");
 });
 
 test("a reader sees text without the message of the own Jabatan (FS12, DS-O03)", async () => {
@@ -311,7 +358,8 @@ test("a reader sees text without the message of the own Jabatan (FS12, DS-O03)",
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByText("Anda tidak dapat mengubah hak akses Anda sendiri.")).toBeNull();
     missing("Simpan Hak Akses");
-    missing("Hapus");
+    screen.getByRole("textbox", { name: "Cari modul atau hak akses" });
+    await button("Tutup");
 });
 
 test("a refused save stays in the form as a message (AC8, AC9, FF06)", async () => {
@@ -352,25 +400,45 @@ test("a navigation with a changed right asks first (DS-O05)", async () => {
     expect(chosen("Struktur Organisasi")).toBe("Kelola");
 });
 
-test("a delete asks first, then opens the structure (FF08)", async () => {
-    server.removeRoleFn.mockResolvedValue(undefined);
-    const { user, router } = await open();
-    await user.click(await button("Hapus"));
-    const dialog = await screen.findByRole("alertdialog", { name: "Hapus jabatan HR · Manager?" });
-    expect(server.removeRoleFn).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole("button", { name: "Hapus" }));
-    await screen.findByText("Jabatan dihapus");
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}/organization`));
+test("Escape and Batal with a draft ask first; without one they close (DS-O05, DS-A07)", async () => {
+    const { user } = await open();
+    await user.click(await button("Batal"));
+    await closed();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Buka dialog"));
+    await user.click(screen.getByRole("button", { name: "Buka dialog" }));
+    await screen.findByRole("region", { name: "Pengguna" });
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    await user.keyboard("{Escape}");
+    await screen.findByRole("alertdialog", { name: "Buang perubahan?" });
+    await user.click(await button("Batal"));
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+    await user.click(await button("Batal"));
+    await screen.findByRole("alertdialog", { name: "Buang perubahan?" });
+    await user.click(await button("Buang"));
+    await closed();
+    noQuestion();
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("a lost answer is uncertain, never a failure, and keeps the draft (DS-M07)", async () => {
+    server.replaceRoleKeysFn.mockRejectedValue(
+        failure({ status: 0, code: "no_connection", message: "Koneksi terputus." }),
+    );
+    const { user, refresh } = await open();
+    await user.click(level("Struktur Organisasi", "Kelola"));
+    await reason(user, "Lainnya");
+    await user.click(await button("Simpan Hak Akses"));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+        "Status penyimpanan belum pasti. Periksa hak akses dahulu.",
+    );
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+    expect(refresh).toHaveBeenCalled();
 });
 
 test("AC18: the Group mode names the Company and uses its operations (BR18, DS-HR05)", async () => {
     server.replaceGroupCompanyRoleKeysFn.mockResolvedValue({ ...record, version: 6 });
     const { user } = await openPrepared();
-    screen.getByText("Berlaku untuk 1 Perusahaan: PT A.");
-    screen.getByText("Grup");
-    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(
-        `/group/organization?company=${COMPANY}`,
-    );
+    screen.getByText("Berlaku untuk 1 Perusahaan: PT A. Perubahan berlaku untuk 3 orang setelah disimpan.");
     await user.click(level("Struktur Organisasi", "Tidak Ada"));
     await reason(user, "Penyiapan awal");
     await user.click(await button("Simpan Hak Akses"));
@@ -389,12 +457,11 @@ test("AC18: the Group mode names the Company and uses its operations (BR18, DS-H
     expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
 });
 
-test("a Group role has the same editor with its own operations and texts (BR11)", async () => {
+test("a Group role has the same dialog with its own operations and texts (BR11)", async () => {
     groupServer.replaceGroupRoleKeysFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, version: 8 });
     const { user, refresh } = await openGroupRole();
-    screen.getByRole("heading", { level: 1, name: "HR Pusat" });
-    screen.getByText("2 orang memegang Role Grup ini");
-    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe("/group/roles");
+    screen.getByRole("dialog", { name: "Hak Akses · HR Pusat" });
+    screen.getByText("Hak akses untuk menyiapkan semua Perusahaan. Perubahan berlaku untuk 2 orang setelah disimpan.");
     await user.click(tick("Hapus permanen"));
     await reason(user, "Lainnya");
     await user.click(await button("Simpan Hak Akses"));
@@ -421,31 +488,143 @@ test("a Group role asks before its holders lose a right (FF08)", async () => {
     expect(groupServer.replaceGroupRoleKeysFn).toHaveBeenCalledOnce();
 });
 
-test("the delete dialog of a Group role holds only the texts of the copy table (DS-W10)", async () => {
-    const { user } = await openGroupRole();
-    await user.click(await button("Hapus"));
-    const dialog = await screen.findByRole("alertdialog", { name: "Hapus role HR Pusat?" });
-    within(dialog).getByText("Tindakan ini tidak dapat dibatalkan.");
+test("a Group role shows its holders, as links only with the read right for people (S27, FS12)", async () => {
+    const holders = ROLE_RIGHTS.holders;
+    groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, holders });
+    const href = () => screen.queryByRole("link", { name: "Budi Santoso" })?.getAttribute("href");
+    const found = [];
+    for (const held of [GROUP_ROLE_ALL, [...GROUP_ROLE_ALL, "account_setup:read"]]) {
+        const { unmount } = await openGroupRole(held);
+        screen.getByText("Budi Santoso");
+        screen.getByText("dan 1 orang lainnya");
+        found.push(href());
+        unmount();
+    }
+    expect(found).toEqual([undefined, `/group/accounts/${holders[0]?.account_id}`]);
 });
 
-test("the delete dialog of a Jabatan in the Group mode names its Company (DS-HR05)", async () => {
-    const { user } = await openPrepared();
-    await user.click(await button("Hapus"));
-    const dialog = await screen.findByRole("alertdialog", { name: "Hapus jabatan HR · Manager?" });
-    within(dialog).getByText(/^Berlaku untuk 1 Perusahaan: PT A\. Hak akses jabatan ini ikut terhapus\./);
-});
-
-test("AB5: the system role is text only and has no action", async () => {
+test("AB5: the system role is text only, without a copy and a save", async () => {
     groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, is_system: true, people_count: 1 });
     await openGroupRole();
     screen.getByText("Administrator Sistem tidak dapat diubah.");
+    screen.getByText("1 orang memegang Role Grup ini", { exact: false });
     expect(screen.queryByRole("radio")).toBeNull();
-    missing("Hapus");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    missing("Simpan Hak Akses");
+    await button("Tutup");
 });
 
 test("a role without a holder says so, and promises no reach", async () => {
     groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, people_count: 0 });
     await openGroupRole();
     screen.getByText("Belum ada orang yang memegangnya.");
-    expect(screen.queryByText(/^Perubahan langsung/)).toBeNull();
+    expect(screen.queryByText(/setelah disimpan/)).toBeNull();
+});
+
+const copyChoice = (kind = "Jabatan") =>
+    screen.getByRole("combobox", { name: `Sumber salinan: Salin dari ${kind} Lain` });
+async function copyFrom(user: User, name: string, kind = "Jabatan") {
+    await user.click(copyChoice(kind));
+    await user.click(await screen.findByRole("option", { name }));
+}
+const source: RoleRights = {
+    ...record,
+    id: SOURCE,
+    name: "Direksi · Direktur",
+    keys: ["tree:see", "tree:edit", "tree:give", "people:see"],
+};
+const roleAnswers = () =>
+    server.getRoleFn.mockImplementation(async ({ data }) => (data.id === SOURCE ? source : record));
+
+test("a copy loads another Jabatan into the draft and saves nothing (L11)", async () => {
+    roleAnswers();
+    server.replaceRoleKeysFn.mockResolvedValue({ ...record, version: 6 });
+    const { user } = await open();
+    await copyFrom(user, "Direksi · Direktur");
+    await screen.findByText("Pilihan diganti dengan hak akses Direksi · Direktur. Periksa, lalu simpan.");
+    screen.getByText("Tidak ikut disalin, karena Anda tidak memilikinya: Struktur Organisasi: Atur hak akses.");
+    expect(chosen("Struktur Organisasi")).toBe("Kelola");
+    expect(chosen("Pengguna")).toBe("Lihat");
+    expect(tick("Atur hak akses").getAttribute("aria-checked")).toBe("false");
+    screen.getByText("+2 ditambahkan");
+    expect(server.replaceRoleKeysFn).not.toHaveBeenCalled();
+    await reason(user, "Lainnya");
+    await user.click(await button("Simpan Hak Akses"));
+    await screen.findByText("Hak akses disimpan");
+    expect(server.replaceRoleKeysFn.mock.calls[0]?.[0].data.body).toEqual({
+        keys: ["tree:see", "tree:edit", "people:see"],
+        reason: "other",
+        version: 5,
+    });
+});
+
+test("the panel can open the dialog with the choice of the source open", async () => {
+    await renderScreen(`/c/${COMPANY}/organization`, () => <Opener>{jabatan({ copy: true })}</Opener>, COMPANY_ALL);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Buka dialog" }));
+    await screen.findByRole("option", { name: "Direksi · Direktur" });
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Cari jabatan" }));
+});
+
+test("a copy in the Group mode reads the Jabatan of that Company only (L11)", async () => {
+    server.getGroupCompanyRoleFn.mockImplementation(async ({ data }) => (data.id === SOURCE ? source : record));
+    const { user } = await openPrepared();
+    await copyFrom(user, "Direksi · Direktur");
+    await screen.findByText(/^Pilihan diganti/);
+    expect(server.getGroupCompanyRoleFn.mock.calls.at(-1)?.[0].data).toMatchObject({
+        companyId: COMPANY,
+        id: SOURCE,
+    });
+    expect(server.getRoleFn).not.toHaveBeenCalled();
+    expect(groupServer.getGroupRoleFn).not.toHaveBeenCalled();
+});
+
+test("a Group role copies from the other Group roles only (L11)", async () => {
+    const other = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
+    groupServer.listGroupRolesFn.mockResolvedValue(GROUP_ROLES);
+    groupServer.getGroupRoleFn.mockImplementation(async ({ data }) =>
+        data.id === other ? { ...GROUP_ROLE_RIGHTS, id: other, keys: ["people:see"] } : GROUP_ROLE_RIGHTS,
+    );
+    const { user } = await openGroupRole();
+    await user.click(copyChoice("Role Grup"));
+    expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual(["Administrator Sistem"]);
+    await user.click(screen.getByRole("option", { name: "Administrator Sistem" }));
+    await screen.findByText(/^Pilihan diganti dengan hak akses Administrator Sistem\./);
+    expect(chosen("Struktur Organisasi")).toBe("Tidak Ada");
+    expect(chosen("Pengguna")).toBe("Lihat");
+    expect(server.getRoleFn).not.toHaveBeenCalled();
+    expect(groupServer.replaceGroupRoleKeysFn).not.toHaveBeenCalled();
+});
+
+test("a source that cannot be read says so and keeps the draft (FF06)", async () => {
+    server.getRoleFn.mockImplementation(async ({ data }) => {
+        if (data.id === SOURCE) throw failure({ status: 500, code: "internal", message: "Terjadi kendala." });
+        return record;
+    });
+    const { user } = await open();
+    await copyFrom(user, "Direksi · Direktur");
+    expect((await screen.findByRole("alert")).textContent).toBe("Terjadi kendala.");
+    expect(chosen("Struktur Organisasi")).toBe("Lihat");
+});
+
+test("the own Group role is text only, and says why (BR8)", async () => {
+    groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, is_own: true });
+    await openGroupRole();
+    screen.getByText("Anda tidak dapat mengubah hak akses Anda sendiri.");
+    expect(screen.queryByRole("radio")).toBeNull();
+    missing("Simpan Hak Akses");
+});
+
+test("a role that cannot be read says so in the dialog, with a new try (DS-M08)", async () => {
+    groupServer.getGroupRoleFn.mockRejectedValueOnce(
+        failure({ status: 500, code: "internal", message: "Terjadi kendala." }),
+    );
+    await renderScreen(
+        "/group/roles",
+        () => <GroupRoleRightsDialog roleId={GROUP_ROLE} onClose={() => {}} />,
+        GROUP_ROLE_ALL,
+    );
+    const user = userEvent.setup();
+    await screen.findByText("Terjadi kendala.");
+    await user.click(await button("Coba Lagi"));
+    await screen.findByRole("dialog", { name: "Hak Akses · HR Pusat" });
 });
