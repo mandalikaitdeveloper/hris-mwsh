@@ -6,6 +6,7 @@ export const DivisionSheet = lazy(() => import("./division-sheet").then((part) =
 export const GroupRoleRightsDialog = lazy(() =>
     import("./rights-dialog").then((part) => ({ default: part.GroupRoleRightsDialog })),
 );
+export const GroupPanel = lazy(() => import("./group-panel").then((part) => ({ default: part.GroupPanel })));
 export const NameSheet = lazy(() => import("./name-sheet").then((part) => ({ default: part.NameSheet })));
 export const RoleRightsDialog = lazy(() =>
     import("./rights-dialog").then((part) => ({ default: part.RoleRightsDialog })),

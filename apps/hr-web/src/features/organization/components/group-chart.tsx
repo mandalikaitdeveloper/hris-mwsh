@@ -1,6 +1,5 @@
 import { SearchX } from "lucide-react";
-import { useSession } from "#/components/layout/session-context";
-import { SHELL_TEXT } from "#/features/session/current-session.labels";
+import type { ReactNode } from "react";
 import { CHART_TEXT } from "../chart.labels";
 import { foldableIds, hitsOf, isFolded, matchesName } from "../organization.chart";
 import { ORGANIZATION_TEXT } from "../organization.labels";
@@ -33,6 +32,8 @@ export function foldOfGroup(companies: ChartCompany[], reads: Reads, chart: Char
 }
 
 type Props = {
+    /** The box of the Group, at the top of the chart. */
+    groupBox: ReactNode;
     companies: ChartCompany[];
     reads: Reads;
     chart: ChartState;
@@ -41,9 +42,8 @@ type Props = {
 };
 
 /** One chart: the Group, each active Company, its Divisions, and their Jabatan (L13). */
-export function GroupChart({ companies, reads, chart, onOpen }: Props) {
+export function GroupChart({ groupBox, companies, reads, chart, onOpen }: Props) {
     const wide = useWide();
-    const { group_name } = useSession();
     const lazy = companies.length > FOLD_ABOVE;
     const shown = companies.flatMap((company, at) => {
         const read = reads[at];
@@ -88,6 +88,7 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
     if (!wide)
         return (
             <ul className="flex flex-col gap-3">
+                <li>{groupBox}</li>
                 {boxes.map(({ company, nodes, folded, view, box }) => (
                     <li key={company.id} className="flex flex-col gap-2">
                         {box}
@@ -106,12 +107,7 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
         );
     const root = {
         key: "group",
-        box: (
-            <div className="w-60 rounded-md border border-primary bg-card p-3 text-center">
-                <p className="text-body font-bold">{group_name ?? SHELL_TEXT.group}</p>
-                <p className="text-help text-muted-foreground">{CHART_TEXT.companies(companies.length)}</p>
-            </div>
-        ),
+        box: groupBox,
         children: boxes.map(({ company, nodes, folded, view, box }) => ({
             key: company.id,
             box,

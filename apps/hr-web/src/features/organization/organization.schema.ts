@@ -15,17 +15,15 @@ const openId = z.uuid().optional().catch(undefined);
 export const panelSearch = z.object({ division: openId, role: openId });
 export type PanelSearch = z.infer<typeof panelSearch>;
 
-/** The Group role whose rights dialog is open (L10). */
-export const roleSearch = z.object({ role: openId });
-export type RoleSearch = z.infer<typeof roleSearch>;
-
 /**
  * The structure in the Group mode. `company` filters the chart, `of` names the Company of an open panel when the chart
- * shows every Company, and `tab` opens the Positions.
+ * shows every Company, and `tab` opens the Positions. `of=group` is the panel of the Group, and `group_role` the open
+ * rights of a Group role (L14).
  */
 export const structureSearch = companySearch.extend({
     ...panelSearch.shape,
-    of: openId,
+    of: z.union([z.uuid(), z.literal("group")]).optional().catch(undefined),
+    group_role: openId,
     tab: z.enum(["positions"]).optional().catch(undefined),
 });
 export type StructureSearch = z.infer<typeof structureSearch>;

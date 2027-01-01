@@ -4,7 +4,7 @@
  */
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { can, type Rights } from "@hris/web-core/rights";
-import { Building2, type LucideIcon, Network, ShieldCheck, Users } from "lucide-react";
+import { Building2, type LucideIcon, Network, Users } from "lucide-react";
 import type { FileRouteTypes } from "#/routeTree.gen";
 
 export type NavGroup = "main" | "organization" | "access";
@@ -47,14 +47,6 @@ const NAVIGATION: Record<ActiveContext["kind"], readonly NavEntry[]> = {
             icon: Users,
             operation: "POST /hr/group/accounts/search",
             to: "/group/accounts",
-        },
-        {
-            screen: "group-roles",
-            group: "access",
-            label: "Role Grup",
-            icon: ShieldCheck,
-            operation: "GET /hr/group/roles",
-            to: "/group/roles",
         },
     ],
     company: [

@@ -75,6 +75,6 @@ test("the menu of each mode holds the structure as one screen, and only with its
     expect(entries(company(COMPANY), ["organization:read"])).toEqual([
         ["organization", "Struktur Organisasi", "/c/$companyId/organization"],
     ]);
-    expect(entries(group, ["group_role:read"])).toEqual([["group-roles", "Role Grup", "/group/roles"]]);
+    expect(entries(group, ["group_role:read"])).toEqual([]);
     expect(entries(group, [])).toEqual([]);
 });

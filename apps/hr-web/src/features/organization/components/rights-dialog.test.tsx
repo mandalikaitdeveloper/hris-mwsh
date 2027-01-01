@@ -88,7 +88,7 @@ const openPrepared = (held = GROUP_ALL) =>
         held,
     );
 const openGroupRole = (held = GROUP_ROLE_ALL) =>
-    show("/group/roles", (close) => <GroupRoleRightsDialog roleId={GROUP_ROLE} onClose={close} />, held);
+    show("/group/organization", (close) => <GroupRoleRightsDialog roleId={GROUP_ROLE} onClose={close} />, held);
 
 type User = ReturnType<typeof userEvent.setup>;
 const button = (name: string) => screen.findByRole<HTMLButtonElement>("button", { name });
@@ -619,7 +619,7 @@ test("a role that cannot be read says so in the dialog, with a new try (DS-M08)"
         failure({ status: 500, code: "internal", message: "Terjadi kendala." }),
     );
     await renderScreen(
-        "/group/roles",
+        "/group/organization",
         () => <GroupRoleRightsDialog roleId={GROUP_ROLE} onClose={() => {}} />,
         GROUP_ROLE_ALL,
     );

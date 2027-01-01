@@ -16,6 +16,7 @@ export const CHART_TEXT = {
     open: (name: string) => `Buka ${name}`,
     close: (name: string) => `Tutup ${name}`,
     companies: (n: number) => `${n} Perusahaan`,
+    groupRoles: (n: number) => `${n} role`,
     company: (divisions: number, roles: number) => `${divisions} divisi · ${roles} jabatan`,
     division: (roles: number, people: number) => `${roles} jabatan · ${people} orang`,
     noStructure: "Struktur belum diisi",

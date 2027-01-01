@@ -95,7 +95,7 @@ test("the menu stands in groups with a label, in both modes, and Posisi is no en
     expect(groups()).toEqual([
         ["Utama", "Beranda", "Perusahaan"],
         ["Organisasi", "Struktur Organisasi"],
-        ["Akses", "Pengguna", "Role Grup"],
+        ["Akses", "Pengguna"],
     ]);
     expect(link("Pengguna")?.getAttribute("href")).toBe("/group/accounts");
     unmount();
@@ -111,15 +111,15 @@ test("the menu stands in groups with a label, in both modes, and Posisi is no en
 });
 
 test("a group without a visible entry hides (FS12)", async () => {
-    await open("/group", session({ group_keys: ["group_role:read"] }));
+    await open("/group", session({ group_keys: ["account_setup:read"] }));
     expect(groups()).toEqual([
         ["Utama", "Beranda"],
-        ["Akses", "Role Grup"],
+        ["Akses", "Pengguna"],
     ]);
 });
 
 test("a collapsed sidebar shows a line in place of each label, and keeps the label for a screen reader", async () => {
-    await open("/group", session({ group_keys: ["company_setup:read", "group_role:read"] }), true);
+    await open("/group", session({ group_keys: ["company_setup:read", "account_setup:read"] }), true);
     expect(groups().map(([label]) => label)).toEqual(["Utama", "Akses"]);
     const lines = screen.getByRole("navigation").querySelectorAll("hr");
     expect(lines).toHaveLength(2);

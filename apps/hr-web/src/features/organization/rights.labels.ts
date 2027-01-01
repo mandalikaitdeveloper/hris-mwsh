@@ -55,9 +55,11 @@ export const GROUP_ROLE_TEXT = {
     uncertain: "Status penyimpanan belum pasti. Periksa daftar Role Grup dahulu.",
 } as const;
 
+export const groupRoleHeld = (people: number) => `Role ini masih dipegang ${people} orang.`;
+
 /** Somebody received it since the page was read: then the number is not known here. */
 export const groupRoleInUse = (people: number): FeatureErrors =>
-    people > 0 ? { in_use: `Role ini masih dipegang ${people} orang.` } : {};
+    people > 0 ? { in_use: groupRoleHeld(people) } : {};
 
 /** Where "Salin dari …" takes the rights from: a Jabatan of the same Company, or another Group role (L11). */
 export const COPY_FROM = {
