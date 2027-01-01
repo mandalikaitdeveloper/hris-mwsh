@@ -48,8 +48,14 @@ Coverage: N/A for the product categories (no product behavior, data, or screen c
 
 ## Record
 
+Review: [round 1](../reviews/2027-01-01-release-branches-code-r1.md) `REVISE` (one medium finding, fixed),
+[round 2](../reviews/2027-01-01-release-branches-code-r2.md) `APPROVED` at `787ec78`.
+
+Verify: `bun test scripts ./.agents/skills` 262 pass, 0 fail. `check:refs`, `check:workflow`, `check:skills`, and
+`check:lessons` pass. A dry run of the release gives the same tree as the first manual snapshot (`105d8fd`).
+
 Security: n/a — no production source under apps/ changed
 
 UAT: n/a — no user-visible change
 
-Lessons: PENDING
+Lessons: none — no mistake of this job is likely to repeat.
