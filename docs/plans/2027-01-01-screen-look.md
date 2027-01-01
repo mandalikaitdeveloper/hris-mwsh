@@ -96,6 +96,7 @@ Notes:
 | review-CODE | r2, r3 | codex:gpt-6-luna | 7d20f15..1fca24f | – | 0 | r2 APPROVED; r3 one medium, rejected with its proof |
 | gate | frontend | claude:opus-5.6 | 9397404 | the full web gate | 0 | 1533 tests, largest page 275 KB |
 | UAT 7a | all | claude:haiku high | 934847a, 9397404 | 15 cases and a recheck of 8 | 0 | `docs/uat/2027-01-01-screen-look.md` |
+| review-CODE | final | codex:gpt-6-luna | main..85c27bb | – | 0 | the code confirmed; one sentence of a review record corrected |
 
 ## Record
 
