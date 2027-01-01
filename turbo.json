@@ -1,0 +1,158 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@hris/api#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "API_ADDR",
+        "DB_MAX_CONNS",
+        "LOG_FORMAT",
+        "API_DRAIN",
+        "SEALED_KEYS",
+        "SEALED_KEY_CURRENT",
+        "RECOVERY_CODE_KEY",
+        "RATE_LIMIT_KEY",
+        "WEB_SERVER_SECRET"
+      ]
+    },
+    "@hris/hr-web#dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "@hris/api-client#build"
+      ],
+      "passThroughEnv": [
+        "API_URL",
+        "WEB_SERVER_SECRET",
+        "APP_NAME",
+        "APP_ICON_DIR",
+        "APP_ENV",
+        "HR_APP_URL",
+        "EMPLOYEE_APP_URL",
+        "PORT",
+        "BUILD_ID"
+      ]
+    },
+    "@hris/employee-web#dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "@hris/api-client#build"
+      ],
+      "passThroughEnv": [
+        "API_URL",
+        "WEB_SERVER_SECRET",
+        "APP_NAME",
+        "APP_ICON_DIR",
+        "APP_ENV",
+        "HR_APP_URL",
+        "EMPLOYEE_APP_URL",
+        "PORT",
+        "BUILD_ID"
+      ]
+    },
+    "worker": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "DB_MAX_CONNS",
+        "LOG_FORMAT",
+        "SEALED_KEYS",
+        "SEALED_KEY_CURRENT",
+        "RECOVERY_CODE_KEY",
+        "RATE_LIMIT_KEY",
+        "WEB_SERVER_SECRET"
+      ]
+    },
+    "check": {
+      "cache": false,
+      "dependsOn": [
+        "@hris/api-client#build"
+      ]
+    },
+    "test": {
+      "cache": false,
+      "passThroughEnv": [
+        "TEST_DATABASE_URL",
+        "TEST_APP_DATABASE_URL",
+        "REDIS_TEST_URL"
+      ],
+      "dependsOn": [
+        "@hris/api-client#build"
+      ]
+    },
+    "build": {
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "passThroughEnv": [
+        "BUILD_ID"
+      ]
+    },
+    "openapi": {
+      "cache": false
+    },
+    "start": {
+      "cache": false,
+      "persistent": true
+    },
+    "@hris/hr-web#start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "API_URL",
+        "WEB_SERVER_SECRET",
+        "APP_NAME",
+        "APP_ICON_DIR",
+        "APP_ENV",
+        "HR_APP_URL",
+        "EMPLOYEE_APP_URL",
+        "PORT",
+        "BUILD_ID"
+      ]
+    },
+    "@hris/employee-web#start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "API_URL",
+        "WEB_SERVER_SECRET",
+        "APP_NAME",
+        "APP_ICON_DIR",
+        "APP_ENV",
+        "HR_APP_URL",
+        "EMPLOYEE_APP_URL",
+        "PORT",
+        "BUILD_ID"
+      ]
+    },
+    "@hris/api-client#check": {
+      "cache": false,
+      "dependsOn": [
+        "build"
+      ]
+    },
+    "@hris/hr-web#check": {
+      "cache": false,
+      "dependsOn": [
+        "build"
+      ]
+    },
+    "@hris/employee-web#check": {
+      "cache": false,
+      "dependsOn": [
+        "build"
+      ]
+    }
+  }
+}
