@@ -47,8 +47,15 @@ Probed on 2027-01-01: the migrations go up, down to zero, and up; the contract s
 
 ## Record
 
+Review: [round 1](../reviews/2027-01-01-ci-workflow-code-r1.md) `REVISE` (one medium finding, answered with evidence),
+[round 2](../reviews/2027-01-01-ci-workflow-code-r2.md) `APPROVED` at `94ab373`.
+
+Verify: run 53164160983 on `aec5ac9` is green in 9 minutes: `ci-ok`, `repo`, `api-static`, `api-test`, and `web`. The log shows
+the migration round trip, each Go package with `-race`, and both web apps. The package `auth` takes 350 of the 457 seconds
+of the Go tests. `actionlint` 1.7.12 reports nothing.
+
 Security: n/a — no production source under apps/ changed
 
 UAT: n/a — no user-visible change
 
-Lessons: PENDING
+Lessons: none — no mistake of this job is likely to repeat.
