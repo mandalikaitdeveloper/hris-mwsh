@@ -14,23 +14,23 @@ function repo(): { root: string; git: (...args: string[]) => void } {
     const run = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd: root, stderr: "pipe" });
     if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   };
-  git("init", "-q", "-b", "main");
+  git("init", "-q", "-b", "dev");
   git("commit", "-q", "--allow-empty", "-m", "chore: base");
   return { root, git };
 }
 
-test("uses the local main while the repository has no remote", () => {
-  expect(baseRef(repo().root)).toBe("main");
+test("uses the local dev while the repository has no remote", () => {
+  expect(baseRef(repo().root)).toBe("dev");
 });
 
-test("uses origin/main when that ref exists", () => {
+test("uses origin/dev when that ref exists", () => {
   const { root, git } = repo();
-  git("update-ref", "refs/remotes/origin/main", "HEAD");
-  expect(baseRef(root)).toBe("origin/main");
+  git("update-ref", "refs/remotes/origin/dev", "HEAD");
+  expect(baseRef(root)).toBe("origin/dev");
 });
 
-test("a local branch named origin/main does not count as the remote", () => {
+test("a local branch named origin/dev does not count as the remote", () => {
   const { root, git } = repo();
-  git("branch", "origin/main");
-  expect(baseRef(root)).toBe("main");
+  git("branch", "origin/dev");
+  expect(baseRef(root)).toBe("dev");
 });

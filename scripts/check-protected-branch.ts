@@ -3,13 +3,20 @@
 // (docs/ai-development-flow.md §8.2): branch-finish runs `--branch <name>` before a push.
 // validatePush also reads `git push --porcelain`-style rows on stdin.
 
+/** The shared branches: `dev` takes a PR, `staging` and `main` take `scripts/release.ts`. */
+const PROTECTED = new Set(["dev", "staging", "main"]);
+
 /** Branch prefixes per job type (docs/ai-development-flow.md §2.0). */
 export const JOB_PREFIXES = ["feature", "bugfix", "hotfix", "refactor", "chore", "docs"] as const;
 const BRANCH = new RegExp(`^refs/heads/(?:${JOB_PREFIXES.join("|")})/[a-z0-9]+(?:-[a-z0-9]+)*$`);
 const ZERO_OID = /^0+$/;
 
+function route(name: string): string {
+    return name === "dev" ? "use a PR" : "use scripts/release.ts";
+}
+
 export function validateBranch(name: string): string[] {
-    if (name === "main") return ["Direct push to main is prohibited; use a PR."];
+    if (PROTECTED.has(name)) return [`Direct push to ${name} is prohibited; ${route(name)}.`];
     if (BRANCH.test(`refs/heads/${name}`)) return [];
     const prefixes = JOB_PREFIXES.map((p) => `${p}/`).join(", ");
     return [`${name}: use <prefix>/<kebab-name>, prefix one of ${prefixes}.`];
@@ -17,7 +24,6 @@ export function validateBranch(name: string): string[] {
 
 export function validatePush(input: string): string[] {
     const errors: string[] = [];
-    const protectedRefs = new Set(["refs/heads/main"]);
     for (const [index, row] of input.split(/\r?\n/).entries()) {
         if (!row.trim()) continue;
         const fields = row.trim().split(/\s+/);
@@ -29,8 +35,9 @@ export function validatePush(input: string): string[] {
             errors.push(`Malformed push update at line ${index + 1}`);
             continue;
         }
-        if (protectedRefs.has(remoteRef)) {
-            errors.push(`Direct push to ${remoteRef} is prohibited; use a PR.`);
+        const name = remoteRef.replace(/^refs\/heads\//, "");
+        if (PROTECTED.has(name)) {
+            errors.push(`Direct push to ${remoteRef} is prohibited; ${route(name)}.`);
             continue;
         }
         // A deletion (local oid all zeros) and a tag need no job-type prefix.

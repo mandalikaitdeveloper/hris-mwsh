@@ -64,7 +64,7 @@ hand-off (`docs/team.md` → Team mode); it does not change the phases. This tab
 |---|---|---|---|---|---|---|
 | `feature` | New module, endpoint, screen, field, filter, or flow ("tambah", "bikin fitur", "kita butuh") | `feature/` | `start-feature` → `feature-discovery` (Standard, Full) or `feature-plan` plan mini (Fast) | Fast, Standard, or Full | Roster except `Main executor` (§5), doc review, Ready stop, and start bundle on Fast | Roster (`start-feature` step 4) |
 | `bugfix` | Wrong behavior, an error, a failing test or CI job ("bug", "gagal", "kenapa 500", "data salah") | `bugfix/` | `bug-fix` (its plan mini holds the bug report) | Bug | Module docs, roster except `Main executor` (§5), doc review | Other model family, asked in the step 0 line |
-| `hotfix` | Production is broken now and cannot wait ("urgent", "prod down", "karyawan tidak bisa absen") | `hotfix/`, always from `main` | `bug-fix`, smallest fix only | Bug | Module docs, roster except `Main executor` (§5), doc review, refactors | Other model family, review cap 2 (`bug-fix` §7) |
+| `hotfix` | Production is broken now and cannot wait ("urgent", "prod down", "karyawan tidak bisa absen") | `hotfix/`, always from `dev` | `bug-fix`, smallest fix only | Bug | Module docs, roster except `Main executor` (§5), doc review, refactors | Other model family, review cap 2 (`bug-fix` §7) |
 | `refactor` | Same behavior, new structure or speed ("rapikan", "refactor", "pecah file", "lambat") | `refactor/` | The layer skill; the existing tests pass before and after | Fast; Standard when it touches the contract or more than one module; Full when it crosses modules with a contract change | As its tier | Roster (`start-feature` step 4) on Standard and Full |
 | `chore` | Dependency, toolchain, config, CI, or script change | `chore/` | Plan mini, Plan stop (§5), then `backend-verify` / `frontend-verify`, plus `govulncheck` / `bun audit` | Fast | Module docs, roster except `Main executor` (§5), doc review | Other model family when the change touches `.claude/`, `.gemini/`, `scripts/`, or `.github/workflows/`; `none` otherwise, unless the user asks |
 | `docs` | Docs, skills, or agent config only | `docs/` | Plan mini, Plan stop (§5), then edit | Fast | Build, app tests, roster except `Main executor` (§5) (item 2a script tests still run) | Other model family when the change touches `.agents/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `docs/ai-development-flow.md`, `docs/team.md`, `POLICY.md`, `.claude/`, `.gemini/`, or `scripts/`; `none` otherwise |
@@ -80,7 +80,7 @@ Detection rules:
    its branch. Before its next edit, run `start-feature` step 4 (roster), then
    `feature-discovery`, `feature-design`, and `feature-plan`. Its plan mini becomes the
    discovery input.
-5. `branch-finish` §1 checks the branch name (§8.2). It refuses `main`, a branch without a prefix
+5. `branch-finish` §1 checks the branch name (§8.2). It refuses `dev`, `staging`, `main`, a branch without a prefix
    from this table, and a name that is not kebab-case.
 6. The commit type follows the job: `feature` → `feat`; `bugfix` and `hotfix` → `fix`; `refactor` → `refactor`
    or `perf`; `chore` → `build`, `ci`, or `chore`; `docs` → `docs`. A test or a doc commit inside a job uses
@@ -162,7 +162,7 @@ from `scripts/planned-paths.json`.
 | 6 | Gates | `backend-security-review`, `backend-code-review`, `frontend-security-review`, `frontend-code-review` | Findings with dispositions | Every finding has a disposition; CODE review `APPROVED` (§5: no user stop unless a blocker) |
 | 6.5 | UAT (a job that changes a route, screen, form, or user flow) | `docs/testing/browser-ui.md` → UAT phase | `docs/uat/<date>-<topic>.md`, PNG in Git, videos on the `uat-evidence` release | 7a cases pass, 7b findings have dispositions; rerun the affected cases after a fix. Every other job writes `UAT: n/a — <reason>`; the run needs no question (FQ06); a run the user stopped writes `UAT: skipped — user said no` |
 | 7 | Verify and QA | `backend-verify` / `frontend-verify`; `docs/qa/README.md` | Verification report; the QA report when it is required | All steps green; QA result `PASS` |
-| 8 | Finish | `branch-finish` | Commit, end report; a PR when a remote exists | `Finish` as the plan says; the merge into `main` needs the user (the end stop) |
+| 8 | Finish | `branch-finish` | Commit, end report; a PR when a remote exists | `Finish` as the plan says; the merge into `dev` needs the user (the end stop) |
 | — | Bug | `bug-fix` | Plan mini with the bug report → failing test → fix | Test passes, verify green |
 | — | Multi-agent run | `orchestrator` | Pipeline report | User decides merge |
 | — | GitHub tracking (optional, asked in phase 0) | `github-tracking` | Milestone, one issue per track, ticks per task | Issues and milestone closed at finish |

@@ -13,9 +13,9 @@ or `docs/`. No exception for size, for one file, or for design-only work.
 each track's executor as a choice; none has a default (`docs/ai-development-flow.md` §5 →
 Plan gate, Executor rule).
 
-A branch switch does not move commits already on `main`, so create the branch before the design.
-The branch model is trunk-based: `main` only. If the task names a different base, follow it and
-say so.
+A branch switch does not move commits already on `dev`, so create the branch before the design.
+Each job starts from `dev`. `staging` and `main` are release branches (ADR 0026).
+Never start from a release branch, and never merge into one. A track branch of a plan starts from the branch of that plan.
 
 ## Required steps
 
@@ -71,28 +71,28 @@ git status --short
 **Step 2A — Already on a branch with a §2.0 prefix:** go to step 4 (or the entry of step 0).
 Do not create a new branch.
 
-**Step 2B — On `main` or on another branch:** stop and create the branch first.
+**Step 2B — On `dev` or on another branch:** stop and create the branch first.
 
 - If another agent session works in this checkout, do not switch its branch. Create a separate
   worktree (`docs/ai-development-flow.md` §6.1 and §6.4), then run
   `orchestrator/references/worktree-env.md` in it. Harness `orca`:
 
   ```bash
-  orca worktree create --name <short-name> --branch <prefix>/<short-name> --base-branch main --no-parent --setup skip --json
+  orca worktree create --name <short-name> --branch <prefix>/<short-name> --base-branch dev --no-parent --setup skip --json
   ```
 
   `--branch` takes the full name; Orca adds no prefix to it. Check `result.worktree.branch`: Orca
   adds a number to a taken name. Harness `cli`:
 
   ```bash
-  git worktree add ../hris-<short-name> -b <prefix>/<short-name> main
+  git worktree add ../hris-<short-name> -b <prefix>/<short-name> dev
   ```
 
-- Otherwise, update `main` and branch from it:
+- Otherwise, update `dev` and branch from it:
 
   ```bash
-  git switch main
-  git remote | grep -q . && git pull origin main   # only when a remote exists
+  git switch dev
+  git remote | grep -q . && git pull origin dev   # only when a remote exists
   git switch -c <prefix>/<short-name>    # prefix from step 0
   ```
 
@@ -178,8 +178,8 @@ and Full (then `feature-design`), the plan mini of `feature-plan` on Fast and Bu
 
 | Excuse | Reality |
 |---|---|
-| "It is only design, no code yet" | The docs and plan commits land on `main`, and a later branch switch does not move them |
-| "Only one file changes" | One file on `main` bypasses the merge rule |
+| "It is only design, no code yet" | The docs and plan commits land on `dev`, and a later branch switch does not move them |
+| "Only one file changes" | One file on `dev` bypasses the merge rule |
 | "One agent is enough; I skip the roster" | The user decides the run shape. A builder never reviews its own code |
 
 ## Cross-references

@@ -24,7 +24,7 @@
 //   help                                                 print this list
 //
 // Every command except `help` needs the origin remote and a token. Track PRs in team mode pass
-// --base <feature branch>; the final PR uses the default base main.
+// --base <feature branch>; the final PR uses the default base dev.
 
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, extname, join, sep } from "node:path";
@@ -245,7 +245,7 @@ const ensureUatRelease = async (r: string): Promise<Json> => {
         `/repos/${r}/releases`,
         {
             tag_name: UAT_TAG,
-            target_commitish: "main",
+            target_commitish: "dev",
             name: "UAT evidence",
             body: "Videos and screenshots of UAT runs (docs/architecture/0012-uat-phase.md). Never a trace.",
             prerelease: true,
@@ -375,7 +375,7 @@ const main = async (): Promise<void> => {
         case "pr create": {
             const pr = (await api("POST", `/repos/${r}/pulls`, {
                 head: needRef(o, "head"),
-                base: typeof o.base === "string" ? needRef(o, "base") : "main",
+                base: typeof o.base === "string" ? needRef(o, "base") : "dev",
                 title: need(o, "title"),
                 body: readFileSync(need(o, "body-file"), "utf8"),
                 draft: o.draft === true,

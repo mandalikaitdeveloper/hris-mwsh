@@ -1,6 +1,6 @@
 # 0013 Merging without a remote
 
-Status: Accepted 2026-12-30
+Status: Accepted 2026-12-30. ADR 0026 replaces it for the remote and the base branch.
 
 ## Context
 

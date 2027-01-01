@@ -8,8 +8,8 @@ description: 'Close a branch after every task and gate, or after bug-fix: fresh 
 **Team mode position:** `QA` for the final gate and the QA report; the track position for a track PR (`docs/team.md`
 → Position boundary).
 
-"Done" needs evidence from this session on the final code. `<base>` is `origin/main` when that ref
-exists, else the local `main`.
+"Done" needs evidence from this session on the final code. `<base>` is `origin/dev` when that ref
+exists, else the local `dev`.
 
 ## 1. Gate
 
@@ -26,7 +26,7 @@ exists, else the local `main`.
 - [ ] The QA report exists with `Result: PASS` when `docs/qa/README.md` requires one.
 - [ ] `git status --short` is clean, or shows only files you will commit now.
 - [ ] `bun scripts/check-protected-branch.ts --branch "$(git branch --show-current)"` exits 0
-      (job-type prefix from `docs/ai-development-flow.md` §2.0, never `main`).
+      (job-type prefix from `docs/ai-development-flow.md` §2.0, never `dev`, `staging`, or `main`).
 - [ ] `bun scripts/check-commit-msg.ts --range <base>..HEAD` exits 0 (Conventional
       Commits). The repo has no Git hooks (flow §8.2), so this step is the check.
 - [ ] Before a merge of `<base>` into the branch, compare both sides for a repeated migration version or module
@@ -112,8 +112,8 @@ Run `git remote`. The output decides the path.
 
 1. Report the readiness level and every item of `POLICY.md` → Merge rule, local path, with its
    evidence. List the open findings.
-2. Ask: `Merge ke main lokal? ya / belum`. Only `ya` for this branch counts.
-3. On `ya`: `git switch main && git merge --no-ff <branch>`. Report the merge SHA. Then §7.
+2. Ask: `Merge ke dev lokal? ya / belum`. Only `ya` for this branch counts.
+3. On `ya`: `git switch dev && git merge --no-ff <branch>`. Report the merge SHA. Then §7.
 
 Do not add a remote, push, or run the `github-tracking` scripts on this path.
 
@@ -133,7 +133,7 @@ bun .agents/skills/github-tracking/scripts/gh.ts pr checks --sha <head sha>   # 
 
 The script uses the REST API with the git credential token (no `gh` install). Report `no check
 runs` or `in_progress` as "CI pending", never as green. `Ready to merge` needs a completed
-`ci-ok: success`. A docs-only PR starts no run: use the `POLICY.md` item 2a checks.
+`ci-ok: success`, or the `POLICY.md` item 2b evidence while no `ci.yml` exists. A docs-only PR starts no run: use the `POLICY.md` item 2a checks.
 
 PR body (with `GitHub tracking: yes`, end it with `Closes #<issue>` per track issue the PR
 completes and `Milestone: #<n>`; `github-tracking` → PR opened):
@@ -179,8 +179,8 @@ After the user reports the merge:
 3. When tracking is on, close the open track issues, then the milestone when every issue is
    closed (`github-tracking` → PR merged).
 
-Team mode (`docs/team.md`): a track PR targets `<branch>`, not `main`, and the peer position
-reviews it. Only the final PR from `<branch>` to `main` runs this section in full.
+Team mode (`docs/team.md`): a track PR targets `<branch>`, not `dev`, and the peer position
+reviews it. Only the final PR from `<branch>` to `dev` runs this section in full.
 
 ## 7. Cleanup
 
@@ -207,7 +207,8 @@ answer it as the harness asks.
 
 ## Never
 
-- Push to `main`, force-push a shared branch, or merge into `main` without the user's `ya`.
+- Push to `dev`, `staging`, or `main`, force-push a shared branch, or merge into `dev` without the user's `ya`. The one way to
+  `staging` and `main` is `scripts/release.ts` (ADR 0026), with the user's `ya` for each `--push`.
 - Call a branch or a PR ready to merge while one item of the `POLICY.md` merge rule fails.
 - Mark the PR ready for review below `Ready for PR`.
 - Delete a product path, files of another worktree, or a cache that is not gitignored (§7).
