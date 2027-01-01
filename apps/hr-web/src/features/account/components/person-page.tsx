@@ -142,7 +142,7 @@ function PersonFacts({ person }: { person: Person }) {
         ["Email", person.email || PEOPLE_TEXT.notFilled],
     ];
     return (
-        <dl className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
+        <dl className="grid gap-4 rounded-md border border-border bg-card p-4 lg:grid-cols-2">
             {facts.map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-1">
                     <dt className="field-label">{label}</dt>

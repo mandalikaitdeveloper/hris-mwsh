@@ -110,8 +110,10 @@ export function CompanyEditor({ context, base, newer, onBase, onStatus }: Props)
                         </Button>
                     </Alert>
                 )}
-                {!inGroup && <CompanyFacts company={base} names={["code"]} />}
-                <CompanyFields control={form.control} withCode={inGroup} readOnly={state.busy} />
+                <div className="grid gap-4 lg:grid-cols-2">
+                    {!inGroup && <CompanyFacts company={base} names={["code"]} />}
+                    <CompanyFields control={form.control} withCode={inGroup} readOnly={state.busy} />
+                </div>
                 <FormAlert icon={offlineIcon(failed)}>{failed?.message}</FormAlert>
                 <SubmitButton {...state} texts={SUBMIT_TEXT}>
                     Simpan
