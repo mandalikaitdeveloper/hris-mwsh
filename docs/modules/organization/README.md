@@ -133,8 +133,9 @@ The questions and answers of the owner are in `../company/README.md` → Clarifi
 - ASSUMPTION: at most 10 levels of Divisions (BR1) → no source, a proposal
 - ASSUMPTION: a Company admin does not learn of access in other Companies (BR17) → follows S09
 - ASSUMPTION: the Jabatan belongs to the Account in this job → the employee module decides how an Employee without one gets it
-- Q: what happens to the menu "Pengguna" when the employee module comes → A: "Karyawan" takes its place (owner, 2027-01-01). Open for that module: where a person
-  without an employee record, for example a Group admin, gets access
+- Q: what happens to the menu "Pengguna" when the employee module comes → A: in the Company mode "Karyawan" takes its place. The
+  Group mode keeps a small list of the people with a Group role, also open from the box of the Group, because such a person can have no employee record
+  (owner, 2027-01-01). The design of the employee module settles the screens
 - Q: which rights may a Group admin give to a Jabatan → A: every Company right, through an own Group right, never to the own
   Account, with a reason and an audit entry (user). The rest risk is accepted: the admin can give rights to the Account of
   somebody else
