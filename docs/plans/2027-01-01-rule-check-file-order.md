@@ -51,6 +51,9 @@ Security: none — checked: no production source changed. The fix closes a gap o
 
 UAT: n/a — no user-visible change
 
+Review: [round 1](../reviews/2027-01-01-rule-check-file-order-code-branch-r1.md) and
+[round 2](../reviews/2027-01-01-rule-check-file-order-code-branch-r2.md), both `APPROVED`, the last one at `4047f5e`.
+
 Related risks: the two green runs of pull request 2 had a lucky file order. The fixed script finds no violation in that code.
 
 Lessons: L005
