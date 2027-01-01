@@ -53,8 +53,6 @@ export async function renderAt(
         "/group/organization/copy",
         "/group/organization/roles/$roleId",
         "/group/positions",
-        "/group/roles",
-        "/group/roles/$roleId",
         "/group/accounts",
         "/group/accounts/$accountId",
         "/c/$companyId/accounts",

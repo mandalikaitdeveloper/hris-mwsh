@@ -6,6 +6,7 @@ import { hitsIn, type totalsById } from "../organization.chart";
 import { count, ORGANIZATION_TEXT } from "../organization.labels";
 import { type DivisionNode, roleName } from "../organization.tree";
 import { chartLabel, type Opening } from "./division-box";
+import { PeopleCount } from "./people-count";
 
 type Props = Opening & {
     label?: string;
@@ -74,9 +75,10 @@ export function StructureTree(props: Props) {
                                     >
                                         {role.position_name}
                                     </Button>
-                                    <span className="text-help text-muted-foreground">
-                                        {count.people(role.people_count)}
-                                    </span>
+                                    <PeopleCount
+                                        people={role.people_count}
+                                        className="text-help text-muted-foreground"
+                                    />
                                 </>
                             }
                         />

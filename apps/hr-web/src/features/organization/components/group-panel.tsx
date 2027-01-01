@@ -18,6 +18,7 @@ import { GROUP_ROLE_TEXT, groupRoleHeld, groupRoleInUse } from "../rights.labels
 import { DataStates, EmptyState } from "./data-states";
 import { DeleteDialog, NameSheet } from "./lazy-overlays";
 import { PanelSheet } from "./panel-sheet";
+import { PeopleCount } from "./people-count";
 import { type RowAction, RowMenu } from "./row-menu";
 import { useDeletedFocus } from "./use-deleted-focus";
 
@@ -95,9 +96,10 @@ export function GroupPanel({ companies, onRole, onClose }: Props) {
                                             >
                                                 {role.name}
                                             </Button>
-                                            <span className="text-help tabular-nums">
-                                                {count.people(role.people_count)}
-                                            </span>
+                                            <PeopleCount
+                                                people={role.people_count}
+                                                className="text-help tabular-nums"
+                                            />
                                             <span className="text-help text-muted-foreground">
                                                 {role.is_system
                                                     ? GROUP_ROLE_TEXT.everyRight

@@ -4,6 +4,7 @@ import { Maximize, Minus, Plus, RotateCcw } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { CHART_TEXT } from "../chart.labels";
 import { fitZoom, stepZoom, ZOOM } from "../organization.chart";
+import { useRoomBelow } from "./use-room-below";
 
 const STEP = 40;
 const ARROWS: Record<string, [number, number]> = {
@@ -23,6 +24,7 @@ export function ChartFrame({ children }: { children: ReactNode }) {
     const content = useRef<HTMLDivElement>(null);
     const region = useRef<HTMLDivElement>(null);
     const drag = useRef<Drag>(undefined);
+    useRoomBelow(region);
 
     const fit = () => {
         const view = region.current;
@@ -97,7 +99,8 @@ export function ChartFrame({ children }: { children: ReactNode }) {
                 onPointerUp={drop}
                 onPointerCancel={drop}
                 className={cn(
-                    "max-h-[70dvh] min-h-80 cursor-grab overflow-auto rounded-md border border-border bg-background p-4",
+                    // The rest of the window, and at least 420px: only a low window scrolls the page.
+                    "h-[max(26.25rem,var(--room-below,70dvh))] cursor-grab overflow-auto rounded-md border border-border bg-background p-4",
                     focusRing,
                 )}
             >

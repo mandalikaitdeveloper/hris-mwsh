@@ -152,8 +152,9 @@ export function RightsEditor(props: Props) {
                     void form.handleSubmit(removed > 0 ? sendOrAsk : send)(event);
                 }}
                 footer={
-                    <>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-body">
+                    // A low and wide window has one row: the change line, "Alasan", and the buttons.
+                    <div className="flex flex-col gap-4 md:[@media(max-height:40rem)]:flex-row md:[@media(max-height:40rem)]:flex-wrap md:[@media(max-height:40rem)]:items-end md:[@media(max-height:40rem)]:gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-body md:[@media(max-height:40rem)]:flex-col md:[@media(max-height:40rem)]:items-start">
                             <p className="font-bold">{changed ? RIGHTS_TEXT.unsaved : RIGHTS_TEXT.unchanged}</p>
                             <div className="flex gap-2 text-help font-bold">
                                 {added > 0 && (
@@ -168,8 +169,12 @@ export function RightsEditor(props: Props) {
                                 )}
                             </div>
                         </div>
-                        <FormAlert icon={offlineIcon(failed)}>{failed?.message}</FormAlert>
-                        <div className="flex flex-wrap items-end justify-between gap-4">
+                        {failed && (
+                            <div className="md:[@media(max-height:40rem)]:order-first md:[@media(max-height:40rem)]:basis-full">
+                                <FormAlert icon={offlineIcon(failed)}>{failed.message}</FormAlert>
+                            </div>
+                        )}
+                        <div className="flex flex-wrap items-end justify-between gap-4 md:[@media(max-height:40rem)]:flex-1">
                             <div className="w-full md:w-64">
                                 <SelectField
                                     control={form.control}
@@ -197,7 +202,7 @@ export function RightsEditor(props: Props) {
                                 Simpan Hak Akses
                             </SubmitButton>
                         </div>
-                    </>
+                    </div>
                 }
             >
                 {newer && <ChangedAlert onReload={() => unsaved.askFirst(() => take(newer))} />}
