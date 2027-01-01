@@ -3,7 +3,7 @@
 Date: 2027-01-01 · Branch: `feature/group-company-setup` · Plan: `docs/plans/2026-12-31-group-setup.md`
 Modules: `docs/modules/company/`, `docs/modules/organization/`, `docs/modules/auth/`
 Tested commit: `d86ac32` · Team mode: solo · QA holder: Owner
-Result: PENDING · Sign-off: pending
+Result: PASS · Sign-off: Owner, 2027-01-01
 
 ## Environment
 
@@ -56,4 +56,4 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 
 ## Sign-off
 
-QA: pending · Black box (solo mode): pending
+QA: Owner, 2027-01-01 · Black box (solo mode): Owner, 2027-01-01

@@ -99,6 +99,6 @@ Notes:
 
 ## Record
 
-UAT: `docs/uat/2027-01-01-screen-look.md`, sign-off pending
+UAT: `docs/uat/2027-01-01-screen-look.md`, sign-off Owner, 2027-01-01
 
 Lessons: L004

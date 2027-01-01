@@ -2,7 +2,7 @@
 
 Date: 2027-01-01 · Branch: `feature/group-company-setup` · Plan: [2026-12-31-group-setup](../plans/2026-12-31-group-setup.md)
 Apps: hr-web; employee-web for the page of the access link only
-Result: passed, waits for the owner · Sign-off: pending
+Result: passed · Sign-off: Owner, 2027-01-01
 
 ## Environment
 

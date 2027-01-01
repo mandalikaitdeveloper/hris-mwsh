@@ -2,7 +2,7 @@
 
 Date: 2027-01-01 · Branch: `feature/group-company-setup` · Plan: [2027-01-01-screen-look](../plans/2027-01-01-screen-look.md)
 Apps: hr-web
-Result: passed, waits for the owner · Sign-off: pending
+Result: passed · Sign-off: Owner, 2027-01-01
 
 ## Environment
 

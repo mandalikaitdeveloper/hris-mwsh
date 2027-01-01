@@ -3,7 +3,7 @@
 Date: 2027-01-01 · Branch: `feature/group-company-setup` · Plan: `docs/plans/2027-01-01-screen-look.md`
 Modules: `docs/modules/organization/`, `docs/modules/company/`, `docs/modules/auth/`
 Tested commit: `9397404` · Team mode: solo · QA holder: Owner
-Result: PENDING · Sign-off: pending
+Result: PASS · Sign-off: Owner, 2027-01-01
 
 The first part of this branch has its own report: `docs/qa/2027-01-01-group-setup.md`.
 
@@ -58,4 +58,4 @@ As in `docs/uat/2027-01-01-screen-look.md`. The owner tries the same build on hr
 
 ## Sign-off
 
-QA: pending · Black box (solo mode): pending
+QA: Owner, 2027-01-01 · Black box (solo mode): Owner, 2027-01-01
