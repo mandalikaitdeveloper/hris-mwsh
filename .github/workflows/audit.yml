@@ -1,0 +1,33 @@
+name: audit
+# An advisory appears without a commit, so the dependencies get a check each week (docs/testing/ci.md).
+
+on:
+  schedule:
+    - cron: "17 1 * * 1" # Monday 08:17 in Jakarta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version: 1.27.x, check-latest: true, cache-dependency-path: apps/api/go.sum }
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - run: govulncheck ./...
+        working-directory: apps/api
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - run: bun audit

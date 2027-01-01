@@ -133,7 +133,7 @@ bun .agents/skills/github-tracking/scripts/gh.ts pr checks --sha <head sha>   # 
 
 The script uses the REST API with the git credential token (no `gh` install). Report `no check
 runs` or `in_progress` as "CI pending", never as green. `Ready to merge` needs a completed
-`ci-ok: success`, or the `POLICY.md` item 2b evidence while no `ci.yml` exists. A docs-only PR starts no run: use the `POLICY.md` item 2a checks.
+`ci-ok: success`. A draft runs no job: the user marks the PR ready, or the plan asks for a ready PR (leave out `--draft`).
 
 PR body (with `GitHub tracking: yes`, end it with `Closes #<issue>` per track issue the PR
 completes and `Milestone: #<n>`; `github-tracking` → PR opened):

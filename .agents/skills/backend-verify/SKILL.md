@@ -14,7 +14,8 @@ queries, and a web app would find it later. `AGENTS.md` → Definition of done (
   here.
 - At the end: the full gate below, once, on the final code, in `branch-finish` or O7.
 - After a small fix: the steps whose inputs changed. Say which older evidence you reused.
-- Documentation-only or skill-only changes: no build and no app tests. The merge still needs the script tests of `POLICY.md` item 2a.
+- Documentation-only or skill-only changes: no build and no app tests. The merge still needs the checks of
+  `AGENTS.md` → Definition of done (docs, skills, scripts).
 
 ## Full gate
 

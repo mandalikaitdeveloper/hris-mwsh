@@ -66,17 +66,7 @@ Check every item before **Merge** on a pull request into `dev`:
 1. The PR is not a draft, and its base is `dev`.
 2. The `ci-ok` check on the latest PR head commit is green. Do not merge on a red, pending, or
    missing `ci-ok`. If `ci-ok` is missing, find the cause first and fix the workflow in its own PR.
-   2a. **Docs-only PR.** When every changed file matches the `paths-ignore` list of `ci.yml`
-       (`docs/**`, `.agents/**`, `.claude/**`, `.gemini/**`, `**/*.md`), GitHub starts no run, so
-       `ci-ok` is missing. A file check and the local script tests replace item 2:
-       - After a fresh `git fetch`, this command prints nothing:
-         `git diff --name-only origin/dev...<PR head> | grep -vE '^(docs|\.agents|\.claude|\.gemini)/|\.md$'`.
-       - The commands of `AGENTS.md` → Definition of done (docs, skills, scripts) pass on
-         the head, with output seen in the session.
-       - The PR body names this item and quotes the output. A new head needs a new check.
-   2b. **No workflow yet.** While `.github/workflows/ci.yml` does not exist, `ci-ok` is missing on every PR. The full
-       gate of `AGENTS.md` → Definition of done for each changed part, on the PR head in this session, replaces
-       item 2. The PR body names this item and quotes the output.
+   A draft runs no job: mark the PR ready first (`docs/testing/ci.md`).
 3. The reviewed change is the change you merge. One of these is true:
    - The PR head is the commit the reviewer approved.
    - Every later commit only adds review records under `docs/reviews/`, UAT evidence under `docs/uat/`, or a QA
@@ -104,7 +94,8 @@ branch (`hotfix/` or `bugfix/`); never rewrite its history.
 
 `staging` and `main` hold only the files that run the apps (ADR 0026).
 
-1. Run `bun scripts/release.ts staging` and show the owner the result. Add `--push` only after the owner approves.
+1. Run `bun scripts/release.ts staging` and show the owner the result. Add `--push` only after the owner approves and
+   `ci-ok` is green on the head of `dev`.
 2. Test the release on `staging`. Then do the same with `bun scripts/release.ts main`.
 3. Never merge `dev` into `staging` or `main`, never commit on them, and never force-push them.
 

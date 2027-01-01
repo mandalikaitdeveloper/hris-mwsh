@@ -1,6 +1,6 @@
 # 0026 Release branches
 
-Status: Accepted 2027-01-01 (owner). It replaces the local-only part of ADR 0013: a remote exists now.
+Status: Accepted 2027-01-01 (owner). ADR 0027 ends the local replacement of `ci-ok`. It replaces the local-only part of ADR 0013: a remote exists now.
 
 ## Context
 
@@ -16,7 +16,7 @@ only the files that run the apps on `staging` and `main`.
 - The release tree is an allow list in that script (`RELEASE_PATHS`). A new root path stays on `dev` until somebody adds it.
 - The owner approves each run with `--push`. Nobody merges or pushes to `staging` or `main` in another way.
 - A `hotfix` starts from `dev` too.
-- Until `ci.yml` exists, the full local gate replaces `ci-ok` (`POLICY.md` → Merge rule, item 2b).
+- Until `ci.yml` exists, the full local gate replaces `ci-ok`.
 
 ## Consequences
 
