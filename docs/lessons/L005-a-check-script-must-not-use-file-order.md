@@ -9,15 +9,15 @@ Keywords: check script, rule scan, readdir, file order, flaky, CI, H08, name col
 
 ## Cause
 
-The script collected functions by name only. A handler and a query function had one name, and the file that `readdir` gave last won.
+The script collected functions by name only. A handler and a query function had one name. The file that `readdir` gave last won.
 
 ## Rule
 
-Find a code element by its full identity, never by name alone, and prove a check script with a reversed file order.
+Find a code element by name and receiver, and prove a check script with a reversed file order.
 
 ## Guard
 
-The test "H08 reads the handler, not another function with its name in the module" has 20 files with the same name of a function.
+The test "H08 reads the handler, not another function with its name in the module". It has 20 files with one function name.
 
 ## Evidence
 

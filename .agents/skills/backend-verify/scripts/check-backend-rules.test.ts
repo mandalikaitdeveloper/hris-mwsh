@@ -240,7 +240,7 @@ describe("operations", () => {
 
     test("H08 reads the handler, not another function with its name in the module", () => {
         const route = routes(operation("r.HR", key("permission.LeaveRead")));
-        // The order of readdir differs between machines. With 20 such files, one is read after handlers_hr.go on each of them.
+        // The order of readdir differs between machines. 20 such files make it unlikely that handlers_hr.go comes last.
         const module = (handlerCheck: string, otherCheck: string) => ({
             "internal/modules/leave/routes.go": route,
             "internal/modules/leave/handlers_hr.go": handler(handlerCheck),
