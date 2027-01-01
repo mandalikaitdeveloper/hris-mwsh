@@ -15,7 +15,23 @@ export const REASON_OPTIONS = Object.entries(CHANGE_REASONS).map(([value, label]
 export const RIGHTS_TEXT = {
     notYours: "Anda tidak memiliki hak ini, jadi Anda tidak dapat memberikannya.",
     own: "Anda tidak dapat mengubah hak akses Anda sendiri.",
-    atOnce: (people: number) => `Perubahan langsung berlaku untuk ${people} orang.`,
+    title: (name: string) => `Hak Akses · ${name}`,
+    reach: (people: number) => `Perubahan berlaku untuk ${people} orang setelah disimpan.`,
+    open: "Hak Akses",
+    view: "Lihat Hak Akses",
+    search: "Cari modul atau hak akses",
+    nav: "Modul",
+    every: "Semua Modul",
+    level: (module: string) => `Tingkat Akses ${module}`,
+    noMatch: "Tidak ada hak akses yang cocok",
+    noMatchHint: "Ubah pencarian, atau pilih Semua Modul.",
+    unchanged: "Belum ada perubahan",
+    unsaved: "Perubahan belum disimpan",
+    added: (n: number) => `+${n} ditambahkan`,
+    removed: (n: number) => `−${n} dicabut`,
+    copied: (name: string) => `Pilihan diganti dengan hak akses ${name}. Periksa, lalu simpan.`,
+    notCopied: (rights: string[]) => `Tidak ikut disalin, karena Anda tidak memilikinya: ${rights.join(", ")}.`,
+    copySource: "Sumber salinan",
     revoke: (people: number) => `Cabut hak akses dari ${people} orang?`,
     revokeEffect: (name: string) => `Orang yang memegang ${name} langsung kehilangan hak yang dicabut.`,
     saved: "Hak akses disimpan",
@@ -42,3 +58,9 @@ export const GROUP_ROLE_TEXT = {
 /** Somebody received it since the page was read: then the number is not known here. */
 export const groupRoleInUse = (people: number): FeatureErrors =>
     people > 0 ? { in_use: `Role ini masih dipegang ${people} orang.` } : {};
+
+/** Where "Salin dari …" takes the rights from: a Jabatan of the same Company, or another Group role (L11). */
+export const COPY_FROM = {
+    jabatan: { button: "Salin dari Jabatan Lain", search: "Cari jabatan", empty: "Jabatan tidak ditemukan" },
+    groupRole: { button: "Salin dari Role Grup Lain", search: "Cari role", empty: "Role tidak ditemukan" },
+} as const;

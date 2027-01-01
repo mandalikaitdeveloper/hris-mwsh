@@ -163,9 +163,21 @@ test("a Jabatan of the chart of every Company opens with its Company in the addr
     const panel = await screen.findByRole("dialog", { name: "HR · Manager" });
     expect(router.state.location.search).toEqual({ of: COMPANY, role: JABATAN });
     within(panel).getByText("PT A / Direksi / HR");
-    expect((await within(panel).findByRole("link", { name: "Atur Hak Akses" })).getAttribute("href")).toBe(
-        `/group/organization/roles/${JABATAN}?company=${COMPANY}`,
-    );
+    await user.click(await within(panel).findByRole("button", { name: "Atur Hak Akses" }));
+    await screen.findByRole("dialog", { name: "Hak Akses · HR · Manager" });
+    screen.getByText("Berlaku untuk 1 Perusahaan: PT A. Perubahan berlaku untuk 3 orang setelah disimpan.");
+});
+
+test("a holder in the panel of the Group mode is a link only with the read right for people (S27)", async () => {
+    const href = () => screen.queryByRole("link", { name: "Budi Santoso" })?.getAttribute("href");
+    const found = [];
+    for (const keys of [ALL, [...ALL, "account_setup:read"]]) {
+        const { unmount } = await open(`?company=${COMPANY}&role=${JABATAN}`, keys);
+        await screen.findByText("Budi Santoso");
+        found.push(href());
+        unmount();
+    }
+    expect(found).toEqual([undefined, `/group/accounts/${OWN_RIGHTS.holders[0]?.account_id}`]);
 });
 
 test("the filter shows one Company without the boxes above, and its panel needs no other address", async () => {
@@ -238,7 +250,7 @@ test("without the name of its Company, the Group mode offers no action (DS-HR05)
     await open(`?company=${COMPANY}&role=${JABATAN}`);
     await screen.findByRole("dialog", { name: "HR · Manager" });
     missing("Hapus Jabatan");
-    expect(screen.queryByRole("link", { name: "Atur Hak Akses" })).toBeNull();
+    missing("Atur Hak Akses");
 });
 
 test("a delete of the Group mode names its Company before it runs (DS-HR05)", async () => {
@@ -249,7 +261,7 @@ test("a delete of the Group mode names its Company before it runs (DS-HR05)", as
     const { user } = await open(`?company=${COMPANY}&role=${JABATAN}`);
     await user.click(await button("Hapus Jabatan"));
     const dialog = await screen.findByRole("alertdialog");
-    within(dialog).getByText(/Berlaku untuk 1 Perusahaan: PT A\./);
+    within(dialog).getByText(/^Berlaku untuk 1 Perusahaan: PT A\. Hak akses jabatan ini ikut terhapus\./);
 });
 
 test("the copy opens for the chosen Company, only with the right to change", async () => {
