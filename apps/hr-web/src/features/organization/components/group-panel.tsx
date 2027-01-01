@@ -74,11 +74,7 @@ export function GroupPanel({ companies, onRole, onClose }: Props) {
                       : []),
               ];
     return (
-        <PanelSheet
-            title={group_name ?? SHELL_TEXT.group}
-            description={description || undefined}
-            onClose={onClose}
-        >
+        <PanelSheet title={group_name ?? SHELL_TEXT.group} description={description || undefined} onClose={onClose}>
             <section className="flex flex-col gap-2">
                 <h3 ref={titleRef} tabIndex={-1} className={cn("text-sm font-bold", focusRing)}>
                     {GROUP_ROLE_TEXT.title}
@@ -142,9 +138,7 @@ export function GroupPanel({ companies, onRole, onClose }: Props) {
                         scope={GROUP_ROLE_TEXT.hint}
                         record={action.kind === "rename" ? action.role : undefined}
                         latest={
-                            action.kind === "rename"
-                                ? watched.data?.find(({ id }) => id === action.role.id)
-                                : undefined
+                            action.kind === "rename" ? watched.data?.find(({ id }) => id === action.role.id) : undefined
                         }
                         add={(body) => addGroupRoleFn({ data: { context, body } })}
                         rename={(id, body) => renameGroupRoleFn({ data: { context, id, body } })}

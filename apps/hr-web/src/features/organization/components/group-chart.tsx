@@ -1,7 +1,7 @@
 import { SearchX } from "lucide-react";
 import type { ReactNode } from "react";
 import { CHART_TEXT } from "../chart.labels";
-import { foldableIds, hitsOf, isFolded, matchesName } from "../organization.chart";
+import { foldableIds, hitsOf, isFolded, matchesName, totalsById } from "../organization.chart";
 import { ORGANIZATION_TEXT } from "../organization.labels";
 import type { PanelSearch } from "../organization.schema";
 import { buildTree, filterTree } from "../organization.tree";
@@ -55,15 +55,16 @@ export function GroupChart({ groupBox, companies, reads, chart, onOpen }: Props)
         // A Company that still loads, or failed, can hold a hit, so it stays.
         if (chart.searching && !hit && read.data && nodes.length === 0) return [];
         const folded = !chart.searching && isFolded(chart.folds, company.id, lazy);
-        return [{ company, read, nodes, hit, folded, hits: hitsOf(nodes, chart.text) }];
+        return [{ company, read, nodes, hit, folded, hits: hitsOf(nodes, chart.text), totals: totalsById(tree) }];
     });
     if (shown.length === 0)
         return <EmptyState icon={SearchX} title={ORGANIZATION_TEXT.noMatch} hint={ORGANIZATION_TEXT.noMatchHint} />;
 
-    const boxes = shown.map(({ company, read, nodes, hit, folded, hits }) => {
+    const boxes = shown.map(({ company, read, nodes, hit, folded, hits, totals }) => {
         const view = {
             chart,
             hits,
+            totals,
             onDivision: (id: string) => onOpen(company.id, { division: id }),
             onRole: (id: string) => onOpen(company.id, { role: id }),
         };
@@ -79,6 +80,7 @@ export function GroupChart({ groupBox, companies, reads, chart, onOpen }: Props)
                     read={read}
                     folded={folded}
                     hit={hit}
+                    found={hits.size}
                     onToggle={foldable ? () => chart.setFolded([company.id], !folded) : undefined}
                     onOpen={() => onOpen(company.id, {})}
                 />
@@ -97,6 +99,7 @@ export function GroupChart({ groupBox, companies, reads, chart, onOpen }: Props)
                                 label={company.name}
                                 nodes={nodes}
                                 hits={view.hits}
+                                totals={view.totals}
                                 onDivision={view.onDivision}
                                 onRole={view.onRole}
                             />

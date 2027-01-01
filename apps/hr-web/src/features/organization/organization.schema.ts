@@ -22,7 +22,10 @@ export type PanelSearch = z.infer<typeof panelSearch>;
  */
 export const structureSearch = companySearch.extend({
     ...panelSearch.shape,
-    of: z.union([z.uuid(), z.literal("group")]).optional().catch(undefined),
+    of: z
+        .union([z.uuid(), z.literal("group")])
+        .optional()
+        .catch(undefined),
     group_role: openId,
     tab: z.enum(["positions"]).optional().catch(undefined),
 });

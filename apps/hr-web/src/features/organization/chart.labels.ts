@@ -13,6 +13,7 @@ export const CHART_TEXT = {
     reset: "Reset",
     region: "Bagan struktur organisasi. Geser dengan tombol panah atau seret latarnya.",
     hit: "Hasil pencarian",
+    hits: (n: number) => `${n} hasil`,
     open: (name: string) => `Buka ${name}`,
     close: (name: string) => `Tutup ${name}`,
     companies: (n: number) => `${n} Perusahaan`,

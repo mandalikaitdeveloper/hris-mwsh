@@ -48,8 +48,7 @@ export function GroupStructurePage({ search, onSearch }: Props) {
     // Without the right for the structure the chart holds the box of the Group only, and asks for nothing else (L14).
     const mayStructure = rights !== undefined && can(rights, "GET /hr/group/companies/{company_id}/organization");
     const first = useQuery({ ...organizationQueries.companies(""), enabled: mayStructure });
-    const copy =
-        mayStructure && rights !== undefined && can(rights, "POST /hr/group/organization/copy/preview");
+    const copy = mayStructure && rights !== undefined && can(rights, "POST /hr/group/organization/copy/preview");
     const tab = mayPositions && search.tab ? search.tab : "chart";
     const chartTab = mayStructure ? (
         <ChartTab search={search} onSearch={onSearch} titleRef={titleRef} />
@@ -182,7 +181,9 @@ function ChartTab({ search, onSearch, titleRef }: Props & { titleRef: RefObject<
                         ) : (
                             <>
                                 {companies.length >= OPTIONS_LIMIT && (
-                                    <p className="text-help text-muted-foreground">{CHART_TEXT.atMost(OPTIONS_LIMIT)}</p>
+                                    <p className="text-help text-muted-foreground">
+                                        {CHART_TEXT.atMost(OPTIONS_LIMIT)}
+                                    </p>
                                 )}
                                 <GroupChart
                                     groupBox={groupBox}

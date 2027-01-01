@@ -1,6 +1,6 @@
 import { FolderTree, SearchX } from "lucide-react";
 import { CHART_TEXT } from "../chart.labels";
-import { foldableIds, hitsOf, isFolded } from "../organization.chart";
+import { foldableIds, hitsOf, isFolded, totalsById } from "../organization.chart";
 import { ORGANIZATION_TEXT } from "../organization.labels";
 import type { Structure } from "../organization.server";
 import { buildTree, filterTree } from "../organization.tree";
@@ -36,8 +36,10 @@ export function CompanyStructure({ data, chart, emptyHint, onDivision, onRole }:
     if (nodes.length === 0)
         return <EmptyState icon={SearchX} title={ORGANIZATION_TEXT.noMatch} hint={ORGANIZATION_TEXT.noMatchHint} />;
     const hits = hitsOf(nodes, chart.text);
-    const view = { chart, hits, onDivision, onRole };
-    if (!wide) return <StructureTree nodes={nodes} hits={hits} onDivision={onDivision} onRole={onRole} />;
+    const totals = totalsById(tree);
+    const view = { chart, hits, totals, onDivision, onRole };
+    if (!wide)
+        return <StructureTree nodes={nodes} hits={hits} totals={totals} onDivision={onDivision} onRole={onRole} />;
     return (
         <ChartFrame>
             <OrgChart label={CHART_TEXT.chartTab} nodes={divisionNodes(nodes, view)} />

@@ -301,3 +301,24 @@ test("when the choice gives 20 Companies, the chart says that there can be more"
     await open();
     await screen.findByText("Bagan menampilkan paling banyak 20 Perusahaan. Pilih Perusahaan untuk melihat yang lain.");
 });
+
+test("while a search runs, a box says its hits apart from its totals, which stay those of the whole structure", async () => {
+    const { user } = await open();
+    await button("HR, 1 jabatan · 3 orang");
+    await user.type(screen.getByRole("textbox", { name: "Cari perusahaan, divisi, atau jabatan" }), "manager");
+    await button("PT A, 2 divisi · 2 jabatan, 1 hasil");
+    await button("HR, 1 jabatan · 3 orang, 1 hasil");
+    // Its own Jabatan is no hit, and its totals do not change.
+    await button("Direksi, 1 jabatan · 1 orang");
+    expect(screen.getAllByText("1 hasil")).toHaveLength(2);
+});
+
+test("below md, a row of a search keeps its total and says its hits apart", async () => {
+    viewport(375);
+    const { user } = await open(`?company=${COMPANY}`);
+    await screen.findByRole("button", { name: "Divisi Direksi" });
+    await user.type(screen.getByRole("textbox", { name: "Cari divisi atau jabatan" }), "manager");
+    await screen.findByRole("button", { name: "HR · Manager, 3 orang, Hasil pencarian" });
+    expect(screen.getAllByText("1 jabatan")).toHaveLength(2);
+    screen.getByText("1 hasil");
+});

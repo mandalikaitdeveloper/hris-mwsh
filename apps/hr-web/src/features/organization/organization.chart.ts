@@ -9,6 +9,19 @@ export const totalsOf = ({ roles }: DivisionNode) => ({
     people: roles.reduce((sum, { people_count }) => sum + people_count, 0),
 });
 
+/** The totals of every Division of the whole structure. A search hides rows, and it changes no total. */
+export function totalsById(nodes: DivisionNode[], found = new Map<string, ReturnType<typeof totalsOf>>()) {
+    for (const node of nodes) {
+        found.set(node.division.id, totalsOf(node));
+        totalsById(node.children, found);
+    }
+    return found;
+}
+
+/** The hits that the box of a Division shows itself: its name and its own Jabatan. */
+export const hitsIn = ({ division, roles }: DivisionNode, hits: ReadonlySet<string>) =>
+    [division, ...roles].filter(({ id }) => hits.has(id)).length;
+
 /** Every Division below this one, at every depth. A folded box hides all of them. */
 export const descendantsOf = ({ children }: DivisionNode): number =>
     children.reduce((sum, child) => sum + 1 + descendantsOf(child), 0);
