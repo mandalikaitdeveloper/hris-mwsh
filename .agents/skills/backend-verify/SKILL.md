@@ -91,3 +91,6 @@ Backend verification:
 ```
 
 If a step failed or could not run, put that into the first line and do not call the work done.
+
+A check finds a function by its name and its receiver. Its result never depends on the order of the files: test a new check with
+many files that share a name (L005).

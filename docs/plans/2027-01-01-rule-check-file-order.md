@@ -40,8 +40,17 @@ Coverage: N/A for the product categories (no product behavior, data, or screen c
 
 ## Record
 
-Security: n/a — no production source under apps/ changed
+Bug: `ci-ok` failed on `dev` at `5d8d3c8`, and the same tree passed on the pull request.
+Root cause: the rule script found a handler by name only, and the order of `readdir` chose between two functions — evidence: run
+53167650670, and the same line from a reversed order on the local machine.
+Fix: the script reads the methods of `*handlers` only (`dbc0cdc`).
+Test: "H08 reads the handler, not another function with its name in the module" — failed 5 of 5 runs before, passes after.
+Verification: `bun test ./.agents/skills/backend-verify` 38 pass, 0 fail. The script passes on the real code in both orders.
+
+Security: none — checked: no production source changed. The fix closes a gap of the check: a handler without `Require` could pass.
 
 UAT: n/a — no user-visible change
 
-Lessons: PENDING
+Related risks: the two green runs of pull request 2 had a lucky file order. The fixed script finds no violation in that code.
+
+Lessons: L005

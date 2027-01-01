@@ -16,3 +16,4 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | L002 | 2026-12-31 | process | Start each task whose dependencies are done in its own worktree; let measured memory set the limit. | parallel, worker, worktree, memory, orca, pipeline | active |
 | L003 | 2026-12-31 | process | Give each parallel worker one heavy command at a time, with a limit of parallel tests. | parallel, worker, load, cpu, timeout, flaky, vitest, go test, orca, pipeline | active |
 | L004 | 2027-01-01 | process | Run each check without a pipe and join the commit with `&&`; send long output to a file. | commit, check, refs, pipe, tail, exit code, set -e, docs | active |
+| L005 | 2027-01-02 | tooling | Find a code element by its full identity, never by name alone, and prove a check script with a reversed file order. | check script, rule scan, readdir, file order, flaky, CI, H08, name collision, red test | active |
