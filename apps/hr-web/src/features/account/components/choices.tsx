@@ -64,10 +64,12 @@ type CompanyProps = {
     error?: string;
     required?: boolean;
     disabled: boolean;
+    placeholder?: string;
 };
 
 /** Not a field of a form by itself: a choice also changes what stands below it. */
-export function CompanyChoice({ value, onChoose, leaveOut, error, required, disabled }: CompanyProps) {
+export function CompanyChoice(props: CompanyProps) {
+    const { value, onChoose, leaveOut, error, required, disabled, placeholder = "Pilih perusahaan" } = props;
     const { failed, ...choice } = useChoiceSearch(organizationQueries.companies, leaveOut);
     const aria = useFieldAria({ help: failed, error, required });
     return (
@@ -76,7 +78,7 @@ export function CompanyChoice({ value, onChoose, leaveOut, error, required, disa
                 {...choice}
                 label="Perusahaan"
                 searchLabel="Cari perusahaan"
-                placeholder="Pilih perusahaan"
+                placeholder={placeholder}
                 emptyText="Perusahaan tidak ditemukan"
                 value={value}
                 onChange={(id) => {

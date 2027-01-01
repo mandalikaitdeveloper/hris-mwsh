@@ -74,8 +74,11 @@ export function GroupPersonAddSheet({ context, onLink, onClose }: AddSheetProps)
                         leaveOut={lines.fields.map(({ company_id }) => company_id)}
                         error={refused?.type === "server" ? refused.message : undefined}
                         disabled={busy}
+                        placeholder={lines.fields.length > 0 ? PEOPLE_TEXT.anotherCompany : undefined}
                     />
-                    <p className="-mt-2 text-help text-muted-foreground">{PEOPLE_TEXT.needsRole}</p>
+                    {lines.fields.length === 0 && !groupRole && (
+                        <p className="-mt-2 text-help text-muted-foreground">{PEOPLE_TEXT.needsRole}</p>
+                    )}
                     {lines.fields.map(({ id, company_id, company_name }, index) => (
                         <div key={id} className="flex flex-col gap-2 rounded-md border border-border p-3">
                             <RoleField

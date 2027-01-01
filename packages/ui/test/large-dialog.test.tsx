@@ -77,6 +77,18 @@ describe("LargeDialog (DS-F09, DS-A04, DS-A07)", () => {
         expect(body?.contains(footer)).toBe(false);
     });
 
+    // happy-dom lays nothing out, so the classes of a window that is low and narrow are the evidence.
+    it("scrolls header, body, and footer as one in a low and narrow window (WCAG 1.4.10, 2.4.11)", async () => {
+        const { dialog, field } = await open();
+        const low = (name: string) => `max-md:[@media(max-height:40rem)]:${name}`;
+        const classes = (part: Element | null | undefined) => part?.className.split(" ") ?? [];
+        expect(classes(dialog)).toContain(low("overflow-y-auto"));
+        expect(classes(dialog.querySelector("form"))).toContain(low("flex-none"));
+        expect(classes(field.parentElement)).toEqual(
+            expect.arrayContaining([low("flex-none"), low("overflow-visible")]),
+        );
+    });
+
     it("closes on Escape and returns the focus to the opener", async () => {
         const { user, opener } = await open();
         await user.keyboard("{Escape}");

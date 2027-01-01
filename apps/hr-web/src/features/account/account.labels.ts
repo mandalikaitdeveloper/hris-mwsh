@@ -28,6 +28,7 @@ export const PEOPLE_TEXT = {
     none: "Belum ada",
     notFilled: "Belum diisi",
     needsRole: "Pilih minimal satu Perusahaan, atau satu Role Grup.",
+    anotherCompany: "Tambah perusahaan lain",
     /** DS-HR05: a Group action names its Companies and their count before it runs. */
     scope: (companies: string[]) => `Berlaku untuk ${companies.length} Perusahaan: ${companies.join(", ")}.`,
     everyCompany: "Berlaku untuk semua Perusahaan.",
