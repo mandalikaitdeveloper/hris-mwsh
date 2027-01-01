@@ -254,7 +254,8 @@ test("AC16: the Group adds a person with a Jabatan in two Companies and a Group 
     server.addGroupPersonFn.mockResolvedValue(LINK);
     const { user } = await open(group);
     await user.click(await button("Tambah Pengguna"));
-    await screen.findByText("Lengkapi: Nama, Jabatan.");
+    // No field "Jabatan" is on the screen yet, so the line names the two choices that are (DS-O04).
+    await screen.findByText("Lengkapi: Nama, Perusahaan atau Role Grup.");
     screen.getByText("Pilih minimal satu Perusahaan, atau satu Role Grup.");
     await user.type(await field("Nama"), "Budi Santoso");
     const [first, second] = [/PT Contoh Satu/, /PT Contoh Dua/];

@@ -47,6 +47,8 @@ export function GroupPersonAddSheet({ context, onLink, onClose }: AddSheetProps)
         onLink({ ...link, person: name });
     };
     const refused = form.formState.errors.roles;
+    // Before a choice there is no field "Jabatan", so the line above the button names the two choices (DS-O04).
+    const labels = lines.fields.length === 0 && !groupRole ? { ...LABELS, roles: "Perusahaan atau Role Grup" } : LABELS;
     return (
         <EditSheet
             title="Tambah Pengguna"
@@ -54,7 +56,7 @@ export function GroupPersonAddSheet({ context, onLink, onClose }: AddSheetProps)
             scope={scope.join(" ") || undefined}
             form={form}
             schema={newGroupPersonForm}
-            labels={LABELS}
+            labels={labels}
             edit={false}
             send={send}
             texts={TEXTS}
