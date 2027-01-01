@@ -1,6 +1,6 @@
 # Organization — UI
 
-Status of every item: implemented, except the chart, the panels, the rights dialog, and the tab of the positions: planned (`docs/plans/2027-01-01-screen-look.md`). Design rules: `docs/DESIGN.md`. Feature code: the feature `organization` of `apps/hr-web`, and the
+Status of every item: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `organization` of `apps/hr-web`, and the
 feature `account` for the screens "Pengguna".
 
 One set of components serves both modes. The Group mode adds the choice of a Company.
@@ -189,12 +189,11 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Panels | "Profil Divisi", "Jabatan", "Aksi", "Posisi", "Urutan", "Orang", "Hak Akses", "Pemegang"; "Tambah Sub-divisi", "Simpan Perubahan", "Atur Hak Akses", "Salin dari Jabatan Lain", "Hapus Divisi", "Hapus Jabatan", "Buka Halaman Perusahaan" | panels |
 | Not possible to delete | "Hapus butuh divisi tanpa sub-divisi dan tanpa jabatan."; "Pindahkan <n> orang ke jabatan lain sebelum menghapus." | below a disabled "Hapus" |
 | Rights dialog | "Hak Akses · <nama>"; "Perubahan berlaku untuk <n> orang setelah disimpan."; "Cari modul atau hak akses"; "Semua Modul"; "Tidak ada hak akses yang cocok" · "Ubah pencarian, atau pilih Semua Modul."; "Belum ada perubahan", "Perubahan belum disimpan", "<n> ditambahkan", "<n> dicabut" | dialog |
-| Copy into the draft | "Pilihan diganti dengan hak akses <nama>. Periksa, lalu simpan."; "Tidak ikut disalin, karena Anda tidak memilikinya: <hak>." | after a copy; without the second part when nothing stays |
+| Copy into the draft | "Salin dari Jabatan Lain", for a Group role "Salin dari Role Grup Lain"; "Pilihan diganti dengan hak akses <nama>. Periksa, lalu simpan."; "Tidak ikut disalin, karena Anda tidak memilikinya: <hak>." | after a copy; without the second part when nothing stays |
 | Positions | "Urutan 1 adalah posisi tertinggi. Seret baris, atau pakai Naik dan Turun."; "Urutan berubah dan belum disimpan."; "Batalkan"; the spoken steps of a drag in `organization.labels.ts` | tab |
 | Levels | "Tidak Ada", "Lihat", "Kelola" | rights |
 | Reasons for a change of rights | "Penyiapan awal", "Tugas bertambah", "Tugas berkurang", "Perbaikan data", "Lainnya" | rights |
 | Row without rights | "Belum ada hak akses" | no right |
-| Help of the holders | "Perubahan langsung berlaku untuk <n> orang." | rights with holders |
 | Right that cannot be given | "Anda tidak memiliki hak ini, jadi Anda tidak dapat memberikannya." | `grantable` is false |
 | Own Jabatan | "Anda tidak dapat mengubah hak akses Anda sendiri." | own Jabatan or Group role |
 | Expand button of a Division | "Buka", "Tutup" | on hover and on focus |
@@ -225,12 +224,12 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …", "Perbaiki: …" | forms |
 | Messages of the fields | "Nama wajib diisi.", "Nama maksimal 100 karakter.", "Pilih divisi.", "Pilih posisi.", "Pilih alasan." | the field is empty or wrong |
 | No Position yet | "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Struktur Organisasi, tab Posisi & Urutan." | in Tambah Jabatan |
-| Scope of a Group action (DS-HR05) | "Berlaku untuk 1 Perusahaan: <nama>."; for a Position "Berlaku untuk semua Perusahaan." | each sheet, dialog, and rights page of the Group mode |
+| Scope of a Group action (DS-HR05) | "Berlaku untuk 1 Perusahaan: <nama>."; for a Position "Berlaku untuk semua Perusahaan." | each sheet, panel, and dialog of the Group mode |
 | Limit of Divisions | "Struktur divisi sudah mencapai batas tingkat atau jumlah. Pilih divisi induk lain, atau hapus divisi yang tidak dipakai." | 409 `limit_reached` |
 | Group role in use | "Role ini masih dipegang <n> orang." | 409 `in_use` |
 | More success texts | "Divisi dihapus", "Jabatan dihapus", "Posisi disimpan", "Posisi dihapus", "Urutan posisi disimpan", "Role Grup disimpan", "Role Grup dihapus" | after the answer |
 | Lost answer | "Status penyimpanan belum pasti. Periksa struktur organisasi dahulu.", and the same with "daftar Posisi", "daftar Role Grup", "hak akses" | no answer |
-| Rights page | "Modul", "Tingkat Akses", "Hak Khusus"; "Pemegang"; "<n> orang memegang Role Grup ini"; "Belum ada orang yang memegangnya."; "dan <n> orang lainnya" | rights |
+| Rights | "Modul", "Tingkat Akses <modul>"; "Pemegang"; "Belum ada orang yang memegangnya."; "dan <n> orang lainnya"; "Lihat Hak Akses" without the right to give; "Tutup" | dialog and panel |
 | Columns | "Urutan", "Posisi", "Aksi"; "Nama", "Orang", "Hak Akses", "Aksi" | Positions; Group roles |
 | Dialog before rights go away | "Cabut hak akses dari <n> orang?" · "Orang yang memegang <nama> langsung kehilangan hak yang dicabut." · [Batal] [Cabut Hak Akses]. In the Group mode it starts with the scope: the line of DS-HR05, or "Hak akses untuk menyiapkan semua Perusahaan." for a Group role | a save removes a right and somebody holds the role (FF08) |
 | Copy wizard | "Memeriksa..."; "Pilih perusahaan."; "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
