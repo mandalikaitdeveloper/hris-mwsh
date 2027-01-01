@@ -1,5 +1,5 @@
-/** The ref a branch is compared with: `origin/main` when a remote has it, else the local `main`. */
+/** The ref a branch is compared with: `origin/dev` when a remote has it, else the local `dev`. */
 export function baseRef(cwd: string): string {
-  const run = Bun.spawnSync(["git", "show-ref", "--verify", "--quiet", "refs/remotes/origin/main"], { cwd });
-  return run.exitCode === 0 ? "origin/main" : "main";
+  const run = Bun.spawnSync(["git", "show-ref", "--verify", "--quiet", "refs/remotes/origin/dev"], { cwd });
+  return run.exitCode === 0 ? "origin/dev" : "dev";
 }

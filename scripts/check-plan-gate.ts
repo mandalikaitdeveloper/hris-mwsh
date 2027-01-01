@@ -146,7 +146,7 @@ if (import.meta.main) {
         console.log(`plan-gate: ok (${base.slice(0, 9)}..${head})`);
     } catch (error) {
         console.error(`plan-gate: ${error instanceof Error ? error.message : String(error)}`);
-        console.error("Pass --base <sha> when neither origin/main nor main exists.");
+        console.error("Pass --base <sha> when neither origin/dev nor dev exists.");
         process.exit(1);
     }
 }

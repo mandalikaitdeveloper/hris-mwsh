@@ -6,8 +6,9 @@ const SHA = "a".repeat(40);
 const ZERO = "0".repeat(40);
 const push = (remoteRef: string) => `refs/heads/x ${SHA} ${remoteRef} ${ZERO}\n`;
 
-test("push to main is refused", () => {
-    expect(validatePush(push("refs/heads/main"))).toHaveLength(1);
+test.each(["dev", "staging", "main"])("push to %s is refused", (name) => {
+    expect(validatePush(push(`refs/heads/${name}`))).toHaveLength(1);
+    expect(validateBranch(name)).toHaveLength(1);
 });
 
 test("every job-type prefix is accepted", () => {
