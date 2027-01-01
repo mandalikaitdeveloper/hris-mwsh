@@ -1,16 +1,16 @@
 # CI Workflow
 
-**State on 2026-12-30: planned. No workflow file exists, and the repository has no remote** (ADR 0013). The local gate of
-`backend-verify` and `frontend-verify` is the only proof. The release branch model and the deployment target are open, so
+**State on 2027-01-01: planned. No workflow file exists** (ADR 0026). The local gate of
+`backend-verify` and `frontend-verify` is the only proof. The deployment target is open, so
 no release or deploy job is planned here.
 
-The first job with a remote creates the workflow and turns this page into its description.
+The job `chore/ci-workflow` creates the workflow and turns this page into its description.
 
 ## Planned jobs
 
 | Job | Runs | When |
 |---|---|---|
-| `changes` | path filters | every push to `main` and every pull request that is not a draft |
+| `changes` | path filters | every push to `dev` and every pull request that is not a draft |
 | `backend` | the steps of `AGENTS.md` → Definition of done (backend), plus the contract check | a backend, shared, or unknown path changed |
 | `frontend` | the steps of `AGENTS.md` → Definition of done (frontend) for both web apps | a web app, package, contract, or unknown path changed |
 | `ci-ok` | fails when a needed job did not pass | always; the one required check |

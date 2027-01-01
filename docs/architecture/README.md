@@ -32,3 +32,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0023](0023-change-between-web-apps.md) | The change between the web apps |
 | [0024](0024-file-storage.md) | File storage and the direct transfer |
 | [0025](0025-company-roles-and-group-roles.md) | Jabatan of a Company, and Group roles |
+| [0026](0026-release-branches.md) | The branches `dev`, `staging`, and `main`, and the release |

@@ -9,8 +9,8 @@ No fix before the cause is known. A guess that hides the symptom usually moves t
 
 ## 1. Branch
 
-On `main`: run `start-feature` steps 0–3 before the first commit. They create
-`bugfix/<short-name>`, or `hotfix/<short-name>` from `main` for a production emergency.
+On `dev`: run `start-feature` steps 0–3 before the first commit. They create
+`bugfix/<short-name>`, or `hotfix/<short-name>` from `dev` for a production emergency.
 Inside `feature-execute`: stay on the plan's branch and run §2–§6 only. Skip §7–§8: the task's
 `Verification` and the track gates cover the fix, and the ledger row holds the root cause
 (flow §8). The plan is approved there, so §3 writes the failing test on the branch.

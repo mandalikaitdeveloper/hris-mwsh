@@ -1,7 +1,7 @@
 # Operations
 
-**State on 2026-12-30: no server exists. The deployment target and the release branch model are open decisions**
-(`AGENTS.md` → Open decisions). This file holds the rules that apply to each target. A value marked **open** needs the
+**State on 2026-12-30: no server exists. The deployment target is an open decision**
+(`AGENTS.md` → Open decisions). ADR 0026 owns the release branches. This file holds the rules that apply to each target. A value marked **open** needs the
 owner before the first real user signs in. Do not fill it in silently.
 
 ## Secrets
@@ -110,7 +110,7 @@ Remove or fix an alert that nobody acts on.
 
 ## Before the first real user
 
-- [ ] The owner decided the deployment target, the release branches, and each value marked open here.
+- [ ] The owner decided the deployment target, the start of a `hotfix` (ADR 0026), and each value marked open here.
 - [ ] A restore was tested.
 - [ ] Each alert reached a person once.
 - [ ] `docs/conventions/privacy.md` → "Before the first real employee" is done.

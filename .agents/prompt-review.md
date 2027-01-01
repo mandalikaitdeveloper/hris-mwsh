@@ -69,7 +69,7 @@ Rules:
    session across rounds.
 4. Bind each review to a commit. A review covers only the commit it names. A later change to
    the module docs, the plan, or the code makes it invalid. A later commit that only adds
-   review records, only adds rows to the plan's ledger table, or a merge from `main` that leaves
+   review records, only adds rows to the plan's ledger table, or a merge from `dev` that leaves
    the PR diff unchanged, keeps it valid
    (`POLICY.md` → Merge rule, item 3).
 5. Stop at the plan's `Review cap` (default 5; `until APPROVED` has no cap). If high or medium

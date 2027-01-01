@@ -62,7 +62,7 @@ sequenceDiagram
     ARC-->>QA: hand-off
     QA->>QA: full gate, CODE branch review, security, black box, white box, QA report
     QA->>U: end stop with the QA sign-off
-    U->>U: approve the merge into main
+    U->>U: approve the merge into dev
 ```
 
 ### Ownership per position

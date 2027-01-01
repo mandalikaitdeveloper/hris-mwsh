@@ -10,7 +10,7 @@ Do these steps in order before your first edit.
 
 1. Load `start-feature` with your skill tool. Without one, read `.agents/skills/start-feature/SKILL.md`.
 2. State the environment, the job type, the branch, the entry skill, and the tier (`start-feature` step 0).
-3. On `main` or on a branch without a job prefix, create the branch first.
+3. On `dev` or on a branch without a job prefix, create the branch first.
 4. Until the user approves the plan, write only to the planning paths (Workflow → Plan gate).
 5. If no rule covers a step, stop and ask the user. Do not invent a rule.
 
@@ -157,7 +157,7 @@ default. Any `PENDING` one blocks execution.
 never a background agent CLI. Each dispatch starts a fresh agent session.
 
 **Job type first.** Before any edit, run `start-feature` step 0 and say the job type in one line:
-`feature`, `bugfix`, `hotfix` (from `main`), `refactor`, `chore`, or `docs`. The branch prefix
+`feature`, `bugfix`, `hotfix` (from `dev`), `refactor`, `chore`, or `docs`. The branch prefix
 is the job type (`feature/`, `bugfix/`, ...). The current branch prefix wins. A `bugfix` or
 `refactor` that hits a Standard trigger escalates its tier, not its branch. Entry skill, roster,
 and reviewer rules per job: flow §2.0.
@@ -181,7 +181,7 @@ Standard: one track and one module. Full: anything bigger (flow §2). Read
 `docs/product-context.md` before product-domain work. Before UI work, read `docs/DESIGN.md` and
 load `frontend-design`.
 
-1. `start-feature`: job type, branch, run shape, roster, GitHub tracking (with a remote only). Never commit to `main`.
+1. `start-feature`: job type, branch, run shape, roster, GitHub tracking (with a remote only). Never commit to `dev`, `staging`, or `main`.
    Parallel agents use separate worktrees. A builder never reviews its own code.
 2. `feature-discovery`: sourced research, rules and examples, question rounds until the
    coverage list is `Clear`, then the Ready stop. The user decides the business rules.
@@ -201,7 +201,10 @@ load `frontend-design`.
    Then UAT for a user-visible change: scripted cases, an exploratory subagent, and
    the user's sign-off (`docs/testing/browser-ui.md` → UAT phase, ADR 0012).
 9. `branch-finish`: the full gate once, then the local merge path. Push and PR only when a remote exists.
-10. The end stop: the user approves the merge after `POLICY.md` → Merge rule (ADR 0013).
+10. The end stop: the user approves the merge into `dev` after `POLICY.md` → Merge rule (ADR 0013, 0026).
+
+**Release** (ADR 0026): `bun scripts/release.ts staging`, then `bun scripts/release.ts main`. The user approves each `--push`.
+Never merge `dev` into `staging` or `main`.
 
 Explicit user instructions to skip the module docs or the plan win; do not recreate them.
 `feature-execute` and `feature-context-load` need a plan.
@@ -395,7 +398,7 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | Column encryption, and the record of who read a value (ADR 0016, 0017) | The first identity number, bank account, or salary |
 | The telemetry tool (ADR 0018) | The first deploy |
 | The probe of the file storage against IDCloudHost, with its bucket and CORS rule (ADR 0024) | The first deploy |
-| Release branch model and deployment target | The first deploy and `docs/testing/ci.md` |
+| Deployment target, and the start of a `hotfix` (ADR 0026) | The first deploy and `docs/testing/ci.md` |
 | Loading mode of each new list screen: `paged` (default), `infinite`, or `infinite-virtual` | That screen; record the answer in `ui.md` |
 
 ## Lessons learned

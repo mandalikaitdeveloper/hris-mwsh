@@ -15,14 +15,14 @@ document, automation, and artifact in this repository. Agent workflow details li
 ## Contribution
 
 - Work on a job-type branch (`feature/`, `bugfix/`, `hotfix/`, `refactor/`, `chore/`, `docs/`;
-  `docs/ai-development-flow.md` §2.0). Do not push to `main` directly.
+  `docs/ai-development-flow.md` §2.0). Do not push to `dev`, `staging`, or `main` directly.
 - Use Bun for JavaScript dependencies and scripts. Use the Go toolchain for the API.
 - Write commit messages in Conventional Commits (`docs/ai-development-flow.md` §7).
   `branch-finish` checks them with `scripts/check-commit-msg.ts` before the push.
 - Keep the layer boundaries in the backend and frontend rule catalogs.
 - Add or update tests and docs when behavior, the API contract, configuration, or the workflow
   changes.
-- Merge into `main` only by the merge rule below: the local path while the repository has no
+- Merge into `dev` only by the merge rule below: the local path while the repository has no
   remote, the pull request path when it has one.
 
 ## Enforcement layers
@@ -32,14 +32,14 @@ on the client. Git accepts bundled short flags and abbreviated long options, so 
 block every bypass. The repo uses no Git hooks or agent hooks (`docs/ai-development-flow.md`
 §8.2). The branch-name and commit-message checks are explicit `branch-finish` steps.
 
-The binding control on `main` is the merge rule below. It has two paths. `git remote` decides:
+The binding control on `dev` is the merge rule below. It has two paths. `git remote` decides:
 no remote means the local path; a remote means the pull request path.
 
-`<base>` in every command is `origin/main` when that ref exists, else the local `main`.
+`<base>` in every command is `origin/dev` when that ref exists, else the local `dev`.
 
 ## Merge rule, local path (no remote)
 
-Check every item before a merge into the local `main`:
+Check every item before a merge into the local `dev`:
 
 1. The branch has a job-type prefix and a clean `git status --short`.
 2. The full gate passed on the head commit in this session: `backend-verify` for a backend change,
@@ -50,35 +50,38 @@ Check every item before a merge into the local `main`:
    reviewer and the report says why.
 4. No high or medium review finding is open. The report lists low findings as accepted risks.
 5. The owner approves this merge in the conversation. An earlier approval does not carry over.
-6. Merge with `git switch main && git merge --no-ff <branch>`. Never squash or rebase: the reviewed
-   SHAs stay in `main`.
+6. Merge with `git switch dev && git merge --no-ff <branch>`. Never squash or rebase: the reviewed
+   SHAs stay in `dev`.
 
 Never add a remote or push without a request from the owner.
 
 ## Merge rule, pull request path (a remote exists)
 
 GitHub blocks a red merge only when branch protection is on. Without it, this rule is the control.
-When the plan of the repository allows it, turn on protection for `main`: require `ci-ok`, require an
+When the plan of the repository allows it, turn on protection for `dev`: require `ci-ok`, require an
 up-to-date branch, and block force pushes and deletion.
 
-Check every item before **Merge** on a pull request into `main`:
+Check every item before **Merge** on a pull request into `dev`:
 
-1. The PR is not a draft, and its base is `main`.
+1. The PR is not a draft, and its base is `dev`.
 2. The `ci-ok` check on the latest PR head commit is green. Do not merge on a red, pending, or
    missing `ci-ok`. If `ci-ok` is missing, find the cause first and fix the workflow in its own PR.
    2a. **Docs-only PR.** When every changed file matches the `paths-ignore` list of `ci.yml`
        (`docs/**`, `.agents/**`, `.claude/**`, `.gemini/**`, `**/*.md`), GitHub starts no run, so
        `ci-ok` is missing. A file check and the local script tests replace item 2:
        - After a fresh `git fetch`, this command prints nothing:
-         `git diff --name-only origin/main...<PR head> | grep -vE '^(docs|\.agents|\.claude|\.gemini)/|\.md$'`.
+         `git diff --name-only origin/dev...<PR head> | grep -vE '^(docs|\.agents|\.claude|\.gemini)/|\.md$'`.
        - The commands of `AGENTS.md` → Definition of done (docs, skills, scripts) pass on
          the head, with output seen in the session.
        - The PR body names this item and quotes the output. A new head needs a new check.
+   2b. **No workflow yet.** While `.github/workflows/ci.yml` does not exist, `ci-ok` is missing on every PR. The full
+       gate of `AGENTS.md` → Definition of done for each changed part, on the PR head in this session, replaces
+       item 2. The PR body names this item and quotes the output.
 3. The reviewed change is the change you merge. One of these is true:
    - The PR head is the commit the reviewer approved.
    - Every later commit only adds review records under `docs/reviews/`, UAT evidence under `docs/uat/`, or a QA
      report under `docs/qa/`, only adds rows to the
-     plan's ledger table (or text under a plan mini's `## Record`), or is a merge from `main`.
+     plan's ledger table (or text under a plan mini's `## Record`), or is a merge from `dev`.
      Check both:
      1. `git diff <base>...<head> -- . ':!docs/reviews' ':!docs/uat' ':!docs/qa' ':!<plan>'` equals
         `git diff <approved-base>...<approved> -- . ':!docs/reviews' ':!docs/uat' ':!docs/qa' ':!<plan>'`. Compare them with
@@ -94,8 +97,16 @@ Check every item before **Merge** on a pull request into `main`:
 4. No high or medium review finding is open. The PR lists low findings as accepted risks.
 5. The owner approves the merge. Use a merge commit (not squash or rebase).
 
-Never push to `main` directly and never force-push `main`. If `main` breaks, fix it with a new
+Never push to `dev` directly and never force-push it. If `dev` breaks, fix it with a new
 branch (`hotfix/` or `bugfix/`); never rewrite its history.
+
+## Release rule
+
+`staging` and `main` hold only the files that run the apps (ADR 0026).
+
+1. Run `bun scripts/release.ts staging` and show the owner the result. Add `--push` only after the owner approves.
+2. Test the release on `staging`. Then do the same with `bun scripts/release.ts main`.
+3. Never merge `dev` into `staging` or `main`, never commit on them, and never force-push them.
 
 ## Quality gate
 
