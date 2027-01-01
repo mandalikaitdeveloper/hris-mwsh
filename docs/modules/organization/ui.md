@@ -17,7 +17,8 @@ flowchart LR
   div -->|"Tambah Jabatan"| job
   job -->|"Atur Hak Akses"| rights{{"Dialog: rights"}}
   job -->|"holder"| person["Person"]
-  groles["Group roles"] -->|"row"| rights
+  chart -->|"box of the Group"| gpanel{{"Panel: Group"}}
+  chart -->|"role in the box of the Group"| rights
   people["People"] -->|"Tambah Pengguna"| add{{"Sheet: person"}}
   add -->|"save"| link{{"Dialog: access link"}}
   people -->|"row"| person
@@ -30,14 +31,13 @@ flowchart LR
 
 | Route | App | Mode | Purpose | Floorplan | Permission | Actions (permission) |
 |---|---|---|---|---|---|---|
-| `/group/organization` | hr-web | group: prepares the structure of each Company | One chart: the Group, each active Company, its Divisions and Jabatan; the tab "Posisi & Urutan" | chart (DS-F08) with tabs | `organization_setup:read` | add, change, order (`…:write`), Hapus (`…:delete`), Salin (`…:write`), rights (`…:grant`) |
+| `/group/organization` | hr-web | group: prepares the structure of each Company and the rights of the setup work | One chart: the Group with its roles, each active Company, its Divisions and Jabatan; the tab "Posisi & Urutan" | chart (DS-F08) with tabs | `organization_setup:read` or `group_role:read` | with `organization_setup`: add, change, order (`…:write`), Hapus (`…:delete`), Salin (`…:write`), rights (`…:grant`); with `group_role`: add, rename (`…:write`), rights (`…:grant`), Hapus (`…:delete`) |
 | `<co>/organization` | hr-web | company | Own structure | chart (DS-F08) | `organization:read` | add, change (`…:write`), Hapus (`…:delete`), rights (`…:grant`) |
 | `/group/organization/copy` | hr-web | group: one structure for several Companies | Copy | wizard, 3 steps | `organization_setup:write` | Salin |
-| `/group/roles` | hr-web | group: rights of the setup work | Group roles; the rights in the dialog (DS-F09) | list | `group_role:read` | add, rename (`…:write`), Simpan Hak Akses (`…:grant`), Hapus (`…:delete`) |
 | `/group/accounts`, `/group/accounts/$accountId` | hr-web | group: access in several Companies | People with their Group role and each Jabatan | list, object page | `account_setup:read` | add, change, assign (`…:write`), link, end sessions (`…:access`), Atur Ulang Verifikasi (`…:reset_factor`) |
 | `<co>/accounts`, `<co>/accounts/$accountId` | hr-web | company | People with a Jabatan here | list, object page | `account:read` | add, change, assign (`…:write`), link, end sessions (`…:access`) |
 
-Sidebar, Group: UTAMA (Beranda, Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna, Role Grup). Sidebar, Company: UTAMA (Beranda, Profil
+Sidebar, Group: UTAMA (Beranda, Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna). Sidebar, Company: UTAMA (Beranda, Profil
 Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna). An entry hides without its read right, and a group without an entry hides too.
 
 ## Elements
@@ -93,21 +93,23 @@ Alasan | Batal @muted | Simpan Hak Akses @primary
 - "Tidak Ada" clears the actions of the module. An action switches the level to "Lihat" at least.
 - The own Jabatan, the own Group role, and the system role are text only, without a copy and a save.
 
-### Group roles `/group/roles`
+### Panel of the Group: its roles
 
 ```wireframe
-Sidebar @sidebar | Role Grup | Tambah Role Grup @primary
+Grup Contoh | 3 Perusahaan, 2 role
 Administrator Sistem | 1 orang | Semua hak
 HR Pusat | 2 orang | 3 modul | Aksi @muted
+Tambah Role Grup @primary
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
-| Row | `name`, `people_count`, `module_count`, `is_system` | `GET /hr/group/roles`; opens the rights dialog | `group_role:read` | AC11 |
+| Role, in the box and in the panel | `name`, `people_count`, in the panel `module_count`, `is_system` | `GET /hr/group/roles`; opens the rights dialog | `group_role:read` | AC11 |
 | Tambah Role Grup, Ubah Nama | `name`, `version` | `POST /hr/group/roles`, `PATCH /hr/group/roles/{id}` | `group_role:write` | AC11 |
 | Hapus | – | `DELETE /hr/group/roles/{id}` | `group_role:delete` | AC15 |
 
-The system role has no action.
+The system role has no action. Without `group_role:read` the box shows the name and the number of Companies only. Without `organization_setup:read` the chart holds the
+box of the Group only. A chart of one chosen Company has no box of the Group.
 
 ### Copy
 
@@ -182,7 +184,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 
 | Place | Text | Shows when |
 |---|---|---|
-| Titles | "Struktur Organisasi" · "Atur divisi, posisi, jabatan, dan hak akses. Klik kotak untuk membuka detailnya."; "Pengguna" · "Orang yang dapat memakai aplikasi HR."; "Role Grup" · "Hak akses untuk menyiapkan semua Perusahaan." | always |
+| Titles | "Struktur Organisasi" · "Atur divisi, posisi, jabatan, dan hak akses. Klik kotak untuk membuka detailnya."; "Pengguna" · "Orang yang dapat memakai aplikasi HR."; in the panel of the Group "Role Grup" · "Hak akses untuk menyiapkan semua Perusahaan." | always |
 | Buttons | "Tambah Divisi", "Tambah Jabatan", "Tambah Posisi", "Tambah Pengguna", "Tambah Role Grup", "Simpan Urutan", "Simpan Hak Akses", "Salin dari Perusahaan Lain", "Buat Tautan", "Salin Tautan" | with the right |
 | Chart | tabs "Bagan", "Posisi & Urutan"; "Semua Perusahaan"; "Cari perusahaan, divisi, atau jabatan" (Company mode "Cari divisi atau jabatan"); "Lipat Semua", "Buka Semua"; "Perkecil Bagan", "Perbesar Bagan", "Pas Layar", "Reset"; "<n> Perusahaan"; "<n> divisi · <m> jabatan"; "<n> jabatan · <m> orang"; "Struktur belum diisi"; "Belum ada jabatan"; "<n> sub-divisi dilipat"; "Struktur ini gagal dimuat" · [Coba Lagi]; "Bagan menampilkan paling banyak 20 Perusahaan. Pilih Perusahaan untuk melihat yang lain." | the chart |
 | Name of the scroll region | "Bagan struktur organisasi. Geser dengan tombol panah atau seret latarnya." | screen reader |
@@ -279,6 +281,7 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 |---|---|---|
 | `tab` | "Bagan" or "Posisi & Urutan", Group mode | the chart |
 | `company` | choice of the Company, Group mode | every Company |
+| `group_role` | the open rights of a Group role | – |
 | `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company | – |
 | `access` | filter of the people | all |
 | `cursor` | pager of the people | – |

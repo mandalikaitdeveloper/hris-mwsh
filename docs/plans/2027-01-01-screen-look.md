@@ -17,7 +17,7 @@ The owner wants another concept for the screens of `hr-web` (2027-01-01). The me
 | Id | Part | New behavior |
 |---|---|---|
 | L1 | Page title | uppercase, bold, a gradient from `primary` to `primary` at 80%; the last color keeps 3:1 on the canvas (large text). One shared component in `hr-web` |
-| L2 | Menu | groups with a label. Group: UTAMA (Beranda, Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna, Role Grup). Company: UTAMA (Beranda, Profil Perusahaan), ORGANISASI, AKSES (Pengguna). A label without a visible entry hides. "Posisi" leaves the menu. The foot shows the name and the username |
+| L2 | Menu | groups with a label. Group: UTAMA (Beranda, Perusahaan), ORGANISASI (Struktur Organisasi), AKSES (Pengguna). Company: UTAMA (Beranda, Profil Perusahaan), ORGANISASI, AKSES (Pengguna). A label without a visible entry hides. "Posisi" leaves the menu. The foot shows the name and the username |
 | L3 | List page | one card: a filter panel, a line, the table, the pager. The username and the code are small code badges |
 | L4 | Field label | 11 px, extra bold, uppercase, `muted-foreground`, the star in `destructive`. A token that `hr-web` sets; `employee-web` keeps its labels |
 | L5 | Structure | tabs "Bagan" and "Posisi & Urutan". The tab, the open Division, and the open Jabatan are URL state (`tab`, `division`, `role`), so Back and a shared address work. The tab of the positions shows in the Group mode only |
@@ -29,6 +29,7 @@ The owner wants another concept for the screens of `hr-web` (2027-01-01). The me
 | L11 | Copy in the dialog | "Salin dari Jabatan Lain" loads the rights of another Jabatan of the same Company into the draft. A right that the actor may not give stays as it is and is named. Nothing is saved before "Simpan Hak Akses". Sources: the Jabatan of the loaded structure, then `GET …/roles/{id}` of the mode; for a Group role `GET /hr/group/roles` and `GET /hr/group/roles/{id}`, never across the modes. Merge: a right that is `grantable` for the actor takes the value of the source; each other right keeps the value of the target. The own Jabatan, the own Group role, and the system role have no copy and no save. The save is the `PUT …/keys` of today with the reason, the version, and the question before removed rights |
 | L12 | Positions | the order changes by drag, by keyboard, and with "Naik" and "Turun". It needs `@dnd-kit/core` and `@dnd-kit/sortable`, which load with the tab only. "Naik" and "Turun" stay, so a drag is never the only way (WCAG 2.5.7) |
 | L13 | Chart of the Group | the Group mode shows one chart: the Group, each active Company, its Divisions, and their Jabatan (owner). The choice "Semua Perusahaan" is the default, and one Company filters the chart (`company` in the URL). Each Company loads with its own `GET /hr/group/companies/{company_id}/organization`, at most 4 at once; its box has a skeleton, and an error with "Coba Lagi" stays inside its box. With more than 10 Companies each starts folded and loads when it opens or when a search starts. A Company box opens a panel with "Tambah Divisi", "Salin dari Perusahaan Lain", and the way to its page |
+| L14 | Group roles in the chart | the menu has no entry "Role Grup": an own entry raises a question that the chart answers (owner, 2027-01-01). The box of the Group lists its roles as a Division lists its Jabatan, each with its number of people. A role opens the rights dialog. The box opens the panel "Grup" with the roles, "Tambah Role Grup", "Ubah Nama", and "Hapus". The route `/group/roles` goes away. The page opens with the read right for the structure or for the Group roles, and shows only the part of the right that the person holds. The rights and the API do not change |
 
 What stays: each rule of `docs/modules/organization/README.md`; the reason; the question before removed rights; the own Jabatan as text; the banner of a changed
 record; the copy wizard; the draft question; DS-O04. The pages `/…/organization/roles/$roleId`, `/group/roles/$roleId`, and `/group/positions` go away without a redirect: the branch was never merged or released. Their address shows the not-found page. A reload, Back, and a copied address of an open panel work through the URL state.
@@ -88,6 +89,7 @@ Notes:
 | check | T4 | claude:haiku high | b9a9432 | live Orca browser, `hris_core_dev_uat_look` | 0 | the first seven cases pass; five low findings; the other four move to the UAT |
 
 | test | auth BR2, BR10 | claude:opus | b9a9432 → 7df3c5a | six HTTP tests: a Group manager who is an Employee of one Company; `-race`, lint | 0 | asked by the owner; each test was seen red with its rule broken |
+| review-CODE | T2 to T5 | codex:gpt-6-luna | 497c074..7d20f15 | three slices | 0 | APPROVED, no finding |
 
 ## Record
 
