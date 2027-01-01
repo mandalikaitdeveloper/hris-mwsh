@@ -225,6 +225,14 @@ test("a navigation that closes the panel asks first when the dialog has a draft 
     expect(router.state.location.search).toEqual({});
 });
 
+test("the panel of a Division without a Jabatan says so (DS-G06)", async () => {
+    server.getStructureFn.mockResolvedValue(WITH_EMPTY);
+    await open(COMPANY_ALL, `?division=${EMPTY}`);
+    const panel = await screen.findByRole("dialog", { name: "Gudang" });
+    within(panel).getByText("Belum ada jabatan");
+    expect(within(panel).queryByRole("list", { name: "Jabatan" })).toBeNull();
+});
+
 test("the own Jabatan is text only, without the way to change its rights (BR8)", async () => {
     server.getRoleFn.mockResolvedValue({ ...OWN_RIGHTS, is_own: true, keys: [] });
     await open(COMPANY_ALL, `?role=${JABATAN}`);
