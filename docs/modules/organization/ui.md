@@ -92,6 +92,7 @@ Alasan | Batal @muted | Simpan Hak Akses @primary
 - A right that the actor may not give is shown and disabled, with the reason below it. After a copy it keeps the value of the target, and the dialog names it.
 - "Tidak Ada" clears the actions of the module. An action switches the level to "Lihat" at least.
 - The own Jabatan, the own Group role, and the system role are text only, without a copy and a save.
+- A successful save closes the dialog. A refusal, a lost answer, and a changed record keep it open with the draft.
 
 ### Panel of the Group: its roles
 
@@ -237,7 +238,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Copy wizard | "Memeriksa..."; "Pilih perusahaan."; "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
 | People, list | "Cari" · "Cari nama atau nama pengguna"; "Semua Perusahaan"; "Status Akses" · "Semua Status"; "Belum Aktif", "Aktif", "Ditutup"; columns "Nama", "Nama Pengguna", "Jabatan" or "Role Grup", "Status Akses"; "Belum ada" | list; an empty cell |
 | People, fields | "Nama", "Email", "Perusahaan", "Jabatan", "Role Grup", "Alasan"; "Pilih jabatan", "Cari jabatan", "Jabatan tidak ditemukan", "Pilih jabatan."; "Tanpa Role Grup", "Pilih role", "Cari role", "Role tidak ditemukan", "Pilih role." | forms |
-| Add in the Group mode | "Pilih minimal satu Perusahaan, atau satu Role Grup."; "Keluarkan"; "Berlaku untuk <n> Perusahaan: <A>, <B>." | sheet |
+| Add in the Group mode | "Pilih minimal satu Perusahaan, atau satu Role Grup." while nothing is chosen; "Tambah perusahaan lain" after the first; "Keluarkan"; "Berlaku untuk <n> Perusahaan: <A>, <B>." | sheet |
 | Person, roles | "Beri Jabatan", "Ubah Jabatan", "Beri Role Grup", "Ubah Role Grup"; "Belum ada Jabatan", "Belum ada Role Grup" | page of a person |
 | Dialog Keluarkan of a Group role | "Keluarkan <orang> dari Role Grup <nama>?" · "Orang ini langsung kehilangan akses ke mode Grup." · [Batal] [Keluarkan]; "Mengeluarkan..."; "<orang> dikeluarkan" | before the action; success of both |
 | Access link | "Tautan Akses" · "Tautan baru menggantikan tautan sebelumnya."; "Membuat..."; "Tautan hanya tampil sekali dan berlaku 1 jam." for a reset; "Tautan disalin"; "Tutup" | section and dialog |
