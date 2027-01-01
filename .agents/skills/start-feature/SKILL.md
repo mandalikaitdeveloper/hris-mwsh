@@ -14,8 +14,8 @@ each track's executor as a choice; none has a default (`docs/ai-development-flow
 Plan gate, Executor rule).
 
 A branch switch does not move commits already on `dev`, so create the branch before the design.
-Each job starts from `dev`. `staging` and `main` are release branches: never start from them or merge into them (ADR 0026). If the task names a different base, follow it and
-say so.
+Each job starts from `dev`. `staging` and `main` are release branches (ADR 0026).
+Never start from a release branch, and never merge into one. A track branch of a plan starts from the branch of that plan.
 
 ## Required steps
 
