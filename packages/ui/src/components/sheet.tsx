@@ -39,7 +39,9 @@ export function Sheet(props: Props) {
                     )}
                 >
                     <Dialog.Title
-                        className={titleSrOnly ? "sr-only" : cn("p-4 pr-14 text-title font-bold", description && "pb-1")}
+                        className={
+                            titleSrOnly ? "sr-only" : cn("p-4 pr-14 text-title font-bold", description && "pb-1")
+                        }
                     >
                         {title}
                     </Dialog.Title>
