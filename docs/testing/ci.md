@@ -20,6 +20,8 @@ deployment target is open.
 ## Rules
 
 - CI runs the same commands as the local gates. A difference between the two is a defect.
+- One difference is wanted: a change of API code alone skips the type check of the web apps. They read only
+  `apps/api/openapi.json` from the API. A new contract runs the job `web`, and an old one fails `api-static`.
 - A path that no rule of `scripts/ci-changes.ts` names runs every job. Add a rule with its test case.
 - Tests use a real PostgreSQL 18 and Redis 8 from service containers. This is the one place with containers (ADR 0002). The
   role `hris_app` exists before the first migration.
