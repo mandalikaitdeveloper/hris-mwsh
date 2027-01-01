@@ -85,7 +85,9 @@ Notes:
 | build | T3 | claude:sonnet | cc95d16 → 05e5f2b, 4424513 → 9a3aba3 | tests, lint, check, build, bundle, greps | 0 | grouped menu, list cards, titles, two columns; visual check r1: matches, two findings fixed |
 | build | T4 | claude:sonnet | cc95d16 → 72e6d97 | the same | 0 | hr-web 927, ui 168. The chart shows at most 20 Companies, the limit of the choice in the API: accepted, the choice finds the others |
 | build | T5 | claude:sonnet | b9a9432 → e2b8907 | lint, check, test, build, bundle, greps | 0 | hr-web 954, ui 170 tests; the rights pages are gone |
-| check | T4 | claude:haiku high | b9a9432 | live Orca browser, `hris_core_dev_uat_look` | 0 | C1 to C7 pass; five low findings; C8 to C11 move to the UAT |
+| check | T4 | claude:haiku high | b9a9432 | live Orca browser, `hris_core_dev_uat_look` | 0 | the first seven cases pass; five low findings; the other four move to the UAT |
+
+| test | auth BR2, BR10 | claude:opus | b9a9432 → 7df3c5a | six HTTP tests: a Group manager who is an Employee of one Company; `-race`, lint | 0 | asked by the owner; each test was seen red with its rule broken |
 
 ## Record
 
