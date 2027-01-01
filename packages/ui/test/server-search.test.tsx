@@ -99,3 +99,8 @@ it("the form field passes the search on", async () => {
     expect(onSearch).toHaveBeenCalledExactlyOnceWith("q");
     screen.getByRole("option", { name: /PT A/ });
 });
+
+it("a choice that a caller opens at once takes the search text first", () => {
+    render(<SearchChoice {...texts} options={[A, B]} value="" onChange={() => {}} defaultOpen />);
+    expect(document.activeElement).toBe(field());
+});
