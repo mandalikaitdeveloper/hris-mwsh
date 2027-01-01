@@ -83,6 +83,7 @@ export function StructureOverlays({ place, companyName, panel, onOpen, onClose, 
                         scope={scope}
                         refresh={refresh}
                         onClose={() => setAction(undefined)}
+                        onAdded={(id) => onOpen({ division: id })}
                         onDeleted={(id) => {
                             onDeleted(id);
                             onClose();
@@ -160,6 +161,8 @@ type OpenedProps = {
     refresh: () => void;
     onClose: () => void;
     onDeleted: (id: string) => void;
+    /** A new Sub-divisi. */
+    onAdded: (id: string) => void;
 };
 
 /** The other Jabatan of the Company, as sources of a copy (L11). */
@@ -172,13 +175,21 @@ const sourcesOf = ({ divisions, roles }: Structure, roleId: string) =>
     });
 
 function Opened(props: OpenedProps) {
-    const { action, place, data, companyName, scope, refresh, onClose, onDeleted } = props;
+    const { action, place, data, companyName, scope, refresh, onClose, onDeleted, onAdded } = props;
     const shared = { scope, onClose, refresh };
     const calls = structureCalls(place);
     const { uncertain } = ORGANIZATION_TEXT;
     switch (action.kind) {
         case "division":
-            return <DivisionSheet {...shared} place={place} divisions={data.divisions} parentId={action.parentId} />;
+            return (
+                <DivisionSheet
+                    {...shared}
+                    place={place}
+                    divisions={data.divisions}
+                    parentId={action.parentId}
+                    onAdded={action.parentId ? onAdded : undefined}
+                />
+            );
         case "role":
             return <RoleSheet {...shared} place={place} structure={data} divisionId={action.divisionId} />;
         case "rights":

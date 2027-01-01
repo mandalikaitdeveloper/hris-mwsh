@@ -322,3 +322,16 @@ test("below md, a row of a search keeps its total and says its hits apart", asyn
     expect(screen.getAllByText("1 jabatan")).toHaveLength(2);
     screen.getByText("1 hasil");
 });
+
+test("Tambah Sub-divisi of the Group mode names the Company and the parent, and opens the new panel", async () => {
+    const added = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4", parent_id: HR, name: "Payroll", version: 1 };
+    server.addGroupDivisionFn.mockResolvedValue(added);
+    const { user, router } = await open(`?of=${COMPANY}&division=${HR}`);
+    await user.click(await button("Tambah Sub-divisi"));
+    const sheet = await screen.findByRole("dialog", { name: "Tambah Sub-divisi" });
+    within(sheet).getByText("Berlaku untuk 1 Perusahaan: PT A. Di bawah HR.");
+    await user.type(within(sheet).getByRole("textbox", { name: "Nama" }), "Payroll");
+    await user.click(within(sheet).getByRole("button", { name: "Tambah" }));
+    await screen.findByText("Divisi disimpan");
+    await waitFor(() => expect(router.state.location.search).toEqual({ of: COMPANY, division: added.id }));
+});

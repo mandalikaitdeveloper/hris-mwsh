@@ -448,17 +448,33 @@ test("AC4: Tambah Jabatan of a panel fills the Division; an existing pair shows 
     });
 });
 
-test("Tambah Sub-divisi fills the parent", async () => {
-    server.addDivisionFn.mockResolvedValue(DIVISIONS[1]);
-    const { user } = await open(COMPANY_ALL, `?division=${HR}`);
+test("Tambah Sub-divisi fills the parent, names it, and opens the panel of the new Division", async () => {
+    const added = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4", parent_id: HR, name: "Payroll", version: 1 };
+    server.addDivisionFn.mockResolvedValue(added);
+    const view = await open(COMPANY_ALL, `?division=${HR}`);
+    const { user, router } = view;
     await user.click(await button("Tambah Sub-divisi"));
-    const sheet = await screen.findByRole("dialog", { name: "Tambah Divisi" });
+    const sheet = await screen.findByRole("dialog", { name: "Tambah Sub-divisi" });
+    within(sheet).getByText("Di bawah HR.");
     await user.type(within(sheet).getByRole("textbox", { name: "Nama" }), "Payroll");
+    server.getStructureFn.mockResolvedValue({ ...STRUCTURE, divisions: [...STRUCTURE.divisions, added] });
+    readAgain(view);
     await user.click(within(sheet).getByRole("button", { name: "Tambah" }));
     await screen.findByText("Divisi disimpan");
     expect(server.addDivisionFn).toHaveBeenCalledExactlyOnceWith({
         data: { context: own, body: { name: "Payroll", parent_id: HR } },
     });
+    await screen.findByRole("dialog", { name: "Payroll" });
+    expect(router.state.location.search).toEqual({ division: added.id });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("Batal of Tambah Sub-divisi stays on the panel of the parent", async () => {
+    const { user, router } = await open(COMPANY_ALL, `?division=${HR}`);
+    await user.click(await button("Tambah Sub-divisi"));
+    await user.click(await button("Batal"));
+    await screen.findByRole("dialog", { name: "HR" });
+    expect(router.state.location.search).toEqual({ division: HR });
 });
 
 test("without a Position, Tambah Jabatan says where one comes from", async () => {

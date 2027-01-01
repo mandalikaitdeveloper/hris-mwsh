@@ -52,4 +52,5 @@ export const PANEL_TEXT = {
     noParent: "Tanpa divisi induk",
     company: "Perusahaan",
     below: (parent: string) => `di bawah ${parent}`,
+    under: (parent: string) => `Di bawah ${parent}.`,
 } as const;
