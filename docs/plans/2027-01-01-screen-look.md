@@ -90,6 +90,8 @@ Notes:
 
 | test | auth BR2, BR10 | claude:opus | b9a9432 → 7df3c5a | six HTTP tests: a Group manager who is an Employee of one Company; `-race`, lint | 0 | asked by the owner; each test was seen red with its rule broken |
 | review-CODE | T2 to T5 | codex:gpt-6-luna | 497c074..7d20f15 | three slices | 0 | APPROVED, no finding |
+| build | L14, findings of the chart check | claude:sonnet | af71b33 → ddfb089 | lint, check, test, build, bundle, greps | 0 | hr-web 975 tests; five rules of the rights dialog broken on purpose, each one red |
+| gate | backend | claude:opus-5.6 | 7df3c5a | `auth` with `-race`, lint, fmt | 0 | the only change of `apps/api` since the full run on d86ac32 is this test file |
 
 ## Record
 

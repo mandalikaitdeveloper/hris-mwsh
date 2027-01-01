@@ -109,7 +109,7 @@ Tambah Role Grup @primary
 | Hapus | – | `DELETE /hr/group/roles/{id}` | `group_role:delete` | AC15 |
 
 The system role has no action. Without `group_role:read` the box shows the name and the number of Companies only. Without `organization_setup:read` the chart holds the
-box of the Group only. A chart of one chosen Company has no box of the Group.
+box of the Group only, without the number of Companies. A chart of one chosen Company has no box of the Group.
 
 ### Copy
 
@@ -186,7 +186,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 |---|---|---|
 | Titles | "Struktur Organisasi" · "Atur divisi, posisi, jabatan, dan hak akses. Klik kotak untuk membuka detailnya."; "Pengguna" · "Orang yang dapat memakai aplikasi HR."; in the panel of the Group "Role Grup" · "Hak akses untuk menyiapkan semua Perusahaan." | always |
 | Buttons | "Tambah Divisi", "Tambah Jabatan", "Tambah Posisi", "Tambah Pengguna", "Tambah Role Grup", "Simpan Urutan", "Simpan Hak Akses", "Salin dari Perusahaan Lain", "Buat Tautan", "Salin Tautan" | with the right |
-| Chart | tabs "Bagan", "Posisi & Urutan"; "Semua Perusahaan"; "Cari perusahaan, divisi, atau jabatan" (Company mode "Cari divisi atau jabatan"); "Lipat Semua", "Buka Semua"; "Perkecil Bagan", "Perbesar Bagan", "Pas Layar", "Reset"; "<n> Perusahaan"; "<n> divisi · <m> jabatan"; "<n> jabatan · <m> orang"; "Struktur belum diisi"; "Belum ada jabatan"; "<n> sub-divisi dilipat"; "Struktur ini gagal dimuat" · [Coba Lagi]; "Bagan menampilkan paling banyak 20 Perusahaan. Pilih Perusahaan untuk melihat yang lain." | the chart |
+| Chart | tabs "Bagan", "Posisi & Urutan"; "Semua Perusahaan"; "Cari perusahaan, divisi, atau jabatan" (Company mode "Cari divisi atau jabatan"); "Lipat Semua", "Buka Semua"; "Perkecil Bagan", "Perbesar Bagan", "Pas Layar", "Reset"; "<n> Perusahaan"; "<n> divisi · <m> jabatan"; "<n> jabatan · <m> orang"; "Struktur belum diisi"; "Belum ada jabatan"; "<n> sub-divisi dilipat"; "<n> hasil" during a search; "<n> role"; "Struktur ini gagal dimuat" · [Coba Lagi]; "Bagan menampilkan paling banyak 20 Perusahaan. Pilih Perusahaan untuk melihat yang lain." | the chart |
 | Name of the scroll region | "Bagan struktur organisasi. Geser dengan tombol panah atau seret latarnya." | screen reader |
 | Panels | "Profil Divisi", "Jabatan", "Aksi", "Posisi", "Urutan", "Orang", "Hak Akses", "Pemegang"; "Tambah Sub-divisi", "Simpan Perubahan", "Atur Hak Akses", "Salin dari Jabatan Lain", "Hapus Divisi", "Hapus Jabatan", "Buka Halaman Perusahaan" | panels |
 | Not possible to delete | "Hapus butuh divisi tanpa sub-divisi dan tanpa jabatan."; "Pindahkan <n> orang ke jabatan lain sebelum menghapus." | below a disabled "Hapus" |
@@ -220,9 +220,9 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Copy changed | "Struktur asal sudah berubah. Periksa kembali sebelum menyalin." | 409 `stale_version` |
 | Success | "Divisi disimpan", "Jabatan disimpan", "Hak akses disimpan", "Pengguna disimpan", "Struktur disalin" | after the answer |
 | Lost answer of Tambah Pengguna | "Status penyimpanan belum pasti. Periksa daftar Pengguna dahulu." | no answer |
-| Fields and choices | "Divisi Induk", "Tanpa divisi induk"; "Pilih divisi", "Cari divisi", "Divisi tidak ditemukan"; "Pilih posisi", "Cari posisi", "Posisi tidak ditemukan"; "Pilih perusahaan"; "Pilih alasan" | forms |
+| Fields and choices | "Divisi Induk", "Tanpa divisi induk"; hint of an option "di bawah <divisi induk>"; "Pilih divisi", "Cari divisi", "Divisi tidak ditemukan"; "Pilih posisi", "Cari posisi", "Posisi tidak ditemukan"; "Pilih perusahaan"; "Pilih alasan" | forms |
 | Search of the Companies | "Cari perusahaan", "Perusahaan tidak ditemukan" | choice of a Company |
-| Titles of the sheets | "Ubah Divisi", "Pindahkan Divisi", "Ubah Posisi", "Ubah Nama Role Grup"; for a new record the text of its button | sheets |
+| Titles of the sheets | "Ubah Divisi", "Pindahkan Divisi", "Ubah Posisi", "Ubah Nama Role Grup"; for a new record the text of its button; "Tambah Sub-divisi" · "Di bawah <divisi>." | sheets |
 | Submit | "Tambah" for a new record, "Simpan" for a change; "Menyimpan...", "Menghapus...", "Menyalin..." while it runs; "Lengkapi: …", "Perbaiki: …" | forms |
 | Messages of the fields | "Nama wajib diisi.", "Nama maksimal 100 karakter.", "Pilih divisi.", "Pilih posisi.", "Pilih alasan." | the field is empty or wrong |
 | No Position yet | "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Struktur Organisasi, tab Posisi & Urutan." | in Tambah Jabatan |
@@ -282,7 +282,7 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | `tab` | "Bagan" or "Posisi & Urutan", Group mode | the chart |
 | `company` | choice of the Company, Group mode | every Company |
 | `group_role` | the open rights of a Group role | – |
-| `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company | – |
+| `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company, or `group` for the panel of the Group | – |
 | `access` | filter of the people | all |
 | `cursor` | pager of the people | – |
 
