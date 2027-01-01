@@ -11,6 +11,7 @@ import { SHELL_TEXT } from "#/features/session/current-session.labels";
 import { CHART_TEXT } from "../chart.labels";
 import { count } from "../organization.labels";
 import { organizationQueries } from "../organization.queries";
+import { PeopleCount } from "./people-count";
 
 type Props = {
     /** The number of Companies. Undefined when it is not known. */
@@ -73,10 +74,8 @@ export function GroupBox({ companies, onOpen, onRole }: Props) {
                                 aria-label={`${role.name}, ${count.people(role.people_count)}`}
                                 onClick={() => onRole(role.id)}
                             >
-                                <span>{role.name}</span>
-                                <span className="font-normal text-muted-foreground">
-                                    {count.people(role.people_count)}
-                                </span>
+                                <span className="min-w-0">{role.name}</span>
+                                <PeopleCount people={role.people_count} className="font-normal text-muted-foreground" />
                             </Button>
                         </li>
                     ))}

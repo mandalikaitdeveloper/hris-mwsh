@@ -16,6 +16,7 @@ import { roleName } from "../organization.tree";
 import { parentOptions } from "./division-sheet";
 import { EditSheet } from "./edit-sheet";
 import { PanelSection, PanelSheet } from "./panel-sheet";
+import { PeopleCount } from "./people-count";
 
 type Props = {
     place: Place;
@@ -158,10 +159,11 @@ function Members({ divisions, division, roles, onRole, onAddRole, onAddChild, on
                                     aria-label={`${roleName(division.name, role.position_name)}, ${count.people(role.people_count)}`}
                                     onClick={() => onRole(role.id)}
                                 >
-                                    <span>{role.position_name}</span>
-                                    <span className="font-normal text-muted-foreground">
-                                        {count.people(role.people_count)}
-                                    </span>
+                                    <span className="min-w-0">{role.position_name}</span>
+                                    <PeopleCount
+                                        people={role.people_count}
+                                        className="font-normal text-muted-foreground"
+                                    />
                                 </Button>
                             </li>
                         ))}

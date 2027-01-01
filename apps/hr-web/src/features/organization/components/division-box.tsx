@@ -6,6 +6,7 @@ import { descendantsOf, hitsIn, isFolded, totalsById } from "../organization.cha
 import { count } from "../organization.labels";
 import { type DivisionNode, roleName } from "../organization.tree";
 import type { ChartNode } from "./org-chart";
+import { PeopleCount } from "./people-count";
 import type { ChartState } from "./use-chart-state";
 
 export type Opening = { onDivision: (id: string) => void; onRole: (id: string) => void };
@@ -76,10 +77,8 @@ function DivisionBox({ node, folded, view }: { node: DivisionNode; folded: boole
                                 )}
                                 onClick={() => view.onRole(role.id)}
                             >
-                                <span>{role.position_name}</span>
-                                <span className="font-normal text-muted-foreground">
-                                    {count.people(role.people_count)}
-                                </span>
+                                <span className="min-w-0">{role.position_name}</span>
+                                <PeopleCount people={role.people_count} className="font-normal text-muted-foreground" />
                             </Button>
                         </li>
                     ))}
