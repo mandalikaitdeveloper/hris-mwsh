@@ -22,8 +22,8 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 | BB3 | organization AB1, AB3, AB5, AB6, AB8 | abuse | other Company, own rights, system role, kept link | refused | refused | PASS | UAT 7a, 7b |
 | BB4 | auth AC60; organization AC7, AC13, AC14, AC18, AB5 | main and abuse in the Group mode | as the criteria | as the criteria | as expected | PASS | UAT, retest |
 | BB5 | organization AB7 | refused | as the criteria | refused | refused with its reason | PASS | UAT, run 4 |
-| BB6 | organization AC19 | refused | as the criteria | refused | not reached in the browser | HTTP test only | UAT |
-| BB7 | company AC8 on the build of the QA fixes | main | upload of a logo | the logo shows | not verified, wrong port of the test server | PENDING | UAT, run 4 |
+| BB6 | organization AC19 | refused | as the criteria | refused | refused with its reason | PASS | UAT of the screen look, F5 |
+| BB7 | company AC8 on the build of the QA fixes | main | upload of a logo | the logo shows | 320 px in three places | PASS | UAT of the screen look, F7 |
 
 ## White box
 
@@ -49,7 +49,7 @@ The cases, their results, and the findings are in `docs/uat/2027-01-01-group-set
 |---|---|---|---|---|---|
 | Q1 | low | gates | Two route tests of hr-web pass the 5 second limit of Vitest on a busy computer. Alone they pass | FE | fixed in `6aef600`: the first request loaded the route tree inside the limit of the test |
 | Q2 | low | UAT fix | "PT Contoh (Persero)" without a logo has a bracket in its initials | FE | fixed in `9a9bade` |
-| Q3 | low | gates | The largest page of hr-web had 296 KB of the 300 KB budget | FE | improved in `33cc41c` to `11236b7`: the largest has 285 KB (rights page), 15 of 20 have 270 KB or less |
+| Q3 | low | gates | The largest page of hr-web had 296 KB of the 300 KB budget | FE | improved in `33cc41c` to `11236b7`: the largest has 275 KB after the rights page became a dialog |
 | Q4 | medium | plan | The real storage provider was not probed; the tests ran against MinIO | BE | open, before the first deploy (ADR 0024) |
 | Q5 | low | owner decision | The last context belongs to the browser. Two people in one browser share it | FE | accepted (BR34) |
 | Q6 | low | review of the branch, round 3 | When the code of the toasts cannot load, one success message is lost. The page still shows the new data | FE | accepted risk |

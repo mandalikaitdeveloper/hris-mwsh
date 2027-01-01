@@ -92,9 +92,13 @@ Notes:
 | review-CODE | T2 to T5 | codex:gpt-6-luna | 497c074..7d20f15 | three slices | 0 | APPROVED, no finding |
 | build | L14, findings of the chart check | claude:sonnet | af71b33 → ddfb089 | lint, check, test, build, bundle, greps | 0 | hr-web 975 tests; five rules of the rights dialog broken on purpose, each one red |
 | gate | backend | claude:opus-5.6 | 7df3c5a | `auth` with `-race`, lint, fmt | 0 | the only change of `apps/api` since the full run on d86ac32 is this test file |
+| fix | UAT findings | claude:sonnet | eb30e28 → c195ac1, 857fe82 → 1fca24f | lint, check, test, build, bundle, greps | 0 | eight small findings |
+| review-CODE | r2, r3 | codex:gpt-6-luna | 7d20f15..1fca24f | – | 0 | r2 APPROVED; r3 one medium, rejected with its proof |
+| gate | frontend | claude:opus-5.6 | 9397404 | the full web gate | 0 | 1533 tests, largest page 275 KB |
+| UAT 7a | all | claude:haiku high | 934847a, 9397404 | 15 cases and a recheck of 8 | 0 | `docs/uat/2027-01-01-screen-look.md` |
 
 ## Record
 
-UAT: `PENDING`
+UAT: `docs/uat/2027-01-01-screen-look.md`, sign-off pending
 
-Lessons: PENDING
+Lessons: L004
