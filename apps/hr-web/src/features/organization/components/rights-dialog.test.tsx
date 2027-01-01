@@ -103,6 +103,10 @@ const chosen = (module: string) =>
 const nav = (name: RegExp) =>
     within(screen.getByRole("navigation", { name: "Modul" })).getByRole<HTMLButtonElement>("button", { name });
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+async function closedToOpener() {
+    await closed();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Buka dialog"));
+}
 async function reason(user: User, name: string) {
     await user.click(screen.getByRole("combobox", { name: /^Alasan/ }));
     await user.click(await screen.findByRole("option", { name }));
@@ -182,7 +186,10 @@ test("a change needs a reason, names its reach, and sends the complete set with 
         ["organization", group, "structure", COMPANY],
         ["organization", own, "structure", COMPANY],
     );
-    // The dialog stays, and the next save sends the new version.
+    // The next opening starts with the saved record, so its save sends the new version.
+    await closedToOpener();
+    await user.click(screen.getByRole("button", { name: "Buka dialog" }));
+    await screen.findByRole("region", { name: "Pengguna" });
     expect(chosen("Struktur Organisasi")).toBe("Kelola");
     await user.click(level("Struktur Organisasi", "Lihat"));
     await reason(user, "Tugas berkurang");
@@ -210,6 +217,7 @@ test("a save that takes a right from holders asks first; Batal sends nothing and
     expect(server.replaceRoleKeysFn).toHaveBeenCalledExactlyOnceWith({
         data: { context: own, id: JABATAN, body: { keys: [], reason: "duty_removed", version: 5 } },
     });
+    await closedToOpener(); // after the question too
 });
 
 test("a save that gives one right and takes another asks too (FF08)", async () => {
@@ -458,7 +466,11 @@ test("AC18: the Group mode names the Company and uses its operations (BR18, DS-H
 });
 
 test("a Group role has the same dialog with its own operations and texts (BR11)", async () => {
-    groupServer.replaceGroupRoleKeysFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, version: 8 });
+    groupServer.replaceGroupRoleKeysFn.mockResolvedValue({
+        ...GROUP_ROLE_RIGHTS,
+        keys: ["tree:see", "tree:erase"],
+        version: 8,
+    });
     const { user, refresh } = await openGroupRole();
     screen.getByRole("dialog", { name: "Hak Akses · HR Pusat" });
     screen.getByText("Hak akses untuk menyiapkan semua Perusahaan. Perubahan berlaku untuk 2 orang setelah disimpan.");
@@ -472,6 +484,10 @@ test("a Group role has the same dialog with its own operations and texts (BR11)"
         version: 7,
     });
     expect(refresh).toHaveBeenCalledWith(["organization", group, "group-roles"]);
+    await closedToOpener();
+    await user.click(screen.getByRole("button", { name: "Buka dialog" }));
+    await screen.findByRole("region", { name: "Pengguna" });
+    expect(tick("Hapus permanen").getAttribute("aria-checked")).toBe("true");
 });
 
 test("a Group role asks before its holders lose a right (FF08)", async () => {

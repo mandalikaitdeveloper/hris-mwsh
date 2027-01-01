@@ -63,7 +63,12 @@ export function RoleRightsDialog({ place, roleId, companyName, sources, copy, on
                 open: copy,
                 load: (id) => queryClient.query({ ...organizationQueries.role(place, id), staleTime: 0 }),
             }}
-            replace={(body) => structureCalls(place).replaceKeys(roleId, body)}
+            replace={async (body) => {
+                const saved = await structureCalls(place).replaceKeys(roleId, body);
+                // The dialog closes, so the panel and the next opening take the answer of the save (FD10).
+                queryClient.setQueryData(organizationQueries.role(place, roleId).queryKey, saved);
+                return saved;
+            }}
             refresh={() => refreshKeys(...structureKeys(place.companyId))}
             onClose={onClose}
         />
@@ -94,7 +99,11 @@ export function GroupRoleRightsDialog({ roleId, onClose }: { roleId: string; onC
                 sources: (roles.data ?? []).filter(({ id }) => id !== roleId).map(({ id, name }) => ({ id, name })),
                 load: (id) => queryClient.query({ ...organizationQueries.groupRole(id), staleTime: 0 }),
             }}
-            replace={(body) => replaceGroupRoleKeysFn({ data: { context, id: roleId, body } })}
+            replace={async (body) => {
+                const saved = await replaceGroupRoleKeysFn({ data: { context, id: roleId, body } });
+                queryClient.setQueryData(organizationQueries.groupRole(roleId).queryKey, saved);
+                return saved;
+            }}
             refresh={() => refreshKeys(GROUP_ROLES)}
             onClose={onClose}
         />

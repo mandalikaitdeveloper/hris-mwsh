@@ -97,9 +97,11 @@ export function RightsEditor(props: Props) {
                 reason: changeReason.parse(reason),
                 version: base.version,
             }),
-        onSuccess: (saved) => {
+        onSuccess: () => {
             toast.success(RIGHTS_TEXT.saved);
-            take(saved);
+            // `onClose` can be a navigation, and the saved draft must not stop it.
+            unsaved.done();
+            onClose();
         },
         onError: (cause) => applySaveError(form, cause, RIGHTS_TEXT),
         // Also after a failure: an old version or a lost answer shows as the banner (FD11).
