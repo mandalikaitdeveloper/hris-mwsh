@@ -314,6 +314,28 @@ test("Keluarkan takes a line out again, and a Group role alone is enough", async
     });
 });
 
+test("after a choice the sheet says that another Company can follow, and drops the help", async () => {
+    const { user } = await open(group);
+    await user.click(await button("Tambah Pengguna"));
+    const choice = () => screen.findByRole("combobox", { name: /^Perusahaan/ });
+    const help = () => screen.queryByText("Pilih minimal satu Perusahaan, atau satu Role Grup.");
+    expect((await choice()).textContent).toBe("Pilih perusahaan");
+    expect(help()).not.toBeNull();
+
+    await user.click(await choice());
+    await user.click(await screen.findByRole("option", { name: /PT Contoh Satu/ }));
+    expect((await choice()).textContent).toBe("Tambah perusahaan lain");
+    expect(help()).toBeNull();
+
+    await user.click(await button("Keluarkan PT Contoh Satu"));
+    expect((await choice()).textContent).toBe("Pilih perusahaan");
+    expect(help()).not.toBeNull();
+
+    await choose(user, /^Role Grup/, "HR Pusat");
+    expect((await choice()).textContent).toBe("Pilih perusahaan");
+    expect(help()).toBeNull();
+});
+
 test("the page keeps its rows while another search loads (DS-M04)", async () => {
     const { user } = await open();
     await screen.findByRole("link", { name: "Budi Santoso" });
