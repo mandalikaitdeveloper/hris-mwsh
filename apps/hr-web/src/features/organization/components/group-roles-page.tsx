@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Suspense, useState } from "react";
+import { ListCard } from "#/components/layout/list-card";
 import { useRights } from "#/components/layout/use-rights";
 import { useRefresh } from "#/features/session/use-refresh";
 import { addGroupRoleFn, removeGroupRoleFn, renameGroupRoleFn } from "../group-roles.functions";
@@ -65,62 +66,64 @@ export function GroupRolesPage() {
                     </Button>
                 )}
             </PageHeader>
-            <DataStates read={roles}>
-                {(data) => (
-                    <>
-                        {data.length > 0 && (
-                            <Table label={GROUP_ROLE_TEXT.title}>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Nama</TableHead>
-                                        <TableHead className="text-right">Orang</TableHead>
-                                        <TableHead>Hak Akses</TableHead>
-                                        {(mayRename || mayRemove) && <TableHead>Aksi</TableHead>}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {data.map((role) => (
-                                        <TableRow key={role.id}>
-                                            <TableCell>
-                                                <Link
-                                                    to="/group/roles/$roleId"
-                                                    params={{ roleId: role.id }}
-                                                    className={cn(
-                                                        "inline-flex min-h-6 items-center rounded-md border border-transparent text-sm font-bold wrap-anywhere underline-offset-4 hover:underline",
-                                                        focusRing,
-                                                    )}
-                                                >
-                                                    {role.name}
-                                                </Link>
-                                            </TableCell>
-                                            <TableCell className="text-right font-mono tabular-nums">
-                                                {role.people_count}
-                                            </TableCell>
-                                            <TableCell>
-                                                {role.is_system
-                                                    ? GROUP_ROLE_TEXT.everyRight
-                                                    : count.modules(role.module_count)}
-                                            </TableCell>
-                                            {(mayRename || mayRemove) && (
-                                                <TableCell>
-                                                    <RowMenu name={role.name} actions={actionsOf(role)} />
-                                                </TableCell>
-                                            )}
+            <ListCard>
+                <DataStates read={roles}>
+                    {(data) => (
+                        <>
+                            {data.length > 0 && (
+                                <Table label={GROUP_ROLE_TEXT.title}>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Nama</TableHead>
+                                            <TableHead className="text-right">Orang</TableHead>
+                                            <TableHead>Hak Akses</TableHead>
+                                            {(mayRename || mayRemove) && <TableHead>Aksi</TableHead>}
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        )}
-                        {data.every(({ is_system }) => is_system) && (
-                            <EmptyState
-                                icon={ShieldCheck}
-                                title={GROUP_ROLE_TEXT.empty}
-                                hint={mayAdd ? GROUP_ROLE_TEXT.emptyHint : undefined}
-                            />
-                        )}
-                    </>
-                )}
-            </DataStates>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {data.map((role) => (
+                                            <TableRow key={role.id}>
+                                                <TableCell>
+                                                    <Link
+                                                        to="/group/roles/$roleId"
+                                                        params={{ roleId: role.id }}
+                                                        className={cn(
+                                                            "inline-flex min-h-6 items-center rounded-md border border-transparent text-sm font-bold wrap-anywhere underline-offset-4 hover:underline",
+                                                            focusRing,
+                                                        )}
+                                                    >
+                                                        {role.name}
+                                                    </Link>
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono tabular-nums">
+                                                    {role.people_count}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {role.is_system
+                                                        ? GROUP_ROLE_TEXT.everyRight
+                                                        : count.modules(role.module_count)}
+                                                </TableCell>
+                                                {(mayRename || mayRemove) && (
+                                                    <TableCell>
+                                                        <RowMenu name={role.name} actions={actionsOf(role)} />
+                                                    </TableCell>
+                                                )}
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                            {data.every(({ is_system }) => is_system) && (
+                                <EmptyState
+                                    icon={ShieldCheck}
+                                    title={GROUP_ROLE_TEXT.empty}
+                                    hint={mayAdd ? GROUP_ROLE_TEXT.emptyHint : undefined}
+                                />
+                            )}
+                        </>
+                    )}
+                </DataStates>
+            </ListCard>
             <Suspense>
                 {(panel?.kind === "add" || panel?.kind === "rename") && (
                     <NameSheet

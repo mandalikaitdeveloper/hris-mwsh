@@ -10,6 +10,22 @@ export const version = z.int().positive();
 export const companySearch = z.object({ company: z.uuid().optional().catch(undefined) });
 export type CompanySearch = z.infer<typeof companySearch>;
 
+const openId = z.uuid().optional().catch(undefined);
+/** The open panel of the chart: a Division or a Jabatan (L5). */
+export const panelSearch = z.object({ division: openId, role: openId });
+export type PanelSearch = z.infer<typeof panelSearch>;
+
+/**
+ * The structure in the Group mode. `company` filters the chart, `of` names the Company of an open panel when the chart
+ * shows every Company, and `tab` opens the Positions.
+ */
+export const structureSearch = companySearch.extend({
+    ...panelSearch.shape,
+    of: openId,
+    tab: z.enum(["positions"]).optional().catch(undefined),
+});
+export type StructureSearch = z.infer<typeof structureSearch>;
+
 /** In a field, "" is the top of the tree. The request holds `null` there. */
 export const divisionForm = z.object({ name, parent_id: z.union([z.literal(""), z.uuid()]) });
 export type DivisionForm = z.infer<typeof divisionForm>;

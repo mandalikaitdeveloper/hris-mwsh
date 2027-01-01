@@ -5,3 +5,10 @@ export const DeleteDialog = lazy(() => import("./delete-dialog").then((part) => 
 export const DivisionSheet = lazy(() => import("./division-sheet").then((part) => ({ default: part.DivisionSheet })));
 export const NameSheet = lazy(() => import("./name-sheet").then((part) => ({ default: part.NameSheet })));
 export const RoleSheet = lazy(() => import("./role-sheet").then((part) => ({ default: part.RoleSheet })));
+export const CompanyPanel = lazy(() => import("./company-panel").then((part) => ({ default: part.CompanyPanel })));
+export const DivisionPanel = lazy(() => import("./division-panel").then((part) => ({ default: part.DivisionPanel })));
+export const RolePanel = lazy(() => import("./role-panel").then((part) => ({ default: part.RolePanel })));
+export const GroupDivisionSheet = lazy(() =>
+    import("./group-division-sheet").then((part) => ({ default: part.GroupDivisionSheet })),
+);
+export const PositionsTab = lazy(() => import("./positions-tab").then((part) => ({ default: part.PositionsTab })));

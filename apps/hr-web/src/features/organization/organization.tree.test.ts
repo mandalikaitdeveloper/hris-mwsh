@@ -71,7 +71,6 @@ test("the menu of each mode holds the structure as one screen, and only with its
         entriesOf(context, { permissions, references: [] }).map(({ screen, label, to }) => [screen, label, to]);
     expect(entries(group, ["organization_setup:read"])).toEqual([
         ["organization", "Struktur Organisasi", "/group/organization"],
-        ["positions", "Posisi", "/group/positions"],
     ]);
     expect(entries(company(COMPANY), ["organization:read"])).toEqual([
         ["organization", "Struktur Organisasi", "/c/$companyId/organization"],

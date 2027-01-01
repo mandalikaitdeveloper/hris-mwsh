@@ -63,3 +63,16 @@ export const levelChoices = (module: RightsModule, rights: Rights) =>
 
 export const toggleOpen = (module: RightsModule, rights: Rights, key: string) =>
     open(module, rights, { ...rights, [key]: !rights[key] });
+
+/** The rights of a role in words, for a panel: each module that gives something, with its level and its actions. */
+export function summaryOf(modules: RightsModule[], keys: readonly string[]) {
+    const rights = toRights(modules, keys);
+    return modules.flatMap((module) => {
+        const held = heldIn(module, rights);
+        const level = module.levels.find(({ key }) => key === levelOf(module, rights));
+        const names = [level, ...module.actions.filter(({ key }) => held.has(key))].flatMap((right) =>
+            right ? [right.label] : [],
+        );
+        return names.length > 0 ? [{ label: module.label, text: names.join(", ") }] : [];
+    });
+}

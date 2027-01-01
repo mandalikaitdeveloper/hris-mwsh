@@ -5,12 +5,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { COMPANY } from "../../../../test/mock-api";
 import { failure, renderScreen } from "../../../../test/screen";
-import { GROUP_ROLE, GROUP_ROLE_RIGHTS, JABATAN, ROLE_RIGHTS, STRUCTURE } from "../fake-api";
+import { GROUP_ROLE, GROUP_ROLE_RIGHTS, JABATAN, ROLE_RIGHTS } from "../fake-api";
 import * as groupRoles from "../group-roles.functions";
 import * as functions from "../organization.functions";
 import type { RoleRights } from "../organization.server";
 import { GroupRoleRightsPage, RoleRightsPage } from "./rights-page";
-import { StructurePage } from "./structure-page";
 
 vi.mock("../organization.functions");
 vi.mock("../positions.functions");
@@ -449,16 +448,4 @@ test("a role without a holder says so, and promises no reach", async () => {
     await openGroupRole();
     screen.getByText("Belum ada orang yang memegangnya.");
     expect(screen.queryByText(/^Perubahan langsung/)).toBeNull();
-});
-
-test("the structure links each Jabatan to its rights page in the same mode", async () => {
-    server.getStructureFn.mockResolvedValue(STRUCTURE);
-    await show(
-        `/c/${COMPANY}/organization`,
-        () => <StructurePage place={{ mode: "company", companyId: COMPANY }} companyName="PT A" />,
-        COMPANY_ALL,
-    );
-    expect((await screen.findByRole("link", { name: "Manager" })).getAttribute("href")).toBe(
-        `/c/${COMPANY}/organization/roles/${JABATAN}`,
-    );
 });
