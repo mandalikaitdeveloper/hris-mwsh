@@ -605,3 +605,26 @@ test("a source that cannot be read says so and keeps the draft (FF06)", async ()
     expect((await screen.findByRole("alert")).textContent).toBe("Terjadi kendala.");
     expect(chosen("Struktur Organisasi")).toBe("Lihat");
 });
+
+test("the own Group role is text only, and says why (BR8)", async () => {
+    groupServer.getGroupRoleFn.mockResolvedValue({ ...GROUP_ROLE_RIGHTS, is_own: true });
+    await openGroupRole();
+    screen.getByText("Anda tidak dapat mengubah hak akses Anda sendiri.");
+    expect(screen.queryByRole("radio")).toBeNull();
+    missing("Simpan Hak Akses");
+});
+
+test("a role that cannot be read says so in the dialog, with a new try (DS-M08)", async () => {
+    groupServer.getGroupRoleFn.mockRejectedValueOnce(
+        failure({ status: 500, code: "internal", message: "Terjadi kendala." }),
+    );
+    await renderScreen(
+        "/group/roles",
+        () => <GroupRoleRightsDialog roleId={GROUP_ROLE} onClose={() => {}} />,
+        GROUP_ROLE_ALL,
+    );
+    const user = userEvent.setup();
+    await screen.findByText("Terjadi kendala.");
+    await user.click(await button("Coba Lagi"));
+    await screen.findByRole("dialog", { name: "Hak Akses · HR Pusat" });
+});
