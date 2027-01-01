@@ -82,6 +82,8 @@ Notes:
 | review-DESIGN+PLAN | – | codex:gpt-6-luna | – | r1, r2 | 0 | REVISE twice, each finding closed (`docs/reviews/2027-01-01-screen-look-designplan-r1.md`, `-r2.md`) |
 | build | T1 | claude:opus-5.6 | d0ca733 → 497c074 | docs checks | 0 | `DESIGN.md`, README and `ui.md` of `organization` |
 | build | T2 | claude:sonnet | 497c074 → d8ad8c9 | tests, lint, checks, builds, bundle | 0 | ui 167, hr-web 892, employee-web 218 tests. The wide sheet was not needed |
+| build | T3 | claude:sonnet | cc95d16 → 05e5f2b, 4424513 → 9a3aba3 | tests, lint, check, build, bundle, greps | 0 | grouped menu, list cards, titles, two columns; visual check r1: matches, two findings fixed |
+| build | T4 | claude:sonnet | cc95d16 → 72e6d97 | the same | 0 | hr-web 927, ui 168. The chart shows at most 20 Companies, the limit of the choice in the API: accepted, the choice finds the others |
 
 ## Record
 

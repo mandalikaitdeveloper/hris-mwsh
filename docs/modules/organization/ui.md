@@ -67,6 +67,8 @@ HR: Manager 2 orang, Staff 1 orang | HR: Manager, 1 orang
 | Panel of a Jabatan | Position, `rank`, `people_count`, a summary of the rights, the first 20 holders | `GET …/roles/{id}` | read | AC5, AC6 |
 | Hapus | the reason when it is not possible | `DELETE …/divisions/{id}`, `DELETE …/roles/{id}` | delete | AC6, AC15 |
 
+The choice of the Companies gives at most 20 rows, so the chart shows at most 20 Companies and says so; the choice finds each other one.
+
 A Company that fails to load shows the error and "Coba Lagi" in its own box. With more than 10 Companies each starts folded and loads when it opens, or when a
 search starts. A panel takes the focus and gives it back to its box.
 
@@ -182,13 +184,13 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 |---|---|---|
 | Titles | "Struktur Organisasi" · "Atur divisi, posisi, jabatan, dan hak akses. Klik kotak untuk membuka detailnya."; "Pengguna" · "Orang yang dapat memakai aplikasi HR."; "Role Grup" · "Hak akses untuk menyiapkan semua Perusahaan." | always |
 | Buttons | "Tambah Divisi", "Tambah Jabatan", "Tambah Posisi", "Tambah Pengguna", "Tambah Role Grup", "Simpan Urutan", "Simpan Hak Akses", "Salin dari Perusahaan Lain", "Buat Tautan", "Salin Tautan" | with the right |
-| Chart | tabs "Bagan", "Posisi & Urutan"; "Semua Perusahaan"; "Cari perusahaan, divisi, atau jabatan" (Company mode "Cari divisi atau jabatan"); "Lipat Semua", "Buka Semua"; "Perkecil Bagan", "Perbesar Bagan", "Pas Layar", "Reset"; "<n> Perusahaan"; "<n> divisi · <m> jabatan"; "<n> jabatan · <m> orang"; "Struktur belum diisi"; "Belum ada jabatan"; "<n> sub-divisi dilipat"; "Struktur ini gagal dimuat" · [Coba Lagi] | the chart |
+| Chart | tabs "Bagan", "Posisi & Urutan"; "Semua Perusahaan"; "Cari perusahaan, divisi, atau jabatan" (Company mode "Cari divisi atau jabatan"); "Lipat Semua", "Buka Semua"; "Perkecil Bagan", "Perbesar Bagan", "Pas Layar", "Reset"; "<n> Perusahaan"; "<n> divisi · <m> jabatan"; "<n> jabatan · <m> orang"; "Struktur belum diisi"; "Belum ada jabatan"; "<n> sub-divisi dilipat"; "Struktur ini gagal dimuat" · [Coba Lagi]; "Bagan menampilkan paling banyak 20 Perusahaan. Pilih Perusahaan untuk melihat yang lain." | the chart |
 | Name of the scroll region | "Bagan struktur organisasi. Geser dengan tombol panah atau seret latarnya." | screen reader |
 | Panels | "Profil Divisi", "Jabatan", "Aksi", "Posisi", "Urutan", "Orang", "Hak Akses", "Pemegang"; "Tambah Sub-divisi", "Simpan Perubahan", "Atur Hak Akses", "Salin dari Jabatan Lain", "Hapus Divisi", "Hapus Jabatan", "Buka Halaman Perusahaan" | panels |
 | Not possible to delete | "Hapus butuh divisi tanpa sub-divisi dan tanpa jabatan."; "Pindahkan <n> orang ke jabatan lain sebelum menghapus." | below a disabled "Hapus" |
 | Rights dialog | "Hak Akses · <nama>"; "Perubahan berlaku untuk <n> orang setelah disimpan."; "Cari modul atau hak akses"; "Semua Modul"; "Tidak ada hak akses yang cocok" · "Ubah pencarian, atau pilih Semua Modul."; "Belum ada perubahan", "Perubahan belum disimpan", "<n> ditambahkan", "<n> dicabut" | dialog |
 | Copy into the draft | "Pilihan diganti dengan hak akses <nama>. Periksa, lalu simpan."; "Tidak ikut disalin, karena Anda tidak memilikinya: <hak>." | after a copy; without the second part when nothing stays |
-| Positions | "Urutan 1 adalah posisi tertinggi. Seret baris, atau pakai Naik dan Turun."; "Urutan berubah dan belum disimpan."; "Batalkan" | tab |
+| Positions | "Urutan 1 adalah posisi tertinggi. Seret baris, atau pakai Naik dan Turun."; "Urutan berubah dan belum disimpan."; "Batalkan"; the spoken steps of a drag in `organization.labels.ts` | tab |
 | Levels | "Tidak Ada", "Lihat", "Kelola" | rights |
 | Reasons for a change of rights | "Penyiapan awal", "Tugas bertambah", "Tugas berkurang", "Perbaikan data", "Lainnya" | rights |
 | Row without rights | "Belum ada hak akses" | no right |
@@ -278,7 +280,7 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 |---|---|---|
 | `tab` | "Bagan" or "Posisi & Urutan", Group mode | the chart |
 | `company` | choice of the Company, Group mode | every Company |
-| `division`, `role` | the open panel | – |
+| `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company | – |
 | `access` | filter of the people | all |
 | `cursor` | pager of the people | – |
 
