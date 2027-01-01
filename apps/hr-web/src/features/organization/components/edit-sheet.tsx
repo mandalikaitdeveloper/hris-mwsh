@@ -26,6 +26,8 @@ type Props<T extends FieldValues> = {
     edit: boolean;
     send: (values: T) => Promise<unknown>;
     texts: SaveTexts & { saved: string };
+    /** In place of "Tambah" or "Simpan". */
+    submitLabel?: string;
     refresh: () => void;
     /** The record changed elsewhere: takes the new one in place of the draft (DS-M09). */
     onReload?: () => void;
@@ -36,11 +38,14 @@ type Props<T extends FieldValues> = {
 /** One sheet for each short form of this feature: the question, the banner, the error, and the button. */
 export function EditSheet<T extends FieldValues>(props: Props<T>) {
     const { title, icon, scope, form, schema, labels, edit, send, texts, refresh, onReload, onClose, children } = props;
+    const { submitLabel = edit ? "Simpan" : "Tambah" } = props;
     const unsaved = useUnsaved(form.formState.isDirty);
     const save = useMutation({
         mutationFn: send,
         onSuccess: () => {
             toast.success(texts.saved);
+            // `onClose` can be a navigation, and the saved draft must not stop it.
+            unsaved.done();
             onClose();
         },
         onError: (cause) => applySaveError(form, cause, texts),
@@ -48,7 +53,12 @@ export function EditSheet<T extends FieldValues>(props: Props<T>) {
         onSettled: refresh,
     });
     const state = useSubmitState({ form, mutation: save, schema, labels, edit });
-    const close = () => unsaved.askFirst(onClose);
+    // `onClose` can be a navigation: after the answer "Buang" it must not ask a second time.
+    const close = () =>
+        unsaved.askFirst(() => {
+            unsaved.done();
+            onClose();
+        });
     const failed = form.formState.errors.root?.server;
     return (
         <>
@@ -73,7 +83,7 @@ export function EditSheet<T extends FieldValues>(props: Props<T>) {
                                 </Button>
                             }
                         >
-                            {edit ? "Simpan" : "Tambah"}
+                            {submitLabel}
                         </SubmitButton>
                     </>
                 }

@@ -5,7 +5,7 @@ const uncertain = (where: string) => `Status penyimpanan belum pasti. Periksa ${
 /** The copy table of `docs/modules/organization/ui.md`, word by word (DS-W10). */
 export const ORGANIZATION_TEXT = {
     title: "Struktur Organisasi",
-    hint: (company: string) => `Divisi dan Jabatan di ${company}.`,
+    hint: "Atur divisi, posisi, jabatan, dan hak akses. Klik kotak untuk membuka detailnya.",
     search: "Cari divisi atau jabatan",
     empty: "Belum ada Divisi",
     emptyHint: "Tambahkan Divisi pertama.",
@@ -17,7 +17,7 @@ export const ORGANIZATION_TEXT = {
     /** DS-HR05: a Group action names its Company before it runs. */
     scope: (company: string) => `Berlaku untuk 1 Perusahaan: ${company}.`,
     irreversible: "Tindakan ini tidak dapat dibatalkan.",
-    noPosition: "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Posisi.",
+    noPosition: "Belum ada Posisi. Posisi ditambahkan di mode Grup, menu Struktur Organisasi, tab Posisi & Urutan.",
     uncertain: uncertain("struktur organisasi"),
     divisionSaved: "Divisi disimpan",
     divisionRemoved: "Divisi dihapus",
@@ -30,7 +30,14 @@ export const ORGANIZATION_TEXT = {
 
 export const POSITION_TEXT = {
     title: "Posisi",
-    hint: "Tingkat jabatan yang dipakai semua Perusahaan.",
+    hint: "Urutan 1 adalah posisi tertinggi. Seret baris, atau pakai Naik dan Turun.",
+    unsaved: "Urutan berubah dan belum disimpan.",
+    drag: (name: string) => `Seret: ${name}`,
+    dragHelp: "Tekan spasi untuk mengangkat baris, pindahkan dengan panah, lalu tekan spasi lagi. Escape membatalkan.",
+    lifted: (name: string) => `${name} diangkat.`,
+    movedTo: (name: string, rank: number) => `${name} di urutan ${rank}.`,
+    dropped: (name: string, rank: number) => `${name} diletakkan di urutan ${rank}.`,
+    cancelled: (name: string) => `${name} kembali ke urutan semula.`,
     empty: "Belum ada Posisi",
     emptyHint: "Tambahkan tingkat jabatan, mulai dari yang tertinggi.",
     scope: "Berlaku untuk semua Perusahaan.",

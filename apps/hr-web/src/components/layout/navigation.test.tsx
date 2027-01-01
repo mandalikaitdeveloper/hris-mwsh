@@ -78,11 +78,11 @@ test("a Company shows its own entry, and only with the read right there (FS12)",
     await waitFor(() => expect(link("Profil Perusahaan")).toBeNull());
 });
 
-test("Pengguna stands between Posisi and Role Grup, and in a Company after the structure (S27)", async () => {
+test("Pengguna stands between the structure and Role Grup; the Positions have no entry of their own (L2), and in a Company after the structure (S27)", async () => {
     const keys = ["company_setup:read", "organization_setup:read", "account_setup:read", "group_role:read"];
     const { unmount } = await open("/group", session({ group_keys: keys }));
     const names = () => screen.getAllByRole("link").map((entry) => entry.textContent);
-    expect(names()).toEqual(["Beranda", "Perusahaan", "Struktur Organisasi", "Posisi", "Pengguna", "Role Grup"]);
+    expect(names()).toEqual(["Beranda", "Perusahaan", "Struktur Organisasi", "Pengguna", "Role Grup"]);
     expect(link("Pengguna")?.getAttribute("href")).toBe("/group/accounts");
     unmount();
     inCompanies({ [COMPANY]: ["company:read", "organization:read", "account:read"] });

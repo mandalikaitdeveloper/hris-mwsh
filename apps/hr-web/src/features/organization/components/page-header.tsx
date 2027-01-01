@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
+import { PageTitle } from "#/components/layout/page-title";
 
 type Props = {
     title: string;
@@ -9,19 +10,11 @@ type Props = {
     children?: ReactNode;
 };
 
-/** The head of a list of this feature. The badge says the mode in words (DS-HR05). */
+/** The head of a page of this feature: the title of `hr-web`, the badge of the mode (DS-HR05), and the actions. */
 export function PageHeader({ title, hint, titleRef, children }: Props) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                    <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
-                        {title}
-                    </h1>
-                    <ContextBadge />
-                </div>
-                {hint && <p className="text-body wrap-anywhere text-muted-foreground">{hint}</p>}
-            </div>
+            <PageTitle title={title} titleRef={titleRef} badge={<ContextBadge />} hint={hint} />
             {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
         </div>
     );

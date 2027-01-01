@@ -1,3 +1,4 @@
+// The tab "Posisi & Urutan" of the structure in the Group mode (L12).
 import { group } from "@hris/web-core/active-context";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +7,7 @@ import { failure, renderScreen } from "../../../../test/screen";
 import { DIREKTUR, MANAGER } from "../fake-api";
 import type { Position } from "../organization.server";
 import * as functions from "../positions.functions";
-import { PositionsPage } from "./positions-page";
+import { moveRow, PositionsTab } from "./positions-tab";
 
 vi.mock("../organization.functions");
 vi.mock("../positions.functions");
@@ -26,12 +27,15 @@ beforeEach(() => {
 });
 
 async function open(keys = ALL) {
-    const view = await renderScreen("/group/positions", () => <PositionsPage />, keys);
-    await screen.findByRole("heading", { level: 1, name: "Posisi" });
+    const view = await renderScreen("/group/organization", () => <PositionsTab />, keys);
+    await screen.findByText("Urutan 1 adalah posisi tertinggi. Seret baris, atau pakai Naik dan Turun.");
     return { ...view, user: userEvent.setup() };
 }
 const button = (name: string) => screen.findByRole<HTMLButtonElement>("button", { name });
 const missing = (name: string | RegExp) => expect(screen.queryByRole("button", { name })).toBeNull();
+const waits = async () => {
+    for (const name of ["Simpan Urutan", "Batalkan"]) expect((await button(name)).disabled).toBe(true);
+};
 const shown = () =>
     within(screen.getByRole("table", { name: "Posisi" }))
         .getAllByRole("row")
@@ -44,22 +48,40 @@ const shown = () =>
                 .join(" "),
         );
 
+test("a drag moves a row to the place that it is dropped on (L12)", () => {
+    const ids = (rows: Position[]) => rows.map(({ id }) => id);
+    expect(ids(moveRow(ROWS, STAFF, DIREKTUR))).toEqual([STAFF, DIREKTUR, MANAGER]);
+    expect(ids(moveRow(ROWS, DIREKTUR, STAFF))).toEqual([MANAGER, STAFF, DIREKTUR]);
+    expect(moveRow(ROWS, STAFF, STAFF)).toBe(ROWS);
+    expect(moveRow(ROWS, "gone", STAFF)).toBe(ROWS);
+});
+
 test("the ranked list shows its order; a reader has no action (AC3, FS12)", async () => {
     await open(["organization_setup:read"]);
     await screen.findByText("Direktur");
     expect(shown()).toEqual(["1 Direktur", "2 Manager", "3 Staff"]);
-    screen.getByText("Tingkat jabatan yang dipakai semua Perusahaan.");
-    for (const name of ["Tambah Posisi", /^Naik/, /^Turun/, /^Aksi/]) missing(name);
+    for (const name of ["Tambah Posisi", /^Seret/, /^Naik/, /^Turun/, /^Aksi/, "Simpan Urutan", "Batalkan"])
+        missing(name);
 });
 
-test("Naik and Turun change the order here; Simpan Urutan takes the place of the primary button", async () => {
+test("each row has a handle for the drag, and Naik and Turun stay beside it (WCAG 2.5.7)", async () => {
+    await open();
+    for (const { name } of ROWS) {
+        await button(`Seret: ${name}`);
+        await button(`Naik: ${name}`);
+        await button(`Turun: ${name}`);
+    }
+});
+
+test("Naik and Turun change the order here; Simpan Urutan waits for a change", async () => {
     server.orderPositionsFn.mockResolvedValue(ROWS);
     const { user, refresh } = await open();
     expect((await button("Naik: Direktur")).disabled).toBe(true);
     expect((await button("Turun: Staff")).disabled).toBe(true);
-    missing("Simpan Urutan");
+    await waits();
     await user.click(await button("Naik: Staff"));
     expect(shown()).toEqual(["1 Direktur", "2 Staff", "3 Manager"]);
+    screen.getByText("Urutan berubah dan belum disimpan.");
     missing("Tambah Posisi");
     missing(/^Aksi/); // a change of a row would make the order old
     await user.click(await button("Simpan Urutan"));
@@ -90,18 +112,18 @@ test("a move back to the saved order leaves nothing to save", async () => {
     const { user } = await open();
     await user.click(await button("Naik: Staff"));
     await user.click(await button("Turun: Staff"));
-    missing("Simpan Urutan");
+    await waits();
     await button("Tambah Posisi");
 });
 
-test("Batal and a navigation ask before the new order is lost (DS-O05)", async () => {
+test("Batalkan and a navigation ask before the new order is lost (DS-O05)", async () => {
     const { user, router } = await open();
     await user.click(await button("Naik: Staff"));
     await act(async () => void router.navigate({ to: "/group" }));
     await screen.findByRole("alertdialog", { name: "Buang perubahan?" });
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Batal" }));
-    expect(router.state.location.pathname).toBe("/group/positions");
-    await user.click(await button("Batal"));
+    expect(router.state.location.pathname).toBe("/group/organization");
+    await user.click(await button("Batalkan"));
     await user.click(await button("Buang"));
     expect(shown()).toEqual(["1 Direktur", "2 Manager", "3 Staff"]);
 });
@@ -115,7 +137,7 @@ test("an old order shows the banner, and Muat Ulang takes the new list (FD11, DS
     await user.click(await button("Naik: Staff"));
     server.listPositionsFn.mockResolvedValue([ROWS[0], { ...ROWS[1], name: "Manajer", version: 4 }, ROWS[2]]);
     await user.click(await button("Simpan Urutan"));
-    expect((await screen.findByRole("status")).textContent).toContain("Data ini sudah berubah.");
+    await waitFor(() => expect(document.body.textContent).toContain("Data ini sudah berubah."));
     expect(shown()).toEqual(["1 Direktur", "2 Staff", "3 Manager"]);
     await user.click(await button("Muat Ulang"));
     await user.click(await button("Buang"));
