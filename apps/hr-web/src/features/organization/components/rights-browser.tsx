@@ -30,7 +30,7 @@ export function RightsBrowser({ modules, rights, copy, children }: Props) {
         }),
     ];
     return (
-        <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
+        <div className="flex flex-col gap-4 md:min-h-0 md:flex-1 md:[@media(max-height:40rem)]:flex-none">
             <div className="flex flex-col gap-2 md:flex-row">
                 <div className="md:flex-1">
                     <FieldBox icon={Search}>
@@ -50,7 +50,7 @@ export function RightsBrowser({ modules, rights, copy, children }: Props) {
                 </div>
                 {copy}
             </div>
-            <div className="flex flex-col gap-4 md:min-h-0 md:flex-1 md:flex-row">
+            <div className="flex flex-col gap-4 md:min-h-0 md:flex-1 md:flex-row md:[@media(max-height:40rem)]:flex-none">
                 <nav
                     aria-label={RIGHTS_TEXT.nav}
                     className="flex shrink-0 flex-col gap-1 rounded-md border border-border p-2 md:w-56 md:overflow-y-auto"
