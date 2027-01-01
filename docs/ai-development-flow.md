@@ -264,7 +264,7 @@ The mode question: `Execution mode? 1 = Full execution, 2 = Step-by-step.`
 | Two backend modules in one feature | Parallel only when they share no file from §6.3 |
 | Each task whose dependencies are done | Start it at once in its own worktree, when it shares no file with a running task (L002). Do not keep independent tasks in one track |
 | Review | A reviewer runs read-only and can run beside any writer |
-| The limit | Measure it: `memory_pressure`, `uptime`, `df -h`. A worker needs about 200 MB, a Go run with `-race` about 2 GB. Run one such Go run at a time. Add a worker while more than 30% of the memory and 8 GB of the disk are free |
+| The limit | Measure it: `memory_pressure`, `uptime`, `df -h`. A worker needs about 200 MB, a Go run with `-race` about 2 GB. Run one such Go run at a time. Add a worker while more than 30% of the memory and 8 GB of the disk are free, and the load average of `uptime` is below twice the number of cores. Each worker runs one heavy command at a time, with limits: Go `-p 1 -parallel 4`, Vitest `--maxWorkers=2` (L003) |
 
 ### 6.2 Contract lock
 

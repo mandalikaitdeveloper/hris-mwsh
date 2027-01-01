@@ -11,6 +11,9 @@ import { CompanyGate, GroupGate } from "./context-gate";
 import { SessionContext } from "./session-context";
 import { Shell } from "./shell";
 
+vi.mock("#/features/session/context-rights.functions", () => ({
+    contextRightsFn: async () => ({ permissions: [], references: [] }),
+}));
 vi.mock("#/features/session/start.functions", () => ({
     rememberContextFn: vi.fn(async () => {}),
     startFn: vi.fn(async () => ({ signedIn: false })),
@@ -50,10 +53,11 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
     const { router } = await open(`/c/${COMPANY}`, { session: session({ group_keys: ["account_setup:access"] }) });
     await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }));
     screen.getByRole("combobox", { name: "Cari perusahaan" });
+    // Each Company shows its initials beside its name (BR8). The Group keeps its icon.
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
         "Grup",
-        "PT Contoh Satu",
-        "PT Contoh Dua",
+        "CSPT Contoh Satu",
+        "CDPT Contoh Dua",
     ]);
     await userEvent.click(screen.getByRole("option", { name: "PT Contoh Dua" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${OTHER_COMPANY}`));
@@ -62,6 +66,36 @@ test("a choice of the switcher is a navigation; Grup is an entry only with a Gro
     await waitFor(() => expect(router.state.location.pathname).toBe("/group"));
     expect(breadcrumb()).toBe("Grup›Beranda");
 });
+
+test("AC1: the switcher and the breadcrumb show the name of the Group (BR1, DS-HR01)", async () => {
+    await open("/group", { session: session({ group_keys: ["account_setup:access"], group_name: "Grup Contoh" }) });
+    await userEvent.click(screen.getByRole("button", { name: "Perusahaan: Grup Contoh" }));
+    expect(screen.getAllByRole("option")[0]?.textContent).toBe("Grup Contoh");
+    expect(breadcrumb()).toBe("Grup Contoh›Beranda");
+});
+
+test("the switcher shows the logo of a Company, and the initials without one (BR8)", async () => {
+    const logo_url = "https://files.test/bucket/logo?signature=1";
+    const [first, second] = session().companies;
+    // reason: the session of the test has two Companies
+    const companies = [{ ...(first as NonNullable<typeof first>), logo_url }, second as NonNullable<typeof second>];
+    await open(`/c/${COMPANY}`, { session: session({ companies }) });
+    const trigger = screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" });
+    expect(trigger.querySelector("img")?.getAttribute("src")).toBe(logo_url);
+    await userEvent.click(trigger);
+    const pictures = screen.getAllByRole("option").map((option) => option.querySelector("img")?.getAttribute("src"));
+    expect(pictures).toEqual([logo_url, undefined]);
+});
+
+test.each(["/group", `/group/companies/${COMPANY}`])(
+    "D6: %s without a Group role shows no context, and Beranda leads to the start of the person (DS-HR01)",
+    async (path) => {
+        await open(path);
+        expect(breadcrumb()).toBe("");
+        screen.getByRole("button", { name: "Perusahaan: Pilih Perusahaan" });
+        expect(screen.getByRole("link", { name: "Beranda" }).getAttribute("href")).toBe("/");
+    },
+);
 
 test("an unknown Company in the address shows no context, and a choice still opens one (DS-HR01)", async () => {
     const { router } = await open("/c/99999999-9999-4999-8999-999999999999");
@@ -75,21 +109,27 @@ test("an unknown Company in the address shows no context, and a choice still ope
 
 test("with one Company an unknown address keeps the plain text of that Company (DS-HR02)", async () => {
     await open("/c/99999999-9999-4999-8999-999999999999", {
-        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }),
+        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }] }),
     });
-    expect(screen.getAllByTestId("only-choice")[0]?.textContent).toBe("PT Contoh Satu");
+    within(screen.getAllByTestId("only-choice")[0] as HTMLElement).getByText("PT Contoh Satu"); // reason: it is there
     expect(breadcrumb()).toBe("");
 });
 
 test("one entry is plain text, without Grup (DS-HR02)", async () => {
-    await open(`/c/${COMPANY}`, { session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu" }] }) });
+    await open(`/c/${COMPANY}`, {
+        session: session({ companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }] }),
+    });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
     // DS-HR01: it stays visible on the dark sidebar, with its icon.
     const [entry] = screen.getAllByTestId("only-choice");
-    expect(entry?.textContent).toBe("PT Contoh Satu");
+    within(entry as HTMLElement).getByText("PT Contoh Satu"); // reason: it is there
     expect(entry?.className).toContain("text-sidebar-foreground");
     expect(entry?.className).not.toContain("text-foreground");
-    expect(entry?.querySelector(".lucide-building-2")).not.toBeNull();
+    expect(
+        within(entry as HTMLElement)
+            .getByText("CS")
+            .closest("[aria-hidden]"),
+    ).not.toBeNull(); // reason: the same
 });
 
 test("the badge of the environment shows its value outside production only", async () => {
@@ -109,6 +149,19 @@ test("the account menu holds the name, Kode Cadangan, and Keluar (AC51)", async 
     expect(within(menu).getByRole("menuitem", { name: "Kode Cadangan" }).getAttribute("href")).toBe("/recovery-codes");
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Keluar" }));
     expect(props.onSignOut).toHaveBeenCalledOnce();
+});
+
+test("the foot of the sidebar shows the name and the username", async () => {
+    await open(`/c/${COMPANY}`);
+    const [foot] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    within(foot as HTMLElement).getByText("Sari Wulandari"); // reason: the sidebar comes first
+    within(foot as HTMLElement).getByText("sari"); // reason: the same
+});
+
+test("without a username the foot shows the name only", async () => {
+    await open(`/c/${COMPANY}`, { session: session({ username: "" }) });
+    const [foot] = screen.getAllByRole("button", { name: /Sari Wulandari/ });
+    expect(foot?.textContent).toBe("SWSari Wulandari");
 });
 
 test("a navigation puts the focus on the title of the new page (DS-A07)", async () => {
@@ -156,7 +209,7 @@ async function page(path: string, ui: () => React.ReactNode, over = session()) {
 test("the start page greets and shows the button of the employee app only when it is open (AC49)", async () => {
     await page(`/c/${COMPANY}`, () => <StartPage mode="company" />);
     screen.getByRole("heading", { level: 1, name: "Selamat datang, Sari Wulandari" });
-    screen.getByText("Belum ada menu untuk perusahaan ini");
+    await screen.findByText("Belum ada menu untuk perusahaan ini");
     screen.getByText("Menu akan tampil di sini setelah tersedia untuk akun Anda.");
     expect(screen.getByRole("link", { name: "Buka Aplikasi Karyawan" }).getAttribute("href")).toBe(
         "http://localhost:3202/switch",
@@ -172,6 +225,8 @@ test("the Group page says Grup beside its title (DS-HR05)", async () => {
     await page("/group", () => <StartPage mode="group" />);
     screen.getByText("Grup");
     screen.getByText("Belum ada menu untuk Grup");
+    screen.getByRole("heading", { level: 1, name: "Beranda Grup" });
+    screen.getByText("Siapkan Grup dan setiap Perusahaan di sini.");
 });
 
 test.each([["99999999-9999-4999-8999-999999999999"], ["not-an-id"]])(

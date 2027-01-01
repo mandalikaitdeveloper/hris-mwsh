@@ -5,6 +5,7 @@ import {
     createRoute,
     createRouter,
     Outlet,
+    type RouterHistory,
     RouterProvider,
 } from "@tanstack/react-router";
 import { act, render } from "@testing-library/react";
@@ -17,10 +18,12 @@ export const session = (over: Partial<CurrentSession> = {}): CurrentSession => (
     name: "Sari Wulandari",
     username: "sari",
     companies: [
-        { id: COMPANY, name: "PT Contoh Satu" },
-        { id: OTHER_COMPANY, name: "PT Contoh Dua" },
+        { id: COMPANY, name: "PT Contoh Satu", logo_url: null },
+        { id: OTHER_COMPANY, name: "PT Contoh Dua", logo_url: null },
     ],
     group_keys: [],
+    group_references: [],
+    group_name: null,
     employee_app_url: "http://localhost:3202/switch",
     expires_at: "2099-01-01T00:00:00Z",
     idle_ends_at: "2099-01-01T00:00:00Z",
@@ -29,13 +32,38 @@ export const session = (over: Partial<CurrentSession> = {}): CurrentSession => (
 });
 
 /** A small router around a component, so that links and parameters are real. */
-export async function renderAt(path: string, ui: () => ReactNode, queryClient = new QueryClient()) {
+export async function renderAt(
+    path: string,
+    ui: () => ReactNode,
+    queryClient = new QueryClient(),
+    /** Only the history of the browser hears `beforeunload`. */
+    history: RouterHistory = createMemoryHistory({ initialEntries: [path] }),
+) {
     const root = createRootRoute({ component: Outlet });
-    const paths = ["/", "/c/$companyId", "/group", "/no-access", "/recovery-codes"] as const;
+    const paths = [
+        "/",
+        "/c/$companyId",
+        "/c/$companyId/profile",
+        "/c/$companyId/organization",
+        "/c/$companyId/organization/roles/$roleId",
+        "/group",
+        "/group/companies",
+        "/group/companies/$companyId",
+        "/group/organization",
+        "/group/organization/copy",
+        "/group/organization/roles/$roleId",
+        "/group/positions",
+        "/group/accounts",
+        "/group/accounts/$accountId",
+        "/c/$companyId/accounts",
+        "/c/$companyId/accounts/$accountId",
+        "/no-access",
+        "/recovery-codes",
+    ] as const;
     const routes = paths.map((at) => createRoute({ getParentRoute: () => root, path: at, component: ui }));
     const router = createRouter({
         routeTree: root.addChildren(routes),
-        history: createMemoryHistory({ initialEntries: [path] }),
+        history,
     });
     await act(() => router.load());
     const view = render(

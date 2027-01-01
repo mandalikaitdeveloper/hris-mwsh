@@ -3,7 +3,9 @@ import { afterEach, expect, test, vi } from "vitest";
 import { receiveSwitchFn } from "#/features/session/switch.functions";
 import { COMPANY, OTHER_COMPANY } from "../test/mock-api";
 import { inRequest, useMockApi } from "../test/request";
+import { loadServerFirst } from "../test/server";
 
+loadServerFirst();
 afterEach(() => vi.unstubAllGlobals());
 
 async function serve(path: string, cookie: string) {

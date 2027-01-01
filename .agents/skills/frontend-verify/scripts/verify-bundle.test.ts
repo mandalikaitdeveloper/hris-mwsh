@@ -64,3 +64,19 @@ test("fails for a server variable or a source map in a public file", () => {
     expect(out).toContain("public source map");
     expect(code).toBe(1);
 });
+
+test("measures a page below a layout that the manifest leaves out", () => {
+    // A route without a component, such as `(auth)`, is named as a child and has no entry of its own.
+    const manifest = MANIFEST.replace('children: ["/(app)"]', 'children: ["/(app)", "/(auth)"]').replace(
+        "} });",
+        '"/(auth)/login": { preloads: ["/assets/login.js"] } } });',
+    );
+    const { code, out } = run(
+        app({
+            [`${APP}/.output/server/_tanstack-start-manifest_v-x.mjs`]: manifest,
+            [`${APP}/.output/public/assets/login.js`]: noise(200),
+        }),
+    );
+    expect(out).toMatch(/\/\(auth\)\/login: 3\d\d KB of 240 KB/);
+    expect(code).toBe(1);
+});

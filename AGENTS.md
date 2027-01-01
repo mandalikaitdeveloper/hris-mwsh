@@ -23,8 +23,8 @@ server code calls the API: `apps/hr-web` for HR management and `apps/employee-we
 attendance first; native Android, then iOS, come later) (ADR 0005). The contract flows one way:
 Go DTO → `apps/api/openapi.json` → `packages/api-client` (generated TS) → the web apps.
 
-**State on 2026-12-31.** Built: `apps/api` with the platform and the module `auth` (`docs/modules/auth/`), the shared packages, and both
-web apps with their frame and the feature `session`. For a layer that no feature shows yet, copy the pattern of the skill. `scripts/planned-paths.json` lists planned paths.
+**State on 2027-01-01.** Built: `apps/api` with the platform and the modules `auth`, `company`, and `organization` (`docs/modules/`), the shared packages, and both
+web apps with their frame and the feature `session`; `hr-web` also has `company`, `organization`, and `account`. For a layer that no feature shows yet, copy the pattern of the skill. `scripts/planned-paths.json` lists planned paths.
 
 ## Communication rules
 
@@ -338,6 +338,7 @@ No Docker (ADR 0002). PostgreSQL and Redis run on the host and are shared with o
 |---|---|
 | PostgreSQL 18 | Database `hris_core_dev`. Tests create `hris_core_test_*`, so the role needs `CREATEDB` |
 | Redis 8 | Index 6 for development (`REDIS_URL`), index 7 for tests (`REDIS_TEST_URL`) |
+| File storage | MinIO on `127.0.0.1:9000`, bucket `hris-core-dev`; optional: without it only the logo is off (ADR 0024) |
 | API | `127.0.0.1:3200` |
 | HR web | `http://localhost:3201` |
 | Employee web | `http://localhost:3202` |
@@ -387,14 +388,13 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 | Decision | Blocks |
 |---|---|
 | The list of modules and their order | `docs/prd/README.md` and every module design |
-| The initial setup of a new installation: who makes the Group, the Companies, the roles, and the first people, in which order (the owner explains it first; ADR 0008 and 0009 hold) | The module that sets up Companies and roles |
 | Who gives and takes the system role, and the recovery of a locked holder (BR30, `docs/modules/auth/README.md`) | The first release |
 | Offline clock-in, location check, photo or biometrics, device binding, push notifications | Attendance in `employee-web` |
 | Native technology, and the test that the PWA succeeded | The native Android app |
 | The source of the time zone: Company or work location (ADR 0014) | Attendance, schedules, each rule about a day |
 | Column encryption, and the record of who read a value (ADR 0016, 0017) | The first identity number, bank account, or salary |
 | The telemetry tool (ADR 0018) | The first deploy |
-| Object storage provider | `file-upload`, photos, documents |
+| The probe of the file storage against IDCloudHost, with its bucket and CORS rule (ADR 0024) | The first deploy |
 | Release branch model and deployment target | The first deploy and `docs/testing/ci.md` |
 | Loading mode of each new list screen: `paged` (default), `infinite`, or `infinite-virtual` | That screen; record the answer in `ui.md` |
 

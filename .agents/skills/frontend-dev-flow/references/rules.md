@@ -15,7 +15,7 @@ ID starts with `F`.
 | ID | Rule | Enforced by |
 |---|---|---|
 | FA01 | MUST put feature code in `src/features/<feature>/`, named like the API module. Components sit in `components/`. Route files stay thin: URL state, loader, title, and the page component | verify 6i, review |
-| FA02 | MUST call the API only from server code. The browser never calls it and never holds a token. No proxy that exposes it | build, verify 6e |
+| FA02 | MUST call the API only from server code. The browser never calls it and never holds a token. No proxy that exposes it. The transfer of a file to a signed address of the storage is no API call: it has one file per feature, named in grep 6e (ADR 0024) | build, verify 6e |
 | FA03 | MAY import another feature's schema, labels, queries, and components. MUST keep the dependencies acyclic | verify 6j |
 | FA04 | MUST keep the direction: `schema`, `labels` → `server` → `functions` → `queries` → components → routes. A component imports a server function, never `*.server.ts`; a type-only import is allowed | build, review |
 | FA05 | MUST import across folders of an app with `#/...`, and from a package with its name. No `../../` across features | verify 6s |

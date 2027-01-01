@@ -23,7 +23,7 @@ Technical part:
   each request that the Account may work in that Company. Otherwise it answers 404.
 - `employee-web` has no active context. The API takes the Company from the Employee of the session.
 - A Group operation is a separate operation with its own permission key. It names the Companies it changes and
-  runs one transaction per Company. No operation reads operational data across Companies.
+  runs one transaction per Company, with the four exceptions of ADR 0025. No operation reads operational data across Companies.
 
 ## Consequences
 

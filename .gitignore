@@ -16,3 +16,7 @@ apps/api/bin/
 apps/*/src/routeTree.gen.ts
 packages/api-client/src/schema.d.ts
 packages/api-client/src/operations.ts
+
+# Local code index
+.codegraph/
+apps/*/.tanstack/

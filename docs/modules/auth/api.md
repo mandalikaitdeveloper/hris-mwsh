@@ -16,7 +16,7 @@ sign-out has none, so a person can always sign out, also when Redis is down.
 | POST | `/auth/hr/sign-in/setup/confirm` | hr-web | Confirm the first code | public | 200 session and recovery codes | 401, 422 |
 | POST | `/auth/links/redeem` | both | Set a password with an access link | public | 204 | 404, 422 |
 | POST | `/auth/sign-out` | both | End the session of the token. A dead token is fine | public | 204 | – |
-| GET | `/hr/session` | hr-web | Own Account, both ends, Companies, Group rights, the keys of the claimed Company, and whether the employee app is open (`employee_app_open`) | session | 200 | 401, 404 |
+| GET | `/hr/session` | hr-web | Own Account, both ends, Companies, Group rights, the keys and the open references of the claimed Company, the open references of the Group, the name of the Group, and whether the employee app is open (`employee_app_open`) | session | 200 | 401, 404 |
 | GET | `/me/session` | employee-web | Own Account id, name, Company name, both ends, and whether the HR app is open to this person | session | 200 | 401 |
 | POST | `/hr/session/handoff` | hr-web | Make a key for the employee app | session | 201 | 401, 403 |
 | POST | `/me/session/handoff` | employee-web | Make a key for the HR app | session | 201 | 401, 403 |

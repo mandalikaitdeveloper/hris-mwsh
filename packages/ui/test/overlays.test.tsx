@@ -158,6 +158,14 @@ describe("SearchChoice (DS-A09, DS-HR02)", () => {
         expect(onChange).toHaveBeenCalledOnce();
     });
 
+    it("stays closed on an arrow key outside a form: the trigger is a button, not a combobox", async () => {
+        const user = userEvent.setup();
+        render(<Switcher />);
+        screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }).focus();
+        await user.keyboard("{ArrowDown}{ArrowUp}");
+        expect(screen.queryByRole("listbox")).toBeNull();
+    });
+
     it("shows what the search field is for: the name as placeholder and an icon", async () => {
         render(<Switcher />);
         await userEvent.click(screen.getByRole("button", { name: "Perusahaan: PT Contoh Satu" }));
@@ -209,8 +217,21 @@ describe("DropdownMenu (DS-A02)", () => {
 });
 
 describe("Toaster", () => {
-    it("names its region in Indonesian (DS-A01)", () => {
+    it("names its region in Indonesian (DS-A01)", async () => {
         render(<Toaster />);
-        screen.getByRole("region", { name: /^Notifikasi / });
+        await screen.findByRole("region", { name: /^Notifikasi / });
+    });
+});
+
+// Last: it stays open, and the cleanup of an open dialog moves the focus later.
+describe("Sheet as a panel of a record (DS-F04, DS-F08)", () => {
+    it("opens from the right with the line below its title as its description", () => {
+        render(
+            <Sheet open onOpenChange={() => {}} side="right" title="HR · Manager" description="PT Contoh Satu / HR">
+                <Button>Hapus Jabatan</Button>
+            </Sheet>,
+        );
+        const dialog = screen.getByRole("dialog", { name: "HR · Manager", description: "PT Contoh Satu / HR" });
+        expect(dialog.getAttribute("data-side")).toBe("right");
     });
 });

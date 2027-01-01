@@ -22,11 +22,18 @@ func newCompany(t *testing.T, kit *testkit.DB, code, name, status string) uuid.U
 	return id
 }
 
+func addCompanies(t *testing.T, kit *testkit.DB, n int) {
+	t.Helper()
+	_, err := kit.Owner.Exec(t.Context(), `
+		INSERT INTO companies (id, code, name) SELECT gen_random_uuid(), 'N' || i, 'PT Banyak' FROM generate_series(1, $1) i`, n)
+	require.NoError(t, err)
+}
+
 func get(t *testing.T, kit *testkit.DB, id uuid.UUID) (company.Company, error) {
 	t.Helper()
 	var found company.Company
 	err := db.InTx(t.Context(), kit.App, func(ctx context.Context, tx pgx.Tx) (err error) {
-		found, err = company.New().Get(ctx, tx, id)
+		found, err = company.New(company.Deps{}).Get(ctx, tx, id)
 		return err
 	})
 	return found, err
@@ -60,10 +67,10 @@ func listActive(t *testing.T, kit *testkit.DB, ids ...uuid.UUID) []company.Compa
 	var found []company.Company
 	require.NoError(t, db.InTx(t.Context(), kit.App, func(ctx context.Context, tx pgx.Tx) (err error) {
 		if ids == nil {
-			found, err = company.New().ListActive(ctx, tx)
+			found, err = company.New(company.Deps{}).ListActive(ctx, tx)
 			return err
 		}
-		found, err = company.New().ListActiveOf(ctx, tx, ids)
+		found, err = company.New(company.Deps{}).ListActiveOf(ctx, tx, ids)
 		return err
 	}))
 	return found

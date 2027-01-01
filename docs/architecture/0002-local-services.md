@@ -12,6 +12,7 @@ The developer machine runs PostgreSQL 18 and Redis 8 as Homebrew services, share
 |---|---|
 | PostgreSQL | Database `hris_core_dev`; tests create temporary databases with the prefix `hris_core_test_` |
 | Redis | Index 6 for development, index 7 for tests |
+| File storage | MinIO on `127.0.0.1:9000`, bucket `hris-core-dev` (ADR 0024) |
 | API | `127.0.0.1:3200` |
 | HR web | `http://localhost:3201` |
 | Employee web | `http://localhost:3202` |

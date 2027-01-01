@@ -54,14 +54,14 @@ func (s *Service) liveSession(ctx context.Context, c actor.Credentials) (store.G
 	return live, err
 }
 
-// hrActor reads the roles as the Account, which the policies show in every Company (ADR 0022). Without a Company
+// hrActor reads the roles as the Account, which the policies show in every Company (ADR 0025). Without a Company
 // the request is in the Group mode.
 func (s *Service) hrActor(ctx context.Context, caller actor.Actor, claimed *uuid.UUID) (actor.Actor, error) {
 	var result actor.Actor
 	err := db.InAccount(ctx, s.pool, caller.AccountID, func(ctx context.Context, tx pgx.Tx) error {
 		if claimed == nil {
-			keys, err := groupKeys(ctx, tx, caller.AccountID)
-			result = caller.WithKeys(keys...)
+			group, err := s.rights.GroupRights(ctx, tx, caller.AccountID)
+			result = caller.WithKeys(group.Keys...)
 			return err
 		}
 		// An inactive Company is closed to everybody, the system role included.
@@ -72,7 +72,7 @@ func (s *Service) hrActor(ctx context.Context, caller actor.Actor, claimed *uuid
 		if err != nil {
 			return err
 		}
-		keys, allowed, err := companyKeys(ctx, tx, found.ID, caller.AccountID)
+		keys, allowed, err := s.rights.KeysInCompany(ctx, tx, found.ID, caller.AccountID)
 		if err != nil {
 			return err
 		}

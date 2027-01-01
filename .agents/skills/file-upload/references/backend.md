@@ -1,7 +1,8 @@
 # File upload: API
 
 The Huma behavior was checked on 2026-12-30 with Go 1.27 and Huma 2.41. The snippets are parts of a module, not a
-full file. The paths are planned.
+full file. The multipart paths are planned. The built
+example of a direct transfer is `apps/api/internal/platform/filestore/` with `service_logo.go` and `logo_image.go` of the module `company`.
 
 ## Multipart operation
 
@@ -110,6 +111,8 @@ func CleanPhoto(data []byte) ([]byte, error) {
 
 - `http.DetectContentType` knows JPEG, PNG, WebP, GIF, and PDF. It calls a CSV `text/plain`, so a CSV needs its own check
   (`../../import-pipeline/references/csv.md`).
+- **A pixel limit does not bound the time.** A progressive JPEG can hold thousands of almost empty scans: 84 KB took 37 s to decode (measured 2026-12-31). Before the
+  decode, walk the markers and refuse a file with more than 30 scans. Give the decoder a reader that ends with `ctx`. `CleanPhoto` above shows neither.
 - The decode of a big photo takes memory: 40 million pixels need about 160 MB. Limit how many run at once, or move the work
   to the worker (C01, S22). Lower the pixel limit when the use allows it.
 - `CleanPhoto` drops the EXIF data with the place and the device. It also drops the rotation, so a phone photo can turn. Read

@@ -34,7 +34,8 @@ async function submit() {
 
 test("AC58: the form says what happens to the old codes, posts, and Batal leaves", async () => {
     show();
-    screen.getByRole("heading", { name: "Kode Cadangan" });
+    const title = screen.getByRole("heading", { level: 1, name: "Kode Cadangan" });
+    expect(document.activeElement).toBe(title); // DS-A07
     screen.getByText("Buat sepuluh kode baru jika kode lama hilang atau hampir habis. Kode lama tidak berlaku lagi.");
     expect(code().autocomplete).toBe("one-time-code");
     expect(button("Buat Kode Baru").closest("form")?.getAttribute("method")).toBe("post");

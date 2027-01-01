@@ -11,7 +11,11 @@ const read =
         currentSessionFn({ data: { background } });
 
 test("the session answer holds the ends, the clock of the web server, and no token (FS02, ADR 0019)", async () => {
-    useMockApi({ groupKeys: ["account_setup:access"] });
+    useMockApi({
+        groupKeys: ["account_setup:access"],
+        groupReferences: ["group_role"],
+        groupName: "Grup Contoh",
+    });
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime("2027-01-01T01:00:00Z");
     const { value } = await inRequest(read());
@@ -20,8 +24,10 @@ test("the session answer holds the ends, the clock of the web server, and no tok
         account_id: ACCOUNT,
         name: "Sari Wulandari",
         username: "sari",
-        companies: [{ id: COMPANY, name: "PT Contoh Satu" }],
+        companies: [{ id: COMPANY, name: "PT Contoh Satu", logo_url: null }],
         group_keys: ["account_setup:access"],
+        group_references: ["group_role"],
+        group_name: "Grup Contoh",
         employee_app_url: "http://localhost:3202/switch",
         expires_at: "2099-01-01T00:00:00Z",
         idle_ends_at: "2099-01-01T00:00:00Z",

@@ -9,13 +9,15 @@ import { useMutation } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { PageTitle } from "#/components/layout/page-title";
 import { newRecoveryCodesFn } from "../second-factor.functions";
 import { FACTOR_TEXT, NEW_CODES_ERRORS } from "../second-factor.labels";
 import { newCodesRequest, type NewCodesRequest } from "../second-factor.schema";
-import { PageTitle } from "./page-title";
 import { RecoveryCodes } from "./recovery-codes";
 
 type Props = { appName: string; onDone: () => void; onCancel: () => void };
+
+const focus = (node: HTMLElement | null) => node?.focus(); // module scope: once per page, not per render (DS-A07)
 
 export function NewCodes({ appName, onDone, onCancel }: Props) {
     const hydrated = useHydrated();
@@ -34,16 +36,14 @@ export function NewCodes({ appName, onDone, onCancel }: Props) {
     if (codes)
         return (
             <>
-                <PageTitle key="codes" icon={KeyRound}>
-                    {FACTOR_TEXT.codesTitle}
-                </PageTitle>
+                <PageTitle key="codes" title={FACTOR_TEXT.codesTitle} titleRef={focus} />
                 <RecoveryCodes appName={appName} codes={codes} onDone={onDone} />
             </>
         );
     const busy = send.isPending || send.isSuccess;
     return (
         <>
-            <PageTitle icon={KeyRound}>{FACTOR_TEXT.newTitle}</PageTitle>
+            <PageTitle title={FACTOR_TEXT.newTitle} titleRef={focus} />
             <p className="text-body">{FACTOR_TEXT.newText}</p>
             <form
                 noValidate

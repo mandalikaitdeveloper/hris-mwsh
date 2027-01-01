@@ -45,7 +45,12 @@ async function checkApp(app: string): Promise<string[]> {
     const size = (file: string) => gzipSync(readFileSync(join(publicDir, file))).length;
     const budget = BUDGET_KB[app] ?? 300;
     const problems: string[] = [];
-    for (const [route, files] of pages(tsrStartManifest().routes)) {
+    const routes: Record<string, Route> = tsrStartManifest().routes;
+    // The manifest leaves out a layout without a component, so the walk from the root misses the pages below it.
+    const named = new Set(Object.values(routes).flatMap((route) => route.children ?? []));
+    const rootFiles = routes.__root__?.preloads ?? [];
+    const lost = Object.keys(routes).filter((id) => id !== "__root__" && !named.has(id));
+    for (const [route, files] of [...pages(routes), ...lost.flatMap((id) => pages(routes, id, rootFiles))]) {
         const kb = Math.round(files.filter((file) => file.endsWith(".js")).reduce((sum, file) => sum + size(file), 0) / 1024);
         console.log(`${app} ${route}: ${kb} KB of ${budget} KB`);
         if (kb > budget) problems.push(`${app} ${route}: ${kb} KB of JavaScript, budget ${budget} KB (FA16)`);

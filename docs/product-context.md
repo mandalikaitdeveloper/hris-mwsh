@@ -11,7 +11,8 @@ Employees use their own data in a separate app, attendance first.
 The product has no built-in organization or brand. The name, logo, and legal data of a group or company are
 data of the deployment. Never write them in code.
 
-**State:** the API foundation and the sign-in with its screens in both apps are built. No other module is. The product is not released and no database holds data to keep. A schema change may
+**State:** the sign-in of both apps, the setup of the Group and its Companies, and the organization with the rights and the HR people are built. No other module
+is. The product is not released and no database holds data to keep. A schema change may
 replace a table and reset the development database. This ends at the first release or the first deployment.
 
 ## Structure
@@ -44,6 +45,11 @@ One term has one meaning. Code uses the English term. The UI uses the Indonesian
 | Recovery code | Kode Cadangan | A code that works once when the phone is gone |
 | Trusted device | Perangkat Tepercaya | A browser that needs no verification code for 30 days |
 | Permission key | Hak akses | The right to do one task (ADR 0011) |
+| Division | Divisi | A part of one Company, in a tree |
+| Position | Posisi | A level of the Group with a rank, for example Manager |
+| Company role | Jabatan | One Division with one Position in one Company. It holds the rights there |
+| Group role | Role Grup | A named set of setup rights for every Company |
+| HR user | Pengguna | A person with a Jabatan or a Group role, in the HR app. In code an Account |
 
 Add a term in the change that designs its module. Do not add a term for a module that nobody asked for.
 

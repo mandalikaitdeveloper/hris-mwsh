@@ -116,7 +116,7 @@ The API pages by cursor. So there is no total and no page number: "Halaman Perta
 | The page record failed | `RouteError`, `defaultErrorComponent` of the router; the retry is `router.invalidate()` |
 | 403 | "Anda tidak memiliki akses ke halaman ini", without the name of a record |
 | Not found, or a Company of somebody else | the not-found page (DS-HR06) |
-| A loader that waits | `pendingComponent` with a skeleton of the page |
+| A loader that waits | `pendingComponent` with a skeleton of the page, from its own `*-skeleton` file. The router loads that file with every page (FA16) |
 
 ## Check
 

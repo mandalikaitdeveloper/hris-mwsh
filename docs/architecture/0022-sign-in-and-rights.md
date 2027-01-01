@@ -1,6 +1,6 @@
 # 0022 Sign-in, second factor, and rights
 
-Status: Accepted 2026-12-31 (owner, start bundle of the sign-in job). The API is built.
+Status: Accepted 2026-12-31 (owner, start bundle of the sign-in job). The API is built. ADR 0025 replaces its role tables.
 
 ## Context
 

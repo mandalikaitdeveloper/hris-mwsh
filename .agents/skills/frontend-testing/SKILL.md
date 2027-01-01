@@ -35,6 +35,8 @@ The script `test` is `bunx --bun vitest run`: Vitest then runs on Bun, not on an
   "Invalid server function ID".
 - `test/request.ts` runs a call inside a real Start request with a cookie. It uses `runWithStartContext` of
   `@tanstack/start-storage-context`. That is an internal package of Start: pin its version, and check it on each update.
+- A test file that serves the whole app calls `loadServerFirst()` of `test/server.ts`. Start loads the route tree on the first
+  request, so without it the first test passes its 5 second limit on a busy computer.
 - The CSRF check and the security headers belong to the HTTP layer. This helper does not run them. Check them in the browser
   run or with one request to the built server.
 

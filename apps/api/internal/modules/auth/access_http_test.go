@@ -234,16 +234,18 @@ func TestOnlyASystemHolderTouchesASystemHolder(t *testing.T) {
 	requireDone(t, system.end(t, a, p.accountID))
 }
 
-// The same operations of the Group: the Group keys of the target are compared, in every Company.
+// The same operations of the Group: the Group keys of the target are compared, in every Company. This person holds a
+// right in a Company, so the link also needs the right to give such rights (AB7 of organization).
 func TestAGroupActorServesEveryAccountWithinTheGroupKeys(t *testing.T) {
 	a := testkit.NewApp(t)
 	p := newPerson(t, a)
 	a.GiveCompanyRole(t, p.accountID, p.companyID, permission.AccountAccess)
 	a.GiveCompanyRole(t, p.accountID, a.NewCompany(t))
 	run(t, a.DB, `UPDATE employees SET phone = '6281111111111' WHERE id = $1`, p.employeeID)
-	group := groupHR(t, a)
+	group := groupHR(t, a, permission.OrganizationSetupGrant)
 
 	require.Equal(t, accessState{State: "active"}, requireState(t, group.state(t, a, p.accountID)))
+	testkit.RequireError(t, groupHR(t, a).issue(t, a, p.accountID), http.StatusForbidden, apierror.CodePermissionDenied)
 	link := requireIssued(t, group.issue(t, a, p.accountID))
 	require.NotNil(t, link.Phone)
 	require.Equal(t, "6281111111111", *link.Phone)

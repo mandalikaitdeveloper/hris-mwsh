@@ -68,19 +68,19 @@ func newEmployee(t *testing.T, kit *testkit.DB, company uuid.UUID, number string
 func newAccount(t *testing.T, kit *testkit.DB, username string) uuid.UUID {
 	t.Helper()
 	id := uuid.NewV7()
-	must(t, kit, `INSERT INTO accounts (id, username) VALUES ($1, $2)`, id, username)
+	must(t, kit, `INSERT INTO accounts (id, username, display_name) VALUES ($1, $2, 'Contoh')`, id, username)
 	return id
 }
 
-func newRole(t *testing.T, kit *testkit.DB, scope, name string) uuid.UUID {
+func newGroupRole(t *testing.T, kit *testkit.DB, name string) uuid.UUID {
 	t.Helper()
 	id := uuid.NewV7()
-	must(t, kit, `INSERT INTO roles (id, scope, name) VALUES ($1, $2, $3)`, id, scope, name)
+	must(t, kit, `INSERT INTO group_roles (id, name) VALUES ($1, $2)`, id, name)
 	return id
 }
 
 func systemRole(t *testing.T, kit *testkit.DB) (id uuid.UUID) {
 	t.Helper()
-	require.NoError(t, kit.Owner.QueryRow(t.Context(), `SELECT id FROM roles WHERE is_system`).Scan(&id))
+	require.NoError(t, kit.Owner.QueryRow(t.Context(), `SELECT id FROM group_roles WHERE is_system`).Scan(&id))
 	return id
 }

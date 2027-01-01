@@ -9,9 +9,9 @@ One key finishes one task. A person who may create A can finish A, also when the
 B stays closed (ADR 0011). Rules: S01, S05, S09, S14, S20, S27, H08, FS01, FS12. Sessions belong to `backend-auth` and
 `frontend-auth`.
 
-**State on 2026-12-31:** the registry, the check, and the role tables exist (`apps/api/internal/platform/permission/`,
-`docs/modules/auth/data.md`). An Account has at most one role per Company and one Group role; the system role holds every key
-(ADR 0022). No operation changes a role yet: do not build a role editor before the owner names that module.
+**State on 2027-01-01:** built. The registry (`apps/api/internal/platform/permission/registry.go`) holds each key with its module, level, label, and help: the rights editor
+shows a new key without a change of the web app. A Jabatan holds the rights of a Company, a Group role those of the setup (ADR 0025, `docs/modules/organization/`). The
+example of a reference: `account:write` offers the Jabatan without `organization:read`.
 
 | Reference | Read when |
 |---|---|

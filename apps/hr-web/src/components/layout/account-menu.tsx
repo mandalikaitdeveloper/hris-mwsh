@@ -4,36 +4,41 @@ import { cn } from "@hris/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@hris/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
+import { initials } from "#/lib/initials";
 
 type Props = {
     name: string;
     username: string;
     onSignOut: () => void;
     signingOut: boolean;
-    /** Only the initials show; the name stays for a screen reader. */
+    /** Only the initials show; the name stays for a screen reader. The full form stands on the dark sidebar. */
     compact?: boolean;
     className?: string;
 };
-
-const initials = (name: string) =>
-    name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toUpperCase())
-        .join("");
 
 export function AccountMenu({ name, username, onSignOut, signingOut, compact = false, className }: Props) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className={cn("min-w-0 justify-start px-2", className)}>
+                <Button variant="ghost" className={cn("min-w-0 justify-start px-2 text-left", className)}>
                     <span
                         aria-hidden
                         className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground"
                     >
                         {initials(name)}
                     </span>
-                    <span className={compact ? "sr-only" : "truncate"}>{name}</span>
+                    {compact ? (
+                        <span className="sr-only">{name}</span>
+                    ) : (
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate">{name}</span>
+                            {username && (
+                                <span className="truncate text-help font-normal text-sidebar-muted uppercase">
+                                    {username}
+                                </span>
+                            )}
+                        </span>
+                    )}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>

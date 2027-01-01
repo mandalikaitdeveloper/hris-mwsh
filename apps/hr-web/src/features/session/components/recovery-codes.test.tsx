@@ -1,7 +1,6 @@
-import { Toaster } from "@hris/ui/toaster";
+import { Toaster, toast } from "@hris/ui/toaster";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { afterEach, expect, test, vi } from "vitest";
 import { RecoveryCodes } from "./recovery-codes";
 

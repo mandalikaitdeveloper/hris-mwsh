@@ -88,9 +88,15 @@ func From(err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return Timeout()
 	}
-	// 57014: statement_timeout cancelled the query. 55P03: lock_timeout.
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && (pgErr.Code == "57014" || pgErr.Code == "55P03") {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	if !ok {
+		return err
+	}
+	switch pgErr.Code {
+	case "57014", "55P03": // statement_timeout cancelled the query; lock_timeout
 		return Timeout()
+	case "22021": // a text holds a zero byte, which JSON allows and PostgreSQL does not. It does not name the field.
+		return ValidationFailed()
 	}
 	return err
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/app"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -32,6 +33,12 @@ func validEnvironment(t *testing.T) {
 		"RECOVERY_CODE_KEY":  keyOf(32, 'r'),
 		"RATE_LIMIT_KEY":     keyOf(48, 'l'),
 		"WEB_SERVER_SECRET":  strings.Repeat("w", 32),
+
+		"FILE_STORAGE_ENDPOINT":   "",
+		"FILE_STORAGE_REGION":     "",
+		"FILE_STORAGE_BUCKET":     "",
+		"FILE_STORAGE_ACCESS_KEY": "",
+		"FILE_STORAGE_SECRET_KEY": "",
 	} {
 		t.Setenv(name, value)
 	}
@@ -131,5 +138,63 @@ func TestEveryMissingVariableIsNamedAtOnce(t *testing.T) {
 
 	for _, name := range names {
 		require.ErrorContains(t, err, name)
+	}
+}
+
+func storageEnvironment(t *testing.T) {
+	t.Helper()
+	validEnvironment(t)
+	for name, value := range map[string]string{
+		"FILE_STORAGE_ENDPOINT":   "http://127.0.0.1:9000",
+		"FILE_STORAGE_REGION":     "us-east-1",
+		"FILE_STORAGE_BUCKET":     "contoh",
+		"FILE_STORAGE_ACCESS_KEY": "kunci-contoh",
+		"FILE_STORAGE_SECRET_KEY": "rahasia-contoh",
+	} {
+		t.Setenv(name, value)
+	}
+}
+
+func TestTheFileStorageIsOffWithoutItsVariablesAndOnWithAllOfThem(t *testing.T) {
+	validEnvironment(t)
+	config, err := app.LoadConfig()
+	require.NoError(t, err)
+	require.Nil(t, config.FileStorage)
+
+	for _, endpoint := range []string{"http://127.0.0.1:9000", "http://localhost:9000", "https://storage.example"} {
+		storageEnvironment(t)
+		t.Setenv("FILE_STORAGE_ENDPOINT", endpoint)
+		config, err = app.LoadConfig()
+		require.NoError(t, err, endpoint)
+		require.IsType(t, &filestore.S3{}, config.FileStorage, endpoint)
+	}
+}
+
+func TestAPartOfTheFileStorageStopsTheStartAndNamesTheVariable(t *testing.T) {
+	for _, name := range []string{
+		"FILE_STORAGE_ENDPOINT", "FILE_STORAGE_REGION", "FILE_STORAGE_BUCKET", "FILE_STORAGE_ACCESS_KEY",
+		"FILE_STORAGE_SECRET_KEY",
+	} {
+		storageEnvironment(t)
+		t.Setenv(name, "")
+
+		_, err := app.LoadConfig()
+
+		require.Regexp(t, "(?m)^"+name+" ", err.Error())
+		require.NotContains(t, err.Error(), "rahasia-contoh")
+	}
+}
+
+// A signed address and the bytes of a file travel without encryption over http, so only the own machine may.
+func TestTheFileStorageEndpointNeedsHTTPSOutsideThisMachine(t *testing.T) {
+	for _, endpoint := range []string{"http://storage.example", "storage.example", "ftp://127.0.0.1", "https://"} {
+		storageEnvironment(t)
+		t.Setenv("FILE_STORAGE_ENDPOINT", endpoint)
+
+		_, err := app.LoadConfig()
+
+		require.Error(t, err, endpoint)
+		require.Regexp(t, "(?m)^FILE_STORAGE_ENDPOINT ", err.Error())
+		require.NotContains(t, err.Error(), endpoint)
 	}
 }

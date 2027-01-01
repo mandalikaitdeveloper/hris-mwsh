@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"net/mail"
 	"strings"
 	"unicode/utf8"
 	"uuid"
@@ -49,7 +48,7 @@ func (s *Service) GiveFirstSystemRole(ctx context.Context, owner *pgxpool.Pool, 
 	}
 	var holder FirstHolder
 	err = db.InTx(ctx, owner, func(ctx context.Context, tx pgx.Tx) (err error) {
-		holder, err = giveFirstSystemRole(ctx, tx, name, address)
+		holder, err = s.giveFirstSystemRole(ctx, tx, name, address)
 		return err
 	})
 	if err != nil {
@@ -74,24 +73,19 @@ func holderInput(name, email string) (string, *string, error) {
 	if email == "" {
 		return name, nil, nil
 	}
-	// The parser also takes "Name <a@b>", so the address must be the whole text.
-	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || utf8.RuneCountInString(email) > maxEmailLength {
+	if !isEmail(email) || utf8.RuneCountInString(email) > maxEmailLength {
 		return "", nil, errBadHolderEmail
 	}
 	return name, &email, nil
 }
 
-func giveFirstSystemRole(ctx context.Context, tx pgx.Tx, name string, email *string) (FirstHolder, error) {
-	role, err := lockSystemRole(ctx, tx)
+func (s *Service) giveFirstSystemRole(ctx context.Context, tx pgx.Tx, name string, email *string) (FirstHolder, error) {
+	role, err := s.rights.LockSystemRole(ctx, tx)
 	if err != nil {
 		return FirstHolder{}, err
 	}
 	if role.FirstHeldAt != nil {
 		return FirstHolder{}, errSystemRoleTaken
-	}
-	if err := setSystemRoleFirstHeld(ctx, tx, role.ID); err != nil {
-		return FirstHolder{}, err
 	}
 	taken, err := takenUsernames(ctx, tx)
 	if err != nil {
@@ -106,7 +100,7 @@ func giveFirstSystemRole(ctx context.Context, tx pgx.Tx, name string, email *str
 	if err != nil {
 		return FirstHolder{}, err
 	}
-	if err := insertGroupRole(ctx, tx, id, role.ID); err != nil {
+	if err := s.rights.HoldSystemRoleFirst(ctx, tx, id, role.ID); err != nil {
 		return FirstHolder{}, err
 	}
 	system := actor.System(uuid.Nil())
@@ -116,7 +110,7 @@ func giveFirstSystemRole(ctx context.Context, tx pgx.Tx, name string, email *str
 	if err != nil {
 		return FirstHolder{}, err
 	}
-	link, err := newAccessLink(ctx, tx, system, id, signInAccount{ID: id, Active: true})
+	link, err := newAccessLink(ctx, tx, system, signInAccount{ID: id, Active: true}, linkRights{System: true})
 	if err != nil {
 		return FirstHolder{}, err
 	}

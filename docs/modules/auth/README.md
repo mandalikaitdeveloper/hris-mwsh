@@ -5,6 +5,9 @@ Code: `apps/api/internal/modules/auth/`
 Apps: both
 Plans: [2026-12-31-api-foundation-sign-in](../../plans/2026-12-31-api-foundation-sign-in.md), [2026-12-31-sign-in-screens](../../plans/2026-12-31-sign-in-screens.md)
 
+Since 2027-01-01 a Jabatan and a Group role hold the rights. The module `organization` owns them and the rules for people
+([README](../organization/README.md), [ADR 0025](../../architecture/0025-company-roles-and-group-roles.md)). The operations for people are here in the code.
+
 ## Purpose
 
 One Account signs a person in to the HR app and to the employee app. The module proves who calls, for which app, for which
@@ -117,13 +120,13 @@ Out of scope:
 | BR23 | After a right code, the person can choose to trust the device for 30 days. The choice is off by default. The trust belongs to one Account and one browser, and ends after 30 days, at a password change or reset, at a reset of the second factor, when HR ends the sessions of the person, or when the person removes it | service | implemented |
 | BR24 | Each way into the HR app asks for something that the person types: the password or a code. A trusted device never replaces the password. New recovery codes always need a code | service | implemented |
 | BR25 | The end of a session never leaves a person on a dead page. The app goes to the sign-in page with a reason and returns to the same page after the sign-in. This holds for an open page, a computer that wakes up, the Back button, each open tab, and an old cookie | both web apps | implemented |
-| BR10 | Only an Account with a role gets an HR session. Only an Account with an active Employee gets an employee session | service | implemented |
-| BR11 | An Account has at most one role in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
+| BR10 | Only an Account with at least one right gets an HR session, by a Jabatan or a Group role (BR12 of `organization`). Only an Account with an active Employee gets an employee session | service | implemented |
+| BR11 | An Account has at most one Jabatan in each Company and at most one Group role. A Group role opens Group setup only, never operational data, except the system role (BR26) | service, DB constraint | implemented |
 | BR26 | One Group role is the system role (`is_system`). It holds every key of the registry, also of a module that comes later, in the Group mode and in each active Company. Nobody can change or delete it | service, DB constraint | implemented |
 | BR27 | The system role changes no other rule: its holder needs the second factor, works in one Company at a time, and each change is in the audit log | service | implemented |
 | BR29 | The first holder of the system role comes from a command on the server. It works only while no Account ever held the role | service | implemented |
 | BR28 | Only a holder of the system role touches the access of another holder. At least one active Account holds it | service | implemented |
-| BR30 | Only a holder of the system role gives it to somebody or takes it away, never for the own Account | service | later: the module for roles |
+| BR30 | Only a holder of the system role gives it to somebody or takes it away, never for the own Account | service | later: no operation gives or takes it; the database refuses it too |
 | BR12 | HR gives access by a link that HR sends over WhatsApp. An activation link lives 24 hours, a reset link 1 hour | service | implemented |
 | BR13 | A link works once. A new link ends the earlier one. An Account has at most one live link | DB constraint, service | implemented |
 | BR14 | A redeemed link sets a new password, ends every session of the Account, and signs nobody in | service | implemented |
@@ -136,7 +139,7 @@ Out of scope:
 | BR31 | Each app has its own sign-in page with one name field and a password. A person who is signed in and opens it goes to the start page | both web apps | implemented |
 | BR32 | Every access link opens one page in the employee app. After the new password, the page offers the sign-in of both apps. It signs nobody in | employee-web | implemented |
 | BR33 | The recovery codes show once, with a copy and a download. The person goes on only after ticking that the codes are saved | hr-web | implemented |
-| BR34 | After an HR sign-in, the app opens the Company that this browser used last. Without one, or when the Account may no longer use it, the first one by name opens. An Account with a Group role only opens the Group mode. An Account without any role sees a page without access | hr-web | implemented |
+| BR34 | After an HR sign-in, the app opens the context that this browser used last: a Company or the Group mode. Without one, or when the Account may no longer use it, an Account with a Group right opens the Group mode. Every other Account opens its first Company by name. An Account without any role sees a page without access | hr-web | implemented |
 | BR35 | A button opens the other app (BR8, BR9). It shows only when the other app is open to this Account | both web apps, service | implemented |
 | BR36 | A sign-out ends the session of one app in all its tabs. The other app and the trust of the device stay | both web apps | implemented |
 | BR37 | The HR app warns 2 minutes before a session ends. "Tetap Masuk" moves the idle end. The fixed end of 12 hours cannot move, and the warning says so | hr-web | implemented |
@@ -212,6 +215,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 | AC57 | BR41 | Given a deployment with the name "Contoh HR", then the page title and the sign-in page show it without a new build | sign-in | server test |
 | AC58 | BR24 | Given Sari lost the page with her codes, when she signs in with the authenticator and opens "Kode Cadangan", then a code of the authenticator gives ten new codes, and an old one is refused | new recovery codes | UAT |
 | AC59 | BR43 | Given the page of an access link, when Budi types, then the level and the ticks follow each character, a screen reader hears the level, and a password that breaks a rule other than the length never shows more than Lemah; one of 8 to 14 characters shows at most Cukup, because the page does not know whether the Account has a second factor | access link | UI test, UAT |
+| AC60 | BR34 | Given the system administrator with rights in the Group and in PT A, when that person signs in with a new browser, then the Group mode opens. After a visit of PT A, the next sign-in in this browser opens PT A | start | server test, UAT |
 
 ## Abuse cases
 
@@ -272,6 +276,7 @@ PT A and PT B are Companies of one Group. Sari is HR staff and an Employee of PT
 - Q: Scope? → A: the sign-in of both apps first; the page of the own Account is the next job (user)
 - Q: Where does the WhatsApp link open? → A: one page in the employee app, then two buttons (user)
 - Q: What opens after an HR sign-in with several Companies? → A: the last one of this browser (user)
+- Q: What opens in a new browser for an Account with Company and Group rights? → A: the Group mode (user, 2027-01-01)
 - Q: Invented data in `hris_core_dev`? → A: yes, with a command that refuses a database that is not local (user)
 - Q: Recovery codes? → A: the person must tick that they are saved (user)
 - Q: Name of the apps? → A: "HRIS" and "HRIS Karyawan", changeable by a setting (user)

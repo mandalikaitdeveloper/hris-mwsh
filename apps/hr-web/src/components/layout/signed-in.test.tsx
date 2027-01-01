@@ -1,14 +1,20 @@
 import { createQueryClient } from "@hris/web-core/query-client";
+import { createBrowserHistory } from "@tanstack/react-router";
 import { act, fireEvent, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { CurrentSession } from "#/features/session/current-session.functions";
 import { renderAt, session } from "../../../test/frame";
 import { COMPANY } from "../../../test/mock-api";
 import { createPageSession } from "./page-session";
 import { SignedIn } from "./signed-in";
+import { useUnsaved } from "./use-unsaved";
 
 const server = vi.hoisted(() => ({ read: vi.fn(), signOut: vi.fn() }));
 vi.mock("#/features/session/current-session.functions", () => ({ currentSessionFn: server.read }));
+vi.mock("#/features/session/context-rights.functions", () => ({
+    contextRightsFn: async () => ({ permissions: [], references: [] }),
+}));
 vi.mock("#/features/session/sign-out.functions", () => ({ signOutFn: server.signOut }));
 
 const assign = vi.fn();
@@ -29,7 +35,11 @@ afterEach(() => {
 const ENDED = `/login?reason=ended&redirect=%2Fc%2F${COMPANY}`;
 const wait = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-async function open(initial: CurrentSession) {
+async function open(
+    initial: CurrentSession,
+    children: ReactNode = <p>isi halaman</p>,
+    history?: ReturnType<typeof createBrowserHistory>,
+) {
     const queryClient = createQueryClient(() => page.end("ended"));
     const page = createPageSession(queryClient);
     const view = await renderAt(
@@ -43,10 +53,11 @@ async function open(initial: CurrentSession) {
                 collapsed={false}
                 onCollapsedChange={() => {}}
             >
-                <p>isi halaman</p>
+                {children}
             </SignedIn>
         ),
         queryClient,
+        history,
     );
     await wait();
     return view;
@@ -132,4 +143,49 @@ test("Keluar in the warning signs out (BR36)", async () => {
     await wait();
     expect(server.signOut).toHaveBeenCalledOnce();
     expect(assign).toHaveBeenCalledExactlyOnceWith("/login");
+});
+
+/** A form with a typed value that nobody saved. */
+function Draft() {
+    const unsaved = useUnsaved(true);
+    return (
+        <>
+            <input aria-label="Nama" defaultValue="Budi Santoso" />
+            {unsaved.dialog}
+        </>
+    );
+}
+/** Whether the browser would ask before it leaves the page. */
+const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+test.each([
+    [
+        "the end of the session",
+        () => {
+            server.read.mockResolvedValue(null);
+            document.dispatchEvent(new Event("visibilitychange"));
+        },
+        ENDED,
+    ],
+    ["a sign-out", () => fireEvent.click(screen.getByRole("button", { name: "Keluar" })), "/login"],
+])("%s wins over a draft: no question, and no typed value stays (FS14, W1)", async (_name, leave, target) => {
+    clock("10:29");
+    const ends = { expires_at: at("20:00"), idle_ends_at: at("10:30") };
+    server.read.mockImplementation(async () => answer(ends));
+    server.signOut.mockResolvedValue(undefined);
+    const history = createBrowserHistory();
+    await open(answer(ends), <Draft />, history);
+    screen.getByLabelText("Nama");
+    expect(asks()).toBe(true);
+    let asked = true;
+    assign.mockImplementationOnce(() => {
+        asked = asks();
+    });
+    leave();
+    await wait();
+    expect(assign).toHaveBeenCalledExactlyOnceWith(target);
+    expect(asked).toBe(false);
+    expect(screen.queryByLabelText("Nama")).toBeNull();
+    expect(document.body.textContent).not.toContain("Sari Wulandari");
+    history.destroy();
 });

@@ -22,28 +22,49 @@ const (
 	Group
 )
 
-// The keys of the module auth (docs/modules/auth/README.md).
+// Level says how the editor of rights shows a key (ADR 0025).
+type Level string
+
 const (
-	AccountAccess           Key = "account:access"
-	AccountSetupAccess      Key = "account_setup:access"
-	AccountSetupResetFactor Key = "account_setup:reset_factor"
+	LevelRead   Level = "read"   // "Lihat"
+	LevelWrite  Level = "write"  // "Kelola", which includes "Lihat"
+	LevelAction Level = "action" // a sensitive action with a tick of its own (organization BR6)
 )
 
-// Def describes one key.
+// Def describes one key. The texts are Indonesian: the web app shows them and never names a key (FS12).
 type Def struct {
-	Scope      Scope
-	Requires   []Key       // keys of the same module that this key needs
-	References []Reference // choices of other modules that the task needs
+	Scope  Scope
+	Module string // the name of the module in the editor
+	Level  Level
+	Label  string
+	Help   string // what the right covers, when the label does not say it. It can be empty
+	// Requires are keys of the same module that this key needs.
+	Requires []Key
+	// References are choices of other modules that the task needs.
+	References []Reference
 }
 
-var registry = map[Key]Def{
-	AccountAccess:           {Scope: Company},
-	AccountSetupAccess:      {Scope: Group},
-	AccountSetupResetFactor: {Scope: Group},
+// Entry is one key with its description.
+type Entry struct {
+	Key Key
+	Def
 }
 
-// owners maps a reference to the read key of the module that owns the data. No module offers one yet.
-var owners = map[Reference]Key{}
+// Module is one row of the editor. Its entries start with the read key.
+type Module struct {
+	Label   string
+	Entries []Entry
+}
+
+var registry = index(entries)
+
+func index(all []Entry) map[Key]Def {
+	found := make(map[Key]Def, len(all))
+	for _, entry := range all {
+		found[entry.Key] = entry.Def
+	}
+	return found
+}
 
 // Lookup returns the definition of a key.
 func Lookup(k Key) (Def, bool) {
@@ -58,10 +79,41 @@ func All(scope Scope) []Key {
 	})
 }
 
+// Catalog returns every key of the scope for the editor of rights, by module, in the order of the sidebar.
+func Catalog(scope Scope) []Module {
+	var modules []Module
+	for _, entry := range entries {
+		if entry.Scope != scope {
+			continue
+		}
+		at := slices.IndexFunc(modules, func(m Module) bool { return m.Label == entry.Module })
+		if at < 0 {
+			at = len(modules)
+			modules = append(modules, Module{Label: entry.Module})
+		}
+		modules[at].Entries = append(modules[at].Entries, entry)
+	}
+	return modules
+}
+
+// Owners returns the read keys of the module that owns the choice, one per scope. They open it too.
+func Owners(ref Reference) []Key { return slices.Clone(owners[ref]) }
+
 // Opens reports whether one of the held keys may use the choice.
 func Opens(held []Key, ref Reference) bool {
-	owner, owned := owners[ref]
 	return slices.ContainsFunc(held, func(k Key) bool {
-		return (owned && k == owner) || slices.Contains(registry[k].References, ref)
+		return slices.Contains(owners[ref], k) || slices.Contains(registry[k].References, ref)
 	})
+}
+
+// OpenReferences returns every choice that the held keys may use, sorted. It never returns nil: the contract of the
+// session answer says that the field is a list.
+func OpenReferences(held []Key) []Reference {
+	open := []Reference{}
+	for _, ref := range slices.Sorted(maps.Keys(owners)) {
+		if Opens(held, ref) {
+			open = append(open, ref)
+		}
+	}
+	return open
 }

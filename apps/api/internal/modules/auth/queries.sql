@@ -24,22 +24,6 @@ VALUES (@id, @account_id, @audience, @token_hash, @password_at,
 -- The caller reads this as the Account, before the Company is known (ADR 0015).
 SELECT company_id, employee_id FROM account_employees WHERE account_id = @account_id;
 
--- name: ListCompanyRoleKeys :many
--- No row means no role. A role without keys gives one row with a NULL key.
-SELECT k.key
-FROM account_company_roles r
-LEFT JOIN role_keys k ON k.role_id = r.role_id
-WHERE r.company_id = @company_id AND r.account_id = @account_id
-ORDER BY k.key;
-
--- name: ListGroupRoleKeys :many
-SELECT ro.is_system, k.key
-FROM account_group_roles r
-JOIN roles ro ON ro.id = r.role_id
-LEFT JOIN role_keys k ON k.role_id = r.role_id
-WHERE r.account_id = @account_id
-ORDER BY k.key;
-
 -- name: GetSignInAccount :one
 -- A name is one of the two or neither. Neither still runs, so an unknown name costs the same as a known one.
 SELECT id, password_hash, status FROM accounts
@@ -47,7 +31,7 @@ WHERE username = sqlc.narg(username)::text OR email = sqlc.narg(email)::text;
 
 -- name: LockAccount :one
 -- The Account row comes before its sessions (N2). A change that ran first is seen here.
-SELECT password_hash, status FROM accounts WHERE id = @id FOR NO KEY UPDATE;
+SELECT password_hash, status, version FROM accounts WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: SetPasswordHash :exec
 UPDATE accounts SET password_hash = @password_hash, updated_at = now() WHERE id = @id;
@@ -73,10 +57,6 @@ WHERE s.token_hash = @token_hash
 -- name: RevokeSession :execrows
 -- One winner: a second sign-out changes nothing.
 UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id = @id AND revoked_at IS NULL;
-
--- name: ListAccountCompanyIDs :many
--- The caller reads this as the Account, which shows its roles in every Company (ADR 0022).
-SELECT company_id FROM account_company_roles WHERE account_id = @account_id;
 
 -- The clean-up (D11). The age of a row counts from its first end; LEAST skips a NULL. ARRAY runs the sub-select
 -- once, so a statement never takes more than the batch. A locked row waits for the next run.
@@ -130,17 +110,17 @@ WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND exp
 RETURNING id;
 
 -- name: InsertAccessLink :one
-INSERT INTO access_links (id, account_id, token_hash, purpose, expires_at)
-VALUES (@id, @account_id, @token_hash, @purpose, now() + make_interval(mins => @lifetime_minutes::int))
+INSERT INTO access_links (id, account_id, token_hash, purpose, rights, expires_at)
+VALUES (@id, @account_id, @token_hash, @purpose, @rights, now() + make_interval(mins => @lifetime_minutes::int))
 RETURNING expires_at;
 
 -- name: GetOpenAccessLink :one
-SELECT purpose, expires_at FROM access_links
+SELECT purpose, rights, expires_at FROM access_links
 WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND expires_at > now();
 
 -- name: GetRedeemableAccessLink :one
 -- A closed Account matches nothing. has_factor decides the shortest password (BR16).
-SELECT l.id, l.account_id,
+SELECT l.id, l.account_id, l.rights,
     EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
 FROM access_links l
 JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
@@ -152,6 +132,11 @@ UPDATE access_links l SET used_at = now(), updated_at = now()
 FROM accounts a
 WHERE l.id = @id AND a.id = l.account_id AND a.status = 'active'
   AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now();
+
+-- name: VoidAccessLink :execrows
+-- The end of one link whose person gained a right. One winner (D12).
+UPDATE access_links SET voided_at = now(), updated_at = now()
+WHERE id = @id AND used_at IS NULL AND voided_at IS NULL;
 
 -- name: RevokeAccountSessions :execrows
 UPDATE sessions SET revoked_at = now(), updated_at = now()
@@ -279,25 +264,13 @@ WHERE account_id = @account_id AND id <> @keep_id AND revoked_at IS NULL AND (ex
 -- name: DeleteSecondFactor :exec
 DELETE FROM second_factors WHERE account_id = @account_id;
 
--- name: CountOtherSystemHolders :one
--- Only an active Account counts as a holder (BR28).
-SELECT count(*) FROM account_group_roles r
-JOIN accounts a ON a.id = r.account_id AND a.status = 'active'
-WHERE r.role_id = @role_id AND r.account_id <> @account_id;
+-- name: CountActiveAccounts :one
+SELECT count(*) FROM accounts WHERE id = ANY(@ids::uuid[]) AND status = 'active';
 
 -- name: SetAccountClosed :exec
 UPDATE accounts SET status = 'closed', updated_at = now() WHERE id = @id;
 
--- The first holder of the system role (BR29). cmd/bootstrap runs these as the owner: hris_app may not write
--- first_held_at or an Account.
-
--- name: LockSystemRole :one
--- Each change that can give or take away a holder starts here, before the Account row (N2, BR28). A second bootstrap
--- that waited here sees the time of the first one.
-SELECT id, first_held_at FROM roles WHERE is_system FOR NO KEY UPDATE;
-
--- name: SetSystemRoleFirstHeld :exec
-UPDATE roles SET first_held_at = now(), updated_at = now() WHERE id = @id;
+-- A new Account
 
 -- name: ListUsernames :many
 -- There are at most 17 576 of them (BR21).
@@ -305,7 +278,32 @@ SELECT username FROM accounts;
 
 -- name: InsertAccount :exec
 INSERT INTO accounts (id, username, email, display_name)
-VALUES (@id, @username, sqlc.narg(email), @display_name::text);
+VALUES (@id, @username, sqlc.narg(email), @display_name);
 
--- name: InsertGroupRole :exec
-INSERT INTO account_group_roles (account_id, role_id) VALUES (@account_id, @role_id);
+-- name: InsertNewAccount :execrows
+-- No row means that another Account has the username. Only that rule is skipped: a taken email stays an error.
+INSERT INTO accounts (id, username, email, display_name)
+VALUES (@id, @username, sqlc.narg(email), @display_name)
+ON CONFLICT (username) DO NOTHING;
+
+-- The people of the HR app
+
+-- name: GetAccountForHR :one
+SELECT id, username, email, display_name, status, (password_hash IS NOT NULL)::boolean AS has_password, version
+FROM accounts WHERE id = @id;
+
+-- name: GetAccountPlace :one
+-- The sort value of the list, for a cursor that holds the id only.
+SELECT lower(display_name)::text AS place FROM accounts WHERE id = @id;
+
+-- name: ListAccountNames :many
+SELECT id, username, display_name FROM accounts WHERE id = ANY(@ids::uuid[]);
+
+-- name: UpdateAccountProfile :one
+UPDATE accounts SET display_name = @display_name, email = sqlc.narg(email), version = version + 1, updated_at = now()
+WHERE id = @id AND version = @version
+RETURNING version;
+
+-- name: RaiseAccountVersion :one
+-- A change of a role is a change of the person, so an open page of the person becomes stale (D12).
+UPDATE accounts SET version = version + 1, updated_at = now() WHERE id = @id AND version = @version RETURNING version;

@@ -1,16 +1,20 @@
-/** The signed-in frame of DESIGN.md → Shell of hr-web. It has no menu search until the first module page. */
+/** The signed-in frame of DESIGN.md → Shell of hr-web. */
 import { Button } from "@hris/ui/button";
 import { cn } from "@hris/ui/cn";
 import { SearchChoice } from "@hris/ui/search-choice";
 import { Sheet } from "@hris/ui/sheet";
 import { Tooltip } from "@hris/ui/tooltip";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Building2, House, Layers, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
+import { Layers, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { CompanyLogo } from "#/features/company/components/company-logo";
 import { SHELL_TEXT } from "#/features/session/current-session.labels";
 import type { CurrentSession } from "#/features/session/current-session.functions";
 import { AccountMenu } from "./account-menu";
+import { NavList } from "./nav-list";
+import { entryAt } from "./navigation";
 import { GROUP, useShownContext } from "./use-shown-context";
+import { useSwitchContext } from "./use-switch-context";
 
 type Props = {
     session: CurrentSession;
@@ -29,27 +33,8 @@ type SidebarProps = Omit<Props, "children" | "collapsed"> & { collapsed?: boolea
 
 function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
     const { session, appName } = props;
-    const navigate = useNavigate();
-    const { active, unknown, shown } = context;
-    // Without a context in the address, `/` chooses it.
-    const home = !active ? "/" : active === GROUP ? "/group" : `/c/${active}`;
-    const item = (
-        <Link
-            to={home}
-            activeOptions={{ exact: true }}
-            activeProps={{
-                className:
-                    "bg-sidebar-accent/15 font-semibold text-sidebar-foreground shadow-[inset_2px_0_0_var(--sidebar-accent)] [&>svg]:text-sidebar-accent",
-            }}
-            inactiveProps={{
-                className: "text-sidebar-muted hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground",
-            }}
-            className="flex items-center gap-3 rounded-md px-3 py-2 text-[0.8125rem]"
-        >
-            <House aria-hidden className="size-4 shrink-0" />
-            <span className={collapsed ? "sr-only" : undefined}>{SHELL_TEXT.home}</span>
-        </Link>
-    );
+    const { context: active, unknown, groupName, shown } = context;
+    const switchTo = useSwitchContext(active);
     return (
         <div className="flex h-full w-full flex-col gap-3 bg-sidebar p-2 text-sidebar-foreground">
             <div className="flex h-10 items-center gap-2 px-1">
@@ -62,28 +47,18 @@ function Sidebar({ collapsed = false, context, ...props }: SidebarProps) {
                 emptyText={SHELL_TEXT.noCompany}
                 value={shown?.value ?? ""}
                 placeholder={unknown ? SHELL_TEXT.pickCompany : undefined}
-                onChange={(value) =>
-                    void (value === GROUP
-                        ? navigate({ to: "/group" })
-                        : navigate({ to: "/c/$companyId", params: { companyId: value } }))
-                }
-                options={session.companies.map(({ id, name }) => ({ value: id, label: name, icon: Building2 }))}
-                pinned={
-                    session.group_keys.length > 0 ? { value: GROUP, label: SHELL_TEXT.group, icon: Layers } : undefined
-                }
+                onChange={(value) => void switchTo(value)}
+                options={session.companies.map(({ id, name, logo_url }) => ({
+                    value: id,
+                    label: name,
+                    picture: <CompanyLogo name={name} url={logo_url} className="size-6 text-[0.6875rem]" />,
+                }))}
+                pinned={session.group_keys.length > 0 ? { value: GROUP, label: groupName, icon: Layers } : undefined}
                 // Collapsed, only the arrows show; the button keeps its name for a screen reader.
                 className={cn("w-full text-foreground", collapsed && "justify-center px-0 [&>span]:sr-only")}
                 plainClassName="text-sidebar-foreground"
             />
-            <nav className="flex-1 overflow-y-auto">
-                {collapsed ? (
-                    <Tooltip label={SHELL_TEXT.home} side="right">
-                        {item}
-                    </Tooltip>
-                ) : (
-                    item
-                )}
-            </nav>
+            <NavList context={active} collapsed={collapsed} />
             <div className="border-t border-sidebar-muted/30 pt-2">
                 <AccountMenu
                     name={session.name}
@@ -128,6 +103,8 @@ export function Shell({ children, ...props }: Props) {
         return () => window.removeEventListener("keydown", toggle);
     }, [collapsed, onCollapsedChange]);
 
+    const entry = context.context && entryAt(context.context, path);
+    const page = path === "/recovery-codes" ? SHELL_TEXT.recoveryCodes : (entry?.label ?? SHELL_TEXT.home);
     const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
     const collapseLabel = collapsed ? SHELL_TEXT.expandMenu : SHELL_TEXT.collapseMenu;
     return (
@@ -184,9 +161,7 @@ export function Shell({ children, ...props }: Props) {
                                 <span aria-hidden className="text-muted-foreground">
                                     ›
                                 </span>
-                                <span className="truncate text-muted-foreground">
-                                    {path === "/recovery-codes" ? SHELL_TEXT.recoveryCodes : SHELL_TEXT.home}
-                                </span>
+                                <span className="truncate text-muted-foreground">{page}</span>
                             </>
                         )}
                     </div>

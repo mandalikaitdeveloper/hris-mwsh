@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"slices"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -22,7 +23,7 @@ const lastHolderText = "Akun ini satu-satunya Administrator Sistem yang aktif, s
 // Errors: not_found, and invalid_state for the last active holder of the system role (BR28).
 func (s *Service) CloseAccount(ctx context.Context, tx pgx.Tx, caller actor.Actor, accountID uuid.UUID) error {
 	// Always, also for an Account without the role: that is known only under this lock.
-	systemRole, err := lockSystemRole(ctx, tx)
+	_, err := s.rights.LockSystemRole(ctx, tx)
 	if err != nil {
 		return err
 	}
@@ -33,7 +34,7 @@ func (s *Service) CloseAccount(ctx context.Context, tx pgx.Tx, caller actor.Acto
 	if err != nil || !account.Active {
 		return err
 	}
-	if err := requireAnotherHolder(ctx, tx, systemRole.ID, accountID); err != nil {
+	if err := s.requireAnotherHolder(ctx, tx, accountID); err != nil {
 		return err
 	}
 	if err := setAccountClosed(ctx, tx, accountID); err != nil {
@@ -53,12 +54,13 @@ func (s *Service) CloseAccount(ctx context.Context, tx pgx.Tx, caller actor.Acto
 
 // requireAnotherHolder refuses the close that would leave no active holder of the system role. The caller holds
 // the lock of the role row, so two closes cannot both count the other one (D14).
-func requireAnotherHolder(ctx context.Context, tx pgx.Tx, systemRoleID, accountID uuid.UUID) error {
-	group, _, err := groupRole(ctx, tx, accountID)
-	if err != nil || !group.System {
+func (s *Service) requireAnotherHolder(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) error {
+	holders, err := s.rights.SystemRoleHolders(ctx, tx)
+	if err != nil || !slices.Contains(holders, accountID) {
 		return err
 	}
-	others, err := countOtherSystemHolders(ctx, tx, systemRoleID, accountID)
+	// Only an active Account counts as a holder.
+	others, err := countActive(ctx, tx, slices.DeleteFunc(holders, func(id uuid.UUID) bool { return id == accountID }))
 	if err != nil {
 		return err
 	}

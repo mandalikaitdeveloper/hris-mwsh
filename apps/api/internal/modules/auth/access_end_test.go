@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/db"
@@ -115,7 +116,7 @@ func sessionAccount(t *testing.T, a *testkit.App, token string) (id uuid.UUID) {
 
 // closeByService runs CloseAccount as the later employee module does: in its own transaction.
 func closeByService(ctx context.Context, a *testkit.App, accountID uuid.UUID) error {
-	svc := auth.New(auth.Deps{Pool: a.App})
+	svc := auth.New(auth.Deps{Pool: a.App, Organization: organization.New(organization.Deps{})})
 	return db.InTx(ctx, a.App, func(ctx context.Context, tx pgx.Tx) error {
 		return svc.CloseAccount(ctx, tx, actor.System(uuid.Nil()), accountID)
 	})
@@ -143,7 +144,7 @@ func TestAClosedAccountByCloseAccountLosesBothApps(t *testing.T) {
 	trustDevice(t, a, p, factor)
 	phone := appSession(t, a, p)
 	startHR(t, a, p)
-	requireIssued(t, groupHR(t, a).issue(t, a, p.accountID))
+	requireIssued(t, groupHR(t, a, permission.OrganizationSetupGrant).issue(t, a, p.accountID))
 
 	require.NoError(t, closeByService(t.Context(), a, p.accountID))
 
@@ -207,7 +208,7 @@ func TestOfTheLastTwoSystemHoldersOnlyOneCloses(t *testing.T) {
 	lock, err := a.Owner.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = lock.Rollback(context.WithoutCancel(t.Context())) }() // an error after the commit
-	_, err = lock.Exec(t.Context(), `SELECT 1 FROM roles WHERE is_system FOR UPDATE`)
+	_, err = lock.Exec(t.Context(), `SELECT 1 FROM group_roles WHERE is_system FOR UPDATE`)
 	require.NoError(t, err)
 	results := make(chan error, len(holders))
 	for _, id := range holders {
@@ -224,7 +225,7 @@ func TestOfTheLastTwoSystemHoldersOnlyOneCloses(t *testing.T) {
 	require.NoError(t, first)
 	requireInvalidState(t, last)
 	require.Equal(t, 1, a.Count(t, `
-		SELECT count(*) FROM account_group_roles r JOIN roles ro ON ro.id = r.role_id AND ro.is_system
+		SELECT count(*) FROM account_group_roles r JOIN group_roles ro ON ro.id = r.role_id AND ro.is_system
 		JOIN accounts ac ON ac.id = r.account_id AND ac.status = 'active'`))
 }
 
@@ -236,7 +237,7 @@ func TestACloseTakesTheRoleRowBeforeTheAccountRow(t *testing.T) {
 	lock, err := a.Owner.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = lock.Rollback(context.WithoutCancel(t.Context())) }() // an error after the commit
-	_, err = lock.Exec(t.Context(), `SELECT 1 FROM roles WHERE is_system FOR UPDATE`)
+	_, err = lock.Exec(t.Context(), `SELECT 1 FROM group_roles WHERE is_system FOR UPDATE`)
 	require.NoError(t, err)
 	result := make(chan error, 1)
 	go func() { result <- closeByService(context.WithoutCancel(t.Context()), a, p.accountID) }()

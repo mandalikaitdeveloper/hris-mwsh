@@ -93,7 +93,9 @@ stateDiagram-v2
 - The purpose comes from the Account: no password yet is `activate`, else `reset`.
 - The answer to HR holds the token once, with the digits of the phone for `wa.me`. Without a phone, or when its read fails, `phone` is null. The web app builds the address. The token sits in
   the fragment of the address, so no server log sees it.
-- An unknown, used, voided, or expired link and a closed Account get the same 404.
+- A link ends when the person gains a right after its issue, in a Company or in the Group, also through a Jabatan that the person already holds (owner, 2027-01-01). The link
+  stores the rights of that moment, and the redemption compares them under the lock of the Account. A new link then follows "Rights of a target".
+- An unknown, used, voided, expired, or outgrown link and a closed Account get the same 404.
 
 ## Audit (S02)
 
@@ -107,6 +109,7 @@ or phone.
 | `auth.device_trusted`, `auth.device_removed` | one entry per device |
 | `auth.password_changed`, `auth.link_redeemed` | with the count of ended sessions |
 | `auth.link_issued`, `auth.link_voided`, `auth.sessions_ended`, `auth.second_factor_reset`, `auth.account_closed` | by HR or the system; actor and target |
+| `auth.account_added`, `auth.account_changed` | HR adds a person, or changes the name or the email; the entry names the fields only |
 | `auth.system_role_given` | by `cmd/bootstrap`; the actor is the system |
 | `company.seeded`, `employee.seeded`, `auth.seed_role_made`, `auth.seed_role_keys`, `auth.seed_account`, `auth.seed_access_reset` | by `cmd/seed` on a local database only |
 
@@ -116,7 +119,9 @@ A challenge, a wrong attempt, and the issue of a handoff key are no change of th
 
 HR of a Company may issue a link, void it, or end sessions only when both hold: every key of the target in this Company is a key of
 the actor, and the target has no role in another Company and no Group role. Otherwise 403, and a holder of the Group key does it.
-A holder of a Group key may do it for an Account whose Group keys the actor holds.
+"Belongs to this Company" means a Jabatan or a bound Employee here. An Employee of another Company counts as access elsewhere.
+A holder of a Group key may do it for an Account whose Group keys the actor holds. To **issue a link** for an Account with a right in some Company, the actor also
+needs `organization_setup:grant` (owner, 2026-12-31): a link lets its holder set the password, so it gives those rights. To end sessions or a link needs no second right.
 
 The policy of a Company hides the roles in other Companies. So the service works in one transaction, in this order:
 

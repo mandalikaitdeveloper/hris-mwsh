@@ -6,18 +6,26 @@ type WebCode = "no_connection" | "app_outdated" | "unknown";
 /** The one Indonesian text per code (FU12). A new code of the contract fails the type check here. */
 export const ERROR_TEXT = {
     bad_request: "Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.",
+    code_taken: "Kode ini sudah dipakai.",
     conflict: "Isian ini sudah dipakai oleh data lain. Gunakan isian lain.",
+    division_cycle: "Divisi tidak dapat dipindahkan ke bawah dirinya sendiri.",
+    email_taken: "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi HR Grup.",
     idempotency_in_progress: "Penyimpanan sebelumnya masih diproses. Tunggu sebentar, lalu coba lagi.",
     idempotency_key_reused: "Isian berbeda dari pengiriman sebelumnya. Tutup formulir ini, lalu buka lagi.",
+    in_use: "Data ini masih dipakai oleh data lain. Lepaskan dahulu, lalu coba lagi.",
     internal: "Terjadi kendala di sistem. Coba lagi.",
     invalid_credentials: "Nama pengguna atau kata sandi salah. Coba lagi.",
     invalid_state: "Status data ini sudah berubah. Muat ulang untuk melihat status terbaru.",
+    limit_reached: "Jumlah data sudah mencapai batas. Hapus yang tidak dipakai, lalu coba lagi.",
     method_not_allowed: "Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.",
+    name_taken: "Nama ini sudah dipakai di tempat yang sama.",
     not_found: "Data ini tidak ditemukan. Mungkin sudah dihapus, atau Anda tidak memiliki akses.",
     payload_too_large: "Berkas atau isian terlalu besar. Perkecil, lalu coba lagi.",
     permission_denied: "Anda tidak memiliki akses untuk tindakan ini. Hubungi HR perusahaan Anda jika membutuhkannya.",
     rate_limited: "Terlalu banyak percobaan. Tunggu paling lama 15 menit, lalu coba lagi.",
+    role_exists: "Jabatan ini sudah ada di divisi tersebut.",
     stale_version: "Data ini sudah diubah sejak Anda membukanya. Muat ulang untuk melihat data terbaru.",
+    system_role: "Administrator Sistem tidak dapat diubah.",
     timeout: "Proses ini terlalu lama. Coba lagi.",
     unauthenticated: "Waktu masuk Anda sudah berakhir. Masuk lagi untuk melanjutkan.",
     unavailable: "Aplikasi tidak dapat digunakan untuk sementara. Coba lagi beberapa menit lagi.",
@@ -44,6 +52,9 @@ export const UI_TEXT = {
     forgotPassword: "Hubungi HR perusahaan Anda. HR akan mengirim tautan lewat WhatsApp untuk membuat kata sandi baru.",
     greeting: (name: string) => `Selamat datang, ${name}`,
 } as const;
+
+/** The texts of `SubmitButton`. An edit form without a change shows no line. */
+export const SUBMIT_TEXT = { busy: "Menyimpan...", empty: "Lengkapi", wrong: "Perbaiki", unchanged: "" } as const;
 
 export type KnownCode = keyof typeof ERROR_TEXT;
 

@@ -15,9 +15,12 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/httpserver"
+	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
 	"hris/api/internal/platform/sealed"
 )
@@ -32,6 +35,9 @@ type Deps struct {
 	Sealed          *sealed.Box
 	RecoveryCodeKey []byte
 	RateLimitKey    []byte
+
+	// FileStorage is nil when the deployment has none (Config).
+	FileStorage filestore.Storage
 }
 
 // App holds the wired API.
@@ -43,6 +49,7 @@ type App struct {
 	Routes actor.Routes
 
 	auths *auth.Service // cmd/worker runs its jobs
+	files *filestore.Files
 }
 
 // New builds the services in the order of their dependencies and registers their operations. It opens no connection
@@ -59,13 +66,25 @@ func New(deps Deps) (*App, error) {
 	api := humago.New(mux, humaConfig())
 
 	// The order follows the dependencies (A06).
+	limiter := ratelimit.New(deps.Redis, deps.RateLimitKey)
+	// The API only inserts jobs (J01).
+	inserter, err := jobs.NewInserter(deps.Pool)
+	if err != nil {
+		return nil, err
+	}
+	files := filestore.New(filestore.Deps{Pool: deps.Pool, Storage: deps.FileStorage, Jobs: inserter})
+	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files})
+	organizations := organization.New(organization.Deps{
+		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: auth.HolderNames,
+	})
 	auths := auth.New(auth.Deps{
-		Pool: deps.Pool, Companies: company.New(), Employees: employee.New(),
-		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey,
-		Limiter: ratelimit.New(deps.Redis, deps.RateLimitKey),
+		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations,
+		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,
 	})
 
 	routes := actor.NewRoutes(api, auths.Authenticate)
+	company.Register(routes, companies)
+	organization.Register(routes, organizations)
 	auth.Register(routes, auths)
 
 	return &App{
@@ -74,6 +93,7 @@ func New(deps Deps) (*App, error) {
 		Probe:   probe,
 		Routes:  routes,
 		auths:   auths,
+		files:   files,
 	}, nil
 }
 

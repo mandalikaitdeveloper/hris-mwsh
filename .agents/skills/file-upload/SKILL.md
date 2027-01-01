@@ -8,8 +8,8 @@ description: 'Upload, show, and delete files end to end, API and web apps: body 
 Files live in private storage. The database holds the metadata and a random key. The browser reads a file through a short-lived
 signed URL. Rules: S05, S06, S09, S11, S19, S22, C01, C04, D11, DS-N03.
 
-**State on 2026-12-30:** planned, no upload exists. **Open decisions:** the object storage provider, and any use of photo or biometrics
-in `employee-web` (`AGENTS.md` → Open decisions). Ask the user before a design depends on one. Do not store files on the local disk of
+**State on 2026-12-31:** the logo of a Company is built (ADR 0024). **Open decision:** any use of photo or biometrics
+in `employee-web` (`AGENTS.md` → Open decisions). Ask the user before a design depends on it. Do not store files on the local disk of
 a server or in a public bucket as a way around it.
 
 A CSV import uses this skill for the multipart part only. Its rows and its file belong to `import-pipeline`.
@@ -48,7 +48,9 @@ reasons: `references/backend.md`.
 
 ## Web apps
 
-- The upload is a POST server function with `FormData`. The validator checks `instanceof FormData`, then the parts with
+- **Photo, logo, and document (ADR 0024):** the browser sends the file straight to the storage. Three calls: start, `PUT` to the signed address, completion. Working code:
+  `apps/hr-web/src/features/company/logo-transfer.ts` and `company.logo.ts`. The policy names the bucket in `connect-src` and `img-src`.
+- **A file that the API must read row by row, such as a CSV:** the upload is a POST server function with `FormData`. The validator checks `instanceof FormData`, then the parts with
   `z.file().max(...)`. This is for the user; the API decides.
 - The web server holds the whole file in memory during this call. Keep the limit small, set the same limit at the proxy, and use a
   server route that streams the body when a module needs large files.

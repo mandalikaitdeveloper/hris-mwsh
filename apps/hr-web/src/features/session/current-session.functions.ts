@@ -13,13 +13,16 @@ export const currentSessionFn = createServerFn()
     .handler(async ({ data, context }) => {
         const session = await readSession(context.requestId, data.background);
         if (!session) return null;
-        const { account_id, name, username, companies, group_keys, expires_at, idle_ends_at } = session;
+        const { account_id, name, username, companies, expires_at, idle_ends_at } = session;
+        const { group_keys, group_references, group_name } = session;
         return {
             account_id,
             name,
             username,
             companies,
             group_keys,
+            group_references,
+            group_name,
             expires_at,
             idle_ends_at,
             // The page measures its own clock against this one (BR37).

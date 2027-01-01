@@ -9,9 +9,10 @@ type Input = {
 
 /** What opens after an HR sign-in (BR34). `null` means that the Account has no access. */
 export function startContext({ companies, group_keys, last }: Input): ActiveContext | null {
-    if (last === "group" && group_keys.length > 0) return group;
+    const lastCompany = companies.find(({ id }) => id === last);
+    if (lastCompany) return company(lastCompany.id);
+    // The last choice `group`, no choice, and a lost Company all end here.
+    if (group_keys.length > 0) return group;
     const first = [...companies].sort((a, b) => a.name.localeCompare(b.name, "id"))[0];
-    const chosen = companies.find(({ id }) => id === last) ?? first;
-    if (chosen) return company(chosen.id);
-    return group_keys.length > 0 ? group : null;
+    return first ? company(first.id) : null;
 }

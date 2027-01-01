@@ -44,9 +44,13 @@ type Props = { label: string; aria: FieldAria; help?: ReactNode; error?: string;
 export function Field({ label, aria, help, error, children }: Props) {
     return (
         <div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
-            <label htmlFor={aria.id} className="text-label font-medium text-foreground">
+            <label htmlFor={aria.id} className="field-label text-label font-medium text-foreground">
                 {label}
-                {aria["aria-required"] && <span aria-hidden> *</span>}
+                {aria["aria-required"] && (
+                    <span aria-hidden className="field-required">
+                        {" *"}
+                    </span>
+                )}
             </label>
             {children}
             <FieldMessages id={aria.id} help={help} error={error} />

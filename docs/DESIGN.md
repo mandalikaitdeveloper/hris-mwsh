@@ -136,7 +136,7 @@ The size of a text is a token, because the two apps are read at a different dist
 
 | Use | Utility | `hr-web` | `employee-web` |
 |---|---|---|---|
-| Page title | `text-2xl font-bold tracking-tight` | 24px | 24px |
+| Page title | `text-2xl font-bold tracking-tight`; `hr-web` adds DS-T09 | 24px | 24px |
 | Dialog, sheet, and card title | `text-title font-bold` | 16px | 18px |
 | Body, button, alert, menu item, choice | `text-body` | 14px | 16px |
 | Text in a field | `text-field` | 14px, 16px below `md` | 16px |
@@ -210,10 +210,15 @@ The size of a text is a token, because the two apps are read at a different dist
 | Decision | `AlertDialog` |
 | Row menu | `DropdownMenu` |
 | Data table | the shared `DataTable`; a small fixed table: the `Table` parts |
+| Tabs | `Tabs`: an arrow key selects at once |
+| Level of access | `LevelButtons`: one row, one Tab stop |
+| Large form | `LargeDialog` (DS-F09) |
+| Username, code | `CodeBadge`, `rounded-sm`: the exception to DS-S01 |
+| Page title, list card | `PageTitle` (DS-T09), `ListCard` (DS-F07), both in the layout of `hr-web` |
 | Status | `StatusBadge` |
 | Key facts | `Card`, `InfoField` |
 | Expand, steps, measured progress | `Collapsible`, `Stepper`, `Progress` |
-| Result message | `toast.success` of `sonner` |
+| Result message | `toast.success` of `@hris/ui/toaster` |
 | Loading | `Skeleton` |
 
 `Button` sizes: `xs` 28px, `sm` 32px, `default` 40px, `lg` 44px, `icon` 32 × 32px. Variants: `default`, `outline`,
@@ -253,8 +258,8 @@ Shared patterns:
 │ logo  Brand   │ [≡] PT Contoh › Karyawan        [env] [account]  │ 56px
 │ [Company   ▾] ├──────────────────────────────────────────────────┤
 │ [Cari Menu  ] │ h1 Karyawan                   [+ Tambah Karyawan]│
-│ GROUP LABEL   │ filter row                                       │
-│ ▌ Karyawan    │ table                                            │
+│ GROUP LABEL   │ card: filter panel                               │
+│ ▌ Karyawan    │ card: table, pager                               │
 │   Divisi      │                                                  │
 │ ───────────── │                                                  │
 │ (AB) Account ▾│                                                  │
@@ -333,6 +338,16 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-F05** A wizard has 3 to 8 steps and ends with a read-only summary. The user submits only there. An import confirms
   in its check step (`import-pipeline`).
 - **DS-F06** Every page has one `h1`.
+- **DS-F07** `hr-web`: a list is one card: the filter panel (`rounded-md border bg-muted/50 p-4`), a line, the table, and the pager. Tabs stand above the
+  card (owner, 2027-01-01).
+- **DS-F08** `hr-web`: a structure with parents is an organization chart with a panel per box. The chart is a nested `ul` of buttons. It has fold buttons with
+  `aria-expanded`, zoom buttons, and a named scroll region that takes the arrow keys. A drag is never the only way. Below `md` an indented list
+  replaces it (owner, 2027-01-01).
+- **DS-F09** `hr-web`: the rights of a role open in a large dialog (at most 1024px wide, 90dvh high): a search, a module navigation, one row of level buttons
+  per module, the extra rights as cards, and a line with the number of added and removed rights above the footer (owner, 2027-01-01).
+- **DS-T09** `hr-web`: the page title is uppercase by CSS, with a gradient from `primary` to `primary` at 80%. Both ends keep 3:1 on the canvas (large text).
+  A field label is `text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground`. The text in the code stays in title case, so a
+  screen reader reads words. `employee-web` keeps the plain title and label (owner, 2027-01-01).
 
 ### Lists
 
@@ -342,7 +357,8 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-G02** The identifier is the first data column, bold, and always visible.
 - **DS-G03** Text, codes, and status align left. Numbers align right. A header aligns like its cells.
 - **DS-G04** The action column is last. Several actions go into one `DropdownMenu`, the main one first. A row shows at
-  most two buttons. A destructive item is last, after a separator. Hide an action that the user cannot use.
+  most two buttons. A destructive item is last, after a separator. Hide an action that the user cannot use. Exception: a list that
+  the person puts in order shows "Naik" and "Turun" beside the menu.
 - **DS-G05** MUST NOT disable a row checkbox. Disable a bulk action when no selected row qualifies. A partial run warns
   first with the counts.
 - **DS-G06** Each empty case has its own text: no record yet, no match, load failed, filter needed.
@@ -358,8 +374,13 @@ A list has no total count and no page number (ADR 0004). The footer of a `paged`
   switch applies at once; a checkbox saves with the form.
 - **DS-O03** Hide a control the user can never use. Show a fixed value as text. Disable a control only when the way to
   enable it is clear.
-- **DS-O04** The whole form validates on save. A message sits at its field and says how to fix it. MUST NOT disable the
-  save button because the form is invalid.
+- **DS-O04** The submit button MUST be disabled in four cases (owner, 2026-12-31): a required field is empty or a field has an error, an edit
+  form has no change, the request runs, and the save succeeded and nothing changed since. The page always says why. A field shows its message when the
+  person leaves it, and the message says how to fix it. One line above the button names the empty fields, "Lengkapi: Nama, Kode.", and the wrong ones,
+  "Perbaiki: Email." An error from the
+  server never locks the form: the change of that field opens the button again. The server still checks everything.
+  Exception: the pages of the brand frame, such as the sign-in, disable the button only while the request runs and after the success. A
+  browser can fill a password without telling the page. DS-M07 owns a lost answer.
 - **DS-O05** A changed sheet or page form asks "Buang perubahan?" before it closes, with "Buang" and "Batal". No question
   when nothing changed.
 - **DS-O06** A delete or an action that ends access goes through `AlertDialog` and names the object. MUST NOT promise an
