@@ -1,0 +1,174 @@
+name: ci
+# docs/testing/ci.md explains this file. The repository is public, so a pull request of a stranger runs it:
+# no secret, a read-only token, and no text of the pull request inside a `run` line.
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+    # A draft runs no job. Marking it ready starts the run.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - id: filter
+        run: bun scripts/ci-changes.ts
+        env:
+          CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD: ${{ github.sha }}
+
+  # Docs, skills, and scripts. It runs for every change, so a docs-only change gets `ci-ok` too.
+  repo:
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - run: bun install --frozen-lockfile
+      - run: bun run check:refs
+      - run: bun run check:workflow
+      - run: bun run check:skills
+      - run: bun run check:lessons
+      - run: bun test scripts ./.agents/skills
+      - name: Branch name, commit messages, and plan gate
+        if: github.event_name == 'pull_request'
+        run: |
+          bun scripts/check-protected-branch.ts --branch "$HEAD_REF"
+          bun scripts/check-commit-msg.ts --range "$BASE_SHA..$HEAD_SHA"
+          bun run check:plan-gate --head "$HEAD_SHA"
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+  api-static:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      # go.mod names the oldest allowed Go. The newest patch has the security fixes of the standard library.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version: 1.27.x, check-latest: true, cache-dependency-path: apps/api/go.sum }
+      # The same versions as on the machines of the developers.
+      - name: Install golangci-lint and govulncheck
+        run: |
+          file="golangci-lint-$LINT_VERSION-linux-amd64.tar.gz"
+          curl -fsSLO "https://github.com/golangci/golangci-lint/releases/download/v$LINT_VERSION/$file"
+          echo "$LINT_SHA256  $file" | sha256sum --check
+          tar -xzf "$file" --strip-components=1 -C "$(go env GOPATH)/bin" "${file%.tar.gz}/golangci-lint"
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+        working-directory: ${{ runner.temp }}
+        env:
+          LINT_VERSION: 2.16.0
+          LINT_SHA256: 9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758
+      - run: bun install --frozen-lockfile
+      - run: go -C apps/api mod verify
+      # `test` is the job api-test, and `web` is the job web.
+      - run: bun .agents/skills/backend-verify/scripts/backend-verify.ts --skip test,web
+      - name: The committed contract is current
+        run: git diff --exit-code
+
+  api-test:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: ci-only }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+      redis:
+        image: redis:8
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      # Values for this job only. Never use them on a server.
+      TEST_DATABASE_URL: postgres://postgres:ci-only@127.0.0.1:5432/postgres?sslmode=disable
+      TEST_APP_DATABASE_URL: postgres://hris_app:ci-only@127.0.0.1:5432/postgres?sslmode=disable
+      REDIS_TEST_URL: redis://127.0.0.1:6379/7
+      MIGRATION_DATABASE_URL: postgres://postgres:ci-only@127.0.0.1:5432/hris_core_test_migrations?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version: 1.27.x, check-latest: true, cache-dependency-path: apps/api/go.sum }
+      # The migrations give rights to this role, so it exists first.
+      - run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE hris_app LOGIN PASSWORD 'ci-only'" -c "CREATE DATABASE hris_core_test_migrations"
+      - name: Migrations go up, down to zero, and up again
+        working-directory: apps/api
+        run: |
+          go tool goose -dir migrations postgres "$MIGRATION_DATABASE_URL" up
+          go tool goose -dir migrations postgres "$MIGRATION_DATABASE_URL" down-to 0
+          go tool goose -dir migrations postgres "$MIGRATION_DATABASE_URL" up
+      - run: go -C apps/api test -race ./...
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - run: bun install --frozen-lockfile
+      - run: bun run lint:web
+      - run: bun turbo run check test build '--filter=./packages/*' '--filter=./apps/*-web'
+      - run: bun .agents/skills/frontend-verify/scripts/verify-greps.ts
+      - run: bun .agents/skills/frontend-verify/scripts/verify-bundle.ts
+      - run: bun audit
+
+  # The one required check. Each job passed, or was skipped because `changes` said "false" for it.
+  ci-ok:
+    needs: [changes, repo, api-static, api-test, web]
+    if: always() && (github.event_name == 'push' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every needed job passed
+        run: |
+          echo "changes=$CHANGES repo=$REPO api=$RUN_API/$API_STATIC/$API_TEST web=$RUN_WEB/$WEB"
+          passed_or_not_needed() { test "$1" = success || { test "$1" = skipped && test "$2" = false; }; }
+          test "$CHANGES" = success
+          test "$REPO" = success
+          passed_or_not_needed "$API_STATIC" "$RUN_API"
+          passed_or_not_needed "$API_TEST" "$RUN_API"
+          passed_or_not_needed "$WEB" "$RUN_WEB"
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          REPO: ${{ needs.repo.result }}
+          API_STATIC: ${{ needs.api-static.result }}
+          API_TEST: ${{ needs.api-test.result }}
+          WEB: ${{ needs.web.result }}
+          RUN_API: ${{ needs.changes.outputs.api }}
+          RUN_WEB: ${{ needs.changes.outputs.web }}

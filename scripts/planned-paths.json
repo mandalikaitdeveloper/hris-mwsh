@@ -1,7 +1,6 @@
 {
   "paths": [
-    "packages/ui/src/components/print",
-    ".github"
+    "packages/ui/src/components/print"
   ],
   "scripts": []
 }
