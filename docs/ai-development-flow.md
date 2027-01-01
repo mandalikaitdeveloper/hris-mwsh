@@ -67,7 +67,7 @@ hand-off (`docs/team.md` → Team mode); it does not change the phases. This tab
 | `hotfix` | Production is broken now and cannot wait ("urgent", "prod down", "karyawan tidak bisa absen") | `hotfix/`, always from `dev` | `bug-fix`, smallest fix only | Bug | Module docs, roster except `Main executor` (§5), doc review, refactors | Other model family, review cap 2 (`bug-fix` §7) |
 | `refactor` | Same behavior, new structure or speed ("rapikan", "refactor", "pecah file", "lambat") | `refactor/` | The layer skill; the existing tests pass before and after | Fast; Standard when it touches the contract or more than one module; Full when it crosses modules with a contract change | As its tier | Roster (`start-feature` step 4) on Standard and Full |
 | `chore` | Dependency, toolchain, config, CI, or script change | `chore/` | Plan mini, Plan stop (§5), then `backend-verify` / `frontend-verify`, plus `govulncheck` / `bun audit` | Fast | Module docs, roster except `Main executor` (§5), doc review | Other model family when the change touches `.claude/`, `.gemini/`, `scripts/`, or `.github/workflows/`; `none` otherwise, unless the user asks |
-| `docs` | Docs, skills, or agent config only | `docs/` | Plan mini, Plan stop (§5), then edit | Fast | Build, app tests, roster except `Main executor` (§5) (item 2a script tests still run) | Other model family when the change touches `.agents/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `docs/ai-development-flow.md`, `docs/team.md`, `POLICY.md`, `.claude/`, `.gemini/`, or `scripts/`; `none` otherwise |
+| `docs` | Docs, skills, or agent config only | `docs/` | Plan mini, Plan stop (§5), then edit | Fast | Build, app tests, roster except `Main executor` (§5) (the script checks still run) | Other model family when the change touches `.agents/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `docs/ai-development-flow.md`, `docs/team.md`, `POLICY.md`, `.claude/`, `.gemini/`, or `scripts/`; `none` otherwise |
 
 Detection rules:
 
@@ -129,7 +129,7 @@ two tiers, choose the higher one and say why.
 
 Every tier renders its design and plan on the design board before work starts
 (`design-board`). Documentation-only and skill-only changes use the Fast tier and run no build
-or app test. Their merge needs the `POLICY.md` item 2a script tests. The dev-flow skills say "Fast path" for Fast and "Standard/Full path" for every higher
+or app test. Their merge needs the checks of `AGENTS.md` → Definition of done (docs, skills, scripts). The dev-flow skills say "Fast path" for Fast and "Standard/Full path" for every higher
 tier. "Full execution" is an execution mode (§5), not a tier.
 
 ### 2.1 Fast tier finish
@@ -395,14 +395,13 @@ refusing `core.hooksPath` changes. Each check runs as an explicit step:
 | Plan approved before other paths change | `branch-finish` §1: `bun run check:plan-gate` |
 | Contract block, skill frontmatter, symlink, references | `branch-finish` §1 and CI: `bun run check:workflow` |
 | Paths, scripts, and skills named in the docs exist | `branch-finish` §1 and CI: `bun run check:refs`. A path that is planned but not built goes in `scripts/planned-paths.json`; the check fails when that path exists |
-| Every required env key of the config loader is in the CI env block | A script, planned with the first `ci.yml` |
 | Each skill description has at most 1024 characters, all descriptions at most 11000 | `branch-finish` §1: `bun run check:skills` |
 | Format, lint, tests, generated code, rule greps | `backend-verify`, `frontend-verify`, and CI |
 | Lesson files and their index agree | `branch-finish` §1: `bun run check:lessons` |
 | `Lessons:` line | Once per job: `branch-finish` §3, or `bug-fix` §8 |
 
-No CI exists yet (`docs/testing/ci.md`). Until it does, the local run is the only guard. After that, check that
-the path filter runs a step before you name it as a guard.
+CI repeats these checks on a ready pull request, except the `Lessons:` line (`docs/testing/ci.md`). Check that the path
+filter runs a step before you name it as a guard.
 
 ## 8.3 Shell commands
 

@@ -8,7 +8,7 @@ it was compiled and tested on 2026-12-30.
 1. `<feature>.New(…)` in `New`, after the modules that it calls. The order shows the dependencies (A03).
 2. `<feature>.Register(routes, svc)`. Register an operation only with a working handler and its test (flow §6.2).
 3. `<feature>.AddWorkers(workers, svc)` in `jobs.go`, when it has jobs.
-4. A new environment variable goes into `Config`, `.env.example`, and the CI environment in one commit.
+4. A new environment variable goes into `Config` and `.env.example` in one commit. A variable of the tests also goes into `.github/workflows/ci.yml`.
 
 ## `app.go`
 

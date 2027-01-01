@@ -297,7 +297,7 @@ Owner: `docs/conventions/testing-policy.md`. Recipes: `docs/testing/README.md`.
 - Per task, run only the tests of the module or feature under change. The full gate runs once
   on the final code, in `branch-finish` or O7.
 - Documentation-only or skill-only changes run no build or app tests; the merge needs the
-  `POLICY.md` item 2a script tests.
+  checks of Definition of done (docs, skills, scripts).
 - Never skip or weaken a test or a lint to get green.
 
 ## Definition of done (backend)

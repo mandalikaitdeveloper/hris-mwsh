@@ -78,6 +78,7 @@ These rules schedule local verification. They do not remove a required review or
   only when a failure or a changed environment made its evidence invalid. Say that reason first.
 - A change in `packages/ui`, `packages/web-core`, or `packages/api-client` runs the checks of both web apps.
 - Report an earlier full result and fresh partial results separately. Never label old output as a fresh pass.
-- Documentation-only and skill-only changes run the script checks of `POLICY.md` item 2a. They run no application test.
+- Documentation-only and skill-only changes run the checks of
+  `AGENTS.md` → Definition of done (docs, skills, scripts). They run no application test.
 - Before you start a runner again, confirm that the old one and its children have ended. Use one log per attempt.
 - When the work and its checks pass, report completion. Do not add suites, documents, or reviews to stay busy.

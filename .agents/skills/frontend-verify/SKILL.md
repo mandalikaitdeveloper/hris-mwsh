@@ -13,7 +13,8 @@ description: 'Required gate before you call frontend work done: api-client regen
 - At the end: the full gate below, once, on the final code, in `branch-finish` or O7.
 - After a small fix: rerun the steps whose inputs changed. Name the evidence that you reuse.
 - A change in `packages/ui`, `packages/web-core`, or `packages/api-client` runs the checks of both apps.
-- Documentation-only or skill-only changes: no build and no app tests. Run the script tests of `POLICY.md` item 2a.
+- Documentation-only or skill-only changes: no build and no app tests. Run the checks of
+  `AGENTS.md` → Definition of done (docs, skills, scripts).
 
 ## Full gate
 
