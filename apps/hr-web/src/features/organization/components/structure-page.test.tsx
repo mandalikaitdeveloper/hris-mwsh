@@ -225,6 +225,14 @@ test("a navigation that closes the panel asks first when the dialog has a draft 
     expect(router.state.location.search).toEqual({});
 });
 
+test("the panel of a Division without a Jabatan says so (DS-G06)", async () => {
+    server.getStructureFn.mockResolvedValue(WITH_EMPTY);
+    await open(COMPANY_ALL, `?division=${EMPTY}`);
+    const panel = await screen.findByRole("dialog", { name: "Gudang" });
+    within(panel).getByText("Belum ada jabatan");
+    expect(within(panel).queryByRole("list", { name: "Jabatan" })).toBeNull();
+});
+
 test("the own Jabatan is text only, without the way to change its rights (BR8)", async () => {
     server.getRoleFn.mockResolvedValue({ ...OWN_RIGHTS, is_own: true, keys: [] });
     await open(COMPANY_ALL, `?role=${JABATAN}`);
@@ -321,6 +329,16 @@ test("L8, AC1: the panel changes name and parent; a move below itself is refused
     expect(server.changeDivisionFn).toHaveBeenCalledExactlyOnceWith({
         data: { context: own, id: DIREKSI, body: { name: "Direksi", parent_id: HR, version: 1 } },
     });
+});
+
+test("an option of Divisi Induk says below which Division it stands, so it is not read as one name", async () => {
+    const { user } = await open(COMPANY_ALL, `?division=${DIREKSI}`);
+    await screen.findByRole("dialog", { name: "Direksi" });
+    await user.click(screen.getByRole("combobox", { name: /^Divisi Induk/ }));
+    expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
+        "Tanpa divisi induk",
+        "HRdi bawah Direksi",
+    ]);
 });
 
 test("a Division cannot choose itself as its parent, can go to the top, and the panel closes", async () => {
@@ -430,17 +448,33 @@ test("AC4: Tambah Jabatan of a panel fills the Division; an existing pair shows 
     });
 });
 
-test("Tambah Sub-divisi fills the parent", async () => {
-    server.addDivisionFn.mockResolvedValue(DIVISIONS[1]);
-    const { user } = await open(COMPANY_ALL, `?division=${HR}`);
+test("Tambah Sub-divisi fills the parent, names it, and opens the panel of the new Division", async () => {
+    const added = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4", parent_id: HR, name: "Payroll", version: 1 };
+    server.addDivisionFn.mockResolvedValue(added);
+    const view = await open(COMPANY_ALL, `?division=${HR}`);
+    const { user, router } = view;
     await user.click(await button("Tambah Sub-divisi"));
-    const sheet = await screen.findByRole("dialog", { name: "Tambah Divisi" });
+    const sheet = await screen.findByRole("dialog", { name: "Tambah Sub-divisi" });
+    within(sheet).getByText("Di bawah HR.");
     await user.type(within(sheet).getByRole("textbox", { name: "Nama" }), "Payroll");
+    server.getStructureFn.mockResolvedValue({ ...STRUCTURE, divisions: [...STRUCTURE.divisions, added] });
+    readAgain(view);
     await user.click(within(sheet).getByRole("button", { name: "Tambah" }));
     await screen.findByText("Divisi disimpan");
     expect(server.addDivisionFn).toHaveBeenCalledExactlyOnceWith({
         data: { context: own, body: { name: "Payroll", parent_id: HR } },
     });
+    await screen.findByRole("dialog", { name: "Payroll" });
+    expect(router.state.location.search).toEqual({ division: added.id });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("Batal of Tambah Sub-divisi stays on the panel of the parent", async () => {
+    const { user, router } = await open(COMPANY_ALL, `?division=${HR}`);
+    await user.click(await button("Tambah Sub-divisi"));
+    await user.click(await button("Batal"));
+    await screen.findByRole("dialog", { name: "HR" });
+    expect(router.state.location.search).toEqual({ division: HR });
 });
 
 test("without a Position, Tambah Jabatan says where one comes from", async () => {

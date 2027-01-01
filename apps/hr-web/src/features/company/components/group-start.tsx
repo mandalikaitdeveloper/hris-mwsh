@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Circle, CircleCheck, Pencil, RotateCw } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { entriesOf } from "#/components/layout/navigation";
+import { canAny, entriesOf } from "#/components/layout/navigation";
 import { useRights } from "#/components/layout/use-rights";
 import { StartFrame } from "#/features/session/components/start-frame";
 import { START_TEXT } from "#/features/session/current-session.labels";
@@ -42,7 +42,8 @@ export function GroupStart() {
             {steps && (
                 <ol className="flex flex-col divide-y divide-border rounded-md border border-border bg-card">
                     {steps.map((step, index) => {
-                        const entry = entries.find(({ screen }) => screen === step.screen);
+                        const allowed = !step.needs || (rights !== undefined && canAny(rights, step.needs));
+                        const entry = allowed ? entries.find(({ screen }) => screen === step.screen) : undefined;
                         const variant = step === next ? "default" : "outline"; // one primary button (DS-B01)
                         const Mark = step.done ? CircleCheck : Circle;
                         return (

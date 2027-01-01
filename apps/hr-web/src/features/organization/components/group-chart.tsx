@@ -1,8 +1,7 @@
 import { SearchX } from "lucide-react";
-import { useSession } from "#/components/layout/session-context";
-import { SHELL_TEXT } from "#/features/session/current-session.labels";
+import type { ReactNode } from "react";
 import { CHART_TEXT } from "../chart.labels";
-import { foldableIds, hitsOf, isFolded, matchesName } from "../organization.chart";
+import { foldableIds, hitsOf, isFolded, matchesName, totalsById } from "../organization.chart";
 import { ORGANIZATION_TEXT } from "../organization.labels";
 import type { PanelSearch } from "../organization.schema";
 import { buildTree, filterTree } from "../organization.tree";
@@ -33,6 +32,8 @@ export function foldOfGroup(companies: ChartCompany[], reads: Reads, chart: Char
 }
 
 type Props = {
+    /** The box of the Group, at the top of the chart. */
+    groupBox: ReactNode;
     companies: ChartCompany[];
     reads: Reads;
     chart: ChartState;
@@ -41,9 +42,8 @@ type Props = {
 };
 
 /** One chart: the Group, each active Company, its Divisions, and their Jabatan (L13). */
-export function GroupChart({ companies, reads, chart, onOpen }: Props) {
+export function GroupChart({ groupBox, companies, reads, chart, onOpen }: Props) {
     const wide = useWide();
-    const { group_name } = useSession();
     const lazy = companies.length > FOLD_ABOVE;
     const shown = companies.flatMap((company, at) => {
         const read = reads[at];
@@ -55,15 +55,16 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
         // A Company that still loads, or failed, can hold a hit, so it stays.
         if (chart.searching && !hit && read.data && nodes.length === 0) return [];
         const folded = !chart.searching && isFolded(chart.folds, company.id, lazy);
-        return [{ company, read, nodes, hit, folded, hits: hitsOf(nodes, chart.text) }];
+        return [{ company, read, nodes, hit, folded, hits: hitsOf(nodes, chart.text), totals: totalsById(tree) }];
     });
     if (shown.length === 0)
         return <EmptyState icon={SearchX} title={ORGANIZATION_TEXT.noMatch} hint={ORGANIZATION_TEXT.noMatchHint} />;
 
-    const boxes = shown.map(({ company, read, nodes, hit, folded, hits }) => {
+    const boxes = shown.map(({ company, read, nodes, hit, folded, hits, totals }) => {
         const view = {
             chart,
             hits,
+            totals,
             onDivision: (id: string) => onOpen(company.id, { division: id }),
             onRole: (id: string) => onOpen(company.id, { role: id }),
         };
@@ -79,6 +80,7 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
                     read={read}
                     folded={folded}
                     hit={hit}
+                    found={hits.size}
                     onToggle={foldable ? () => chart.setFolded([company.id], !folded) : undefined}
                     onOpen={() => onOpen(company.id, {})}
                 />
@@ -88,6 +90,7 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
     if (!wide)
         return (
             <ul className="flex flex-col gap-3">
+                <li>{groupBox}</li>
                 {boxes.map(({ company, nodes, folded, view, box }) => (
                     <li key={company.id} className="flex flex-col gap-2">
                         {box}
@@ -96,6 +99,7 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
                                 label={company.name}
                                 nodes={nodes}
                                 hits={view.hits}
+                                totals={view.totals}
                                 onDivision={view.onDivision}
                                 onRole={view.onRole}
                             />
@@ -106,12 +110,7 @@ export function GroupChart({ companies, reads, chart, onOpen }: Props) {
         );
     const root = {
         key: "group",
-        box: (
-            <div className="w-60 rounded-md border border-primary bg-card p-3 text-center">
-                <p className="text-body font-bold">{group_name ?? SHELL_TEXT.group}</p>
-                <p className="text-help text-muted-foreground">{CHART_TEXT.companies(companies.length)}</p>
-            </div>
-        ),
+        box: groupBox,
         children: boxes.map(({ company, nodes, folded, view, box }) => ({
             key: company.id,
             box,

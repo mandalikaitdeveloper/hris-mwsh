@@ -18,7 +18,9 @@ import type { PanelSearch, StructureSearch } from "../organization.schema";
 import { ChartToolbar } from "./chart-toolbar";
 import { CompanyStructure, foldOfCompany } from "./company-structure";
 import { DataStates, EmptyState } from "./data-states";
+import { GroupBox } from "./group-box";
 import { FOLD_ABOVE, foldOfGroup, GroupChart } from "./group-chart";
+import { GroupOverlays } from "./group-overlays";
 import { DivisionSheet, GroupDivisionSheet, PositionsTab } from "./lazy-overlays";
 import { PageHeader } from "./page-header";
 import { StructureOverlays } from "./structure-overlays";
@@ -43,9 +45,24 @@ export function GroupStructurePage({ search, onSearch }: Props) {
     const { rights } = useRights(group);
     const mayPositions = rights !== undefined && can(rights, "GET /hr/group/positions");
     const titleRef = useRef<HTMLHeadingElement>(null);
-    const copy = rights !== undefined && can(rights, "POST /hr/group/organization/copy/preview");
+    // Without the right for the structure the chart holds the box of the Group only, and asks for nothing else (L14).
+    const mayStructure = rights !== undefined && can(rights, "GET /hr/group/companies/{company_id}/organization");
+    const first = useQuery({ ...organizationQueries.companies(""), enabled: mayStructure });
+    const copy = mayStructure && rights !== undefined && can(rights, "POST /hr/group/organization/copy/preview");
     const tab = mayPositions && search.tab ? search.tab : "chart";
-    const chartTab = <ChartTab search={search} onSearch={onSearch} titleRef={titleRef} />;
+    const chartTab = mayStructure ? (
+        <ChartTab search={search} onSearch={onSearch} titleRef={titleRef} />
+    ) : (
+        <ListCard>
+            <div className="flex justify-center">
+                <GroupBox
+                    companies={undefined}
+                    onOpen={() => onSearch({ of: "group" })}
+                    onRole={(id) => onSearch({ group_role: id })}
+                />
+            </div>
+        </ListCard>
+    );
     return (
         <div className="flex w-full flex-col gap-5">
             <PageHeader title={ORGANIZATION_TEXT.title} hint={ORGANIZATION_TEXT.hint} titleRef={titleRef}>
@@ -81,6 +98,7 @@ export function GroupStructurePage({ search, onSearch }: Props) {
             ) : (
                 chartTab
             )}
+            <GroupOverlays companies={first.data?.length} search={search} onSearch={onSearch} />
         </div>
     );
 }
@@ -106,9 +124,10 @@ function ChartTab({ search, onSearch, titleRef }: Props & { titleRef: RefObject<
     const one = search.company ? reads[0] : undefined;
 
     // The Company of the open panel: the filtered one, else the one of the address.
-    const openId = search.company ?? search.of;
+    const of = search.of === "group" ? undefined : search.of;
+    const openId = search.company ?? of;
     const panelName = openId === search.company ? chosen?.label : companies.find(({ id }) => id === openId)?.name;
-    const showPanel = openId !== undefined && Boolean(search.of ?? search.division ?? search.role);
+    const showPanel = openId !== undefined && Boolean(of ?? search.division ?? search.role);
     const { onDeleted } = useDeletedFocus(new Set(reads.flatMap(({ data }) => [...idsOf(data)])), titleRef);
 
     const mayAdd = rights !== undefined && can(rights, "POST /hr/group/companies/{company_id}/organization/divisions");
@@ -130,6 +149,13 @@ function ChartTab({ search, onSearch, titleRef }: Props & { titleRef: RefObject<
         />
     );
     const hasDivision = !search.company || (one?.data?.divisions.length ?? 0) > 0;
+    const groupBox = (
+        <GroupBox
+            companies={first.data ? companies.length : undefined}
+            onOpen={() => onSearch({ of: "group" })}
+            onRole={(id) => onSearch({ group_role: id })}
+        />
+    );
     let body: ReactNode;
     if (one)
         body = (
@@ -147,20 +173,34 @@ function ChartTab({ search, onSearch, titleRef }: Props & { titleRef: RefObject<
         );
     else
         body = (
-            <DataStates read={first}>
-                {() =>
-                    companies.length === 0 ? (
-                        <EmptyState icon={Building2} title={COMPANY_TEXT.empty} hint={COMPANY_TEXT.emptyHint} />
-                    ) : (
-                        <>
-                            {companies.length >= OPTIONS_LIMIT && (
-                                <p className="text-help text-muted-foreground">{CHART_TEXT.atMost(OPTIONS_LIMIT)}</p>
-                            )}
-                            <GroupChart companies={companies} reads={reads} chart={chart} onOpen={open} />
-                        </>
-                    )
-                }
-            </DataStates>
+            <>
+                <DataStates read={first}>
+                    {() =>
+                        companies.length === 0 ? (
+                            <EmptyState icon={Building2} title={COMPANY_TEXT.empty} hint={COMPANY_TEXT.emptyHint} />
+                        ) : (
+                            <>
+                                {companies.length >= OPTIONS_LIMIT && (
+                                    <p className="text-help text-muted-foreground">
+                                        {CHART_TEXT.atMost(OPTIONS_LIMIT)}
+                                    </p>
+                                )}
+                                <GroupChart
+                                    groupBox={groupBox}
+                                    companies={companies}
+                                    reads={reads}
+                                    chart={chart}
+                                    onOpen={open}
+                                />
+                            </>
+                        )
+                    }
+                </DataStates>
+                {/* The roles of the Group need no Company: without a chart the box stands by itself. */}
+                {(first.data?.length === 0 || (first.error !== null && !first.data)) && (
+                    <div className="flex justify-center">{groupBox}</div>
+                )}
+            </>
         );
     return (
         <>

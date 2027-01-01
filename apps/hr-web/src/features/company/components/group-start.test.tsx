@@ -94,6 +94,12 @@ test("an action hides without its right; the state stays (FS12)", async () => {
     expect(states()).toHaveLength(4);
 });
 
+test("the step of the structure needs the right for the structure, not the one for the Group roles (L14)", async () => {
+    await open(DONE, ["company_setup:read", "group_role:read"]);
+    screen.getByRole("link", { name: "Buka Perusahaan" });
+    expect(screen.queryByRole("link", { name: "Buka Struktur Organisasi" })).toBeNull();
+});
+
 test("a failed read says so and can be repeated; the way to the employee app stays (FU04, DS-M10)", async () => {
     server.getGroupSetupFn.mockRejectedValue(failure({ status: 503, code: "unavailable", message: "Belum dapat." }));
     await renderScreen("/group", () => <GroupStart />, ALL);

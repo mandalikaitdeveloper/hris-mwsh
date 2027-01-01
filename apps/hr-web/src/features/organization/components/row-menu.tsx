@@ -3,7 +3,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { useRef } from "react";
 
-export type RowAction = { label: string; icon: LucideIcon; run: () => void; destructive?: boolean };
+export type RowAction = {
+    label: string;
+    icon: LucideIcon;
+    run: () => void;
+    destructive?: boolean;
+    /** The id of the text that says why the action is not possible. With it the action is disabled. */
+    blockedBy?: string;
+};
 
 /**
  * The actions of one row (DS-G04). An action runs after the menu gave the focus back to its button, so a sheet or a
@@ -27,11 +34,13 @@ export function RowMenu({ name, actions }: { name: string; actions: RowAction[] 
                     if (run) queueMicrotask(run); // Radix moves the focus directly after this handler
                 }}
             >
-                {actions.map(({ label, icon, run, destructive }, index) => (
+                {actions.map(({ label, icon, run, destructive, blockedBy }, index) => (
                     <div key={label} role="none">
                         {destructive && index > 0 && <div role="separator" className="my-1 h-px bg-border" />}
                         <DropdownMenuItem
                             icon={icon}
+                            disabled={blockedBy !== undefined}
+                            aria-describedby={blockedBy}
                             className={destructive ? "text-destructive" : undefined}
                             onSelect={() => {
                                 chosen.current = run;

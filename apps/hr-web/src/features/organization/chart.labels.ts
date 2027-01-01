@@ -13,9 +13,11 @@ export const CHART_TEXT = {
     reset: "Reset",
     region: "Bagan struktur organisasi. Geser dengan tombol panah atau seret latarnya.",
     hit: "Hasil pencarian",
+    hits: (n: number) => `${n} hasil`,
     open: (name: string) => `Buka ${name}`,
     close: (name: string) => `Tutup ${name}`,
     companies: (n: number) => `${n} Perusahaan`,
+    groupRoles: (n: number) => `${n} role`,
     company: (divisions: number, roles: number) => `${divisions} divisi · ${roles} jabatan`,
     division: (roles: number, people: number) => `${roles} jabatan · ${people} orang`,
     noStructure: "Struktur belum diisi",
@@ -49,4 +51,6 @@ export const PANEL_TEXT = {
     roleBlocked: (people: number) => `Pindahkan ${people} orang ke jabatan lain sebelum menghapus.`,
     noParent: "Tanpa divisi induk",
     company: "Perusahaan",
+    below: (parent: string) => `di bawah ${parent}`,
+    under: (parent: string) => `Di bawah ${parent}.`,
 } as const;

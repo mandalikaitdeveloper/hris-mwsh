@@ -11,7 +11,7 @@ import { DIVISION_ERRORS, ORGANIZATION_TEXT } from "../organization.labels";
 import { structureCalls } from "../organization.mode";
 import { organizationQueries, structureKeys } from "../organization.queries";
 import { divisionForm } from "../organization.schema";
-import { divisionOptions } from "./division-sheet";
+import { parentOptions } from "./division-sheet";
 import { EditSheet } from "./edit-sheet";
 
 const form = divisionForm.extend({ company_id: z.uuid("Pilih perusahaan.") });
@@ -90,7 +90,7 @@ export function GroupDivisionSheet({ companies, onClose }: Props) {
                         emptyText="Divisi tidak ditemukan"
                         options={[
                             { value: "", label: PANEL_TEXT.noParent },
-                            ...divisionOptions(structure.data?.divisions ?? []),
+                            ...parentOptions(structure.data?.divisions ?? []),
                         ]}
                         disabled={busy || !company}
                     />

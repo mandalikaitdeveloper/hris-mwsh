@@ -6,14 +6,14 @@ import { useQuery } from "@tanstack/react-query";
 import { FolderTree, IdCard, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useForm } from "react-hook-form";
-import { PANEL_TEXT } from "../chart.labels";
+import { CHART_TEXT, PANEL_TEXT } from "../chart.labels";
 import { count, DIVISION_ERRORS, ORGANIZATION_TEXT } from "../organization.labels";
 import { type Place, structureCalls } from "../organization.mode";
 import { organizationQueries } from "../organization.queries";
 import { type DivisionForm, divisionForm } from "../organization.schema";
 import type { CompanyRole, Division } from "../organization.server";
 import { roleName } from "../organization.tree";
-import { divisionOptions } from "./division-sheet";
+import { parentOptions } from "./division-sheet";
 import { EditSheet } from "./edit-sheet";
 import { PanelSection, PanelSheet } from "./panel-sheet";
 
@@ -119,7 +119,7 @@ function DivisionFormPanel(props: Props) {
                             emptyText="Divisi tidak ditemukan"
                             options={[
                                 { value: "", label: PANEL_TEXT.noParent },
-                                ...divisionOptions(divisions).filter(({ value }) => value !== base.id),
+                                ...parentOptions(divisions).filter(({ value }) => value !== base.id),
                             ]}
                             disabled={busy}
                         />
@@ -145,24 +145,28 @@ function Members({ divisions, division, roles, onRole, onAddRole, onAddChild, on
     return (
         <>
             <PanelSection title={PANEL_TEXT.roles}>
-                <ul aria-label={PANEL_TEXT.roles} className="flex flex-col">
-                    {roles.map((role) => (
-                        <li key={role.id}>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="w-full justify-between"
-                                aria-label={`${roleName(division.name, role.position_name)}, ${count.people(role.people_count)}`}
-                                onClick={() => onRole(role.id)}
-                            >
-                                <span>{role.position_name}</span>
-                                <span className="font-normal text-muted-foreground">
-                                    {count.people(role.people_count)}
-                                </span>
-                            </Button>
-                        </li>
-                    ))}
-                </ul>
+                {roles.length === 0 ? (
+                    <p className="text-body text-muted-foreground">{CHART_TEXT.noRole}</p>
+                ) : (
+                    <ul aria-label={PANEL_TEXT.roles} className="flex flex-col">
+                        {roles.map((role) => (
+                            <li key={role.id}>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full justify-between"
+                                    aria-label={`${roleName(division.name, role.position_name)}, ${count.people(role.people_count)}`}
+                                    onClick={() => onRole(role.id)}
+                                >
+                                    <span>{role.position_name}</span>
+                                    <span className="font-normal text-muted-foreground">
+                                        {count.people(role.people_count)}
+                                    </span>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </PanelSection>
             {(onAddRole || onAddChild) && (
                 <PanelSection title={PANEL_TEXT.actions}>
