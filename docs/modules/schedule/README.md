@@ -77,8 +77,8 @@ Read on 2027-01-02. This is no legal advice.
 | Rule | Source | Confirmed by the owner |
 |---|---|---|
 | BR8: 7 hours a day for 6 days, or 8 hours for 5 days, and 40 hours a week | UU 27/2026 Pasal 115 ayat (2), <https://jdih.kemnaker.go.id/peraturan/baca_digital/3126>, official | 2027-01-02 |
-| BR8: a break of at least 30 minutes after 4 hours, and 1 or 2 days of weekly rest | UU 27/2026 Pasal 118 ayat (2), same page | open |
-| BR25: no duty to work on an official holiday; work on it is overtime | UU 27/2026 Pasal 125, 116, same page | open |
+| BR8: a break of at least 30 minutes after 4 hours, and 1 or 2 days of weekly rest | UU 27/2026 Pasal 118 ayat (2), same page | 2027-01-02 |
+| BR25: no duty to work on an official holiday; work on it is overtime | UU 27/2026 Pasal 125, 116, same page | 2027-01-02 |
 | BR24: 18 holidays and 8 days of cuti bersama in 2027 | Joint decree of three ministers, September 2026, <https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf>, official | 2027-01-02 |
 | BR26: cuti bersama is optional for a private company | SE M/6/HK.04/XII/2024, <https://jdih.kemnaker.go.id/asset/data_puu/2024senaker006.pdf>, official | 2027-01-02 |
 
