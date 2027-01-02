@@ -374,6 +374,31 @@ func TestAnEmployeeWithAJabatanGetsNoAccessJabatanInTheSameCompany(t *testing.T)
 	require.Empty(t, c.heldBy(account))
 }
 
+// The other order: the Jabatan for access came first. It ends with the first dated one, so no right of it stays, and the
+// caller must be able to take it.
+func TestADatedJabatanEndsTheAccessJabatanOfTheSameCompany(t *testing.T) {
+	c := newCompany(t)
+	weak, strong := companyActor(t, c.kit, c.id), companyActor(t, c.kit, c.id, permission.AccountWrite)
+	account, budi := c.kit.NewAccount(t), c.kit.NewEmployee(t, c.id)
+	c.kit.GiveCompanyRole(t, account, c.id, permission.AccountWrite)
+	elsewhere := c.kit.NewCompany(t)
+	c.kit.GiveCompanyRole(t, account, elsewhere, permission.AccountRead)
+	c.kit.BindEmployee(t, account, c.id, budi)
+	access, role := c.heldBy(account)[0], c.kit.NewCompanyRole(t, c.id)
+
+	requireDenied(t, c.giveFrom(weak, budi, role, "2021-01-01"))
+	require.Equal(t, []uuid.UUID{access}, c.heldBy(account))
+	require.NoError(t, c.giveFrom(strong, budi, role, "2021-01-01"))
+
+	require.Empty(t, c.heldBy(account))
+	require.Equal(t, []string{"organization.role_taken"}, c.kit.AuditActions(t, access))
+	asAccount(t, c.kit, account, func(ctx context.Context, tx pgx.Tx) error {
+		keys, err := c.svc.KeysPerCompany(ctx, tx, account)
+		require.Equal(t, map[uuid.UUID][]permission.Key{elsewhere: {permission.AccountRead}}, keys)
+		return err
+	})
+}
+
 // S09: the filter and the policy each hide the rows of another Company.
 func TestTheDatedJabatanOfAnotherCompanyIsHidden(t *testing.T) {
 	c := newCompany(t)

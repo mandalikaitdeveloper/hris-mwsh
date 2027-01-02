@@ -172,6 +172,12 @@ DELETE FROM account_company_roles WHERE company_id = @company_id AND account_id 
 SELECT EXISTS (SELECT 1 FROM held_company_roles
                WHERE company_id = @company_id AND account_id = @account_id::uuid AND employee_id IS NOT NULL);
 
+-- name: GetAccessRoleOfEmployee :one
+-- The Jabatan for access that the Account of the Employee holds in the same Company.
+SELECT h.account_id, h.role_id FROM account_company_roles h
+JOIN account_employees b ON b.company_id = h.company_id AND b.account_id = h.account_id
+WHERE b.company_id = @company_id AND b.employee_id = @employee_id;
+
 -- name: IsEmployeeOfAccount :one
 SELECT EXISTS (SELECT 1 FROM account_employees
                WHERE company_id = @company_id AND employee_id = @employee_id AND account_id = @account_id);

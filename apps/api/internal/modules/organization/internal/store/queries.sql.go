@@ -157,6 +157,30 @@ func (q *Queries) DeletePosition(ctx context.Context, id uuid.UUID) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const getAccessRoleOfEmployee = `-- name: GetAccessRoleOfEmployee :one
+SELECT h.account_id, h.role_id FROM account_company_roles h
+JOIN account_employees b ON b.company_id = h.company_id AND b.account_id = h.account_id
+WHERE b.company_id = $1 AND b.employee_id = $2
+`
+
+type GetAccessRoleOfEmployeeParams struct {
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+type GetAccessRoleOfEmployeeRow struct {
+	AccountID uuid.UUID
+	RoleID    uuid.UUID
+}
+
+// The Jabatan for access that the Account of the Employee holds in the same Company.
+func (q *Queries) GetAccessRoleOfEmployee(ctx context.Context, arg GetAccessRoleOfEmployeeParams) (GetAccessRoleOfEmployeeRow, error) {
+	row := q.db.QueryRow(ctx, getAccessRoleOfEmployee, arg.CompanyID, arg.EmployeeID)
+	var i GetAccessRoleOfEmployeeRow
+	err := row.Scan(&i.AccountID, &i.RoleID)
+	return i, err
+}
+
 const getCompanyRole = `-- name: GetCompanyRole :one
 SELECT r.id, r.division_id, d.name AS division_name, r.position_id, p.name AS position_name, r.version,
     (SELECT count(DISTINCT coalesce(h.employee_id, h.account_id)) FROM held_company_roles h

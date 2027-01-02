@@ -39,6 +39,21 @@ func isEmployeeOfAccount(ctx context.Context, tx pgx.Tx, who employeeOf, account
 	return own, nil
 }
 
+// accessRoleOfEmployee returns the Jabatan for access of the Employee in the same Company. The second result is false
+// without one.
+func accessRoleOfEmployee(ctx context.Context, tx pgx.Tx, who employeeOf) (store.GetAccessRoleOfEmployeeRow, bool, error) {
+	row, err := store.New(tx).GetAccessRoleOfEmployee(ctx, store.GetAccessRoleOfEmployeeParams{
+		CompanyID: who.companyID, EmployeeID: who.employeeID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return store.GetAccessRoleOfEmployeeRow{}, false, nil
+	}
+	if err != nil {
+		return store.GetAccessRoleOfEmployeeRow{}, false, fmt.Errorf("get access role of employee: %w", err)
+	}
+	return row, true, nil
+}
+
 // hasDatedCompanyRole reports whether the Employee of the Account holds a Jabatan in the Company, now or later.
 func hasDatedCompanyRole(ctx context.Context, tx pgx.Tx, companyID, accountID uuid.UUID) (bool, error) {
 	has, err := store.New(tx).HasDatedCompanyRole(ctx, store.HasDatedCompanyRoleParams{CompanyID: companyID, AccountID: accountID})

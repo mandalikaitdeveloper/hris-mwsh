@@ -18,8 +18,8 @@ import (
 )
 
 // The methods of this file change the dated Jabatan of an Employee in the transaction of the module employee (A02,
-// ADR 0031). Before the call, that module holds these locks in this order: LockStructure, then the row of the Employee
-// (docs/modules/employee/flow.md → Locks). It also checks that each day lies in an employment period. Each method checks
+// ADR 0031). Before the call, that module holds these locks in this order: the Account of the Employee when it has one
+// (auth.LockEmployeeAccount), LockStructure, then the row of the Employee (docs/modules/employee/flow.md → Locks). It also checks that each day lies in an employment period. Each method checks
 // the rights of the caller itself and writes its audit entries.
 //
 // The rows of an Employee follow each other without a gap: a row ends on the first day of the next one, at the same
@@ -79,7 +79,8 @@ func (s *Service) LockStructure(ctx context.Context, tx pgx.Tx, companyID uuid.U
 }
 
 // GiveEmployeeRole adds a row. It ends the row that holds on that day, and it holds until that one would have ended (BR16).
-// The Jabatan that already holds on that day changes nothing. Errors: ErrCompanyNotFound, ErrRoleNotFound,
+// The Jabatan that already holds on that day changes nothing. A Jabatan for access of the same person in this Company ends
+// now: the dated one replaces it (ADR 0031). Errors: ErrCompanyNotFound, ErrRoleNotFound,
 // ErrRoleDayTaken, ErrTooManyEmployeeRoles, ErrReasonRequired, and permission_denied for the own record and for rights
 // that the caller may not give or take (BR19).
 func (s *Service) GiveEmployeeRole(ctx context.Context, tx pgx.Tx, caller actor.Actor, in EmployeeRoleGrant) error {
@@ -203,6 +204,9 @@ func (s *Service) changeEmployeeRoles(
 		if err != nil || len(plan.steps) == 0 {
 			return err
 		}
+		if err := plan.endAccess(ctx, tx, who); err != nil {
+			return err
+		}
 		keys, err := shareCompanyRoles(ctx, tx, who.companyID, plan.roles())
 		if err != nil {
 			return err
@@ -252,11 +256,29 @@ type datedRole struct {
 type rolePlan struct {
 	taken, given []datedRole
 	steps        []step
+	// accessTaken is the Jabatan for access that ends with the change, or the nil UUID.
+	accessTaken uuid.UUID
+}
+
+// endAccess adds the end of the Jabatan for access, so its rights count as taken and never add to the dated ones.
+func (p *rolePlan) endAccess(ctx context.Context, tx pgx.Tx, who employeeOf) error {
+	access, held, err := accessRoleOfEmployee(ctx, tx, who)
+	if err != nil || !held {
+		return err
+	}
+	p.accessTaken = access.RoleID
+	p.steps = append(p.steps, func(ctx context.Context, tx pgx.Tx) error {
+		return deleteCompanyRoleHolder(ctx, tx, who.companyID, access.AccountID)
+	})
+	return nil
 }
 
 // roles returns each Jabatan of the plan once.
 func (p rolePlan) roles() []uuid.UUID {
 	ids := each(slices.Concat(p.taken, p.given), func(one datedRole) uuid.UUID { return one.roleID })
+	if p.accessTaken != uuid.Nil() {
+		ids = append(ids, p.accessTaken)
+	}
 	slices.SortFunc(ids, func(a, b uuid.UUID) int { return cmp.Compare(a.String(), b.String()) })
 	return slices.Compact(ids)
 }
@@ -264,6 +286,14 @@ func (p rolePlan) roles() []uuid.UUID {
 func (p rolePlan) run(ctx context.Context, tx pgx.Tx, caller actor.Actor, who employeeOf, reason Reason) error {
 	for _, write := range p.steps {
 		if err := write(ctx, tx); err != nil {
+			return err
+		}
+	}
+	if p.accessTaken != uuid.Nil() {
+		err := audit.Record(ctx, tx, audit.Entry{
+			Actor: caller, Action: "organization.role_taken", EntityID: p.accessTaken, Details: map[string]any{"employee_id": who.employeeID},
+		})
+		if err != nil {
 			return err
 		}
 	}
