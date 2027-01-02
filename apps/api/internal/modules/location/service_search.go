@@ -12,6 +12,7 @@ import (
 
 	"hris/api/internal/modules/location/internal/store"
 	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/db"
 	"hris/api/internal/platform/ratelimit"
 )
 
@@ -52,6 +53,41 @@ func (s *Service) Places(
 		out.Items[i] = PlaceDTO{Label: place.Label, Latitude: place.Latitude, Longitude: place.Longitude}
 	}
 	return out, nil
+}
+
+// PlaceAt gives the address and the region at a point, for the form of a Location (BR30). Like Places, it writes no
+// audit entry, and neither the point nor the answer is kept.
+// Errors: ErrCompanyNotFound, ErrOutsideIndonesia, geocode.ErrUnavailable, rate_limited, unavailable.
+func (s *Service) PlaceAt(
+	ctx context.Context, caller actor.Actor, companyID uuid.UUID, latitude, longitude float64, client netip.Addr,
+) (PlaceAtDTO, error) {
+	var none PlaceAtDTO
+	// A search of a text and of a point are one limit (S15).
+	if err := s.countCall(ctx, placesLimit, caller, client); err != nil {
+		return none, err
+	}
+	if err := s.inTx(ctx, caller, companyID, func(context.Context, pgx.Tx) error { return nil }); err != nil {
+		return none, err
+	}
+	if _, inside := s.zones.Zone(latitude, longitude); !inside {
+		return none, ErrOutsideIndonesia
+	}
+	address, err := s.geocoder.Reverse(ctx, latitude, longitude) // no transaction is open (D03)
+	if err != nil {
+		return none, err
+	}
+	out := PlaceAtDTO{Address: optional(address.Street)}
+	keys := regionKeys(address.Names)
+	if len(keys) == 0 {
+		return out, nil
+	}
+	// The regions belong to no Company.
+	err = db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := findRegionsByNames(ctx, tx, keys)
+		out.Region = chooseRegion(address.Names, rows)
+		return err
+	})
+	return out, err
 }
 
 // Regions finds at most 20 districts and villages for the form of a Location (BR19). Without a word it answers an

@@ -14,7 +14,7 @@ import (
 	"hris/api/internal/platform/permission"
 )
 
-// The two helpers of the form of a Location, in both modes. Each needs the write key of its mode.
+// The helpers of the form of a Location, in both modes. Each needs the write key of its mode.
 
 const minPlaceQuery = 3
 
@@ -42,6 +42,21 @@ type groupPlacesInput struct {
 	PlaceQuery
 }
 
+// PointQuery holds the point of which the form asks the address. It is exported, as PlaceQuery is.
+type PointQuery struct {
+	Latitude  float64 `query:"latitude" required:"true" minimum:"-90" maximum:"90"`
+	Longitude float64 `query:"longitude" required:"true" minimum:"-180" maximum:"180"`
+}
+
+type placeAtInput struct {
+	PointQuery
+}
+
+type groupPlaceAtInput struct {
+	CompanyID uuid.UUID `path:"company_id"`
+	PointQuery
+}
+
 // RegionQuery holds the query of the region search. It is exported, as PlaceQuery is.
 type RegionQuery struct {
 	Q string `query:"q" required:"true" minLength:"3" maxLength:"64" doc:"Start of names or of a postal code"`
@@ -63,6 +78,10 @@ type groupRegionsInput struct {
 
 type placesOutput struct {
 	Body PlaceList
+}
+
+type placeAtOutput struct {
+	Body PlaceAtDTO
 }
 
 type regionsOutput struct {
@@ -91,6 +110,32 @@ func (h *handlers) placesIn(ctx context.Context, caller actor.Actor, companyID u
 		return nil, toAPIError(err)
 	}
 	return &placesOutput{Body: found}, nil
+}
+
+func (h *handlers) placeAt(ctx context.Context, in *placeAtInput) (*placeAtOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationWrite); err != nil {
+		return nil, err
+	}
+	return h.placeAtIn(ctx, caller, caller.CompanyID, in.PointQuery)
+}
+
+func (h *handlers) placeAtGroup(ctx context.Context, in *groupPlaceAtInput) (*placeAtOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationSetupWrite); err != nil {
+		return nil, err
+	}
+	return h.placeAtIn(ctx, caller, in.CompanyID, in.PointQuery)
+}
+
+func (h *handlers) placeAtIn(
+	ctx context.Context, caller actor.Actor, companyID uuid.UUID, point PointQuery,
+) (*placeAtOutput, error) {
+	found, err := h.svc.PlaceAt(ctx, caller, companyID, point.Latitude, point.Longitude, httpserver.ClientAddr(ctx))
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &placeAtOutput{Body: found}, nil
 }
 
 func (h *handlers) regions(ctx context.Context, in *regionsInput) (*regionsOutput, error) {

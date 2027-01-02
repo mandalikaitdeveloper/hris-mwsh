@@ -98,9 +98,10 @@ sequenceDiagram
     A->>A: kind, size, header, each cell
     A->>D: regions, codes, and names in batches
     A->>D: one run per Company with its checked rows, audit entry
-    A-->>P: counts and wrong rows
+    A-->>P: counts and wrong rows, Impor is locked while one is wrong
     P->>W: Impor, skip or update
     W->>A: POST start
+    A->>D: no wrong row for this choice, else 409
     A->>D: status pending, audit entry, River job, one transaction
     J->>D: status running
     J->>D: lock the run, check the right of the starter and each row again
@@ -109,7 +110,7 @@ sequenceDiagram
 ```
 
 - The worker takes the lock of the Location count first, as an add does, so the limit of 500 holds.
-- A person can change a Location between the preview and the job. The worker then decides by the stored row of that moment. A row that became wrong goes to the wrong rows.
+- A person can change a Location between the preview and the job. The worker then decides by the stored row of that moment. When one row is wrong now, the transaction writes no Location. The run becomes `failed` with the code `rows_changed` and keeps its rows with the reasons (BR31). River does not try it again.
 - An add by the form can take a code or a name in the same moment. The unique constraint stops the transaction, and River tries the whole run again.
 - Group: the runs of one batch are separate jobs on the queue `heavy`. They share no transaction.
 - Schedules: every 5 minutes, a run that is `pending` or `running` without a change for 15 minutes becomes `failed` with the code `stopped`. Every night, the clean-up of BR28.

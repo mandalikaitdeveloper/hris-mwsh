@@ -17,7 +17,7 @@ import (
 	"hris/api/internal/platform/testkit"
 )
 
-// T10, S09: both searches of an actor of PT A for PT B are refused on the owner pool, which passes every policy. So
+// T10, S09: each search of an actor of PT A for PT B are refused on the owner pool, which passes every policy. So
 // the module itself binds the actor to its Company. Nothing reaches the address search.
 func TestTheSearchesKeepTheCompaniesApartWithoutThePolicies(t *testing.T) {
 	kit := testkit.NewDB(t)
@@ -35,6 +35,8 @@ func TestTheSearchesKeepTheCompaniesApartWithoutThePolicies(t *testing.T) {
 	require.ErrorIs(t, err, location.ErrCompanyNotFound)
 	_, err = svc.Regions(t.Context(), who, ptB, "gedongtengen", netip.Addr{})
 	require.ErrorIs(t, err, location.ErrCompanyNotFound)
+	_, err = svc.PlaceAt(t.Context(), who, ptB, -6.2, 106.8, netip.Addr{})
+	require.ErrorIs(t, err, location.ErrCompanyNotFound)
 	require.Zero(t, calls.Load())
 }
 
@@ -44,7 +46,7 @@ func TestASearchForAForeignCompanyIsNotFound(t *testing.T) {
 	ptA, ptB := a.sessions.NewCompany(t), a.sessions.NewCompany(t)
 	who := a.writer(t, companyMode, ptA)
 
-	for _, path := range []string{search("Jalan Contoh"), "/regions?q=gedongtengen"} {
+	for _, path := range []string{search("Jalan Contoh"), "/regions?q=gedongtengen", placeAt("-6.2", "106.8")} {
 		testkit.RequireError(t, a.get(t, companyMode, ptB, who, path), http.StatusNotFound, apierror.CodeNotFound)
 	}
 	require.Zero(t, a.service.count())

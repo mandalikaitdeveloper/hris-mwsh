@@ -122,6 +122,14 @@ func searchRegions(ctx context.Context, tx pgx.Tx, params store.SearchRegionsPar
 	return rows, nil
 }
 
+func findRegionsByNames(ctx context.Context, tx pgx.Tx, keys []string) ([]store.FindRegionsByNamesRow, error) {
+	rows, err := store.New(tx).FindRegionsByNames(ctx, keys)
+	if err != nil {
+		return nil, fmt.Errorf("find regions by names: %w", err)
+	}
+	return rows, nil
+}
+
 // checkRoom holds the lock of the count until the end of the transaction. The count is a statement of its own, so it sees
 // the commit that the lock waited for (D14).
 func checkRoom(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) error {

@@ -154,11 +154,15 @@ Notes:
 | fe-map | claude:sonnet | `feature/work-location-fe-map` | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example`, `apps/hr-web/src/features/location/map/` | every other path |
 | fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts`, the files `data-table*` of `packages/ui/src/components/` | `apps/api/`, every other path of `packages/`, the files of `fe-map` |
 | fe-form | claude:sonnet | `feature/work-location-fe-form`, from `5bc0de1` | only new files: `apps/hr-web/src/features/location/location.form*.ts`, and in `components/` there `location-form*`, `region-box*`, `place-search*`, `location-actions*` (N18) | every other path |
+| be, T19 | claude:sonnet | `feature/work-location-be2`, from `08db754` | `apps/api/internal/platform/geocode/`, `apps/api/internal/modules/location/`, `apps/api/openapi.json`. `be-geo`, `contract`, and `be` are merged and closed, so no other track writes there | every other path |
+| fe, T20 to T22 | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/router.tsx`, the two route folders `locations/`; T22 also `apps/hr-web/test/mock-api.ts` | `apps/api/`, `packages/` |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
 Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` each start from the Contract SHA and wait for none of the others:
 `be` on the first machine, `fe` and `fe-map` on the second. T16 and then T12 also wait for the merge of N14. `fe-map` merges into the
 branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders, so they run one after the other. Each track passes its security gate and its CODE review before its merge.
+Third change (N19): T19 runs beside T20. T20, T21, and T22 run one after the other in one worktree. T19 passes its two gates and merges into the plan branch. The plan branch then merges
+into `fe`, and T22 starts. The import tracks start from the plan branch after the merge of `fe`.
 
 ## Execution Context
 
@@ -253,6 +257,14 @@ written when it ends.
 | security | be | claude:opus-5-6 | ed75f2b → 37f73cf | the orchestrator session, which wrote none of the code | 0 | no finding; gate closed: `docs/reviews/2027-01-02-work-location-be-security.md` |
 | review-CODE | be | codex:gpt-6-luna | b925f77 → 37f73cf | worker-start, Orca; two slices | r1 APPROVED 37f73cf | `docs/reviews/2027-01-02-work-location-code-be-r1.md` |
 | merge | be | claude:opus-5-6 | 37f73cf → e6edf68 | `git merge --no-ff` | 0 | `apps/api` equals the tested commit |
+| task | T13b, T13c | claude:sonnet | 989333a → 8b1ba29 | worker-start, Orca; lint, type check, tests, build, greps, bundle; Orca browser | 0 | 1,403 `hr-web` and 228 `ui` tests rerun by the orchestrator; one policy report left (N21) |
+| merge | plan branch into fe | claude:opus-5-6 | 8b1ba29 → fad235a | `git merge --no-ff` | 0 | one conflict in `scripts/planned-paths.json`: only the import paths stay |
+| task | T19 | claude:sonnet | 08db754 → 408b78f | worker-start, Orca; `go test -race` of geocode, location, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator without the cache; `openapi.json` only adds |
+| security | T19 | claude:sonnet | 08db754 → 408b78f | the building session; the orchestrator read the code | 0 | one low, three notes: `docs/reviews/2027-01-02-work-location-t19-security.md` |
+| task | T20 | claude:sonnet | fad235a → 5914c60 | worker-start, Orca; tests of the feature; Orca browser | 0 | RED by behavior; `visual:` new, detail, inactive at 1440, 1280, 1024, 390 |
+| task | T21 | claude:sonnet | 5914c60 → 4ddd06c | worker-start, Orca; lint, type check, 1,428 tests, build, greps, bundle; built app | 0 | lint, type check, tests, and greps rerun by the orchestrator; no policy report left (N21) |
+| review-CODE | T19 | codex:gpt-6-luna | 08db754 → 408b78f | worker-start, Orca | r1 APPROVED 408b78f | `docs/reviews/2027-01-02-work-location-code-t19-r1.md` |
+| merge | T19 | claude:opus-5-6 | 408b78f → 50bd795 | `git merge --no-ff` | 0 | `apps` and `packages` equal the reviewed commit |
 
 ## Record
 

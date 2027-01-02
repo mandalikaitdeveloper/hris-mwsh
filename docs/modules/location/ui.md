@@ -1,6 +1,6 @@
 # Location — UI
 
-Status of every item: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `location` of `apps/hr-web`.
+Status: implemented, except each part that says `planned`. Design rules: `docs/DESIGN.md`. Feature code: the feature `location` of `apps/hr-web`.
 
 One set of components serves both modes. The Group mode adds the choice of a Company.
 
@@ -233,9 +233,10 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). One wizard serves 
 flowchart LR
   list["List"] -->|"Impor"| up["Unggah"]
   up -->|"Periksa Berkas"| check["Periksa"]
-  check -->|"Impor 8 Baris"| run["Hasil"]
+  check -->|"Impor 10 Baris, no wrong row"| run["Hasil"]
+  check -->|"Unduh untuk Diperbaiki"| check
   check -->|"Ganti Berkas"| up
-  run -->|"Unduh Baris yang Salah"| run
+  run -->|"Unduh untuk Diperbaiki, after a failed run"| run
   run -->|"Lihat Lokasi"| list
 ```
 
@@ -249,8 +250,9 @@ Sidebar @sidebar | Kembali @muted | Impor Lokasi
 1 Unggah | 2 Periksa | 3 Hasil
 Baru 8 | Sudah ada 3 | Salah 2
 Lewati yang sudah ada | Perbarui yang sudah ada
+Berkas belum bisa diimpor. Perbaiki 2 baris, lalu unggah lagi.
 Baris yang salah @table
-Ganti Berkas @muted | Impor 8 Baris @primary
+Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
@@ -259,12 +261,12 @@ Ganti Berkas @muted | Impor 8 Baris @primary
 | Unduh Template | – | `GET …/template` | import | AC22 |
 | Table of the columns | name, required, example, help | `GET …/columns` | import | AC22 |
 | Drop zone, Periksa Berkas | file name and size | `POST …` | import | AC21, AC22, AC27 |
-| Counts; Group: one row per Company | `new`, `existing`, `rejected` | `GET …/{import_id}` | import | AC21, AC23 |
-| Choice skip or update | `existing`; hidden without a match | – | import | AC25 |
+| Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update` | `GET …/{import_id}` | import | AC21, AC23 |
+| Choice skip or update | `existing`; hidden without a match. It changes at once which rows are wrong (BR26) | – | import | AC25 |
 | Table of the wrong rows | line, Company code, column, message; the first 100 | – | import | AC21, AC24 |
-| Impor | the number of rows that change | `POST …/{import_id}/start` | import | AC21, AC23 |
-| Hasil | `added`, `updated`, `unchanged`, `skipped`, `rejected`, failure; Group: per Company | `GET …/{import_id}` every 2 s until the end | import | AC21, AC23 |
-| Unduh Baris yang Salah | – | `GET …/{import_id}/rejected` | import | AC21 |
+| Impor | the number of rows that change; disabled while the file has a wrong row for the choice, and the alert says why (BR25) | `POST …/{import_id}/start` | import | AC21, AC23 |
+| Hasil | `added`, `updated`, `unchanged`, `skipped`, or the failure with its rows; Group: per Company | `GET …/{import_id}` every 2 s until the end | import | AC21, AC23 |
+| Unduh untuk Diperbaiki | – | `GET …/{import_id}/rows` | import | AC21 |
 
 | Place | Text | Shows when |
 |---|---|---|
@@ -272,19 +274,22 @@ Ganti Berkas @muted | Impor 8 Baris @primary
 | Hint | "Tambah atau perbarui banyak Lokasi dari satu berkas CSV." ; Group: "Satu berkas dapat berisi beberapa Perusahaan." | step 1 |
 | Steps | "Unggah", "Periksa", "Hasil" | always |
 | Template | "Unduh Template"; "Template ini untuk Perusahaan <nama>." ; Group: "Template ini untuk mode Grup. Isi Kode Perusahaan di setiap baris." | step 1 |
-| Limits | "CSV, paling besar 1 MB dan 500 baris." ; Group: "2.000 baris." | step 1 |
+| Limits | "CSV, paling besar 1 MB dan 500 baris." | step 1 |
 | Help for Excel | "Di Excel, pilih Simpan Sebagai, lalu CSV UTF-8." | step 1 |
 | Drop zone | "Tarik berkas ke sini atau pilih berkas"; "Pilih Berkas" | no file |
 | Check | "Periksa Berkas"; "Memeriksa berkas..." | a file is chosen; it runs |
 | Counts | "Baru", "Sudah Ada", "Salah" | step 2 |
 | Choice | "Lewati Lokasi yang sudah ada"; "Perbarui Lokasi yang sudah ada" · "Sel opsional yang kosong tidak menghapus data lama." | matches exist |
-| Main button | "Impor 8 Baris"; "Ganti Berkas" | step 2; the first hides with no row |
-| Nothing to do | "Tidak ada baris yang dapat diimpor. Perbaiki berkas, lalu unggah lagi." | 0 rows |
-| Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
+| Main button | "Impor 8 Baris"; "Ganti Berkas" | step 2; the first is disabled while a row is wrong, and hides when nothing changes |
+| Locked | "Berkas belum bisa diimpor. Perbaiki 2 baris yang salah, lalu unggah lagi." | a wrong row; an alert above the table |
+| Locked for update only | "2 baris tidak dapat diperbarui. Perbaiki baris itu, atau pilih Lewati Lokasi yang sudah ada." | wrong with "update" only |
+| Download | "Unduh untuk Diperbaiki" · "Berisi semua baris. Kolom Alasan menjelaskan baris yang salah." | a wrong row |
+| Nothing to do | "Tidak ada yang berubah. Semua Lokasi di berkas ini sudah ada." | no wrong row, and "skip" with matches only |
+| Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris salah pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
 | Dialog, Group | "Impor ke 2 Perusahaan?" and the names · [Batal] [Impor] | before the start (DS-HR05) |
 | Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending, running |
-| Result | "Impor selesai"; "Ditambahkan", "Diperbarui", "Tidak Berubah", "Dilewati", "Salah"; "Unduh Baris yang Salah"; "Lihat Lokasi"; "Impor Lagi" | the end |
-| Failed | "Impor gagal. Tidak ada Lokasi yang berubah."; lost right: "Hak impor sudah dicabut."; stopped: "Impor berhenti. Coba lagi." | a run failed |
+| Result | "Impor selesai"; "Ditambahkan", "Diperbarui", "Tidak Berubah", "Dilewati"; "Lihat Lokasi"; "Impor Lagi" | the end |
+| Failed | "Impor gagal. Tidak ada Lokasi yang berubah."; data changed: "Data berubah setelah pemeriksaan, dan 1 baris menjadi salah." with the wrong rows and the download; lost right: "Hak impor sudah dicabut."; stopped: "Impor berhenti. Coba lagi." | a run failed |
 | Busy | "Impor lain sedang berjalan di Perusahaan ini. Coba lagi setelah selesai." | 409, or the failure `busy` |
 | Wrong file | "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8."; "Berkas rusak di baris 7."; "Kolom Kecamatan tidak ada."; "Berkas ini memakai template Grup. Unduh template Perusahaan."; "Berkas ini memakai template Perusahaan. Unduh template Grup."; "Berkas berisi lebih dari 500 baris."; "Berkas lebih besar dari 1 MB."; "Berkas tidak berisi data." | 422, 413 |
 | Removed | "Impor ini sudah dihapus." · [Impor Lagi] | 404 |

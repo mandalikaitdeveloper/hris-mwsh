@@ -158,12 +158,13 @@ text and the address of the server.
 | BR22 | In a file, the postal code and the name of the district are required. Together they name the region. The name of the village is optional | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR23 | A row matches a stored Location by its code. HR chooses to skip or to update the matches | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR24 | An update keeps the stored value of an empty optional cell. With another district, an empty village means none, and an empty zone means the one of the province | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR25 | A wrong row stays out and has a reason. The other rows go in | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR26 | An inactive Location is not updated by a file: its row is wrong (BR10) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR27 | A file has at most 1 MB and 500 rows, and 2 000 rows in the Group mode (ASSUMPTION) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR25 | One wrong row refuses the whole file, in the Group mode for every Company of the file. Nobody can start it: the button is locked and the server refuses too. Each wrong row has a reason. A warning locks nothing | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR26 | A row of an inactive Location is wrong when HR chooses to update (BR10). With "skip" the row changes nothing, so it is right. The same holds for each other reason that comes from a stored Location of the same code | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR27 | A file has at most 1 MB and 500 rows, in both modes | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
 | BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
-| BR28 | A preview that nobody starts goes away after 1 day, and the wrong rows after 7 days. The checked rows go away when the run ends (ASSUMPTION) | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR28 | A preview that nobody starts goes away after 1 day. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR31 | The worker checks each row again. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## Acceptance criteria
 
@@ -194,13 +195,14 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC18 | BR17 | Given the district Gedongtengen, when Sari saves the village Sosromenduran, then it is saved; a village of another district is 422; no village is saved as none | company | HTTP test |
 | AC19 | BR18 | Given the village Sosromenduran and no postal code, when Sari saves, then it is 55271; a sent 55166 is saved as it is; `5527` is 422 | company | HTTP test |
 | AC20 | BR19 | Given "55271", then Sosromenduran is in the results; given "sukamaju bandung", then each result holds a word that starts with "sukamaju" and one that starts with "bandung"; given "gedongtengen", then the district itself is a result too | company | HTTP test |
-| AC21 | BR20, BR25 | Given a file with 10 rows and 2 wrong ones, when Sari uploads it, then the preview counts 8 and 2 and nothing is stored; after the start, 8 are stored and the 2 can be downloaded with a reason | company | HTTP test, job test, UAT |
+| AC21 | BR20, BR25 | Given a file with 10 rows and 2 wrong ones, when Sari uploads it, then the preview counts 8 and 2, "Impor" is locked, a start by a direct request is 409, and nothing is stored. The download has all 10 rows, and the 2 have a reason. After she corrects it and uploads it again, all 10 are stored | company | HTTP test, job test, UAT |
 | AC22 | BR21 | Given the template of the Group mode, when Sari uploads it in the Company mode, then it is refused and the text names the right template; the reverse too | both | HTTP test, UAT |
-| AC23 | BR20 | Given a file with rows of PT A, PT B, and an unknown code, when Rina starts it, then both Companies have their rows and the unknown one is a wrong row | group | HTTP test, job test, UAT |
+| AC23 | BR20 | Given a file with rows of PT A, PT B, and an unknown code, when Rina uploads it, then nobody can start it, for PT A and PT B too. Without the unknown row, both Companies get their rows | group | HTTP test, job test, UAT |
 | AC24 | BR22 | Given 55271 and "Gedong Tengen", then the region is Gedongtengen and the zone WIB; given 55271 and "Kuta", then the row is wrong and the reason names Gedongtengen | both | HTTP test |
 | AC25 | BR23, BR24 | Given the stored `JKT-01` with a phone number, when a file holds `jkt-01` with another name and no phone, then "skip" changes nothing, and "update" changes the name and keeps the phone | company | job test, UAT |
-| AC26 | BR26 | Given an inactive Location, when a file updates it, then its row is wrong | company | HTTP test, job test |
-| AC27 | BR27 | Given 501 rows, or 498 stored Locations and 5 new rows, then the file is refused, or 3 rows are wrong | company | HTTP test |
+| AC26 | BR26 | Given an inactive Location, when a file holds its code, then "update" is locked and names the row; "skip" can start and leaves it as it is | company | HTTP test, job test |
+| AC27 | BR27 | Given 501 rows, or 498 stored Locations and 5 new rows, then the file is refused, or 3 rows are wrong and the import is locked | company | HTTP test |
+| AC32 | BR31 | Given a preview without a wrong row, when somebody takes the name of row 5 before the job runs, then nothing of the file is stored, and the result names row 5; in the Group mode another Company still gets its rows | both | job test |
 | AC28 | BR28 | Given a preview of 25 hours and a run that ended 8 days ago, when the clean-up runs, then the first is gone and the second has counts only | - | job test |
 
 ## Abuse cases
@@ -292,14 +294,19 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - Q: an empty optional cell in an update → A: the stored value stays (user)
 - Finding: 11 580 pairs of postal code and district name exist, and each names one district, also without spaces. 15 names of a village occur twice in one
   district with one postal code. Such a row without a clear village is wrong, and HR leaves the village empty or uses the form
-- ASSUMPTION: the limits of BR27 → a Company has at most 500 Locations
-- ASSUMPTION: the periods of BR28 → the owner confirms them in the start bundle
-- ASSUMPTION: the postal code of a file must belong to its district → the form accepts another one (BR18), a file has nobody who looks at each row
+- Q: how many rows may a file have → A: 500 in both modes; the owner expects fewer than 100 Locations (user, start bundle)
+- Q: how long do the rows stay → A: the periods of BR28 (user, start bundle)
+- Q: must the postal code of a file belong to its district → A: yes (user, start bundle): the form accepts another one (BR18), a file has nobody who looks at each row
 - Q: what does "Lokasi Saat Ini" fill → A: the point, and a suggested address that HR checks (user, 2027-01-02)
 - Q: the form on a desktop → A: cards at the left, one card of the point at the right, the save buttons always visible (user, 2027-01-02)
 - Finding: 15 public points in 14 cities, asked at Nominatim: the names gave the district for 13 and nothing for 2. Its postal code often
   differs from the region data, so only names match, and the postal code comes from the own data
 - Finding: a computer without GPS can be wrong by hundreds of meters or more. So the accuracy shows, with a warning above 200 m
+- Q: a file with a wrong row → A: nothing can start until the file is right (user, later on 2027-01-02). This replaces the first BR25, where the other rows went in
+- Q: one wrong row of PT A in a Group file → A: the whole file is locked (user)
+- Q: a row that becomes wrong before the job runs → A: the job writes nothing for that Company (user)
+- Q: the code of an inactive Location → A: wrong only with "update" (user)
+- Finding: the download must hold all rows. A file with the wrong rows only would lose the right ones, because none was stored
 - Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
   when their Location becomes inactive
 
@@ -310,7 +317,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user; non-goals |
-| CV4 | Rules and examples | Clear | BR1 to BR30, AC1 to AC31 |
+| CV4 | Rules and examples | Clear | BR1 to BR31, AC1 to AC32 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
 | CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
 | CV7 | UX flow and list mode | Clear | The list is `infinite` (user) |

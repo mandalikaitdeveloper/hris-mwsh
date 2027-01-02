@@ -9,12 +9,12 @@ HR adds and changes many Locations from one CSV file. The Company mode and the G
 person looks at the result, and the worker writes the rows. It is the first import, so it builds the two platform packages that the employee import
 uses later.
 
-- Rules and examples: [README](../modules/location/README.md), BR20 to BR28, AC21 to AC28, AB7 to AB11.
+- Rules and examples: [README](../modules/location/README.md), BR20 to BR28 and BR31, AC21 to AC28 and AC32, AB7 to AB11.
 - Design: the part Import of [ui.md](../modules/location/ui.md), [api.md](../modules/location/api.md), [data.md](../modules/location/data.md), and
   [flow.md](../modules/location/flow.md). Decision: [ADR 0030](../architecture/0030-csv-imports.md).
 - The user wants it in the same merge as the module (2027-01-02).
 - Non-goals: an export of Locations, XLSX files, a delete or a status change from a file, chunks for more than 500 rows, a list of old imports.
-- ASSUMPTION rows that the start bundle shows: the limits of BR27, the periods of BR28, the postal code of a file must belong to its district.
+- The start bundle confirmed the former ASSUMPTION rows: the limits of BR27, the periods of BR28, and the postal code of a file, which must belong to its district.
 
 Findings, each checked 2027-01-02:
 
@@ -28,8 +28,9 @@ Findings, each checked 2027-01-02:
 
 | # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
 |---|---|---|---|---|---|---|---|
-| T1 | csv | platform | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | `import-pipeline`, `backend-testing` | A03, S18, S19, T13 | `go -C apps/api test ./internal/platform/csvfile/... ./internal/platform/report/...` (fails first), with a fuzz test | – |
-| T2 | contract | migration, platform | `apps/api/migrations/`, `apps/api/internal/platform/imports/`, `apps/api/sqlc.yaml` | `backend-database`, `backend-jobs`, `backend-testing` | D01, D02, D11, D12, D13, D16, J10, J11 | tests of `migrations` and `imports` (fail first); up, down, up on the track database | – |
+| T9 | docs | skill, first task | `.agents/skills/import-pipeline/` | – | – | `bun run check:skills`, `bun run check:refs`; no line of the skill still writes a part of a file by default | – |
+| T1 | csv | platform | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | `import-pipeline`, `backend-testing` | A03, S18, S19, T13 | `go -C apps/api test ./internal/platform/csvfile/... ./internal/platform/report/...` (fails first), with a fuzz test | T9 |
+| T2 | contract | migration, platform | `apps/api/migrations/`, `apps/api/internal/platform/imports/`, `apps/api/sqlc.yaml` | `backend-database`, `backend-jobs`, `backend-testing` | D01, D02, D11, D12, D13, D16, J10, J11 | tests of `migrations` and `imports` (fail first); up, down, up on the track database | T9 |
 | T3 | contract | keys, upload, template, columns, status, wrong rows | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/app/`, `apps/api/internal/platform/httpserver/` | `import-pipeline`, `backend-endpoint`, `rbac`, `file-upload`, `backend-testing` | A04, D04, D05, D09, H01, H08, S01, S02, S09, S15, S19, S27, G16 | tests of `location`, `permission`, `app`, and `httpserver` (fail first); the statement count is equal for 20 and 500 rows | T1, T2 |
 | T4 | contract | start, worker, schedules | `apps/api/internal/modules/location/`, `apps/api/internal/platform/imports/`, `apps/api/internal/modules/organization/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/` | `import-pipeline`, `backend-jobs`, `backend-testing` | A02, A03, D12, D13, D14, J01, J02, J03, J04, J05, J06, J07, J11, J12, S02, S28 | tests of `location`, `imports`, `organization`, `auth`, and `app` (fail first), with the races of N4 | T3 |
 | T5 | contract | contract | `apps/api/openapi.json` | `frontend-api-client` | H01, H06 | `bun turbo run openapi --filter=@hris/api`; `bun turbo run check --filter=...@hris/api`; only additions | T4 |
@@ -52,21 +53,25 @@ Notes:
 - N6, the upload in `hr-web`: a POST server function with `FormData`. The limit of the server entry holds for the whole server, and it is 64 KB today. So `hr-web` gets its own entry with 1 MB and 16 KB for the frame of the form. The first request
   middleware of `start.ts` then refuses with 413 each other request above 64 KB, and each one with a body but no `Content-Length`. It compares the path with the address of the upload function. `employee-web`
   keeps the shared entry. On the built server a file of 1 MB passes, 1 MB and one byte is 413, and 65 KB to another function is 413. The server function passes the bytes and reads no row.
+- N10, all or nothing (user, 2027-01-02): one function says whether a file may start for a choice. The preview, the start, and the worker use it. The skill `import-pipeline` still
+  says that the right rows go in. The plan gate closes `.agents/` until the approval, so T9 corrects it right after the approval and before each other task: all or nothing becomes the
+  default, and a module that wants less asks the user. The tracks start from the commit of T9. T8 later adds what the build taught.
 - N7, the drop zone is new in `packages/ui`, because the employee import needs it too. It works with the keyboard.
-- N8, the two tracks of `contract` and `csv` start at once. `fe` starts from the Contract SHA.
+- N8, the two tracks of `contract` and `csv` start at once, after T9. `fe` starts from the Contract SHA.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
 
 ## Proof of each rule
 
 | Rule | Test | Task |
 |---|---|---|
-| BR20, BR25, AC21 | HTTP: counts, nothing stored; job: 8 stored, 2 in the file | T3, T4 |
+| BR20, BR25, AC21 | HTTP: counts, the download with all rows, a direct start is 409 and makes no job; component: the button is locked, and a warning does not lock it; job: all 10 stored | T3, T4, T7 |
+| BR31, AC32 | job: a name taken after the preview; nothing stored, no second try, another Company done | T4 |
 | BR21, AC22 | HTTP: each template in the other mode; the template with one filled row passes | T3 |
 | BR20, AC23, AB8 | HTTP and job: two Companies, an unknown and an inactive code with one reason | T3, T4 |
 | BR22, AC24 | HTTP: spaces, capitals, "Kec.", a wrong pair, a village, a double village | T3 |
 | BR23, BR24, AC25 | job: skip, update, empty cells, another district | T4 |
-| BR26, AC26 | HTTP and job: an inactive row | T3, T4 |
-| BR27, AC27 | HTTP: 500 and 501 rows, 2 000 and 2 001, 1 MB, 498 stored | T3 |
+| BR26, AC26 | HTTP and job: an inactive row with "skip" and with "update"; component: the choice locks and opens the button | T3, T4 |
+| BR27, AC27 | HTTP: 500 and 501 rows in both modes, 1 MB, 498 stored | T3 |
 | BR28, AC28 | job: ages around both limits | T4 |
 | AB7 | HTTP: each route with the id of PT B, in both modes: 404 | T3, T4 |
 | AB9 | N4 | T4 |
@@ -88,11 +93,11 @@ Notes:
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with one limit of 500 rows for both modes
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca · Orchestrator and doc author: claude:opus-5-6 (this session) · Doc reviewer: codex:gpt-6-luna medium
-- Main executor (contract): `PENDING`
-- Parallel executors: csv = `PENDING`, fe (hr-web) = `PENDING`
+- Main executor (contract): claude:sonnet
+- Parallel executors: csv = claude:sonnet, fe (hr-web) = claude:sonnet
 - Code reviewer: codex:gpt-6-luna medium · Review cap: 5
 - Finish: with the module: push, draft PR, and CI check; the merge into `dev` waits for the user
 - GitHub tracking: yes, in milestone #1
@@ -101,12 +106,20 @@ Notes:
 - Environment per track: contract uses the database `hris_core_work_location_import` and Redis index 10; csv runs tests only; fe uses the ports 3230 and 3231
 - Contract SHA: `PENDING` · Fork SHA: `PENDING` · Base commit: `PENDING`
 
+## GitHub
+
+- Milestone: #1
+- Issues: contract #11, csv #12, fe #13, docs #14
+- Branch cleanup: auto-delete (repo default)
+
 ## Ledger
 
 Format and writer: `docs/ai-development-flow.md` §7.
 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
+| review-DESIGN, review-PLAN | – | codex:gpt-6-luna | 177b492 → f7243d2 | worker-start, Orca | r1–r4 APPROVED f7243d2 | `docs/reviews/2027-01-02-location-import-{design,plan}-r1.md`, `docs/reviews/2027-01-02-work-location-designplan-r8.md`, `docs/reviews/2027-01-02-location-import-designplan-r{3..4}.md` |
+| task | T9 | claude:opus-5-6 | f7243d2 → a066736 | `bun run check:skills`, `bun run check:refs` | 0 | the skill makes all or nothing the default |
 
 ## Record
 
