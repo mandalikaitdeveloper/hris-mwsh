@@ -104,7 +104,7 @@ Notes:
 - UAT: runs, together with the UAT of the module
 - Team mode: solo
 - Environment per track: contract uses the database `hris_core_work_location_import` and Redis index 10; csv runs tests only; fe uses the ports 3230 and 3231
-- Contract SHA: `PENDING` · Fork SHA: `PENDING` · Base commit: `PENDING`
+- Contract SHA: `PENDING` · Fork SHA: `PENDING` · Base commit: `bd96874` (start of `csv` and `contract`, 2027-01-02)
 
 ## GitHub
 
