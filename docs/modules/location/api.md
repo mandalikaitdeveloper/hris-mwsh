@@ -14,6 +14,7 @@ Each row exists twice, with one service. Company mode: base `/hr/locations`, key
 | POST | `/{location_id}/deactivate`, `/{location_id}/activate` | Change the status; `version` in the body | write | 200 | 400, 401, 403, 404, 409, 422, 504 |
 | DELETE | `/{location_id}` | Delete an unused Location; `version` as a query parameter | delete | 204 | 401, 403, 404, 409, 422, 504 |
 | GET | `/places` | Search an address, at most 5 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
+| GET | `/places/at` | The address and the region at `latitude` and `longitude` (BR30). planned (`docs/plans/2027-01-02-work-location.md`) | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
 | GET | `/regions` | Search a district or a village, at most 20 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
 
 A Company that the actor may not use, an unknown one, and an inactive one in the Group mode answer 404, as in `organization`.
@@ -37,6 +38,13 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 - `PUT` replaces every field, because the region, the postal code, and the zone depend on each other. It sends the `version` that was read.
 - No text may hold a control character: 422 at its field. A line break is allowed in `address` only.
 - `q` of `/places` has 3 to 200 characters.
+- `/places/at` answers `address` (street and number, or null) and `region` (one item as in `/regions`, or null). Nothing found is 200 with two nulls. A point
+  outside Indonesia is 422 at `point`, before any call to the service. It shares the limits, the cache, and the one call per second of `/places`.
+- The region of `/places/at` comes from the own tables: the names of the answer must name one regency, one district in it, and one village in that district.
+  Names are compared without capitals, signs, and a leading "Kota", "Kabupaten", "Kec.", "Kel.", or a like word. A name that equals the one of the level above
+  counts only when no other name fits. Without one clear village, the region is the district. Without one clear district, it is null. The postal code of the
+  service is never used.
+- The server sends the coordinates with 5 decimals, and never the person or the Company. No coordinate reaches a log.
 - `/regions` has the limit of an options endpoint: 120 calls per minute per Account and 600 per client address (S15).
 - `/places` takes 20 calls per minute per Account and 100 per client address (S15). The whole application sends at most one search per second to the
   service. A second one in that second is 429 `rate_limited`.
@@ -90,12 +98,15 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 
 - `import_id` is the id of a run in the Company mode, and of a batch in the Group mode. An id of the other mode is 404.
 - The answer has `status`, `companies` with one entry per Company, and `rejected_rows` with line, Company code, column, and message. A Company entry has its id, code,
-  name, status, a failure code, and the counts `new`, `existing`, `rejected`, `added`, `updated`, `unchanged`, `skipped`.
+  name, status (`previewed`, `pending`, `running`, `done`, `failed`), a failure code, and the counts `new`, `existing`, `rejected`, `added`, `updated`, `unchanged`, `skipped`.
 - The status of a batch is `previewed`, `running`, or `done`. It is `done` when each of its runs ended, also with a failed one.
 - A wrong file is 422 with one of the detail codes `file_type`, `file_broken`, `column_missing`, `column_foreign`, `too_many_rows`, `no_rows`. The detail names the column or the line.
 - Upload: 10 calls per minute per Account (S15).
 - A start is 409 `invalid_state` when the run is no longer a preview, or when another import of Locations runs in the Company. In the Group mode, each
-  run starts alone: a busy Company keeps its preview, and its entry has the failure `busy`. The same call starts it later.
+  run starts alone, in its own transaction. The call is 202 when the batch had at least one preview, also when each Company is busy. Each entry then tells its own state:
+  `pending` or later for a started one, and `previewed` with the failure `busy` for a busy one.
+- The same call later starts only the runs that are still a preview, with the sent `existing`, and never touches another one. A batch without a preview is 409
+  `invalid_state`. After a 409 or a lost answer, the client reads `GET /{import_id}`, which has every state.
 
 ### Columns
 

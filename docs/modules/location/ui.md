@@ -65,25 +65,38 @@ The Group list shows no row before a Company is chosen. "Tambah Lokasi" hides un
 
 ### New Location, and Location
 
-From `lg`, the fields stand at the left and the map at the right. Below `lg`, the map follows the address.
+Status of this layout, of the search box, and of "Lokasi Saat Ini": planned (`docs/plans/2027-01-02-work-location.md`). User, 2027-01-02.
+
+Object page with four cards. From `xl`, "Identitas", "Alamat dan Wilayah", and "Kontak" stand at the left. "Titik di Peta" stands at the right, and its map takes
+the free height, at least 320 px. Below `xl` there is one column: Identitas, Alamat dan Wilayah, Titik di Peta, Kontak. The footer stays visible at each width (DS-B02).
+At 1440 x 900 a new form shows every required field without a scroll.
 
 ```wireframe
 Sidebar @sidebar | Kembali @muted | Toko Contoh | Aktif | Nonaktifkan @muted | Hapus @danger
-Kode | Nama | Peta @table
+Kode | Nama | Cari tempat atau alamat | Cari @muted | Lokasi Saat Ini @muted
 Jenis | Peta @table
-Alamat | Cari di Peta @muted | Peta @table
-Wilayah | Kode Pos
-Zona Waktu | Telepon
-Latitude | Longitude | Hapus Titik @muted
-Radius
-Simpan @primary
+Alamat | Peta @table
+Wilayah | Peta @table
+Kode Pos | Zona Waktu | Peta @table
+Telepon | Latitude | Longitude | Radius | Hapus Titik @muted
+Lengkapi: Nama, Kode. | Batal @muted | Simpan @primary
 ```
+
+- Pairs on one row: Kode and Nama, Kode Pos and Zona Waktu, and Latitude, Longitude, and Radius where the card is wide enough.
+- The results of the search lie over the map, and Esc closes them. The box asks nothing while a person types (BR12).
+- "Batal" goes back to the list and asks first when something changed (DS-O05). The line of DS-O04 stands at the left of the footer.
+- A reader and an inactive Location get the same cards as text, without the search, without "Lokasi Saat Ini", and without the footer.
+- The position is read once with `getCurrentPosition`: high accuracy, a limit of 10 seconds, and no kept position. A new press replaces an older one. An answer
+  that comes after the page closed, after a newer press, or during a save changes nothing.
+- The suggestion goes away after "Pakai Alamat Ini", after another change of the point, and after "Hapus Titik".
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
 | Form, new | `code`, `name`, `kind`, `address`, `district_code`, `village_code`, `postal_code`, `time_zone`, `phone`, `point` | `POST …` | write | AC2 to AC10, AC17 to AC19 |
 | Form, change | the same and `version` | `GET …/{id}`, `PUT …/{id}` | read, write | AC2 to AC10 |
-| Cari di Peta | at most 5 results: `label`, `latitude`, `longitude` | `GET …/places?q=` with Alamat, the district, and the regency, cut to 200 characters | write | AC13, AC14 |
+| Search box, "Cari" | at most 5 results: `label`, `latitude`, `longitude` | `GET …/places?q=` with the text of the box, 3 to 200 characters. An empty box takes Alamat, the district, and the regency | write | AC13, AC14 |
+| Lokasi Saat Ini | the accuracy in meters | the position of the browser sets the point, then `GET …/places/at` | write | AC29, AC30 |
+| Pakai Alamat Ini | `address`, `region` | fills Alamat, Wilayah, Kode Pos, and Zona Waktu. Without a region it fills Alamat only | write | AC31 |
 | A result | – | sets the point; asks nothing about the address and never changes it | write | – |
 | Peta | tiles, the pin, the circle of the radius, the credit | click or drag sets the point; arrow keys move the pin | write | AC15 |
 | Latitude, Longitude | the point, 6 decimals | typed or pasted; the way without a map and without a mouse | write | AC14 |
@@ -120,7 +133,18 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Kinds | "Kantor", "Outlet", "Gudang", "Pabrik", "Lainnya" | field and filter |
 | Zones | "WIB", "WITA", "WIT" | field and list |
 | Help of Kode | "Singkatan yang unik di Perusahaan ini, paling banyak 20 karakter. Contoh: JKT-01." | always |
-| Help of the point | "Opsional. Klik peta, geser pin, atau isi koordinat." | always |
+| Cards | "Identitas", "Alamat dan Wilayah", "Titik di Peta (opsional)", "Kontak" | always |
+| Help of the point | "Klik peta, geser pin, atau isi koordinat." | always |
+| Search box | name "Cari di Peta" · "Cari tempat atau alamat" | with the write right |
+| Lokasi Saat Ini | "Lokasi Saat Ini"; while it runs "Mencari lokasi..." | with the write right |
+| Position found | "Titik diambil dari perangkat ini, akurasi sekitar 35 meter. Geser pin jika kurang tepat." | accuracy of 200 m or better |
+| Position not exact | "Akurasi hanya sekitar 1.200 meter. Geser pin ke posisi yang benar." | accuracy above 200 m |
+| Position refused | "Browser tidak memberi izin lokasi. Buka izin lokasi di browser, atau cari tempatnya di peta." | no permission |
+| Position missing | "Lokasi perangkat tidak terdeteksi. Coba lagi, atau cari tempatnya di peta." | no position, or 10 seconds are over |
+| Position abroad | "Lokasi perangkat ini di luar Indonesia. Cari tempatnya di peta." | 422; the point stays as it was |
+| Suggested address | "Alamat di titik ini: Jalan Malioboro 52-58, Suryatmajan, Danurejan, Kota Yogyakarta." · [Pakai Alamat Ini] | an address or a region was found |
+| Suggestion without a region | "Wilayah tidak dikenali. Pilih sendiri di kotak Wilayah." | an address without a region |
+| No suggestion | "Alamat di titik ini tidak ditemukan. Isi sendiri." | nothing found, or the service failed |
 | Help of Radius | "50 sampai 1.000 meter." | with a point |
 | Help of Zona Waktu | "Terisi dari provinsi. Ubah hanya jika salah." | always |
 | Zone differs | "Zona waktu provinsi ini adalah WITA." | the chosen zone differs from the province |
@@ -140,14 +164,14 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | No read right | "Anda tidak memiliki akses ke halaman ini" and the general text of the error: the page of `RouteError`, without "Coba Lagi" | 403; the menu also hides "Lokasi" |
 | Next page | "Memuat..."; "Muat Lagi" | while it loads; the button: on keyboard focus |
 | Next page failed | "Lokasi berikutnya tidak dapat dimuat." · [Coba Lagi] | the loaded rows stay |
-| Search button | "Cari di Peta"; while it runs "Mencari..." | with an address |
+| Search button | "Cari"; while it runs "Mencari..." | 3 characters in the box, or an address |
 | No result | "Alamat tidak ditemukan. Coba alamat yang lebih singkat, atau klik peta." | 0 results |
 | Search busy | "Pencarian sedang ramai. Coba lagi sebentar." | 429 |
 | Search down | "Pencarian alamat sedang tidak tersedia. Klik peta atau isi koordinat." | 503, 504 |
 | Map down | "Peta tidak dapat dimuat. Koordinat tetap dapat diisi." · [Coba Lagi] | the map fails |
 | Names of the map | "Peta", "Pin Lokasi", "Perbesar", "Perkecil", "Sumber Peta"; "© OpenStreetMap" | the name of each control; the credit shows always |
 | Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Kode ini sudah dipakai.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Nama ini sudah dipakai.", "Pilih jenis.", "Alamat wajib diisi.", "Alamat maksimal 500 karakter.", "Isi latitude dan longitude.", "Koordinat ini di luar Indonesia.", "Radius harus 50 sampai 1.000 meter.", "Pilih wilayah.", "Kode pos harus 5 angka.", "Pilih zona waktu.", "Telepon maksimal 30 karakter." | the field is empty or wrong |
-| Submit | "Tambah" for a new one, "Simpan" for a change | form |
+| Submit | "Tambah" for a new one, "Simpan" for a change; "Batal" beside it | form |
 | Dialog Nonaktifkan | "Nonaktifkan <nama>?" · "Lokasi ini tidak dapat dipilih lagi. Datanya tetap tersimpan." · [Batal] [Nonaktifkan] | before the action |
 | Aktifkan | no dialog (DS-M03) | – |
 | Dialog Hapus | "Hapus <nama>?" · "Lokasi ini dihapus permanen." · [Batal] [Hapus] | before the action |
@@ -258,7 +282,7 @@ Ganti Berkas @muted | Impor 8 Baris @primary
 | Nothing to do | "Tidak ada baris yang dapat diimpor. Perbaiki berkas, lalu unggah lagi." | 0 rows |
 | Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
 | Dialog, Group | "Impor ke 2 Perusahaan?" and the names · [Batal] [Impor] | before the start (DS-HR05) |
-| Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending |
+| Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending, running |
 | Result | "Impor selesai"; "Ditambahkan", "Diperbarui", "Tidak Berubah", "Dilewati", "Salah"; "Unduh Baris yang Salah"; "Lihat Lokasi"; "Impor Lagi" | the end |
 | Failed | "Impor gagal. Tidak ada Lokasi yang berubah."; lost right: "Hak impor sudah dicabut."; stopped: "Impor berhenti. Coba lagi." | a run failed |
 | Busy | "Impor lain sedang berjalan di Perusahaan ini. Coba lagi setelah selesai." | 409, or the failure `busy` |

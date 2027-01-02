@@ -147,6 +147,7 @@ erDiagram
         uuid_array company_ids
         jsonb rejected
         boolean ready
+        timestamptz created_at
     }
     IMPORT_RUNS {
         uuid id PK
@@ -160,6 +161,8 @@ erDiagram
         jsonb counts
         text failure
         uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
         timestamptz finished_at
     }
 ```
@@ -167,8 +170,8 @@ erDiagram
 | Table | Scope | Key constraints | Indexes |
 |---|---|---|---|
 | `import_batches` | Group: no Company data, only ids and rows with an unknown Company code | `company_ids` has at most 100 ids | `(created_at)` for the clean-up |
-| `import_runs` | company, forced policy (D16) | `UNIQUE (company_id, id)`; `status` in `previewed`, `pending`, `done`, `failed`; `existing` in `skip`, `update`; rows are empty after the end | partial unique `(company_id, module)` where `status = 'pending'`: one running import; `(batch_id)`; `(company_id, created_at)` |
+| `import_runs` | company, forced policy (D16) | `UNIQUE (company_id, id)`; `status` in `previewed`, `pending`, `running`, `done`, `failed`; `existing` in `skip`, `update`; rows are empty after the end | partial unique `(company_id, module)` where `status` is `pending` or `running`: one import at a time; partial `(updated_at)` for the same two, for the schedule that ends a dead run; `(batch_id)`; `(company_id, created_at)` |
 
-- Invariant: a run ends once. The worker locks the row with `status = 'pending'` and writes the Locations, the counts, and the end in one transaction (D12, D14).
+- Invariant: a run ends once. The worker first sets `running` in a short transaction. Then one transaction locks the row with `status = 'running'` and writes the Locations, the counts, and the end (D12, D14, J11). A run that the schedule ended has another status, so a late worker writes nothing.
 - Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts; its wrong rows are emptied after 7 days (BR28).
 - A batch becomes `ready` after all its runs exist. One that is not ready is 404 and goes with the clean-up.

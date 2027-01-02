@@ -119,7 +119,11 @@ A master of the places where Employees work. The employee record and attendance 
 
 ## Personal data
 
-None. The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
+| Kind | Purpose | Permission | Retention | Receiver |
+|---|---|---|---|---|
+| Position of the device of an HR person, only after "Lokasi Saat Ini" (BR29) | put the point of a workplace where the person stands | write | not stored; a saved point is the one of the workplace | the location service of the browser; Nominatim gets the coordinates without the person (BR30) |
+
+The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
 OpenFreeMap, so that service and its network provider receive the IP address, the origin of the app, and the
 area of the map on the screen. The search goes through the API, so Nominatim receives only the
 text and the address of the server.
@@ -141,7 +145,7 @@ text and the address of the server.
 | BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | implemented |
 | BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | implemented |
 | BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | implemented |
-| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | implemented |
+| BR12 | The address search starts only from the button "Cari" or the Enter key in its box, never while a person types. A result sets the point; HR can move the pin | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
 | BR13 | A failure of the map or the search never blocks a save | hr-web, service | implemented |
 | BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | implemented |
 | BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | implemented |
@@ -157,6 +161,8 @@ text and the address of the server.
 | BR25 | A wrong row stays out and has a reason. The other rows go in | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR26 | An inactive Location is not updated by a file: its row is wrong (BR10) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR27 | A file has at most 1 MB and 500 rows, and 2 000 rows in the Group mode (ASSUMPTION) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
+| BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
 | BR28 | A preview that nobody starts goes away after 1 day, and the wrong rows after 7 days. The checked rows go away when the run ends (ASSUMPTION) | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## Acceptance criteria
@@ -178,6 +184,9 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC11 | BR10 | Given an active Location, when Sari deactivates it, then the list shows it as Nonaktif and a change of its fields is 409; after the activation a change works | company | HTTP test |
 | AC12 | BR11 | Given an unused Location, when Sari deletes it with the delete right, then it is gone; without that right 403 | company | HTTP test |
 | AC13 | BR12 | Given Sari types an address, when she has not pressed "Cari", then no search request leaves the browser | company | component test |
+| AC29 | BR29 | Given the form, when Sari has not pressed "Lokasi Saat Ini", then the browser asks for no position; after the press, the pin stands at the position and the accuracy shows | both | component test, UAT |
+| AC30 | BR29, BR13 | Given a refused permission, no position, or a position outside Indonesia, then a text says what to do, and the form still works | both | component test |
+| AC31 | BR30 | Given a position in Suryatmajan, when Sari presses "Pakai Alamat Ini", then Alamat, Wilayah, Kode Pos, and Zona Waktu are filled; without the press, they stay as they were | both | HTTP test, component test, UAT |
 | AC14 | BR13 | Given the search service is down, when Sari types the address and the point by hand, then the Location is saved | company | service test, UAT |
 | AC15 | BR14 | Given a map, then "© OpenStreetMap" is visible | both | UAT |
 | AC16 | BR15 | Given PT A with an active Location and PT B with an inactive one only, when Rina opens the start page, then the step "Lokasi" names PT B; after PT B gets an active one, the step is done | group | HTTP test |
@@ -204,6 +213,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | implemented |
 | AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | implemented |
 | AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | implemented |
+| AB12 | False address | The address service names a region that does not exist, or a text with control characters | No region, or no address; only a region of the own data is offered | S23 | planned (`docs/plans/2027-01-02-work-location.md`) |
 | AB7 | Other Company | Sari opens the run of PT B by its id, or writes the code of PT B into a file | 404; the column is refused | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
 | AB8 | Unknown Company | A Group file names a Company that is inactive or does not exist | The same reason for both | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
 | AB9 | Double start | Two people start one run, or River runs the job twice | One run, one change per row | J03, D12 | planned (`docs/plans/2027-01-02-location-import.md`) |
@@ -285,6 +295,11 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - ASSUMPTION: the limits of BR27 → a Company has at most 500 Locations
 - ASSUMPTION: the periods of BR28 → the owner confirms them in the start bundle
 - ASSUMPTION: the postal code of a file must belong to its district → the form accepts another one (BR18), a file has nobody who looks at each row
+- Q: what does "Lokasi Saat Ini" fill → A: the point, and a suggested address that HR checks (user, 2027-01-02)
+- Q: the form on a desktop → A: cards at the left, one card of the point at the right, the save buttons always visible (user, 2027-01-02)
+- Finding: 15 public points in 14 cities, asked at Nominatim: the names gave the district for 13 and nothing for 2. Its postal code often
+  differs from the region data, so only names match, and the postal code comes from the own data
+- Finding: a computer without GPS can be wrong by hundreds of meters or more. So the accuracy shows, with a warning above 200 m
 - Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
   when their Location becomes inactive
 
@@ -295,7 +310,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user; non-goals |
-| CV4 | Rules and examples | Clear | BR1 to BR19, AC1 to AC20 |
+| CV4 | Rules and examples | Clear | BR1 to BR30, AC1 to AC31 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
 | CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
 | CV7 | UX flow and list mode | Clear | The list is `infinite` (user) |

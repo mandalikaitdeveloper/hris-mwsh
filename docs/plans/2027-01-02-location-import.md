@@ -31,24 +31,27 @@ Findings, each checked 2027-01-02:
 | T1 | csv | platform | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | `import-pipeline`, `backend-testing` | A03, S18, S19, T13 | `go -C apps/api test ./internal/platform/csvfile/... ./internal/platform/report/...` (fails first), with a fuzz test | – |
 | T2 | contract | migration, platform | `apps/api/migrations/`, `apps/api/internal/platform/imports/`, `apps/api/sqlc.yaml` | `backend-database`, `backend-jobs`, `backend-testing` | D01, D02, D11, D12, D13, D16, J10, J11 | tests of `migrations` and `imports` (fail first); up, down, up on the track database | – |
 | T3 | contract | keys, upload, template, columns, status, wrong rows | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/app/`, `apps/api/internal/platform/httpserver/` | `import-pipeline`, `backend-endpoint`, `rbac`, `file-upload`, `backend-testing` | A04, D04, D05, D09, H01, H08, S01, S02, S09, S15, S19, S27, G16 | tests of `location`, `permission`, `app`, and `httpserver` (fail first); the statement count is equal for 20 and 500 rows | T1, T2 |
-| T4 | contract | start, worker, schedules | `apps/api/internal/modules/location/`, `apps/api/internal/platform/imports/`, `apps/api/internal/modules/organization/`, `apps/api/internal/app/` | `import-pipeline`, `backend-jobs`, `backend-testing` | A02, A03, D12, D13, D14, J01, J02, J03, J04, J05, J06, J07, J11, J12, S02, S28 | tests of `location`, `imports`, `organization`, and `app` (fail first), with the races of N4 | T3 |
+| T4 | contract | start, worker, schedules | `apps/api/internal/modules/location/`, `apps/api/internal/platform/imports/`, `apps/api/internal/modules/organization/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/` | `import-pipeline`, `backend-jobs`, `backend-testing` | A02, A03, D12, D13, D14, J01, J02, J03, J04, J05, J06, J07, J11, J12, S02, S28 | tests of `location`, `imports`, `organization`, `auth`, and `app` (fail first), with the races of N4 | T3 |
 | T5 | contract | contract | `apps/api/openapi.json` | `frontend-api-client` | H01, H06 | `bun turbo run openapi --filter=@hris/api`; `bun turbo run check --filter=...@hris/api`; only additions | T4 |
-| T6 | fe | server functions, queries | `apps/hr-web/src/features/location/import/`, `apps/hr-web/src/server/`, `packages/web-core/src/` | `frontend-api-client`, `file-upload`, `frontend-testing` | FA02, FA06, FA10, FS01, FS12, FD03, FD10, FS11 | tests of the folder, of `server`, and of `web-core` (fail first); type check of both apps | T5 |
+| T6 | fe | server functions, queries | `apps/hr-web/src/features/location/import/`, `apps/hr-web/src/server/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/server.ts`, `packages/web-core/src/` | `frontend-api-client`, `file-upload`, `frontend-testing` | FA02, FA06, FA10, FS01, FS12, FD03, FD10, FS11 | tests of the folder, of `server`, and of `web-core` (fail first); type check of both apps | T5 |
 | T7 | fe | wizard, routes, list button | `apps/hr-web/src/features/location/`, `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `packages/ui/src/components/` | `frontend-design`, `frontend-ui`, `frontend-route`, `live-updates`, `frontend-testing`, `rbac` | FA01, FT05, FD10, FU01, FU05, FS12 | tests of the feature and of `ui` (fail first); `visual: each step, both modes, a failed Company` | T6 |
 | T8 | docs | docs | `docs/modules/location/`, `docs/architecture/`, `docs/prd/README.md`, `AGENTS.md`, `.agents/skills/import-pipeline/`, `.agents/skills/backend-jobs/`, `.agents/skills/file-upload/`, `scripts/planned-paths.json` | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`, `bun run check:skills`; status `implemented` | T7 |
 
 Notes:
 
 - N1, split of the work (T3, T4): the module has its own files for the import, for example `import_columns.go`, `import_check.go`, `import_write.go`. Each file stays below 500 lines.
+  Each backend task also runs `bun .agents/skills/backend-verify/scripts/backend-verify.ts --skip test,web`. Its rule scan fails on a longer source file (G16).
 - N2, the check reads in batches: the Companies of the file, the regions by postal code, the stored codes and names of each Company, and the count of its Locations.
   The same function checks at the upload and in the worker, so both have one answer.
 - N3, the write is one `INSERT … SELECT FROM unnest` and one `UPDATE … FROM unnest` per run. An update raises the version of a row only when a value changes, so an open
   form sees it (D12). An equal row counts as `unchanged`.
 - N4, races (T07, T08): two parallel starts; the job twice at once; a start against the clean-up; an import against an add with the same code; an import at 499 Locations;
   a change of a Location between the preview and the job; two Companies of one batch at once, one of them busy.
-- N5, the right of the starter: `organization` gives the worker one exported function for the keys of an Account in a scope. The account must still be active.
-- N6, the upload in `hr-web`: a POST server function with `FormData`. The server entry allows 1 MB and the frame of the form on this function only. Each other function keeps
-  its limit. The server function passes the bytes and reads no row.
+- N5, the right of the starter: `organization` has the keys of an Account (`KeysInCompany`, `GroupRights`). `auth` gets one package function `AccountActive(ctx, tx, accountID)`. `internal/app` passes
+  it into the `Deps` of `location`, as it passes `auth.HolderNames` into `organization`. So `location` never imports `auth` (A06).
+- N6, the upload in `hr-web`: a POST server function with `FormData`. The limit of the server entry holds for the whole server, and it is 64 KB today. So `hr-web` gets its own entry with 1 MB and 16 KB for the frame of the form. The first request
+  middleware of `start.ts` then refuses with 413 each other request above 64 KB, and each one with a body but no `Content-Length`. It compares the path with the address of the upload function. `employee-web`
+  keeps the shared entry. On the built server a file of 1 MB passes, 1 MB and one byte is 413, and 65 KB to another function is 413. The server function passes the bytes and reads no row.
 - N7, the drop zone is new in `packages/ui`, because the employee import needs it too. It works with the keyboard.
 - N8, the two tracks of `contract` and `csv` start at once. `fe` starts from the Contract SHA.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
@@ -67,7 +70,8 @@ Notes:
 | BR28, AC28 | job: ages around both limits | T4 |
 | AB7 | HTTP: each route with the id of PT B, in both modes: 404 | T3, T4 |
 | AB9 | N4 | T4 |
-| AB10 | job: the key is gone, the Account is closed | T4 |
+| AB10 | job: the key is gone, the Account is closed while it keeps its key | T4 |
+| S06 | the built server: the three sizes of N6 | T6 |
 | AB11 | `csvfile`: zip, image, NUL, long line, broken quote; HTTP: a formula in the download | T1, T3 |
 | 401, 403, audit | each operation in both modes; one entry for the start and one for the end | T3, T4 |
 | Steps, states, polling | component: a reload in each step, one start on a double click, the end of the polling, no right | T7 |
@@ -79,7 +83,7 @@ Notes:
 |---|---|---|---|---|
 | csv | claude:sonnet | `feature/work-location-import-csv` | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | every other path |
 | contract | claude:sonnet | `feature/work-location-import` | `apps/api/` without the two folders of `csv` | `apps/hr-web/`, `packages/` |
-| fe | claude:sonnet | `feature/work-location-import-fe` | `apps/hr-web/src/features/location/`, `apps/hr-web/src/server/`, the two route folders `locations/`, `routeTree.gen.ts`, `packages/web-core/src/`, `packages/ui/src/components/` | `apps/api/` |
+| fe | claude:sonnet | `feature/work-location-import-fe` | `apps/hr-web/src/features/location/`, `apps/hr-web/src/server/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/server.ts`, the two route folders `locations/`, `routeTree.gen.ts`, `packages/web-core/src/`, `packages/ui/src/components/` | `apps/api/` |
 | docs | orchestrator | `feature/work-location` | `docs/`, `AGENTS.md`, `.agents/`, `scripts/planned-paths.json` | `apps/`, `packages/` |
 
 ## Execution Context
