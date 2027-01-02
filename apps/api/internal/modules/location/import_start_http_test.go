@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"sync"
 	"testing"
 	"uuid"
@@ -191,23 +192,24 @@ func TestAStartWhileAnotherImportRunsIsRefusedAndKeptAsBusy(t *testing.T) {
 	require.Equal(t, 1, i.count(t, `SELECT count(*) FROM audit_logs WHERE action = 'location_import.started'`))
 }
 
-// AB9, D12: two parallel starts of one run give one run and one job.
-func TestTwoParallelStartsInsertOneJob(t *testing.T) {
+// AB9, D12, T07: ten parallel starts of one run give one start and one job.
+func TestTenParallelStartsInsertOneJob(t *testing.T) {
 	inBothModes(t, func(t *testing.T, m mode) {
 		i := newImporter(t, m)
 		found := i.oneRun(t)
 		release := i.holdRuns(t)
 
-		statuses := make([]int, 2)
+		statuses := make([]int, 10)
 		var wg sync.WaitGroup
 		for n := range statuses {
 			wg.Go(func() { statuses[n] = i.start(t, found.ID, "skip").Status })
 		}
-		i.kit.WaitForLockWaiters(t, 2)
+		i.kit.WaitForLockWaiters(t, 10)
 		release()
 		wg.Wait()
 
-		require.ElementsMatch(t, []int{http.StatusAccepted, http.StatusConflict}, statuses)
+		slices.Sort(statuses)
+		require.Equal(t, append([]int{http.StatusAccepted}, slices.Repeat([]int{http.StatusConflict}, 9)...), statuses)
 		require.Len(t, i.jobs(t), 1)
 		require.Equal(t, 1, i.count(t, `SELECT count(*) FROM audit_logs WHERE action = 'location_import.started'`))
 	})
