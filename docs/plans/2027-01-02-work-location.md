@@ -263,6 +263,8 @@ written when it ends.
 | security | T19 | claude:sonnet | 08db754 → 408b78f | the building session; the orchestrator read the code | 0 | one low, three notes: `docs/reviews/2027-01-02-work-location-t19-security.md` |
 | task | T20 | claude:sonnet | fad235a → 5914c60 | worker-start, Orca; tests of the feature; Orca browser | 0 | RED by behavior; `visual:` new, detail, inactive at 1440, 1280, 1024, 390 |
 | task | T21 | claude:sonnet | 5914c60 → 4ddd06c | worker-start, Orca; lint, type check, 1,428 tests, build, greps, bundle; built app | 0 | lint, type check, tests, and greps rerun by the orchestrator; no policy report left (N21) |
+| review-CODE | T19 | codex:gpt-6-luna | 08db754 → 408b78f | worker-start, Orca | r1 APPROVED 408b78f | `docs/reviews/2027-01-02-work-location-code-t19-r1.md` |
+| merge | T19 | claude:opus-5-6 | 408b78f → 50bd795 | `git merge --no-ff` | 0 | `apps` and `packages` equal the reviewed commit |
 
 ## Record
 
