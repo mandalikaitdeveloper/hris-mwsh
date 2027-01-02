@@ -5,15 +5,15 @@
 - Reviewer: a session that did not build the code (claude-sonnet-5-6).
 - Entry points reviewed: 24 server functions of `location.functions.ts`, each with `operation(...)` of the call that it makes. No server route.
 - Result: no must-fix finding. One low, should fix. Two notes.
-- Status: **OPEN**.
+- Status: **CLOSED**.
 
 ## Findings
 
 | ID | Severity | Rule | Place | Scenario | Fix | Disposition |
 |---|---|---|---|---|---|---|
-| F1 | Low, should fix | FD05, DS-O05 | `apps/hr-web/src/features/location/components/location-page.tsx:52-57`, `location-form-editor.tsx:105`, `location-actions.tsx:57` | A late answer of Tambah or Hapus moves a person who left the page | Navigate only while the page of the request is still mounted | open |
-| F2 | Note | FD11, `live-updates` → Always | `apps/hr-web/src/features/location/location.queries.ts:36` | The 60 s poll of an open form does not stop after 403 or 404 | Make `refetchInterval` false after 401, 403, or 404 | open |
-| F3 | Note | `privacy.md` §3 | `docs/modules/location/README.md:124` | The tile service is not named as a receiver for the position of the device | Add it to the row, and to ADR 0029 → Consequences | open |
+| F1 | Low, should fix | FD05, DS-O05 | `apps/hr-web/src/features/location/components/location-page.tsx:52-57`, `location-form-editor.tsx:105`, `location-actions.tsx:57` | A late answer of Tambah or Hapus moves a person who left the page | Navigate only while the page of the request is still mounted | fixed in `1041086` |
+| F2 | Note | FD11, `live-updates` → Always | `apps/hr-web/src/features/location/location.queries.ts:36` | The 60 s poll of an open form does not stop after 403 or 404 | Make `refetchInterval` false after 401, 403, or 404 | fixed in `d8c3cdd` |
+| F3 | Note | `privacy.md` §3 | `docs/modules/location/README.md:124` | The tile service is not named as a receiver for the position of the device | Add it to the row, and to ADR 0029 → Consequences | fixed by the orchestrator in the module docs and ADR 0029 |
 
 ### F1 — A late answer moves the person to a page that they left
 
