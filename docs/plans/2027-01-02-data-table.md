@@ -229,8 +229,8 @@ The track `fe` means the app `hr-web` and the shared package `packages/ui`. `emp
 | T2 | contract | people: list, CSV, print | auth folder in the modules folder; `apps/api/internal/app/` | `backend-endpoint`, `export-csv`, `print-report`, `rbac`, `backend-testing` | D05, D09, S01, S02, S09, S15, S18, S20, S28, H08 | `go -C apps/api test ./internal/modules/auth/... ./internal/app/...` (fails first), see N3 | T1 |
 | T3 | contract | Companies: list, CSV, print | company folder in the modules folder | `backend-endpoint`, `export-csv`, `print-report`, `rbac`, `backend-testing` | D05, S01, S02, S15, S18, S28, H08 | `go -C apps/api test ./internal/modules/company/...` (fails first), see N3 | T1 |
 | T4 | contract | openapi | `apps/api/openapi.json` | `frontend-api-client` | H06, H07 | `bun turbo run openapi --filter=@hris/api` and `bun turbo run build --filter=@hris/api-client`; the check of `hr-web` fails until T7 | T2, T3 |
-| T5 | fe | shared table | `packages/ui/src/components/data-table*.tsx`, a new `popover.tsx` beside it, `packages/ui/test/data-table*.test.tsx`, `packages/ui/test/status-stepper-tree.test.tsx`, `packages/ui/package.json`, `bun.lock` | `frontend-ui`, `frontend-design`, `frontend-testing` | FU01, FU05, FU06, FT08, FA08 | `bun run --cwd packages/ui test test/data-table.test.tsx test/status-stepper-tree.test.tsx` (the first one fails first); `bun turbo run check --filter=./apps/*-web`: `employee-web` passes, `hr-web` fails until T7, see N4 | T4 |
-| T6 | fe | column settings | new files `table-columns*.tsx` in `packages/ui/src/components/`, a new `table-columns.test.tsx` in `packages/ui/test/` | `frontend-ui`, `frontend-testing` | FU05, FS14, FA16 | `bun run --cwd packages/ui test test/table-columns.test.tsx` (fails first); the same check of both apps as T5, see N5 | T5 |
+| T5 | fe | shared table | `packages/ui/src/components/data-table*` (`.ts`, `.tsx`), a new `checkbox.tsx` beside it that `checkbox-field.tsx` uses too, `packages/ui/test/data-table*.test.tsx`, `packages/ui/test/status-stepper-tree.test.tsx`, `packages/ui/package.json`, `bun.lock` | `frontend-ui`, `frontend-design`, `frontend-testing` | FU01, FU05, FU06, FT08, FA08 | `bun run --cwd packages/ui test test/data-table.test.tsx test/status-stepper-tree.test.tsx` (the first one fails first); `bun turbo run check --filter=./apps/*-web`: `employee-web` passes, `hr-web` fails until T7, see N4 | T4 |
+| T6 | fe | column settings | new files `table-columns*`, `popover.tsx`, and `sortable.tsx` in `packages/ui/src/components/`, a new `table-columns.test.tsx` in `packages/ui/test/`, the `data-table*` files of T5, `packages/ui/package.json`, `bun.lock` | `frontend-ui`, `frontend-testing` | FU05, FS14, FA16 | `bun run --cwd packages/ui test test/table-columns.test.tsx` (fails first); the same check of both apps as T5, see N5 | T5 |
 | T7 | fe | lists of people and Companies | account and company folders in the feature folder; `apps/hr-web/src/app/(app)/c/$companyId/accounts/`, `apps/hr-web/src/app/(app)/group/accounts/`, `apps/hr-web/src/app/(app)/group/companies/`, `apps/hr-web/test/mock-api.ts` | `frontend-api-client`, `frontend-route`, `frontend-ui`, `frontend-testing` | FD04, FD05, FA06, FS01, FS11, FS12, FU06 | `bun run --cwd apps/hr-web test src/features/account src/features/company` (fails first); `bun turbo run check --filter=./apps/*-web` passes for both apps | T6 |
 | T8 | fe | CSV and print | the two feature folders of T7; a new folder `print` in `apps/hr-web/src/components/`; a new route group `(print)` in `apps/hr-web/src/app/` | `export-csv`, `print-report`, `frontend-api-client`, `frontend-route`, `frontend-testing` | FS01, FS03, FS11, FS12, FD02, FD03, FA04 | `bun run --cwd apps/hr-web test src/features/account src/features/company src/components/print` (fails first); `visual: print of 45 people`, see N6 | T7 |
 | T9 | fe | positions, copy | organization folder in the feature folder; `.agents/skills/frontend-verify/scripts/` | `frontend-ui`, `frontend-testing` | FU01, FU05 | `bun run --cwd apps/hr-web test src/features/organization`; AC1: `bun .agents/skills/frontend-verify/scripts/verify-greps.ts`, see N8 | T6 |
@@ -281,7 +281,7 @@ Notes:
 - Team mode: solo
 - Positions: n/a
 - QA report: n/a — solo mode
-- Contract SHA: `PENDING`
+- Contract SHA: fafd822
 - Fork SHA (track worktrees start here): n/a — one worktree
 - Base commit: 609729a
 - Environment per track (database, Redis index, API port, web port per app): all tracks `hris_core_data_table`, Redis 8 (tests 7), API 3210, `hr-web` 3211, `employee-web` not run
@@ -292,6 +292,11 @@ Notes:
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 825d128 → dacb98b | – | r1–r2 APPROVED dacb98b | `docs/reviews/2027-01-02-data-table-design-r1.md`, `docs/reviews/2027-01-02-data-table-design-r2.md` |
 | review-PLAN | – | codex:gpt-6-luna | de7534f → 0017d71 | – | r1–r2 APPROVED 0017d71 | `docs/reviews/2027-01-02-data-table-plan-r1.md`, `docs/reviews/2027-01-02-data-table-plan-r2.md` |
+| preflight | – | claude:claude-opus-5-6 | 00dc425 | all Go tests; `check`; ui 171 and `hr-web` 976 tests | 0 | Incident: zsh expanded an unquoted `--filter` glob. Quote it |
+| build | T1 | claude:claude-opus-5-6 | 00dc425 → c45a13f | tests of T1; lint; `FuzzCells` 10 s | 0 | 10 of 10 planted faults fail a test |
+| build | T2 | claude:claude-opus-5-6 | c45a13f → b2f6f91 | tests of auth and app; lint | 0 | 4 of 5 planted faults fail a test. The fifth removed the key check of the handler only; the route group still refuses. Incident: the access matrix reads `openapi.json`, so T2 and T3 commit it |
+| build | T3 | claude:claude-opus-5-6 | b2f6f91 → fafd822 | tests of company, app, archtest; lint | 0 | 3 of 3 planted faults fail a test. The wiring in `internal/app` needed one line here |
+| build | T4 | claude:claude-opus-5-6 | fafd822 | `openapi`; api-client build; `tsc` of both apps | 0 | No diff after T3. `employee-web` passes; `hr-web` has 6 type errors until T7, as planned. Contract SHA |
 
 ## Record
 
