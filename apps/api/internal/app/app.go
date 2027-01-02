@@ -15,10 +15,13 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/location"
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/geocode"
+	"hris/api/internal/platform/geozone"
 	"hris/api/internal/platform/httpserver"
 	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
@@ -39,6 +42,8 @@ type Deps struct {
 
 	// FileStorage is nil when the deployment has none (Config).
 	FileStorage filestore.Storage
+	// Geocoder holds the settings of the address search. Without them the search is off (ADR 0029).
+	Geocoder geocode.Config
 }
 
 // App holds the wired API.
@@ -79,8 +84,21 @@ func New(deps Deps) (*App, error) {
 	organizations := organization.New(organization.Deps{
 		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: auth.HolderNames,
 	})
+	// The border data of the zones is loaded once for the process.
+	zones, err := geozone.NewFinder()
+	if err != nil {
+		return nil, err
+	}
+	// A wrong setting of the search stops the start (S21).
+	geocoder, err := geocode.New(deps.Geocoder, limiter)
+	if err != nil {
+		return nil, err
+	}
+	locations := location.New(location.Deps{
+		Pool: deps.Pool, Companies: companies, Zones: zones, Geocoder: geocoder, Limiter: limiter,
+	})
 	auths := auth.New(auth.Deps{
-		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations,
+		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations, Locations: locations,
 		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,
 		Reports: reports,
 	})
@@ -88,6 +106,7 @@ func New(deps Deps) (*App, error) {
 	routes := actor.NewRoutes(api, auths.Authenticate)
 	company.Register(routes, companies)
 	organization.Register(routes, organizations)
+	location.Register(routes, locations)
 	auth.Register(routes, auths)
 
 	return &App{

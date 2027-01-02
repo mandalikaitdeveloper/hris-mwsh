@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"hris/api/internal/modules/auth"
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/testkit"
 )
@@ -21,6 +22,7 @@ type groupSetup struct {
 	ActiveCompanies  int            `json:"active_companies"`
 	WithoutStructure []setupCompany `json:"without_structure"`
 	WithoutPeople    []setupCompany `json:"without_people"`
+	WithoutLocations []setupCompany `json:"without_locations"`
 }
 
 const setupSummaryPath = "/hr/group/setup"
@@ -36,7 +38,9 @@ func TestTheSetupSummaryNamesWhatIsLeft(t *testing.T) {
 	a := testkit.NewApp(t)
 	rina := caller{session: a.Group(t, permission.CompanySetupRead)}
 
-	require.Equal(t, groupSetup{WithoutStructure: []setupCompany{}, WithoutPeople: []setupCompany{}}, getSetup(t, a, rina))
+	require.Equal(t, groupSetup{
+		WithoutStructure: []setupCompany{}, WithoutPeople: []setupCompany{}, WithoutLocations: []setupCompany{},
+	}, getSetup(t, a, rina))
 
 	run(t, a.DB, `INSERT INTO group_profile (name) VALUES ('Grup Contoh')`)
 	done := newNamedCompany(t, a, "PT Selesai", "active")
@@ -63,4 +67,37 @@ func TestTheSetupSummaryNamesWhatIsLeft(t *testing.T) {
 	}, found.WithoutPeople)
 	raw := rina.send(t, a, http.MethodGet, setupSummaryPath, nil).Body
 	require.NotContains(t, string(raw), "Eka", "the summary holds no person")
+}
+
+// newLocation adds a Location with the status as the owner of the tables.
+func newLocation(t *testing.T, a *testkit.App, companyID uuid.UUID, code, status string) {
+	t.Helper()
+	run(t, a.DB, `INSERT INTO locations (id, company_id, code, name, kind, address, district_code, time_zone, status)
+		VALUES ($1, $2, $3, $3, 'office', 'Jalan Contoh 1', '31.71.01', 'Asia/Jakarta', $4)`, uuid.NewV7(), companyID, code, status)
+}
+
+// AC16 of location, BR15: the step "Lokasi" names each active Company without an active Location. The service on the
+// pool of the owner passes the policies, so only the filter of the count keeps the Companies apart (S09, T10).
+func TestTheSetupSummaryNamesTheCompaniesWithoutAnActiveLocation(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	rina := caller{session: a.Group(t, permission.CompanySetupRead)}
+	ptA := newNamedCompany(t, a, "PT A", "active")
+	ptB := newNamedCompany(t, a, "PT B", "active")
+	closed := newNamedCompany(t, a, "PT Nonaktif", "inactive")
+	newLocation(t, a, ptA, "A-1", "active")
+	newLocation(t, a, ptB, "B-1", "inactive")
+	newLocation(t, a, closed, "N-1", "active")
+	want := []setupCompany{{ptB, "PT B"}}
+
+	found := getSetup(t, a, rina)
+	require.Equal(t, want, found.WithoutLocations)
+	require.Equal(t, 2, found.ActiveCompanies)
+
+	unguarded, err := peopleService(a.Owner).SetupSummary(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, []auth.SetupCompanyDTO{{ID: ptB, Name: "PT B"}}, unguarded.WithoutLocations)
+
+	newLocation(t, a, ptB, "B-2", "active")
+	require.Empty(t, getSetup(t, a, rina).WithoutLocations)
 }

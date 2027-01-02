@@ -300,3 +300,22 @@ test("a page that takes either of two rights opens with one of them, and is clos
     await screen.findByRole("heading", { level: 1, name: "Anda tidak memiliki akses ke halaman ini" });
     expect(screen.queryByText("isi struktur")).toBeNull();
 });
+
+test("Lokasi stands below Struktur Organisasi in both modes, and only with its read right (ui.md)", async () => {
+    const keys = ["organization_setup:read", "location_setup:read"];
+    const { unmount } = await open("/group", session({ group_keys: keys }));
+    expect(groups()).toEqual([
+        ["Utama", "Beranda"],
+        ["Organisasi", "Struktur Organisasi", "Lokasi"],
+    ]);
+    expect(link("Lokasi")?.getAttribute("href")).toBe("/group/locations");
+    unmount();
+    inCompanies({ [COMPANY]: ["organization:read", "location:read"] });
+    const view = await open(`/c/${COMPANY}`);
+    expect((await screen.findByRole("link", { name: "Lokasi" })).getAttribute("href")).toBe(`/c/${COMPANY}/locations`);
+    view.unmount();
+    inCompanies({ [COMPANY]: ["organization:read"] });
+    await open(`/c/${COMPANY}`);
+    await screen.findByRole("link", { name: "Struktur Organisasi" });
+    expect(link("Lokasi")).toBeNull();
+});

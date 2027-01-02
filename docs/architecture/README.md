@@ -20,7 +20,7 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0011](0011-one-key-one-task.md) | One permission key covers one task |
 | [0012](0012-uat-phase.md) | UAT phase and its evidence |
 | [0013](0013-merge-without-remote.md) | Merging without a remote |
-| [0014](0014-business-time.md) | Proposed: business time and the source of the time zone |
+| [0014](0014-business-time.md) | Business time and the source of the time zone; three questions open |
 | [0015](0015-company-of-an-employee-session.md) | How a sign-in finds the Company of an Employee |
 | [0016](0016-sensitive-columns.md) | Storage of specific personal data: accepted for identity numbers and bank accounts |
 | [0017](0017-log-of-reads.md) | Record of who read specific personal data: accepted for identity numbers and bank accounts |
@@ -35,4 +35,6 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0026](0026-release-branches.md) | The branches `dev`, `staging`, and `main`, and the release |
 | [0027](0027-ci.md) | CI on GitHub and the weekly audit |
 | [0028](0028-numbered-lists-and-reports.md) | Lists with a total and page numbers, CSV and print |
+| [0029](0029-map-and-address-search.md) | Proposed: map, address search, and the check of a point |
+| [0030](0030-csv-imports.md) | Proposed: CSV imports with one run per Company, written by the worker |
 | [0031](0031-employment-and-dated-roles.md) | Employment, the dated Jabatan, and the move between Companies |

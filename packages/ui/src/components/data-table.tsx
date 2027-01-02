@@ -6,6 +6,7 @@ import { cn } from "../cn";
 import { Alert } from "./alert";
 import { Button } from "./button";
 import { columnId, type Columns } from "./data-table-columns";
+import { type Feed, FeedBar } from "./data-table-feed";
 import { ListGrid, type ListGridProps, PlainGrid } from "./data-table-grid";
 import type { MoveColumn } from "./data-table-head";
 import { type Pager, PagerBar } from "./data-table-pager";
@@ -17,21 +18,20 @@ import { useColumnSlide } from "./table-columns-motion";
 import { fitsPin } from "./table-columns-pins";
 
 export { columnHelper, type Columns } from "./data-table-columns";
+export type { Feed } from "./data-table-feed";
 export type { Selection } from "./data-table-grid";
 export type { Pager } from "./data-table-pager";
 /** The row that a `Row` of the form `plain` renders. */
 export { TableRow as DataTableRow } from "./table";
 
 /** A list of records: toolbar, header with the sort, rows with the detail, and pager (DS-F07). */
-type ListProps<T extends RowData> = Omit<ListGridProps<T>, "rows"> & {
+type CommonProps<T extends RowData> = Omit<ListGridProps<T>, "rows" | "selection"> & {
     form?: "list";
     /** Names the saved choice of the columns in this browser. Stable and unique. */
     name: string;
     /** Undefined until the first answer. Keep `rows` and `columns` stable: module scope, `useMemo`, or the query result. */
     rows: T[] | undefined;
-    total: number | undefined;
     onReload: () => void;
-    pager: Pager;
     /** "CSV" and "Cetak". They get the ids of the columns on the screen, in their order. */
     reports?: (columns: string[]) => ReactNode;
     /** The old rows stay, dimmed, while the next ones load (DS-M04). */
@@ -39,6 +39,13 @@ type ListProps<T extends RowData> = Omit<ListGridProps<T>, "rows"> & {
     error?: { text: string; onRetry: () => void };
     empty: ReactNode;
 };
+
+/** The pager has two forms (DS-F07): page numbers with a total, or an infinite list, which has no selection (ADR 0004). */
+type ListProps<T extends RowData> = CommonProps<T> &
+    (
+        | { total: number | undefined; pager: Pager; selection?: ListGridProps<T>["selection"]; feed?: never }
+        | { feed: Feed; total?: never; pager?: never; selection?: never }
+    );
 
 type Props<T extends RowData> = ListProps<T> | ({ form: "plain" } & ComponentProps<typeof PlainGrid<T>>);
 
@@ -52,7 +59,8 @@ export function DataTable<T extends RowData>(props: Props<T>) {
 }
 
 function ListTable<T extends RowData>(props: ListProps<T>) {
-    const { label, columns, rows, total, selection, onReload, pager, reports, busy = false, error, empty } = props;
+    const { label, columns, rows, total, selection, onReload, pager, feed, reports } = props;
+    const { busy = false, error, empty } = props;
     const tableRef = useRef<HTMLTableElement>(null);
     const { fixed, movable, ids } = useMemo(() => splitColumns(columns), [columns]);
     const { layout, save } = useLayout(props.name, ids);
@@ -110,12 +118,17 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
                         />
                     ) : (
                         <div className="rounded-md border border-border bg-card p-8 text-center text-body">
-                            {total ? <PageGone onFirst={() => pager.onPage(1)} /> : empty}
+                            {pager && total ? <PageGone onFirst={() => pager.onPage(1)} /> : empty}
                         </div>
                     )}
                 </div>
             )}
-            {rows && rows.length > 0 && total !== undefined && <PagerBar label={label} total={total} pager={pager} />}
+            {pager && rows && rows.length > 0 && total !== undefined && (
+                <PagerBar label={label} total={total} pager={pager} />
+            )}
+            {feed && rows && rows.length > 0 && (
+                <FeedBar feed={feed} rows={rows} paused={busy || !!error} table={tableRef} />
+            )}
         </div>
     );
 }

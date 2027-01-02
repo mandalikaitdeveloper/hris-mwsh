@@ -14,6 +14,7 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/location"
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
@@ -29,6 +30,7 @@ func peopleService(pool *pgxpool.Pool) *auth.Service {
 	return auth.New(auth.Deps{
 		Pool: pool, Companies: companies, Employees: employee.New(),
 		Organization: organization.New(organization.Deps{Pool: pool, Companies: companies}),
+		Locations:    location.New(location.Deps{}),
 	})
 }
 
@@ -170,6 +172,7 @@ func TestTheStatementsOfTheSetupSummaryAreFixedPerCompany(t *testing.T) {
 			role := a.NewCompanyRole(t, companyID, permission.AccountRead)
 			for range people {
 				namedHolder(t, a, "Orang", companyID, role)
+				newLocation(t, a, companyID, uuid.NewV7().String()[20:], "active")
 			}
 			made++
 		}
@@ -180,6 +183,7 @@ func TestTheStatementsOfTheSetupSummaryAreFixedPerCompany(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, made, found.ActiveCompanies)
 			require.Empty(t, found.WithoutPeople)
+			require.Empty(t, found.WithoutLocations)
 		})
 	}
 

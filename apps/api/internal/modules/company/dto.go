@@ -4,8 +4,6 @@ import (
 	"net/mail"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -156,10 +154,7 @@ type CompanyReport struct {
 // Resolve trims the search text.
 func (in *CompanyReport) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
 	in.Q = strings.TrimSpace(in.Q)
-	if unreadable(in.Q) {
-		return []error{invalid(path.With("q"), unreadableText)}
-	}
-	return nil
+	return apierror.CheckText(path.With("q"), in.Q)
 }
 
 // CompanyOption is one choice for a form of another module. It never gets a fourth field (S27).
@@ -207,10 +202,7 @@ type (
 	optionsOutput      struct{ Body CompanyOptions }
 )
 
-const (
-	unreadableText = "berisi karakter yang tidak dapat disimpan"
-	notAnEmail     = "harus berupa alamat email"
-)
+const notAnEmail = "harus berupa alamat email"
 
 // requiredLine trims a text that was sent and refuses one of spaces only. The tags already reported a missing or an
 // empty one.
@@ -222,7 +214,7 @@ func requiredLine(path *huma.PathBuffer, name string, value *string) []error {
 	if *value == "" {
 		return []error{apierror.Required(path.With(name))}
 	}
-	return checkLine(path, name, *value)
+	return apierror.CheckText(path.With(name), *value)
 }
 
 // contact trims the optional fields that were sent. An empty one is allowed.
@@ -231,11 +223,11 @@ func contact(path *huma.PathBuffer, address, phone, email *string) []error {
 	if address != nil {
 		*address = strings.TrimSpace(*address)
 		// An address has several lines.
-		errs = append(errs, checkLine(path, "address", strings.ReplaceAll(*address, "\n", " "))...)
+		errs = append(errs, apierror.CheckText(path.With("address"), strings.ReplaceAll(*address, "\n", " "))...)
 	}
 	if phone != nil {
 		*phone = strings.TrimSpace(*phone)
-		errs = append(errs, checkLine(path, "phone", *phone)...)
+		errs = append(errs, apierror.CheckText(path.With("phone"), *phone)...)
 	}
 	if email != nil {
 		*email = strings.TrimSpace(*email)
@@ -244,14 +236,6 @@ func contact(path *huma.PathBuffer, address, phone, email *string) []error {
 		}
 	}
 	return errs
-}
-
-// checkLine refuses control characters. PostgreSQL cannot store NUL, so it would answer 500.
-func checkLine(path *huma.PathBuffer, name, value string) []error {
-	if strings.ContainsFunc(value, unicode.IsControl) {
-		return []error{invalid(path.With(name), unreadableText)}
-	}
-	return nil
 }
 
 // isEmail wants the address alone: the parser also takes "Name <a@b>".
@@ -263,14 +247,7 @@ func isEmail(value string) bool {
 // searchText trims the text of a query. A URL can also hold bytes that are no text.
 func searchText(q *string) []error {
 	*q = strings.TrimSpace(*q)
-	if unreadable(*q) {
-		return []error{invalid("query.q", unreadableText)}
-	}
-	return nil
-}
-
-func unreadable(text string) bool {
-	return !utf8.ValidString(text) || strings.ContainsFunc(text, unicode.IsControl)
+	return apierror.CheckText("query.q", *q)
 }
 
 func invalid(location, message string) error {

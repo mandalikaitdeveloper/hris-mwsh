@@ -13,7 +13,7 @@ import (
 func (s *Service) SetupSummary(ctx context.Context) (GroupSetupDTO, error) {
 	var out GroupSetupDTO
 	err := db.InCompanies(ctx, s.pool, func(ctx context.Context, tx pgx.Tx, companies *db.Companies) (err error) {
-		out = GroupSetupDTO{WithoutStructure: []SetupCompanyDTO{}, WithoutPeople: []SetupCompanyDTO{}} // it can run again
+		out = GroupSetupDTO{WithoutStructure: []SetupCompanyDTO{}, WithoutPeople: []SetupCompanyDTO{}, WithoutLocations: []SetupCompanyDTO{}} // it can run again
 		if out.GroupName, err = s.companies.GroupName(ctx, tx); err != nil {
 			return err
 		}
@@ -52,6 +52,13 @@ func (s *Service) addLacks(ctx context.Context, tx pgx.Tx, one company.Company, 
 	}
 	if people == 0 {
 		out.WithoutPeople = append(out.WithoutPeople, named)
+	}
+	locations, err := s.locations.CountActive(ctx, tx, one.ID)
+	if err != nil {
+		return err
+	}
+	if locations == 0 {
+		out.WithoutLocations = append(out.WithoutLocations, named)
 	}
 	return nil
 }

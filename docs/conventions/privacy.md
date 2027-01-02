@@ -90,6 +90,9 @@ question to the owner holds:
 Facts that hold for each choice: the device sends a claim, not a proof. The server time decides. The app asks for a
 permission of the phone only at the action that needs it (DS-EMP08). No tracking in the background.
 
+Decided (owner, 2027-01-02): an HR person who sets up a workplace can press "Lokasi Saat Ini". The page reads the position of that device once and stores
+only the point of the workplace (ADR 0029). This decision covers no employee.
+
 ## 6. Requests of a person
 
 An employee can ask to see, correct, or delete the own data. The clock of 3 × 24 hours starts with the request.

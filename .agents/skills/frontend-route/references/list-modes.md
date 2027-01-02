@@ -31,17 +31,11 @@ const feed = useInfiniteQuery(divisionQueries.feed(context, filters));
 const rows = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data]);
 ```
 
-```tsx
-<p aria-live="polite">{formatNumber(rows.length)} divisi dimuat</p>
-{feed.hasNextPage && (
-    <Button variant="outline" disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>
-        {feed.isFetchingNextPage ? "Memuat..." : "Muat Lagi"}
-    </Button>
-)}
-```
+Give the state to the `feed` of the shared `DataTable` (`frontend-ui/references/data-table.md`). Working code:
+`apps/hr-web/src/features/location/components/location-table.tsx`.
 
-- The button is always there: keyboard and screen reader need it. An `IntersectionObserver` on the last row may press it for
-  the user. Load one page per intersection, and none while a page loads.
+- The table does this: "Muat Lagi" for the keyboard and the screen reader, one page per arrival at the last row, and none while a
+  page loads.
 - Never load all pages in an effect.
 - Say how many rows are loaded. The API gives no total.
 - A failed next page keeps the rows and shows an `Alert` with "Coba Lagi" below them.
@@ -61,5 +55,5 @@ const virtual = useVirtualizer({
 
 - Only for hundreds of rows on one screen. The browser search (Ctrl+F) no longer finds the hidden rows.
 - Set `aria-rowcount` to `-1` (unknown total), and `aria-rowindex` on each row.
-- The virtual body belongs into the shared `DataTable` of `packages/ui`, not into a feature. Its pager is one replaceable part. Neither infinite mode
-  is built yet.
+- The virtual body belongs into the shared `DataTable` of `packages/ui`, not into a feature. This mode is not
+  built yet.

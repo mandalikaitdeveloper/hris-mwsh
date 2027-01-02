@@ -38,6 +38,12 @@ test.each([
     ["FILE_STORAGE_ORIGIN", "https://*.example.test/bucket/"], // one origin, nothing wider
     ["FILE_STORAGE_ORIGIN", "https://a.test/bucket/;script-src"],
     ["FILE_STORAGE_ORIGIN", "https:"],
+    ["MAP_STYLE_URL", "http://tiles.example.test/style"], // no encryption on the way to another machine
+    ["MAP_STYLE_URL", "https://*.example.test/style"], // it goes into the policy: one host, no wildcard
+    ["MAP_STYLE_URL", "https://a.test;script-src/style"],
+    ["MAP_STYLE_URL", "https://user:secret@tiles.example.test/style"], // the browser gets this address
+    ["MAP_STYLE_URL", "javascript:alert(1)"],
+    ["MAP_STYLE_URL", "/styles/liberty"],
 ])("a bad %s stops the server code (FS13)", async (name, value) => {
     process.env[name] = value;
     await expect(load()).rejects.toThrow(name);
@@ -54,5 +60,19 @@ test("the storage is optional; https works everywhere, http on this machine only
         vi.resetModules();
         process.env.FILE_STORAGE_ORIGIN = origin;
         expect((await load()).FILE_STORAGE_ORIGIN).toBe(origin);
+    }
+});
+
+test("the map is optional; https works everywhere, http on this machine only (ADR 0029)", async () => {
+    process.env.MAP_STYLE_URL = "";
+    expect((await load()).MAP_STYLE_URL).toBeUndefined();
+    for (const style of [
+        "https://tiles.example.test/styles/liberty",
+        "http://127.0.0.1:8080/style.json",
+        "http://localhost:8080/style.json",
+    ]) {
+        vi.resetModules();
+        process.env.MAP_STYLE_URL = style;
+        expect((await load()).MAP_STYLE_URL).toBe(style);
     }
 });

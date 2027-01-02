@@ -137,6 +137,19 @@ describe("migrations and queries", () => {
 
     test("D07 finds an ENUM, a time without a zone, and a float, but not in the tables of River", () => {
         expect(on("CREATE TYPE s AS ENUM ('a');\nCREATE TABLE t (\n    a TIMESTAMP NOT NULL,\n    b REAL,\n    c TIMESTAMPTZ, -- a timestamp\n    d timestamp with time zone\n);")).toEqual(["D07 m:2", "D07 m:4", "D07 m:5"]);
+        // A coordinate is a measurement, so only these two names pass, with this type and their own range.
+        const point = "latitude DOUBLE PRECISION CONSTRAINT a CHECK (latitude BETWEEN -90 AND 90),\n    longitude  DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180)";
+        expect(on(`CREATE TABLE t (\n    ${point}\n);`)).toEqual([]);
+        for (const column of [
+            "latitude DOUBLE PRECISION",
+            "latitude DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180)",
+            "latitude DOUBLE PRECISION CHECK (latitude BETWEEN -180 AND 180)",
+            "latitude REAL CHECK (latitude BETWEEN -90 AND 90)",
+            "longitude_fee DOUBLE PRECISION",
+            "amount DOUBLE PRECISION",
+        ]) {
+            expect(on(`CREATE TABLE t (\n    ${column}\n);`)).toEqual(["D07 m:3"]);
+        }
         expect(on("CREATE TYPE river_job_state AS ENUM ('a');\nCREATE TABLE river_job (\n    id bigint\n);")).toEqual([]);
     });
 
@@ -190,6 +203,10 @@ describe("time and transactions", () => {
             expect(service(line)).toEqual(["D18 modules/leave/service.go:4"]);
         }
         expect(ids({ "internal/platform/localtime/localtime.go": "package localtime\n\nvar z = time.LoadLocation(name)\n" })).toEqual([]);
+        // geozone holds the closed list of ADR 0014, so only the names are free there, not a clock.
+        const geozone = (line: string) => ids({ "internal/platform/geozone/geozone.go": `package geozone\n\n${line}\n` });
+        expect(geozone('const WIB = "Asia/Jakarta"')).toEqual([]);
+        expect(geozone("var z = time.FixedZone(name, 0)")).toEqual(["D18 platform/geozone/geozone.go:3"]);
         expect(service("t := now.In(zone).Truncate(time.Minute)")).toEqual([]);
     });
 

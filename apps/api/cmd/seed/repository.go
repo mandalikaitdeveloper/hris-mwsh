@@ -112,6 +112,43 @@ func insertDivision(ctx context.Context, tx pgx.Tx, d *seedDivision) error {
 		d.id, d.company.id, parent, d.name)
 }
 
+// hasLocations tells whether a seed Company has a Location. The policy shows one Company at a time.
+func hasLocations(ctx context.Context, tx pgx.Tx) (bool, error) {
+	for _, company := range companies {
+		if err := setCompany(ctx, tx, company.id); err != nil {
+			return false, err
+		}
+		found, err := exists(ctx, tx, `SELECT EXISTS (SELECT 1 FROM locations WHERE company_id = $1)`, company.id)
+		if err != nil || found {
+			return found, err
+		}
+	}
+	return false, nil
+}
+
+// insertLocation takes the postal code from the village and the zone from its province (location BR7, BR18).
+func insertLocation(ctx context.Context, tx pgx.Tx, l seedLocation) error {
+	if err := setCompany(ctx, tx, l.company.id); err != nil {
+		return err
+	}
+	var latitude, longitude *float64
+	var radiusM *int
+	if l.point != nil {
+		latitude, longitude, radiusM = &l.point.latitude, &l.point.longitude, &l.point.radiusM
+	}
+	return apply(ctx, tx, `
+		INSERT INTO locations (id, company_id, code, name, kind, address, district_code, village_code, postal_code, phone,
+			latitude, longitude, radius_m, time_zone, status)
+		SELECT $1, $2, $3, $4, $5, $6, v.district_code, v.code, v.postal_code, $9, $10, $11, $12, p.time_zone, $13
+		FROM villages v
+			JOIN districts d ON d.code = v.district_code
+			JOIN regencies r ON r.code = d.regency_code
+			JOIN provinces p ON p.code = r.province_code
+		WHERE v.district_code = $7 AND v.code = $8`,
+		l.id, l.company.id, l.code, l.name, l.kind, l.address, l.district, l.village, l.phone,
+		latitude, longitude, radiusM, l.status)
+}
+
 // insertCompanyRole makes the Jabatan with its keys. It returns false when the Jabatan exists, or when somebody deleted its
 // Division or its Position.
 func insertCompanyRole(ctx context.Context, tx pgx.Tx, r seedCompanyRole) (bool, error) {

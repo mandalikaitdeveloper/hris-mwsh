@@ -211,12 +211,13 @@ type SetupCompanyDTO struct {
 	Name string    `json:"name"`
 }
 
-// GroupSetupDTO is the state of the four setup steps (docs/modules/company/ui.md → Group start). It holds no person.
+// GroupSetupDTO is the state of the five setup steps (docs/modules/company/ui.md → Group start). It holds no person.
 type GroupSetupDTO struct {
 	GroupName        *string           `json:"group_name" doc:"Name of the Group, or null before the first save"`
 	ActiveCompanies  int               `json:"active_companies"`
 	WithoutStructure []SetupCompanyDTO `json:"without_structure" nullable:"false" doc:"Active Companies without a Jabatan, sorted by name"`
 	WithoutPeople    []SetupCompanyDTO `json:"without_people" nullable:"false" doc:"Active Companies in which no active Account holds a right by a Jabatan, sorted by name"`
+	WithoutLocations []SetupCompanyDTO `json:"without_locations" nullable:"false" doc:"Active Companies without an active Location, sorted by name"`
 }
 
 // checkPerson trims the name and the email that were sent, and stores the email in small letters (BR3). The tags already

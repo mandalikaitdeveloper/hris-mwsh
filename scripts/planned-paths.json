@@ -1,8 +1,7 @@
 {
   "paths": [
-    "apps/api/internal/platform/csvfile",
     "apps/api/internal/platform/imports",
-    "apps/api/internal/modules/location",
+    "apps/hr-web/src/features/location/import",
     "apps/hr-web/src/features/employee",
     "apps/hr-web/src/app/(app)/group/employees",
     "apps/hr-web/src/app/(app)/c/$companyId/employees"

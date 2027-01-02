@@ -271,7 +271,9 @@ const checkFile = (file: Source, hits: Hit[]): void => {
         if (!file.path.includes("/platform/localtime/")) {
             if (/\btime\.(?:Local\b|LoadLocation\(|FixedZone\()/.test(line)) add("D18", n, "zone in the code; use localtime.LoadZone with a name from data");
             if (/\.Truncate\(\s*24\s*\*\s*time\.Hour/.test(line)) add("D18", n, "this cuts at midnight UTC; use localtime.DateIn");
-            if (/"(?:Asia|Etc|Europe|America|Australia)\/\w+"/.test(file.text[index] ?? "")) add("D18", n, "zone name in the code; it comes from data");
+            // platform/geozone holds the closed list of ADR 0014: the names are a product rule there.
+            const listsZones = file.path.includes("/platform/geozone/");
+            if (!listsZones && /"(?:Asia|Etc|Europe|America|Australia)\/\w+"/.test(file.text[index] ?? "")) add("D18", n, "zone name in the code; it comes from data");
         }
         if (isRepository && /\bfmt\.Sprintf\(/.test(line)) add("D04", n, "Sprintf in a repository: never for SQL text", true);
         if (inModule && !isRepository && PGX_CALL.test(line)) add("A04", n, "query outside repository.go");
@@ -313,7 +315,11 @@ const checkMigration = (file: Sql, hits: Hit[]): string[] => {
         up.split("\n").forEach((line, index) => {
             if (/\bAS ENUM\b/i.test(line)) add("D07", index + 1, "ENUM; use TEXT with a named CHECK, which an index can serve under a policy (D20)");
             if (/\btimestamp\b(?!\s+with\s+time\s+zone)/i.test(line)) add("D07", index + 1, "time without a zone; use TIMESTAMPTZ or DATE");
-            if (/^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT");
+            // A coordinate is a measurement and no amount (data.md, D07). It needs its own range on the same line.
+            const isCoordinate =
+                /^\s*latitude\s+double precision\b.*\bCHECK \(latitude BETWEEN -90 AND 90\)/i.test(line) ||
+                /^\s*longitude\s+double precision\b.*\bCHECK \(longitude BETWEEN -180 AND 180\)/i.test(line);
+            if (!isCoordinate && /^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT, or for a coordinate the row of data.md with its range CHECK");
         });
     }
     for (const { line, text } of statementsOf(up)) {
