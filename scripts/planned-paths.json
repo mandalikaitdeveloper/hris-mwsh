@@ -1,6 +1,13 @@
 {
-  "paths": [
-    "packages/ui/src/components/print"
-  ],
-  "scripts": []
+    "paths": [
+        "packages/ui/src/components/print",
+        "apps/api/internal/platform/geozone",
+        "apps/api/internal/platform/geocode",
+        "apps/api/internal/modules/location",
+        "apps/hr-web/src/features/location/map",
+        "apps/hr-web/src/features/location/components",
+        "apps/hr-web/src/app/(app)/group/locations",
+        "apps/hr-web/src/app/(app)/c/$companyId/locations"
+    ],
+    "scripts": []
 }

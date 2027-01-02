@@ -106,7 +106,8 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with every ASSUMPTION row
+- Push: the plan branch after each finished stage (user), so that another machine can continue
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca
 - Orchestrator: claude:opus-5-6 (this session)
@@ -129,8 +130,9 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 
 ## GitHub
 
-- Milestone: `PENDING`
-- Issues: `PENDING`
+- Milestone: #1
+- Issues: contract #4, be-geo #5, be #6, fe-map #7, fe #8, docs #9
+- Branch cleanup: auto-delete (repo default)
 
 ## Ledger
 

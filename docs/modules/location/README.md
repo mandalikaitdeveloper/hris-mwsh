@@ -1,6 +1,6 @@
 # Location
 
-Status: designed
+Status: planned
 Plans: [2027-01-02-work-location](../../plans/2027-01-02-work-location.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0028](../../architecture/0028-map-and-address-search.md)
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the Locations of every Company)
