@@ -165,7 +165,8 @@ Role Grup: HR Pusat | Ubah @muted
 
 ### Import
 
-The wizard, its steps, and its endpoints equal the import of the module `location` (`docs/architecture/`, ADR 0030, on the branch of that module). Differences:
+The wizard, its steps, and its endpoints equal the import of the module `location`, which is on the branch
+`feature/work-location` on 2027-01-02. Differences:
 
 | Element | Employee |
 |---|---|

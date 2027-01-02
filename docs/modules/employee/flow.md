@@ -122,7 +122,7 @@ Company, the Employee, and the Jabatan `FOR SHARE`. A move takes the source Comp
 |---|---|---|---|
 | `employee.apply_due` | every 5 minutes | closes an Account and binds a move only while the row still waits; one transaction per Company, and one per move | the next run |
 | `employee.erase` | every night | `erased_at` is null and the last day is older than the setting | the next run |
-| `employee.import` | start of an import | the run ends once (ADR 0030) | River |
+| `employee.import` | start of an import | the run ends once, as in the import of `location` | River |
 
 - The worker of the import writes one Company in one transaction, up to 2 000 Employees, with one statement per table (D09). A row that became wrong since the
   preview ends the run as `failed` and nothing is stored (BR26).
