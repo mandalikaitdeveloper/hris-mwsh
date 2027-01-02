@@ -141,10 +141,11 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Position not exact | "Akurasi hanya sekitar 1.200 meter. Geser pin ke posisi yang benar." | accuracy above 200 m |
 | Position refused | "Browser tidak memberi izin lokasi. Buka izin lokasi di browser, atau cari tempatnya di peta." | no permission |
 | Position missing | "Lokasi perangkat tidak terdeteksi. Coba lagi, atau cari tempatnya di peta." | no position, or 10 seconds are over |
-| Position abroad | "Lokasi perangkat ini di luar Indonesia. Cari tempatnya di peta." | 422; the point stays as it was |
+| Position abroad | "Lokasi perangkat ini di luar Indonesia. Cari tempatnya di peta." | 422; the coordinates go back to the values from before the press; the radius stays |
 | Suggested address | "Alamat di titik ini: Jalan Malioboro 52-58, Suryatmajan, Danurejan, Kota Yogyakarta." · [Pakai Alamat Ini] | an address or a region was found |
 | Suggestion without a region | "Wilayah tidak dikenali. Pilih sendiri di kotak Wilayah." | an address without a region |
 | No suggestion | "Alamat di titik ini tidak ditemukan. Isi sendiri." | nothing found, or the service failed |
+| Suggestion, search busy | the text of "Search busy" | 429 |
 | Help of Radius | "50 sampai 1.000 meter." | with a point |
 | Help of Zona Waktu | "Terisi dari provinsi. Ubah hanya jika salah." | always |
 | Zone differs | "Zona waktu provinsi ini adalah WITA." | the chosen zone differs from the province |
