@@ -86,8 +86,7 @@ export type ListGridProps<T extends RowData> = Omit<PlainProps<T>, "Row"> & {
     /** The sort key of the API, with "-" for the descending order. */
     sort: string;
     onSort: (sort: string) => void;
-    /** Without one the list has no "Detail" column: its records have no page (DS-G04). */
-    detail?: Detail<T>;
+    detail: Detail<T>;
     selection?: Selection;
 };
 
@@ -201,17 +200,15 @@ export function ListGrid<T extends RowData>(props: GridProps<T>) {
                                     </HeadCell>
                                 );
                             })}
-                            {detail && (
-                                <HeadCell
-                                    data-column=""
-                                    data-fixed="right"
-                                    data-edge={rightEdge ? undefined : "right"}
-                                    className={cn(fixedHead, detailCell, !rightEdge && edgeLine.right)}
-                                    {...drag("", "right")}
-                                >
-                                    Detail
-                                </HeadCell>
-                            )}
+                            <HeadCell
+                                data-column=""
+                                data-fixed="right"
+                                data-edge={rightEdge ? undefined : "right"}
+                                className={cn(fixedHead, detailCell, !rightEdge && edgeLine.right)}
+                                {...drag("", "right")}
+                            >
+                                Detail
+                            </HeadCell>
                         </TableRow>
                     ))}
                 </TableHeader>
@@ -244,13 +241,9 @@ export function ListGrid<T extends RowData>(props: GridProps<T>) {
                                     </TableCell>
                                 );
                             })}
-                            {detail && (
-                                <TableCell
-                                    className={cn(cellBase, fixedCell, detailCell, !rightEdge && edgeLine.right)}
-                                >
-                                    <DetailButton row={row.original} name={nameOf(row.original)} detail={detail} />
-                                </TableCell>
-                            )}
+                            <TableCell className={cn(cellBase, fixedCell, detailCell, !rightEdge && edgeLine.right)}>
+                                <DetailButton row={row.original} name={nameOf(row.original)} detail={detail} />
+                            </TableCell>
                         </TableRow>
                     ))}
                 </TableBody>
