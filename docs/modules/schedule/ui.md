@@ -70,6 +70,10 @@ Belum ada jadwal | - | Ani | - | - | - | - | -
 | Selection | several names, or several days of one row | "Ubah yang Dipilih", at most 200 days at once | write | AC13 |
 | Line of warnings | opening hours without a person, short rest, a week above the limit | opens the cell | read | AC8, AC29, AC33 |
 
+Keyboard (DS-A02): the calendar is one Tab stop with the role `grid`. The arrow keys move between cells, Home and End go to the first and the last day, and Page Up and Page Down change the
+week. Enter opens the cell: the focus goes to its first name, the arrow keys move between names, Enter opens the menu of a name, and Esc goes back to the cell. Space selects a name or a cell, and
+"Ubah yang Dipilih" is the next Tab stop while something is selected. After a closed sheet the focus returns to the cell. A screen reader hears "Siang, Jumat 15 Januari, 2 orang".
+
 A drag of a name to another cell is a second way and never the only one. A person with a Jam Tetap is in the row of this Jam Kerja, so the calendar also works for an office.
 
 ### One day (sheet)
@@ -101,6 +105,18 @@ Batal @muted | Simpan @primary
 | Persetujuan | person, day, old and new value, who asked, reason | `GET …/proposals`; `POST …/proposals/{id}/approve`, `/reject` | write | AC18, AC34 |
 | Own open proposal | – | `POST …/proposals/{id}/withdraw` | write | AC34 |
 
+### Import (wizard: Unggah, Periksa, Hasil)
+
+| Element | Data shown (names) | Action → endpoint | Permission | AC |
+|---|---|---|---|---|
+| Unduh Template | – | `GET …/imports/template` | write | AC35 |
+| Table of the columns | name, required, example, help | `GET …/imports/columns` | write | AC35 |
+| Drop zone, Periksa Berkas | file name and size | `POST …/imports` | write | AC35 |
+| Periksa | counts of new, changed, and wrong rows; the first 100 wrong rows; the warnings | `GET …/imports/{import_id}` | write | AC35 |
+| Impor | disabled while a row is wrong | `POST …/imports/{import_id}/start` | write | AC35 |
+| Unduh Daftar Kesalahan | line, column, reason | `GET …/imports/{import_id}/rejected` | write | AC35 |
+| Hasil | counts, or the failure | `GET …/imports/{import_id}` every 2 s until the end | write | AC35 |
+
 ### One person, one month
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
@@ -129,6 +145,7 @@ Batal @muted | Simpan @primary
 | Shifts, for the way Shift | code, name, hours, break, tolerance, "Selesai Besok" | – | write | AC4, AC16, AC31 |
 | Target, for the way Bebas | hours and minutes, working days | – | write | AC5 |
 | Total of each week | computed, with the warnings | `POST …/work-hours/check` | write | AC8, AC32 |
+| Page of one | each field of the version of today, the later versions | `GET …/work-hours/{id}` | read | AC2, AC9 |
 | Save | `name`, `way`, `valid_from`, content, `version` | `POST …/work-hours`, `PUT …/work-hours/{id}` | write | AC7, AC9 |
 | Nonaktifkan, Aktifkan, Hapus | – | `POST …/deactivate`, `/activate`, `DELETE` | write | AC31 |
 | Later versions | each start date; a later one can be taken back | `DELETE …/work-hours/{id}/versions/{valid_from}` | write | AC9 |
@@ -142,7 +159,15 @@ Tab "Berlaku Untuk": one table per level, in the order that wins: Karyawan, Jaba
 | Jam buka | Location, weekday, open, close | `GET`, `PUT …/opening-hours/{location_id}` | write | AC33 |
 | Jarak istirahat | hours between two shifts, 0 to 24 | `GET`, `PUT …/schedule-settings` | write | AC29 |
 
-The Group mode shows only the level Perusahaan, one row per Company, and only shared Jam Kerja.
+The Group mode uses the same parts with these endpoints. It shows only the level Perusahaan, one row per Company, and only shared Jam Kerja.
+
+| Element | Action → endpoint | Permission | AC |
+|---|---|---|---|
+| List; page of one | `GET /hr/group/work-hours`, `GET /hr/group/work-hours/{id}` | `work_hours_setup:read` | AC2 |
+| Total and warnings | `POST /hr/group/work-hours/check` | `work_hours_setup:write` | AC8 |
+| Save; take back a later version | `POST /hr/group/work-hours`, `PUT /hr/group/work-hours/{id}`, `DELETE /hr/group/work-hours/{id}/versions/{valid_from}` | `work_hours_setup:write` | AC2, AC9 |
+| Nonaktifkan, Aktifkan, Hapus | `POST /hr/group/work-hours/{id}/deactivate`, `/activate`, `DELETE /hr/group/work-hours/{id}` | `work_hours_setup:write` | AC31 |
+| Berlaku Untuk | `GET`, `PUT /hr/group/work-hours/defaults` | `work_hours_setup:read`, `:write` | AC10 |
 
 ### Holidays
 

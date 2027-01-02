@@ -27,24 +27,44 @@ Example: PT A · "Shift Outlet" with Pagi 10.00 to 18.00 and Siang 14.00 to 22.0
 
 | Table | Purpose | Owner | Key constraints | Indexes |
 |---|---|---|---|---|
-| `work_hours` | A Jam Kerja: name, way, state, `version` | company, or none for a shared one ([ADR 0032](../../architecture/0032-shared-work-hours.md)) | way and state from closed lists; `work_hours_name_uq`: `(company_id, lower(name))`, null equal to null | the unique one |
-| `work_hours_versions` | Content from a date: number of weeks, first Monday, tolerance, target | as its parent | `work_hours_versions_from_uq`: one per Jam Kerja and `valid_from`; weeks 1 to 4; the anchor is a Monday; tolerance 0 to 240; target exactly for Bebas | the unique one |
-| `work_hours_days` | One weekday of one week: hours, break, place | as its parent | PK version, week, weekday; hours for Jam Tetap only; the break is shorter than the work | – |
+| `work_hours` | A Jam Kerja: name, way, state, `version` | company, or none for a shared one ([ADR 0032](../../architecture/0032-shared-work-hours.md)) | `work_hours_name_uq`: `(company_id, lower(name))`, null equal to null | the unique one |
+| `work_hours_versions` | Content with `valid_from` and `valid_to`: number of weeks, first Monday, tolerance, target | as its parent | `work_hours_versions_span_uq`: no overlap per Jam Kerja (`WITHOUT OVERLAPS`, D19) | the unique one |
+| `work_hours_days` | One weekday of one week: hours, break, place | as its parent | PK version, week, weekday | – |
 | `work_shifts` | A shift: code, name, state | as its parent | `work_shifts_code_uq`: one code per Jam Kerja, without capitals | the unique one |
-| `work_shift_versions` | Hours, break, tolerance, place from a date | as its parent | `work_shift_versions_from_uq`; at most 16 hours | the unique one |
-| `work_hours_defaults` | The Jam Kerja of one level: Company, Division, kind of Location, Jabatan, or Employee, with dates | company | exactly the target column of its level is set; `work_hours_defaults_span_ex`: no overlap per level and target; composite foreign keys to the target | `(company_id, work_hours_id)`; the targets |
-| `schedule_days` | The value of one person and day: shift, own hours, off, or place only; `version` | company | PK `(company_id, employee_id, work_date)`; the columns fit the value | `(company_id, work_date)` |
+| `work_shift_versions` | Hours, break, tolerance, place with `valid_from` and `valid_to` | as its parent | `work_shift_versions_span_uq`: no overlap per shift | the unique one |
+| `work_hours_defaults` | The Jam Kerja of one level: Company, Division, kind of Location, Jabatan, or Employee, with dates | company | `work_hours_defaults_span_ex`: no overlap per level and target; composite foreign keys to the target | `(company_id, work_hours_id)`; the targets |
+| `schedule_days` | The value of one person and day: shift, own hours, off, or place only; `version` | company | PK `(company_id, employee_id, work_date)` | `(company_id, work_date)` |
 | `schedule_day_changes` | History: old and new value, actor, reason, time | company | append-only | `(company_id, employee_id, id)`; `(company_id, work_date)` |
 | `schedule_proposals` | A change of the own begun day, and its decision; a swap holds both people | company | `schedule_proposals_open_uq`: one open per person and day, through `schedule_proposal_days`; `schedule_proposals_decider_ck`: the decider is not the proposer | `(company_id, status, created_at)` |
 | `schedule_proposal_days` | The pairs of a proposal with old version and new value | company | PK proposal, person, day; the partial unique rule above | the unique one |
 | `location_opening_hours` | Opening hours per weekday | company | PK `(company_id, location_id, weekday)` | – |
-| `schedule_settings` | Rest between shifts | company | PK `company_id`; 0 to 24 hours, 11 at first | – |
+| `schedule_settings` | Rest between shifts | company | PK `company_id`; 11 hours at first | – |
 | `holidays` | The list of the Group: date, name, kind, active, source, key and date of the source, `edited_at` | group | `holidays_date_uq`: one active per date and kind; `holidays_source_uq`: one per source and key | `(year)` by the unique one |
 | `holiday_changes` | A moved or missing day that waits | group | `holiday_changes_open_uq`: one open per holiday | – |
 | `holiday_syncs` | One run: source, start, end, outcome, counts | group | one running per source (partial unique) | `(source, started_at)` |
-| `company_holidays` | The decision of a Company for a day of the Group, or an own day | company | `company_holidays_holiday_uq`: one decision per holiday; `company_holidays_date_uq`: one day off per date; the columns fit the decision | the unique ones |
+| `company_holidays` | The decision of a Company for a day of the Group, or an own day | company | `company_holidays_holiday_uq`: one decision per holiday; `company_holidays_date_uq`: one day off per date | the unique ones |
 
 Each table with the owner `company` has forced row level security (D16).
+
+## Named checks (D13)
+
+| Invariant | Constraint |
+|---|---|
+| The way is Jam Tetap, Shift, or Bebas; the state is active or inactive | `work_hours_way_ck`, `work_hours_status_ck`, `work_shifts_status_ck` |
+| 1 to 4 weeks from a Monday (BR3) | `work_hours_versions_weeks_ck`, `work_hours_versions_anchor_ck` |
+| Tolerance 0 to 240 minutes (BR7) | `work_hours_versions_tolerance_ck`, `work_shift_versions_tolerance_ck` |
+| A target of 1 minute to 16 hours exists exactly for Bebas (BR5) | `work_hours_versions_target_ck`; the way stands in the version, with a composite foreign key to its parent |
+| Week 1 to 4, weekday 1 to 7 | `work_hours_days_week_ck`, `work_hours_days_weekday_ck` |
+| Start and end come together; the end is after the start or has "selesai besok"; at most 16 hours | `work_hours_days_hours_ck`, `work_shift_versions_hours_ck`, `schedule_days_hours_ck` |
+| The break is 0 or more and shorter than the work | `work_hours_days_break_ck`, `work_shift_versions_break_ck`, `schedule_days_break_ck` |
+| The place is WFO or WFA (BR6) | `work_hours_days_place_ck`, `work_shift_versions_place_ck`, `schedule_days_place_ck` |
+| A level has exactly its own target (BR10) | `work_hours_defaults_target_ck` |
+| A value "shift" has a shift and no hours, "hours" has hours and no shift, "off" has neither, "place" has a place only (BR13) | `schedule_days_value_ck`, and the same rule on a proposal: `schedule_proposal_days_value_ck` |
+| A decided proposal has a decider and a time, an open one has none; a rejection has a reason | `schedule_proposals_decision_ck` |
+| Opening before closing, or "sampai besok" | `location_opening_hours_hours_ck` |
+| Rest of 0 to 24 hours (BR30) | `schedule_settings_rest_ck` |
+| Kind and source of a holiday from closed lists | `holidays_kind_ck`, `holidays_source_ck` |
+| "moved" has a date, "off" and "working" have none, an own day has a name and no holiday (BR26) | `company_holidays_decision_ck` |
 
 ## How a day is computed
 

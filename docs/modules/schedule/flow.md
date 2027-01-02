@@ -77,8 +77,19 @@ sequenceDiagram
 
 ## Locks (D14)
 
-One order for every operation, after the locks of the module `employee`: the Jam Kerja, then the people `FOR SHARE` in the order of their ids with one advisory lock per person, then the proposal, then the
-days. A change of a level or a version takes the Jam Kerja only. A holiday of the Group takes its own row.
+One order holds for both modules. It continues the order of the module `employee` (the row of the system role, the Account, the structure, the numbers, the Employee, the Jabatan) and never goes back:
+
+| # | Lock | Kind | Guards |
+|---|---|---|---|
+| 1 | the Employees of the request | rows, `FOR SHARE`, in the order of their ids | the employment does not end, and nobody is erased, during a save |
+| 2 | `schedule.person` with the id of each Employee | advisory, in the same order | overlap of two shifts, one value per day, one open proposal |
+| 3 | the Jam Kerja and shifts of the request | rows, `FOR SHARE`, in the order of their ids. A change of a Jam Kerja takes its row `FOR UPDATE` and no lock of a person | a shift does not become inactive while it is set |
+| 4 | the proposal | row, `FOR UPDATE` | one decision |
+| 5 | the days | the write itself, with the version | a stale save |
+
+- The erasure of the module `employee` holds the Employee `FOR UPDATE` and then calls this module. The called function takes lock 2 and deletes the days. It takes no Jam Kerja, so it stays in the order.
+- A level takes the row of its Jam Kerja only. A holiday of the Group takes its own row only.
+- Race tests: a save against an end of the employment, against an erasure, and against a change of the Jam Kerja; a swap against a swap of the same people in the other order.
 
 A change of a Jam Kerja, a level, or a holiday starts after today, except a holiday. So it changes no begun day. A holiday that changes today or a past day tells the listeners its days for each
 Company that follows it, one transaction per Company, through a job.

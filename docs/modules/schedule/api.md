@@ -17,7 +17,10 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 | GET | `/hr/schedule/people/{employee_id}/changes` | History, keyset | read | 200 | – |
 | GET | `/hr/schedule/proposals` | Open proposals | write | 200 | – |
 | POST | `/hr/schedule/proposals/{proposal_id}/approve`, `/reject`, `/withdraw` | Decide, or take back | write | 200 | 409 |
-| GET, POST | `/hr/schedule/imports/template`, `/columns`, `/hr/schedule/imports`, `/{import_id}`, `/{import_id}/start`, `/{import_id}/rejected` | Import, as in the modules `location` and `employee` | write | 200, 201, 202 | 409, 413, 429, 503 |
+| GET | `/hr/schedule/imports/template`, `/hr/schedule/imports/columns` | CSV with the header; the columns | write | 200 | – |
+| POST | `/hr/schedule/imports` | Upload and check a file | write | 201 | 409, 413, 429, 503 |
+| GET | `/hr/schedule/imports/{import_id}`, `/hr/schedule/imports/{import_id}/rejected` | State and wrong rows; CSV of them | write | 200 | – |
+| POST | `/hr/schedule/imports/{import_id}/start` | Start | write | 202 | 409 |
 | GET | `/hr/work-hours`, `/hr/work-hours/{id}` | List, one with its versions | `work_hours:read` | 200 | – |
 | POST | `/hr/work-hours/check` | Totals and warnings; stores nothing | `work_hours:write` | 200 | – |
 | POST, PUT | `/hr/work-hours`, `/hr/work-hours/{id}` | Add; a new version from a date | `work_hours:write` | 201, 200 | 409 |
@@ -33,7 +36,12 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 
 | Method | Path | Purpose | Permission | Success | More errors |
 |---|---|---|---|---|---|
-| all | `/hr/group/work-hours…` | The same operations for shared Jam Kerja, without opening hours and settings | `work_hours_setup:read`, `:write` | as above | 409 |
+| GET | `/hr/group/work-hours`, `/hr/group/work-hours/{id}` | Shared Jam Kerja: list, one with its versions | `work_hours_setup:read` | 200 | – |
+| POST | `/hr/group/work-hours/check` | Totals and warnings; stores nothing | `work_hours_setup:write` | 200 | – |
+| POST, PUT | `/hr/group/work-hours`, `/hr/group/work-hours/{id}` | Add; a new version from a date | `work_hours_setup:write` | 201, 200 | 409 |
+| DELETE | `/hr/group/work-hours/{id}/versions/{valid_from}` | Take back a later version | `work_hours_setup:write` | 204 | 409 |
+| POST | `/hr/group/work-hours/{id}/deactivate`, `/activate` | State | `work_hours_setup:write` | 200 | 409 |
+| DELETE | `/hr/group/work-hours/{id}` | Delete an unused one | `work_hours_setup:write` | 204 | 409 |
 | GET, PUT | `/hr/group/work-hours/defaults` | The level Company of each Company | `work_hours_setup:read`, `:write` | 200 | 409 |
 | GET | `/hr/group/holidays` | List, sources, waiting changes | `holiday_setup:read` | 200 | – |
 | POST, PUT, DELETE | `/hr/group/holidays`, `/hr/group/holidays/{holiday_id}` | Add, change, switch off | `holiday_setup:write` | 201, 200, 204 | 409 |
