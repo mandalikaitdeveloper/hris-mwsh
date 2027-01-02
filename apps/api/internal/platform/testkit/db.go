@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // the driver of goose
-	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/platform/db"
@@ -64,7 +63,7 @@ func NewDB(t *testing.T) *DB {
 func ensureTemplate(t *testing.T, ownerURL string) string {
 	t.Helper()
 	ctx := t.Context()
-	name := prefix + "template_" + migrationsHash(t)
+	name := prefix + "template_" + filesHash(t, migrations.Files)
 	conn, err := pgx.Connect(ctx, ownerURL)
 	require.NoError(t, err, "PostgreSQL must run")
 	defer func() { _ = conn.Close(context.WithoutCancel(ctx)) }() // the lock ends with the connection
@@ -91,23 +90,25 @@ func migrate(t *testing.T, databaseURL string) {
 	conn, err := sql.Open("pgx", databaseURL)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, conn.Close()) }()
-	provider, err := goose.NewProvider(goose.DialectPostgres, conn, migrations.Files)
+	provider, err := migrations.NewProvider(conn)
 	require.NoError(t, err)
 	_, err = provider.Up(t.Context())
 	require.NoError(t, err)
 }
 
-func migrationsHash(t *testing.T) string {
+// filesHash covers the name and the content of every file, so a changed SQL, Go, or data file makes a new template.
+func filesHash(t *testing.T, fsys fs.FS) string {
 	t.Helper()
 	sum := sha256.New()
-	files, err := fs.Glob(migrations.Files, "*.sql") // sorted
-	require.NoError(t, err)
-	for _, file := range files {
-		content, err := migrations.Files.ReadFile(file)
-		require.NoError(t, err)
-		sum.Write([]byte(file))
+	require.NoError(t, fs.WalkDir(fsys, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := fs.ReadFile(fsys, path)
+		sum.Write([]byte(path))
 		sum.Write(content)
-	}
+		return err
+	}))
 	return hex.EncodeToString(sum.Sum(nil))[:12]
 }
 

@@ -22,7 +22,7 @@ func newProvider(t *testing.T, kit *testkit.DB) *goose.Provider {
 	conn, err := sql.Open("pgx", kit.Owner.Config().ConnString())
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, conn.Close()) })
-	provider, err := goose.NewProvider(goose.DialectPostgres, conn, migrations.Files)
+	provider, err := migrations.NewProvider(conn)
 	require.NoError(t, err)
 	return provider
 }

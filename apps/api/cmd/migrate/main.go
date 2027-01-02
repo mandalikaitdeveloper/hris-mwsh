@@ -38,7 +38,7 @@ func run(ctx context.Context, url string) (err error) {
 	if err != nil {
 		return err
 	}
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.Files, goose.WithSessionLocker(locker))
+	provider, err := migrations.NewProvider(db, goose.WithSessionLocker(locker))
 	if err != nil {
 		return err
 	}

@@ -36,10 +36,14 @@ var wanted = map[string]grants{
 	"divisions":         {table: "SELECT INSERT DELETE", columns: "name parent_id updated_at version"},
 	"positions":         {table: "SELECT INSERT DELETE", columns: "name rank updated_at version"},
 	"locations": {
-		table:   "SELECT INSERT DELETE",
-		columns: "address code kind latitude longitude name phone province_code radius_m status time_zone updated_at version",
+		table: "SELECT INSERT DELETE",
+		columns: "address code district_code kind latitude longitude name phone postal_code radius_m status time_zone " +
+			"updated_at version village_code",
 	},
 	"provinces":             {table: "SELECT"},
+	"regencies":             {table: "SELECT"},
+	"districts":             {table: "SELECT"},
+	"villages":              {table: "SELECT"},
 	"company_roles":         {table: "SELECT INSERT DELETE", columns: "updated_at version"},
 	"company_role_keys":     {table: "SELECT INSERT DELETE"},
 	"account_company_roles": {table: "SELECT INSERT DELETE", columns: "role_id updated_at"},

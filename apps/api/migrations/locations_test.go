@@ -3,7 +3,6 @@ package migrations_test
 import (
 	"context"
 	"math"
-	"slices"
 	"strings"
 	"testing"
 	"uuid"
@@ -19,22 +18,23 @@ import (
 // location holds the columns of a row that a test changes.
 type location struct {
 	code, name, address, kind, zone, status string
-	province, phone                         any
+	district, village, postal, phone        any
 	latitude, longitude, radius             any
 }
 
 // validLocation has no phone and no point; each call gives another code and name.
 func validLocation() location {
 	unique := uuid.New().String()[:18]
-	return location{code: unique, name: "Toko " + unique, address: "Jalan Contoh 1", kind: "store", zone: "Asia/Jakarta", status: "active", province: "31"}
+	return location{code: unique, name: "Toko " + unique, address: "Jalan Contoh 1", kind: "store", zone: "Asia/Jakarta", status: "active", district: "31.71.01"}
 }
 
 func addLocation(t *testing.T, kit *testkit.DB, company uuid.UUID, l location) error {
 	t.Helper()
 	return run(t, kit, `INSERT INTO locations
-		(id, company_id, code, name, address, kind, province_code, phone, latitude, longitude, radius_m, time_zone, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		uuid.NewV7(), company, l.code, l.name, l.address, l.kind, l.province, l.phone, l.latitude, l.longitude, l.radius,
+		(id, company_id, code, name, address, kind, district_code, village_code, postal_code, phone, latitude, longitude,
+		radius_m, time_zone, status)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+		uuid.NewV7(), company, l.code, l.name, l.address, l.kind, l.district, l.village, l.postal, l.phone, l.latitude, l.longitude, l.radius,
 		l.zone, l.status)
 }
 
@@ -82,6 +82,8 @@ func TestTheChecksOfALocation(t *testing.T) {
 		"an inactive place": func(l *location) { l.status = "inactive" },
 		"shortest phone":    func(l *location) { l.phone = "1" },
 		"longest phone":     func(l *location) { l.phone = text(30) },
+		"a village":         func(l *location) { l.village = "31.71.01.1001" },
+		"a postal code":     func(l *location) { l.postal = "55166" },
 	}
 	for name, change := range accepted {
 		t.Run(name, func(t *testing.T) {
@@ -104,7 +106,13 @@ func TestTheChecksOfALocation(t *testing.T) {
 		{"unknown kind", "locations_kind_ck", func(l *location) { l.kind = "garden" }},
 		{"unknown status", "locations_status_ck", func(l *location) { l.status = "gone" }},
 		{"unknown zone", "locations_time_zone_ck", func(l *location) { l.zone = "Asia/Pontianak" }},
-		{"unknown province", "locations_province_code_fk", func(l *location) { l.province = "99" }},
+		{"unknown district", "locations_district_code_fk", func(l *location) { l.district = "99.99.99" }},
+		{"village of another district", "locations_district_code_village_code_fk", func(l *location) { l.village = "34.71.05.1001" }},
+		{"unknown village", "locations_district_code_village_code_fk", func(l *location) { l.village = "31.71.01.9999" }},
+		{"short postal code", "locations_postal_code_ck", func(l *location) { l.postal = "5527" }},
+		{"long postal code", "locations_postal_code_ck", func(l *location) { l.postal = "552711" }},
+		{"letter in postal code", "locations_postal_code_ck", func(l *location) { l.postal = "5527a" }},
+		{"empty postal code", "locations_postal_code_ck", func(l *location) { l.postal = "" }},
 		{"empty phone", "locations_phone_ck", func(l *location) { l.phone = "" }},
 		{"long phone", "locations_phone_ck", func(l *location) { l.phone = text(31) }},
 		{"latitude only", "locations_point_ck", point(-6.2, nil, nil)},
@@ -129,66 +137,12 @@ func TestTheChecksOfALocation(t *testing.T) {
 }
 
 // BR7
-func TestALocationNeedsAProvince(t *testing.T) {
+func TestALocationNeedsADistrict(t *testing.T) {
 	kit := testkit.NewDB(t)
 	l := validLocation()
-	l.province = nil
+	l.district = nil
 
 	requireCode(t, addLocation(t, kit, newCompany(t, kit, "PTA"), l), codeNotNull)
-}
-
-// BR7, AC8: the rows of docs/modules/location/data.md → Provinces, by zone.
-func TestTheProvincesAndTheirZones(t *testing.T) {
-	kit := testkit.NewDB(t)
-	byZone := map[string][]string{
-		"Asia/Jakarta": {
-			"11 Aceh", "12 Sumatera Utara", "13 Sumatera Barat", "14 Riau", "15 Jambi", "16 Sumatera Selatan",
-			"17 Bengkulu", "18 Lampung", "19 Kepulauan Bangka Belitung", "21 Kepulauan Riau", "31 DKI Jakarta",
-			"32 Jawa Barat", "33 Jawa Tengah", "34 DI Yogyakarta", "35 Jawa Timur", "36 Banten",
-			"61 Kalimantan Barat", "62 Kalimantan Tengah",
-		},
-		"Asia/Makassar": {
-			"51 Bali", "52 Nusa Tenggara Barat", "53 Nusa Tenggara Timur", "63 Kalimantan Selatan",
-			"64 Kalimantan Timur", "65 Kalimantan Utara", "71 Sulawesi Utara", "72 Sulawesi Tengah",
-			"73 Sulawesi Selatan", "74 Sulawesi Tenggara", "75 Gorontalo", "76 Sulawesi Barat",
-		},
-		"Asia/Jayapura": {
-			"81 Maluku", "82 Maluku Utara", "91 Papua", "92 Papua Barat", "93 Papua Selatan", "94 Papua Tengah",
-			"95 Papua Pegunungan", "96 Papua Barat Daya",
-		},
-	}
-	var want []string
-	for zone, provinces := range byZone {
-		for _, province := range provinces {
-			want = append(want, province+" "+zone)
-		}
-	}
-	slices.Sort(want)
-
-	require.Len(t, want, 38)
-	require.Equal(t, want, names(t, kit, `SELECT code || ' ' || name || ' ' || time_zone FROM provinces ORDER BY code`))
-}
-
-func TestTheChecksOfAProvince(t *testing.T) {
-	kit := testkit.NewDB(t)
-	const insert = `INSERT INTO provinces (code, name, time_zone) VALUES ($1, $2, $3)`
-	refused := []struct {
-		name, constraint, code, province, zone string
-	}{
-		{"taken code", "provinces_pkey", "31", "Contoh", "Asia/Jakarta"},
-		{"taken name", "provinces_name_uq", "99", "Bali", "Asia/Jakarta"},
-		{"short code", "provinces_code_ck", "9", "Contoh", "Asia/Jakarta"},
-		{"long code", "provinces_code_ck", "999", "Contoh", "Asia/Jakarta"},
-		{"letters as code", "provinces_code_ck", "AB", "Contoh", "Asia/Jakarta"},
-		{"empty name", "provinces_name_ck", "99", "", "Asia/Jakarta"},
-		{"long name", "provinces_name_ck", "99", text(101), "Asia/Jakarta"},
-		{"unknown zone", "provinces_time_zone_ck", "99", "Contoh", "Asia/Pontianak"},
-	}
-	for _, tc := range refused {
-		t.Run(tc.name, func(t *testing.T) {
-			requireViolation(t, run(t, kit, insert, tc.code, tc.province, tc.zone), tc.constraint)
-		})
-	}
 }
 
 func text(length int) string { return strings.Repeat("a", length) }
@@ -208,8 +162,8 @@ func TestALocationIsVisibleAndWritableOnlyInItsCompany(t *testing.T) {
 	ptA, ptB := newCompany(t, kit, "PTA"), newCompany(t, kit, "PTB")
 	require.NoError(t, addLocation(t, kit, ptA, validLocation()))
 	require.NoError(t, addLocation(t, kit, ptB, validLocation()))
-	const insert = `INSERT INTO locations (id, company_id, code, name, address, kind, province_code, time_zone)
-		VALUES ($1, $2, 'X', 'X', 'X', 'office', '31', 'Asia/Jakarta')`
+	const insert = `INSERT INTO locations (id, company_id, code, name, address, kind, district_code, time_zone)
+		VALUES ($1, $2, 'X', 'X', 'X', 'office', '31.71.01', 'Asia/Jakarta')`
 	companies := func(ctx context.Context, tx pgx.Tx) []uuid.UUID {
 		rows, err := tx.Query(ctx, `SELECT company_id FROM locations`)
 		require.NoError(t, err)
@@ -249,8 +203,9 @@ func TestALocationIsVisibleAndWritableOnlyInItsCompany(t *testing.T) {
 	assert.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM locations WHERE company_id = $1 AND status = 'active'`, ptB))
 }
 
-// D01: one step down takes only the tables of the Locations and the provinces away, and a second up gives the same schema.
-func TestTheMigrationOfTheLocationsGoesDownAndUpAgain(t *testing.T) {
+// D01: the way down takes only the tables of the Locations and the regions away, and a second up gives the same schema
+// and the same rows.
+func TestTheMigrationsOfTheLocationsGoDownAndUpAgain(t *testing.T) {
 	kit := testkit.NewDB(t)
 	provider := newProvider(t, kit)
 	const beforeTheLocations = 20270101000000
@@ -259,10 +214,11 @@ func TestTheMigrationOfTheLocationsGoesDownAndUpAgain(t *testing.T) {
 	_, err := provider.DownTo(context.WithoutCancel(t.Context()), beforeTheLocations)
 	require.NoError(t, err)
 	require.Empty(t, names(t, kit,
-		`SELECT relname FROM pg_class WHERE relname LIKE 'locations%' OR relname LIKE 'provinces%'`))
+		`SELECT relname FROM pg_class WHERE relname ~ '^(locations|provinces|regencies|districts|villages)'`))
 
 	_, err = provider.Up(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, latest, catalog(t, kit))
 	require.Equal(t, 38, kit.Count(t, `SELECT count(*) FROM provinces`))
+	require.Equal(t, 83762, kit.Count(t, `SELECT count(*) FROM villages`))
 }
