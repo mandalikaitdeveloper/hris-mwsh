@@ -101,6 +101,9 @@ Notes:
   files too.
 - N17, search (T18): the text becomes words of letters and digits, and only these words form the parameter of `to_tsquery('simple', …)`. So no operator of a person reaches it. `/regions`
   replaces `/provinces` of T5, which no client uses yet.
+- N18, T13 in two parts (user, 2027-01-02: more parallel work): T13a makes the parts of the form as new files on the branch `fe-form`, beside T12 and T10. It adds no
+  route, and takes the map as a slot. T13b runs on `fe` after the merge of `fe-form` and `fe-map`: the routes, the links of the list, the map in its slot, and the visual checks. The security
+  gate and the CODE review of `fe` cover both parts.
 
 ## Proof of each rule
 
@@ -136,6 +139,7 @@ Notes:
 | be | claude:sonnet | `feature/work-location-be` | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/`, after the contract SHA | `apps/hr-web/`, `packages/`, the other backend folders |
 | fe-map | claude:sonnet | `feature/work-location-fe-map` | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example`, `apps/hr-web/src/features/location/map/` | every other path |
 | fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts`, the files `data-table*` of `packages/ui/src/components/` | `apps/api/`, every other path of `packages/`, the files of `fe-map` |
+| fe-form | claude:sonnet | `feature/work-location-fe-form`, from `5bc0de1` | only new files: `apps/hr-web/src/features/location/location.form*.ts`, and in `components/` there `location-form*`, `region-box*`, `place-search*`, `location-actions*` (N18) | every other path |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
 Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` each start from the Contract SHA and wait for none of the others:
