@@ -138,6 +138,7 @@ test("AC31: the press fills Alamat, Wilayah, Kode Pos, and Zona Waktu; the focus
     expect(screen.getByRole("radio", { name: "WITA" }).getAttribute("aria-checked")).toBe("true");
     screen.getByText("Suryatmajan", { selector: "dd" });
     screen.getByText("Danurejan", { selector: "dd" });
+    expect(screen.getByRole("combobox", { name: "Wilayah: Suryatmajan, Danurejan" })).toBeDefined();
     expect(screen.queryByText(TEXT)).toBeNull();
     expect(apply()).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(field("Alamat")));
@@ -152,6 +153,7 @@ test("a region without an address fills the region only; a missing village and p
     expect(value("Alamat")).toBe(RECORD.address);
     expect(value("Kode Pos")).toBe("");
     screen.getByText("Danurejan", { selector: "dd" });
+    screen.getByRole("combobox", { name: "Wilayah: Kecamatan Danurejan" });
     // Without an address the focus goes to the box Wilayah.
     await waitFor(() => expect(document.activeElement?.getAttribute("role")).toBe("combobox"));
 });

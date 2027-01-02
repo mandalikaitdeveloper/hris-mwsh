@@ -31,6 +31,8 @@ type Props = {
     searchLabel: string;
     /** The text of the button while `value` names no option. */
     placeholder?: string;
+    /** The value that the button shows while `value` names no option, for a caller that keeps `value` empty. */
+    valueText?: string;
     emptyText: string;
     value: string;
     onChange: (value: string) => void;
@@ -75,7 +77,7 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 export function SearchChoice(props: Props) {
     const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName, trigger } =
         props;
-    const { placeholder = "", onSearch, busy = false, defaultOpen = false, status } = props;
+    const { placeholder = "", valueText, onSearch, busy = false, defaultOpen = false, status } = props;
     const id = useId();
     const [open, setOpen] = useState(defaultOpen);
     const [query, setQuery] = useState("");
@@ -91,7 +93,8 @@ export function SearchChoice(props: Props) {
     const listed = all.find((option) => option.value === value);
     if (listed && (listed.value !== known?.value || listed.label !== known.label)) setKnown(listed);
     const chosen = listed ?? (onSearch && known?.value === value ? known : undefined);
-    const current = chosen?.label ?? placeholder;
+    const named = chosen?.label ?? valueText;
+    const current = named ?? placeholder;
     // With one entry there is nothing to choose. The text keeps the box of the button, so nothing around it jumps.
     const only = !trigger && !onSearch && all.length === 1 ? all[0] : undefined;
     if (only)
@@ -174,7 +177,9 @@ export function SearchChoice(props: Props) {
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         {chosen?.picture && <Mark picture={chosen.picture} />}
-                        <span className={cn("truncate", !chosen && "text-muted-foreground")}>{current}</span>
+                        <span className={cn("truncate", named === undefined && "text-muted-foreground")}>
+                            {current}
+                        </span>
                     </span>
                     <ChevronsUpDown aria-hidden className="size-4 text-muted-foreground" />
                 </Button>

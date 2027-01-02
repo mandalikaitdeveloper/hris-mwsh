@@ -24,7 +24,6 @@ const ALL = ["location:read", "location:write", "location:delete"];
 const inactive: LocationRecord = { ...RECORD, status: "inactive" };
 const district: Region = { ...REGION, village_code: null, village_name: null, postal_code: null };
 const bali: Region = { ...district, district_code: "51.03.01", district_name: "Kuta", time_zone: "Asia/Makassar" };
-const BOX = "Wilayah: Cari kelurahan, kecamatan, atau kode pos";
 
 const onSaved = vi.fn();
 const onRemoved = vi.fn();
@@ -76,9 +75,12 @@ const value = (name: string | RegExp) => field(name).value;
 const zone = (name: string) => screen.getByRole<HTMLButtonElement>("radio", { name });
 const checked = (name: string) => zone(name).getAttribute("aria-checked") === "true";
 
+const regionBox = () => screen.getByRole("combobox", { name: /^Wilayah:/ });
+const regionShown = () => regionBox().getAttribute("aria-label");
+
 async function chooseRegion(user: User, region: Region = REGION, text = "sos") {
     server.searchRegionsFn.mockResolvedValue([region]);
-    await user.click(screen.getByRole("combobox", { name: BOX }));
+    await user.click(regionBox());
     await user.type(screen.getByRole("combobox", { name: "Cari kelurahan, kecamatan, atau kode pos" }), text);
     await user.click(await screen.findByRole("option", { name: new RegExp(region.district_name) }));
 }
@@ -351,7 +353,7 @@ describe("a refusal of the API shows at a field that exists (FF06)", () => {
         await user.type(field(/^Nama/), " Baru");
         await user.click(await button("Simpan"));
         const shown = await screen.findByText("Pilih wilayah.");
-        const box = screen.getByRole("combobox", { name: BOX });
+        const box = regionBox();
         expect(box.getAttribute("aria-describedby")).toContain(shown.id);
         await chooseRegion(user);
         await waitFor(() => expect(screen.queryByText("Pilih wilayah.")).toBeNull());
@@ -387,6 +389,7 @@ describe("a saved Location", () => {
         screen.getByText("Aktif");
         expect(value(/^Kode \*?$|^Kode$/)).toBe("JKT-01");
         expect(value("Kode Pos")).toBe("10110");
+        expect(regionShown()).toBe("Wilayah: Gambir, Gambir");
         expect(value("Latitude")).toBe("-6.200000");
         expect(screen.getAllByText("Gambir", { selector: "dd" })).toHaveLength(2); // village and district
         expect((await button("Simpan")).disabled).toBe(true);
@@ -419,7 +422,14 @@ describe("a saved Location", () => {
             keys.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
         );
         await user.type(field(/^Nama/), " A");
-        server.getLocationFn.mockResolvedValue({ ...RECORD, name: "Outlet Diubah", version: 9 });
+        await chooseRegion(user);
+        expect(regionShown()).toBe("Wilayah: Sosromenduran, Gedongtengen");
+        server.getLocationFn.mockResolvedValue({
+            ...RECORD,
+            name: "Outlet Diubah",
+            village_name: "Petojo Utara",
+            version: 9,
+        });
         await user.click(await button("Simpan"));
         await screen.findByText(/Data ini sudah berubah\./);
         expect(value(/^Nama/)).toBe("Outlet Contoh Jakarta A");
@@ -429,6 +439,7 @@ describe("a saved Location", () => {
         await user.click(await button("Muat Ulang"));
         await user.click(await button("Buang"));
         expect(value(/^Nama/)).toBe("Outlet Diubah");
+        expect(regionShown()).toBe("Wilayah: Petojo Utara, Gambir");
         expect(screen.queryByText(/Data ini sudah berubah\./)).toBeNull();
     });
 
