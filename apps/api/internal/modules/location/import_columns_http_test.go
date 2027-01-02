@@ -2,6 +2,7 @@ package location_test
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -66,5 +67,26 @@ func TestTheColumnsAreTheOnesOfTheTemplate(t *testing.T) {
 			want = append([]string{"Kode Perusahaan"}, want...)
 		}
 		require.Equal(t, want, required)
+	})
+}
+
+// api.md → Import §Columns: the answer holds at most 20 unknown header names, each of at most 60 characters.
+func TestAnUploadCutsTheUnknownColumns(t *testing.T) {
+	inBothModes(t, func(t *testing.T, m mode) {
+		i := replacer(t, m)
+		names := []string{strings.Repeat("é", 61)}
+		for n := range 20 {
+			names = append(names, "Lain "+strconv.Itoa(n))
+		}
+		header := headerOf(m) + ";" + strings.Join(names, ";")
+		row := lokasi("A")
+		if m.name == groupMode.name {
+			row = "PTA;" + row
+		}
+
+		found := i.preview(t, csvOf(header, row))
+
+		want := append([]string{strings.Repeat("é", 60)}, names[1:20]...)
+		require.Equal(t, want, found.IgnoredColumns)
 	})
 }
