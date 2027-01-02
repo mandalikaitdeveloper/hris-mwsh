@@ -100,7 +100,7 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 - The answer has `status`, `companies` with one entry per Company, and `rejected_rows` with line, Company code, column, message, and `update_only`. `wrong` and `wrong_on_update` count the wrong rows of the file: the first for each choice, the second more with `update`. A Company entry has its id, code,
   name, status (`previewed`, `pending`, `running`, `done`, `failed`), a failure code, and the counts `new`, `existing`, `wrong`, `wrong_on_update`, `added`, `updated`, `unchanged`, `skipped`.
 - The status of a batch is `previewed`, `running`, or `done`. It is `done` when each of its runs ended, also with a failed one.
-- A wrong file is 422 with one of the detail codes `file_type`, `file_broken`, `column_missing`, `column_foreign`, `too_many_rows`, `no_rows`. The detail names the column or the line.
+- A wrong file is 422 with one of the detail codes `file_type`, `file_broken`, `column_missing`, `column_repeated`, `column_foreign`, `too_many_rows`, `no_rows`. The detail names the column or the line.
 - Upload: 10 calls per minute per Account (S15).
 - A start is 409 `import_has_errors` when a row of the file is wrong for the sent `existing`, in the Group mode also when it belongs to another Company (BR25). This check comes
   first and starts nothing.
@@ -126,4 +126,5 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 | Latitude, Longitude | no | both or none; a comma or a point as the decimal sign; in Indonesia |
 | Radius | no | 50 to 1000, only with a point; empty for a new point: 100 |
 
-"Alasan" is ignored in an upload, so a corrected file goes back in. Another unknown column is a warning.
+"Alasan" is ignored in an upload, so a corrected file goes back in. Another unknown column is a warning: the answers of the upload and of the
+status name it in `ignored_columns`, at most 20 names of at most 60 characters.

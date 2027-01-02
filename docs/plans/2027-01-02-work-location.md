@@ -162,7 +162,7 @@ Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch befo
 `be` on the first machine, `fe` and `fe-map` on the second. T16 and then T12 also wait for the merge of N14. `fe-map` merges into the
 branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders, so they run one after the other. Each track passes its security gate and its CODE review before its merge.
 Third change (N19): T19 runs beside T20. T20, T21, and T22 run one after the other in one worktree. T19 passes its two gates and merges into the plan branch. The plan branch then merges
-into `fe`, and T22 starts. The import tracks start from the plan branch after the merge of `fe`.
+into `fe`, and T22 starts. The tracks `csv` and `contract` of the import start at once, because they write only `apps/api/`. The track `fe` of the import starts after the merge of `fe`.
 
 ## Execution Context
 
@@ -265,6 +265,9 @@ written when it ends.
 | task | T21 | claude:sonnet | 5914c60 → 4ddd06c | worker-start, Orca; lint, type check, 1,428 tests, build, greps, bundle; built app | 0 | lint, type check, tests, and greps rerun by the orchestrator; no policy report left (N21) |
 | review-CODE | T19 | codex:gpt-6-luna | 08db754 → 408b78f | worker-start, Orca | r1 APPROVED 408b78f | `docs/reviews/2027-01-02-work-location-code-t19-r1.md` |
 | merge | T19 | claude:opus-5-6 | 408b78f → 50bd795 | `git merge --no-ff` | 0 | `apps` and `packages` equal the reviewed commit |
+| merge | plan branch into fe | claude:opus-5-6 | 4ddd06c → c35773c | `git merge --no-ff` | 0 | the API of the track runs the new build |
+| task | T22 | claude:sonnet | c35773c → 6c3742c | worker-start, Orca; tests of the feature; lint, type check, build, greps, bundle; Orca browser | 0 | RED by behavior; lint, type check, 1,471 `hr-web` and 228 `ui` tests rerun by the orchestrator; `visual:` suggestion, applied, no region, nothing found at 1440 and 390 |
+| security | fe | claude:sonnet | 6c3742c → 8df6b3f | worker-start, Orca, fresh session; scratch probes | 0 | one low, two notes; the record comes with the merge of `fe` |
 
 ## Record
 

@@ -121,7 +121,7 @@ A master of the places where Employees work. The employee record and attendance 
 
 | Kind | Purpose | Permission | Retention | Receiver |
 |---|---|---|---|---|
-| Position of the device of an HR person, only after "Lokasi Saat Ini" (BR29) | put the point of a workplace where the person stands | write | not stored; a saved point is the one of the workplace | the location service of the browser; Nominatim gets the coordinates without the person (BR30) |
+| Position of the device of an HR person, only after "Lokasi Saat Ini" (BR29) | put the point of a workplace where the person stands | write | not stored; a saved point is the one of the workplace | the location service of the browser; Nominatim gets the coordinates without the person (BR30); OpenFreeMap gets the IP address and the tile numbers around the point |
 
 The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
 OpenFreeMap, so that service and its network provider receive the IP address, the origin of the app, and the
