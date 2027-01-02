@@ -124,7 +124,8 @@ Notes:
 | fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts`, the files `data-table*` of `packages/ui/src/components/` | `apps/api/`, every other path of `packages/`, the files of `fe-map` |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
-Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` start together from the Contract SHA. `fe-map` merges into the
+Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` each start from the Contract SHA and wait for none of the others:
+`be` on the first machine, `fe` and `fe-map` on the second. T16 and then T12 also wait for the merge of N14. `fe-map` merges into the
 branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders, so they run one after the other. Each track passes its security gate and its CODE review before its merge.
 
 ## Execution Context
@@ -151,7 +152,7 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
 - Hand-off after T3: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
   - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.
-  - Next: T15 by the contract executor, then T4, T5, T6, and T7. No Contract SHA exists, so no frontend task may start.
+  - Next: T15 by the contract executor, then T4, T5, T6, and T7. T15 is done since `96b2ced`. No Contract SHA exists, so no frontend task may start.
   - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
   - The migration grants `UPDATE` on named columns only, so T4 cannot change `id`, `company_id`, or `created_at`.
 - QA report: `PENDING`
@@ -182,6 +183,8 @@ written when it ends.
 | review-CODE | be-geo | codex:gpt-6-luna | 872d73b → aa3da81 | worker-start, Orca | r1–r2 APPROVED aa3da81 | `docs/reviews/2027-01-02-work-location-code-be-geo-r{1..2}.md` |
 | merge | be-geo | claude:opus-5-6 | aa3da81 → 68cdaaf | `git merge --no-ff` | 0 | build, lint, and the tests of `geocode`, `geozone`, `archtest`, and `migrations` after the merge |
 | review-CODE | T3, rule scan | codex:gpt-6-luna | c5d9dc6 → aa51fc4 | worker-start, Orca | r1–r2 APPROVED aa51fc4 | `docs/reviews/2027-01-02-work-location-code-t3-r{1..2}.md` |
+| review-PLAN | change of T15, T16 | codex:gpt-6-luna | d6d310c → e329df8 | worker-start, Orca | r4 APPROVED e329df8 | `docs/reviews/2027-01-02-work-location-plan-r4.md` |
+| task | T15 | claude:sonnet | dde7b79 → 96b2ced | worker-start, Orca; `go test -race ./migrations/...`; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator; up, down, up on `hris_core_work_location` by the worker |
 
 ## Record
 
