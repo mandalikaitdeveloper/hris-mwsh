@@ -154,7 +154,9 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | task | fixes of U1 to U3 | claude:sonnet | 7f6bedb → c82daf5 | worker-start, Orca; `go test -race` of location, `backend-verify.ts --skip test,web`, lint, 622 and 245 web tests | 0 | rerun by the orchestrator, who read the code |
 | review-CODE | fixes of U1 to U3 | codex:gpt-6-luna | 7f6bedb → c82daf5 | worker-start, Orca, one delta | r1 APPROVED c82daf5 | no finding; merged as 49ee66b |
 | uat-7b | contract, fe | claude:haiku, effort high | 49ee66b | a new subagent in the live Orca browser, no diff | – | six findings, no defect; `docs/uat/2027-01-02-work-location.md` |
-| gate | whole branch | claude:opus-5-6 | 49ee66b | `go test -race ./...`, lint, fmt, sqlc, govulncheck, openapi, rule scan; lint, type check, 2,321 web tests, build, greps, bundle, audit; docs checks | 0 | `check:plan-gate` exits 1 for 08db754 and a066736: see Record |
+| gate | whole branch | claude:opus-5-6 | 49ee66b | `go test -race ./...`, lint, fmt, sqlc, govulncheck, openapi, rule scan; lint, type check, 2,321 web tests, build, greps, bundle, audit; docs checks | 0 | `check:plan-gate` exits 1 for three commits: see Record |
+| task | X6, the box names the region | claude:sonnet | d62a199 → 5c189fe | worker-start, Orca; lint, type check, 246 `ui` and 626 `location` tests, greps | 0 | RED by behavior; the orchestrator read the code |
+| task | exceptions of the plan gate, L013 | claude:opus-5-6 | 135406d | `bun test scripts`; `check:plan-gate`; docs checks | 0 | test first; chosen by the user |
 
 ## Record
 
