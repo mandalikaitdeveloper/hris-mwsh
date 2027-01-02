@@ -102,6 +102,8 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 - The status of a batch is `previewed`, `running`, or `done`. It is `done` when each of its runs ended, also with a failed one.
 - A wrong file is 422 with one of the detail codes `file_type`, `file_broken`, `column_missing`, `column_repeated`, `column_foreign`, `too_many_rows`, `no_rows`. There is one detail. Its `path` is the header name of the
   template for `column_missing` and `column_repeated`, the number of the line for `file_broken`, and `file` for the others. A file without any row is `no_rows`. The web app writes the text.
+- The failure of a Company is `rows_changed` (BR31), `right_lost` (the starter has no right or no open Account now), `stopped` (the last attempt failed, or no progress),
+  or `busy` (still a preview: another import of Locations runs in that Company). The web app writes the text.
 - Upload: 10 calls per minute per Account (S15).
 - A start is 409 `import_has_errors` when a row of the file is wrong for the sent `existing`, in the Group mode also when it belongs to another Company (BR25). This check comes
   first and starts nothing.
