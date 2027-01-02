@@ -133,6 +133,8 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | review-CODE | csv | codex:gpt-6-luna | bd96874 → f55b34b | worker-start, Orca; one fix by claude:sonnet | r1–r2 APPROVED f55b34b | `docs/reviews/2027-01-02-location-import-code-csv.md` |
 | merge | csv | claude:opus-5-6 | f55b34b → 17de696 | `git merge --no-ff` | 0 | both folders equal the reviewed commit |
 | task | T10 | claude:sonnet | 465084c → de791dc | worker-start, Orca; `go test -race` of location, permission, apierror, app, archtest; `backend-verify.ts --skip test,web`; `openapi` | 0 | RED by behavior; rerun by the orchestrator; a comparison of both files shows only additions; the security gate and the CODE review come with the track `contract` |
+| task | T11 | claude:sonnet | 6c3742c → 0215967 | worker-start, Orca; lint, type check, tests, build of both apps, greps, bundle; the built server | 0 | RED by behavior; `start` and `server` tests and the type check rerun by the orchestrator after the merge of the contract; `visual:` drop zone at 1440 and 390 |
+| merge | plan branch and T10 into fe | claude:opus-5-6 | 0215967 → 473e517 | `git merge --no-ff` | 0 | no conflict |
 
 ## Record
 
