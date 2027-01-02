@@ -166,6 +166,7 @@ erDiagram
         jsonb counts
         text failure
         uuid created_by FK
+        uuid started_by FK
         timestamptz created_at
         timestamptz updated_at
         timestamptz finished_at
@@ -175,9 +176,10 @@ erDiagram
 | Table | Scope | Key constraints | Indexes |
 |---|---|---|---|
 | `import_batches` | Group: no Company data, only ids and rows with an unknown Company code | `company_ids` has at most 100 ids | `(created_at)` for the clean-up |
-| `import_runs` | company, forced policy (D16) | `UNIQUE (company_id, id)`; `status` in `previewed`, `pending`, `running`, `done`, `failed`; `existing` in `skip`, `update`; rows are empty after the end | partial unique `(company_id, module)` where `status` is `pending` or `running`: one import at a time; partial `(updated_at)` for the same two, for the schedule that ends a dead run; `(batch_id)`; `(company_id, created_at)`; `(created_by)` |
+| `import_runs` | company, forced policy (D16) | `UNIQUE (company_id, id)`; `status` in `previewed`, `pending`, `running`, `done`, `failed`; `existing` in `skip`, `update`; rows are empty after the end | partial unique `(company_id, module)` where `status` is `pending` or `running`: one import at a time; partial `(updated_at)` for the same two, for the schedule that ends a dead run; `(batch_id)`; `(company_id, created_at)`; `(created_by)`; `(started_by)` |
 
 - Invariant: a run ends once. The worker first sets `running` in a short transaction. Then one transaction locks the row with `status = 'running'` and writes the Locations, the counts, and the end (D12, D14, J11). A run that the schedule ended has another status, so a late worker writes nothing.
+- `created_by` uploaded the file. `started_by` pressed Impor, and the worker checks the right of that Account. It is empty only while the run is a preview (DB constraint).
 - Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts and has no rows. A run that failed with the code `rows_changed` keeps its rows for 7 days (BR28).
   A run loses `ignored_columns` together with its rows. A batch loses them at the nightly clean-up after 1 day, when no run of it keeps rows.
 - `rows` holds each row of the Company: its line, its cells as they were read, its checked values, and its reasons. `rejected` of a batch holds the rows without a known Company.
