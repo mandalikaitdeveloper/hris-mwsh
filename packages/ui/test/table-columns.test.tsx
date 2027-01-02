@@ -143,6 +143,18 @@ describe("pin in the header (AC3, BR3)", () => {
         expect(button("Geser Kiri").getAttribute("aria-disabled")).toBe("false");
     });
 
+    it("goes back to the first order and takes all pins off with the reset", async () => {
+        render(<Subject />);
+        await choose("Jabatan", "Geser Kanan");
+        await choose("Kota", "Pin Kiri");
+        const user = await open();
+        await user.click(button("Reset ke Default"));
+        expect(heads()).toEqual(["Kode", "Nama", "Jabatan", "Status Akses", "Kota", "Detail"]);
+        const panel = screen.getByRole("list", { name: "Kolom" });
+        expect(within(panel).getAllByRole("listitem")[2]?.textContent).toContain("Jabatan");
+        expect(stored()).toBeNull();
+    });
+
     it("refuses a pin that leaves less than 200 px of a table that scrolls", async () => {
         const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
             this: HTMLElement,
@@ -153,7 +165,7 @@ describe("pin in the header (AC3, BR3)", () => {
         render(<Subject />);
         // Kode, Nama, and Detail take 450 px. One pin leaves 150 px.
         await choose("Kota", "Pin Kiri");
-        screen.getByText("Ruang tabel tidak cukup. Lepas pin lain dahulu.");
+        screen.getByText("Ruang tabel tidak cukup. Lebarkan jendela atau lepas pin lain.");
         expect(stored()).toBeNull();
         box.mockReturnValue(800);
         await choose("Kota", "Pin Kiri");
