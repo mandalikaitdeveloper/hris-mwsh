@@ -106,7 +106,6 @@ export function LocationEditor(props: Props) {
             toast.success(LOCATION_TEXT.saved);
             if (base) take(saved);
             else unsaved.done();
-            onSaved(saved);
         },
         onError: (cause) => {
             // Tambah has no `Idempotency-Key`, so a lost answer is no failure (DS-M07, S11).
@@ -197,7 +196,10 @@ export function LocationEditor(props: Props) {
             <form
                 noValidate
                 method="post" // a submit before the hydration must not put the values into the URL
-                onSubmit={form.handleSubmit((values) => save.mutateAsync(values).catch(() => {}))}
+                // A callback of one call is skipped after the page closed, so a late answer moves nobody (DS-O05).
+                onSubmit={form.handleSubmit((values) =>
+                    save.mutateAsync(values, { onSuccess: (saved) => onSaved(saved) }).catch(() => {}),
+                )}
                 className="flex min-h-0 flex-1 flex-col gap-4"
             >
                 <LocationScrollBox record={base}>

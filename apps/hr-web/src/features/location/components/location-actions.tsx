@@ -57,7 +57,6 @@ export function LocationActions({ place, record, rights, askFirst, onChanged, on
         onSuccess: () => {
             toast.success(LOCATION_TEXT.removed);
             setDialog(undefined);
-            onRemoved();
         },
         onSettled: readAgain,
     });
@@ -111,7 +110,8 @@ export function LocationActions({ place, record, rights, askFirst, onChanged, on
                     icon={Trash2}
                     verb="Hapus"
                     texts={REMOVE_TEXTS}
-                    action={remove}
+                    // A callback of one call is skipped after the page closed, so a late answer moves nobody (DS-O05).
+                    action={{ ...remove, mutate: () => remove.mutate(undefined, { onSuccess: () => onRemoved() }) }}
                     onClose={() => setDialog(undefined)}
                 />
             )}
