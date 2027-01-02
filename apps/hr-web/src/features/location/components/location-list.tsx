@@ -2,13 +2,15 @@ import { Button } from "@hris/ui/button";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Building2, Plus } from "lucide-react";
+import { Building2, Plus, Upload } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
 import { ListCard } from "#/components/layout/list-card";
 import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
 import { EmptyState } from "#/features/organization/components/data-states";
+import { IMPORT_TEXT } from "../import/import.labels";
+import { IMPORT_OPERATION, importLink } from "../import/import.route";
 import { LOCATION_TEXT } from "../location.labels";
 import { newLocationLink, operationsOf, type Place } from "../location.mode";
 import type { LocationSearch } from "../location.schema";
@@ -49,6 +51,8 @@ export function LocationList({ context, search, onSearch }: ListProps) {
     const place: Place | undefined = companyId ? { mode: context.kind, companyId } : undefined;
     const { rights } = useRights(context);
     const mayAdd = !!place && rights !== undefined && can(rights, operationsOf(place).write);
+    // The file of the Group mode names its Companies, so it needs no chosen one (ui.md → Import).
+    const mayImport = rights !== undefined && can(rights, IMPORT_OPERATION[context.kind]);
     const title = useTitleAfterDelete();
     return (
         <div className="flex w-full flex-col gap-5">
@@ -59,14 +63,24 @@ export function LocationList({ context, search, onSearch }: ListProps) {
                     badge={<ContextBadge />}
                     hint={inGroup ? LOCATION_TEXT.hintGroup : LOCATION_TEXT.hintCompany}
                 />
-                {mayAdd && place && (
-                    <Button asChild>
-                        <Link {...newLocationLink(place)}>
-                            <Plus aria-hidden />
-                            {LOCATION_TEXT.add}
-                        </Link>
-                    </Button>
-                )}
+                <div className="flex flex-wrap gap-2">
+                    {mayImport && (
+                        <Button asChild variant="outline">
+                            <Link {...importLink(context)}>
+                                <Upload aria-hidden />
+                                {IMPORT_TEXT.button}
+                            </Link>
+                        </Button>
+                    )}
+                    {mayAdd && place && (
+                        <Button asChild>
+                            <Link {...newLocationLink(place)}>
+                                <Plus aria-hidden />
+                                {LOCATION_TEXT.add}
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </div>
             <ListCard
                 filters={

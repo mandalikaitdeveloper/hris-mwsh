@@ -3,7 +3,6 @@
  * every component takes it and stays the same.
  */
 import type { ActiveContext } from "@hris/web-core/active-context";
-import type { can } from "@hris/web-core/rights";
 import {
     downloadGroupImportRowsFn,
     downloadGroupImportTemplateFn,
@@ -20,14 +19,7 @@ import {
 } from "./import.functions";
 import type { Existing } from "./import.schema";
 
-type Operation = Parameters<typeof can>[1];
 type ReadOptions = { signal?: AbortSignal };
-
-/** The one operation that opens the wizard: every call of a mode has the same key (ui.md → Permission matrix). */
-export const IMPORT_OPERATION = {
-    company: "POST /hr/locations/imports",
-    group: "POST /hr/group/locations/imports",
-} as const satisfies Record<ActiveContext["kind"], Operation>;
 
 const formOf = (context: ActiveContext, file: File) => {
     const form = new FormData();

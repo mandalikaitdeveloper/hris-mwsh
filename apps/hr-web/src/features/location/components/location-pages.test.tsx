@@ -15,6 +15,8 @@ import { session } from "../../../../test/frame";
 import { COMPANY, OTHER_COMPANY } from "../../../../test/mock-api";
 import { failure } from "../../../../test/screen";
 import { LOCATION, RECORD } from "../fake-api";
+import { IMPORT, importOf } from "../import/fake-api";
+import * as importFunctions from "../import/import.functions";
 import * as functions from "../location.functions";
 import type { createLocationMap } from "../map/map-engine";
 
@@ -25,6 +27,7 @@ const engine = vi.hoisted(() => ({
 }));
 
 vi.mock("../location.functions");
+vi.mock("../import/import.functions");
 vi.mock("#/features/organization/organization.functions");
 vi.mock("#/features/company/company.functions");
 vi.mock("#/lib/app-info", () => ({ appInfoFn: async () => ({ name: "Contoh HR", environment: "production" }) }));
@@ -51,6 +54,7 @@ vi.mock("../map/map-engine", () => ({
 }));
 
 const server = vi.mocked(functions);
+const imports = vi.mocked(importFunctions);
 const OWN = ["location:read", "location:write", "location:delete"];
 const GROUP = ["location_setup:read", "location_setup:write", "location_setup:delete"];
 const OWN_LIST = `/c/${COMPANY}/locations`;
@@ -246,4 +250,88 @@ test("a new page of a Location starts at the top, not where the page before it w
     await act(() => router.navigate({ to: "/c/$companyId/locations/new", params: { companyId: COMPANY } }));
     await heading("Tambah Lokasi");
     expect(box().scrollTop).toBe(0);
+});
+
+describe("the routes of the import (ui.md → Import)", () => {
+    const IMPORT_KEYS = [...OWN, "location:import"];
+    const GROUP_IMPORT_KEYS = [...GROUP, "location_setup:import"];
+    beforeEach(() => {
+        app.keys = IMPORT_KEYS;
+        app.groupKeys = GROUP_IMPORT_KEYS;
+        for (const columns of [imports.listImportColumnsFn, imports.listGroupImportColumnsFn])
+            columns.mockResolvedValue([]);
+        for (const read of [imports.getImportFn, imports.getGroupImportFn]) read.mockResolvedValue(importOf());
+        for (const upload of [imports.uploadImportFn, imports.uploadGroupImportFn])
+            upload.mockResolvedValue(importOf());
+    });
+
+    test.each([
+        ["company", `${OWN_LIST}/import`],
+        ["group", `${GROUP_LIST}/import`],
+    ])("%s: the upload page opens, and the Group mode needs no Company", async (_mode, address) => {
+        await open(address);
+        expect(await screen.findByRole("heading", { level: 1, name: "Impor Lokasi" })).toBeDefined();
+        expect(screen.getByRole("button", { name: "Periksa Berkas" })).toBeDefined();
+    });
+
+    test.each([
+        ["company", `${OWN_LIST}/import/${IMPORT}`],
+        ["group", `${GROUP_LIST}/import/${IMPORT}`],
+    ])("%s: a reload of a run shows its step", async (_mode, address) => {
+        await open(address);
+        expect(await screen.findByRole("button", { name: "Impor 8 Baris" })).toBeDefined();
+    });
+
+    test.each([
+        ["company", `${OWN_LIST}/import`],
+        ["company run", `${OWN_LIST}/import/${IMPORT}`],
+        ["group", `${GROUP_LIST}/import`],
+        ["group run", `${GROUP_LIST}/import/${IMPORT}`],
+    ])("%s: an address without the right is the no-permission page (FS12)", async (_mode, address) => {
+        app.keys = OWN;
+        app.groupKeys = GROUP;
+        await open(address);
+        expect(await screen.findByRole("heading", { name: "Anda tidak memiliki akses ke halaman ini" })).toBeDefined();
+        expect(imports.getImportFn).not.toHaveBeenCalled();
+        expect(imports.listImportColumnsFn).not.toHaveBeenCalled();
+        expect(imports.listGroupImportColumnsFn).not.toHaveBeenCalled();
+    });
+
+    test.each([`${OWN_LIST}/import/tidak-ada`, `${GROUP_LIST}/import/tidak-ada`])(
+        "%s is the not-found page",
+        async (address) => {
+            await open(address);
+            expect(await screen.findByRole("heading", { name: "Halaman tidak ditemukan" })).toBeDefined();
+            expect(imports.getImportFn).not.toHaveBeenCalled();
+        },
+    );
+
+    test("an upload opens the page of its run", async () => {
+        const { router, user } = await open(`${OWN_LIST}/import`);
+        await screen.findByRole("heading", { level: 1, name: "Impor Lokasi" });
+        const input = screen.getByLabelText("Berkas CSV", { selector: "input" });
+        await user.upload(input, new File(["x"], "a.csv", { type: "text/csv" }));
+        await user.click(screen.getByRole("button", { name: "Periksa Berkas" }));
+        await waitFor(() => expect(router.state.location.pathname).toBe(`${OWN_LIST}/import/${IMPORT}`));
+    });
+
+    test.each([
+        ["company", OWN_LIST, `${OWN_LIST}/import`],
+        ["group without a Company", GROUP_LIST, `${GROUP_LIST}/import`],
+    ])("%s: the list shows Impor with the key, with the address of the wizard (AC21)", async (_mode, list, address) => {
+        await open(list);
+        // The list page cannot be left in this render: happy-dom never settles there. The browser run clicks it.
+        expect((await screen.findByRole("link", { name: "Impor" })).getAttribute("href")).toBe(address);
+    });
+
+    test.each([
+        ["company", OWN_LIST],
+        ["group", GROUP_LIST],
+    ])("%s: without the key the list has no Impor", async (_mode, list) => {
+        app.keys = OWN;
+        app.groupKeys = GROUP;
+        await open(list);
+        await screen.findByRole("heading", { level: 1, name: "Lokasi" });
+        expect(screen.queryByRole("link", { name: "Impor" })).toBeNull();
+    });
 });
