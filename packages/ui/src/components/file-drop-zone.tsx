@@ -1,4 +1,5 @@
 import { formatNumber } from "@hris/web-core/format";
+import { UI_TEXT } from "@hris/web-core/messages";
 import { CircleAlert, FileText, FileUp, LoaderCircle, Upload } from "lucide-react";
 import { type DragEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { cn } from "../cn";
@@ -7,9 +8,9 @@ import { Button } from "./button";
 export type FileDropZoneMessages = { kind: string; several: string; tooLarge: string };
 
 const MESSAGES: FileDropZoneMessages = {
-    kind: "Jenis berkas ini tidak didukung.",
-    several: "Pilih satu berkas saja.",
-    tooLarge: "Berkas terlalu besar.",
+    kind: UI_TEXT.fileKind,
+    several: UI_TEXT.fileSeveral,
+    tooLarge: UI_TEXT.fileTooLarge,
 };
 
 export type FileDropZoneProps = {
@@ -71,8 +72,7 @@ function useNoFileNavigation() {
 
 /**
  * One file, by a drag, a press, or the keyboard (DS-N03). A hidden file input stays the base, so the file dialog and
- * the camera of a phone work. The button is the way of the keyboard and of a screen reader; the area around it takes
- * the pointer.
+ * the camera of a phone work. One button serves the keyboard, a screen reader, and a press anywhere in the zone.
  */
 export function FileDropZone(props: FileDropZoneProps) {
     const { label, accept, maxBytes, file, onFileChange, help, error, busy = false, disabled = false } = props;
@@ -127,12 +127,8 @@ export function FileDropZone(props: FileDropZoneProps) {
                     target.value = ""; // the same file can be chosen again
                 }}
             />
-            {/* The click of the button bubbles to here, so one place opens the file choice. */}
             <div
                 data-testid="drop-target"
-                onClick={() => {
-                    if (!blocked) input.current?.click();
-                }}
                 onDragEnter={drag}
                 onDragOver={drag}
                 onDragLeave={({ currentTarget, relatedTarget }) => {
@@ -145,8 +141,7 @@ export function FileDropZone(props: FileDropZoneProps) {
                     take(event.dataTransfer.files);
                 }}
                 className={cn(
-                    "flex min-w-0 flex-col items-center gap-3 rounded-md border border-dashed border-input bg-card p-6 text-center",
-                    !blocked && "cursor-pointer",
+                    "relative flex min-w-0 flex-col items-center gap-3 rounded-md border border-dashed border-input bg-card p-6 text-center",
                     disabled && "bg-muted",
                     over && "border-solid border-primary bg-primary/10",
                 )}
@@ -155,7 +150,7 @@ export function FileDropZone(props: FileDropZoneProps) {
                     aria-hidden
                     className={cn("size-8 shrink-0 text-muted-foreground", busy && "motion-safe:animate-spin")}
                 />
-                {!file && <p className="text-body text-muted-foreground">Tarik berkas ke sini atau pilih berkas</p>}
+                {!file && <p className="text-body text-muted-foreground">{UI_TEXT.fileDrop}</p>}
                 <div role="status" className="flex max-w-full min-w-0 flex-col">
                     {file && (
                         <>
@@ -164,7 +159,14 @@ export function FileDropZone(props: FileDropZoneProps) {
                         </>
                     )}
                 </div>
-                <Button variant="outline" disabled={blocked} aria-describedby={described}>
+                {/* `after:` stretches the press area of the button over the whole zone, without a second control. */}
+                <Button
+                    variant="outline"
+                    disabled={blocked}
+                    aria-describedby={described}
+                    onClick={() => input.current?.click()}
+                    className="after:absolute after:inset-0 after:cursor-pointer"
+                >
                     <Upload aria-hidden />
                     {file ? "Ganti Berkas" : "Pilih Berkas"}
                 </Button>
