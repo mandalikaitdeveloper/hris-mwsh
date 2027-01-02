@@ -136,7 +136,8 @@ func TestABatchIsFoundWhenItIsReady(t *testing.T) {
 	}
 	ready := func() error {
 		return f.inTx(t, func(ctx context.Context, tx pgx.Tx) error {
-			return imports.ReadyBatch(ctx, tx, f.who, module, id, 1, 2)
+			_, err := imports.ReadyBatch(ctx, tx, f.who, module, id, 1, 2)
+			return err
 		})
 	}
 	run := f.newRun(t, f.ptA, func(n *imports.NewRun) { n.BatchID, n.IgnoredColumns = &id, []string{"Catatan"} })

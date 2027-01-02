@@ -70,7 +70,8 @@ func (f fixture) newBatch(t *testing.T, wrong, wrongOnUpdate int, companies ...u
 		refs = append(refs, f.newRun(t, company, func(n *imports.NewRun) { n.BatchID = &id }))
 	}
 	require.NoError(t, f.inTx(t, func(ctx context.Context, tx pgx.Tx) error {
-		return imports.ReadyBatch(ctx, tx, f.who, module, id, wrong, wrongOnUpdate)
+		_, err := imports.ReadyBatch(ctx, tx, f.who, module, id, wrong, wrongOnUpdate)
+		return err
 	}))
 	return id, refs
 }

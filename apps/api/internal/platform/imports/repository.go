@@ -253,6 +253,14 @@ func findBatch(ctx context.Context, tx pgx.Tx, module string, id uuid.UUID) (Bat
 	return batch, nil
 }
 
+// lockUntilEnd makes the transactions with the same key run one after the other.
+func lockUntilEnd(ctx context.Context, tx pgx.Tx, key string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, key); err != nil {
+		return fmt.Errorf("lock replacement of previews: %w", err)
+	}
+	return nil
+}
+
 // deletePreviews takes the previews without a batch. A run that a start holds is checked again after the wait.
 func deletePreviews(ctx context.Context, tx pgx.Tx, module string, companyID, uploader uuid.UUID) error {
 	_, err := tx.Exec(ctx, `

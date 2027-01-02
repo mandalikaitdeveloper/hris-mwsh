@@ -45,8 +45,8 @@ func TestReplacePreviewsTakesOnlyTheOwnUnstartedPreviews(t *testing.T) {
 	}
 }
 
-// A new upload of the Group mode takes the previews of the ready batches of this module and person, and each batch
-// without a run.
+// A new upload of the Group mode takes the previews of the earlier ready batches of this module and person, and each
+// of these batches without a run.
 func TestReplaceBatchPreviewsTakesOnlyTheOwnReadyBatches(t *testing.T) {
 	f := newFixture(t)
 	other := f
@@ -59,19 +59,26 @@ func TestReplaceBatchPreviewsTakesOnlyTheOwnReadyBatches(t *testing.T) {
 	unready := f.unreadyBatch(t, f.ptA)
 	running := f.newRun(t, f.ptA, func(n *imports.NewRun) { n.BatchID = &unready })
 	company := f.newRun(t, f.ptA)
+	fresh := f.unreadyBatch(t, f.ptA)
+	freshRun := f.newRun(t, f.ptA, func(n *imports.NewRun) { n.BatchID = &fresh })
+	var replaced imports.Replaced
+	require.NoError(t, f.inTx(t, func(ctx context.Context, tx pgx.Tx) (err error) {
+		replaced, err = imports.ReadyBatch(ctx, tx, f.who, module, fresh, 0, 0)
+		return err
+	}))
 
-	require.NoError(t, f.store().ReplaceBatchPreviews(t.Context(), module, f.who.AccountID))
+	require.NoError(t, f.store().ReplaceBatchPreviews(t.Context(), replaced))
 
 	for _, ref := range append(goneRuns, halfRuns[1]) {
 		assert.False(t, f.exists(t, ref))
 	}
 	for name, ref := range map[string]imports.Ref{
 		"a started run": halfRuns[0], "another person": theirRuns[0], "an upload that runs": running,
-		"a Company upload": company,
+		"a Company upload": company, "the new upload": freshRun,
 	} {
 		assert.True(t, f.exists(t, ref), name)
 	}
 	var kept []uuid.UUID
 	require.NoError(t, f.kit.Owner.QueryRow(t.Context(), `SELECT array_agg(id ORDER BY id) FROM import_batches`).Scan(&kept))
-	assert.Equal(t, []uuid.UUID{half, theirs, unready}, kept, "gone: %s, %s", gone, unknownOnly)
+	assert.Equal(t, []uuid.UUID{half, theirs, unready, fresh}, kept, "gone: %s, %s", gone, unknownOnly)
 }

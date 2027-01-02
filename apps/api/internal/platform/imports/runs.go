@@ -129,14 +129,21 @@ func CreateBatch(ctx context.Context, tx pgx.Tx, who actor.Actor, n NewBatch) (u
 }
 
 // ReadyBatch shows a batch after all its runs exist, with the numbers of wrong rows of the whole file, in db.InTx.
-// It writes the audit entry of the Group scope.
-func ReadyBatch(ctx context.Context, tx pgx.Tx, who actor.Actor, module string, id uuid.UUID, wrong, wrongOnUpdate int) error {
+// It writes the audit entry of the Group scope. It returns the earlier batches of who.AccountID, which the caller
+// passes to ReplaceBatchPreviews after the commit. who.AccountID is the uploader of the batch.
+func ReadyBatch(
+	ctx context.Context, tx pgx.Tx, who actor.Actor, module string, id uuid.UUID, wrong, wrongOnUpdate int,
+) (Replaced, error) {
+	replaced, err := replacedBy(ctx, tx, module, who.AccountID)
+	if err != nil {
+		return Replaced{}, err
+	}
 	companies, err := readyBatch(ctx, tx, module, id, wrong, wrongOnUpdate)
 	if err != nil {
-		return err
+		return Replaced{}, err
 	}
 	who.CompanyID = uuid.Nil()
-	return record(ctx, tx, who, module, "uploaded", id,
+	return replaced, record(ctx, tx, who, module, "uploaded", id,
 		map[string]any{"companies": companies, "wrong": wrong, "wrong_on_update": wrongOnUpdate})
 }
 

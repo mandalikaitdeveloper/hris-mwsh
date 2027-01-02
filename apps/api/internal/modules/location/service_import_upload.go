@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 
 	"hris/api/internal/modules/company"
 	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/db"
 	"hris/api/internal/platform/imports"
 )
@@ -73,9 +75,6 @@ func (s *Service) UploadGroupImport(ctx context.Context, caller actor.Actor, raw
 	if err != nil {
 		return none, err
 	}
-	if err := imports.New(s.pool).ReplaceBatchPreviews(ctx, importModule, caller.AccountID); err != nil {
-		return none, err
-	}
 	active, err := s.companiesOfGroup(ctx, "active")
 	if err != nil {
 		return none, err
@@ -100,11 +99,18 @@ func (s *Service) UploadGroupImport(ctx context.Context, caller actor.Actor, raw
 		}
 		wrong, wrongOnUpdate = wrong+checked.Wrong, wrongOnUpdate+checked.WrongOnUpdate
 	}
-	err = db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		return imports.ReadyBatch(ctx, tx, caller, importModule, id, wrong, wrongOnUpdate)
+	var replaced imports.Replaced
+	err = db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) (err error) {
+		replaced, err = imports.ReadyBatch(ctx, tx, caller, importModule, id, wrong, wrongOnUpdate)
+		return err
 	})
 	if err != nil {
 		return none, err
+	}
+	// The new batch is committed, so a failure here does not fail the upload. The clean-up takes what stays.
+	if err := imports.New(s.pool).ReplaceBatchPreviews(ctx, replaced); err != nil {
+		slog.ErrorContext(ctx, "replace previews of an import", "request_id", apierror.RequestID(ctx),
+			"batch_id", id, "account_id", caller.AccountID, "error", err)
 	}
 	return s.GroupImport(ctx, caller, id)
 }
