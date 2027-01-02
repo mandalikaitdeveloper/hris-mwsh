@@ -12,7 +12,8 @@ two outside sources. An Employee sees the own schedule on the phone.
 - Design: [ui.md](../modules/schedule/ui.md), [api.md](../modules/schedule/api.md), [data.md](../modules/schedule/data.md), [flow.md](../modules/schedule/flow.md). Decision:
   [ADR 0032](../architecture/0032-shared-work-hours.md).
 - Non-goals: attendance, overtime, leave, a swap that an Employee requests, push notifications, automatic planning, split shifts, work at another Location for one day.
-- **Order with the Employees:** T1 and T2 need nothing and start at once. T3 starts when `feature/employee` has its tasks T1 to T7, and this branch has merged it. T12 also needs the import of that branch.
+- **Order with the Employees:** T1 and T2 need nothing. T3 and T4 need only the tables of `feature/employee`, so this branch merged it at 4f047c9 (its T4) and they start at once. T5 starts when the
+  tasks T5 to T7 of that branch are done, and this branch has merged them. T12 also needs its import.
 - ASSUMPTION rows that the start bundle shows: each one of README → Clarifications, the limits of `data.md`, and the keyset list of the changes of a person.
 - The promise "attendance follows a changed past day" is only prepared here: the module calls each listener in its transaction, and the first listener comes with attendance.
 
@@ -57,7 +58,7 @@ Notes:
 - N6, lock order: `flow.md` → Locks. T8 to T10 each prove it with the race tests that it names.
 - N7, size (T14): a calendar of 300 people and 7 days in a Company with 2 000 Employees answers in less than 500 ms on this machine. Above it, the orchestrator decides.
 - N8, file size (G16): one file per subject in the module, for example `service_answer.go`, `service_calendar.go`, `service_copy.go`, `service_holidays.go`.
-- N9, migration numbers: the files take a time after the last one of `feature/employee`.
+- N9, migration numbers: the files take times from 20270103000000 on, because `feature/employee` still adds files of 2027-01-02.
 - N10, `check:refs`: the folders that do not exist yet go into `scripts/planned-paths.json` with the approval, because the plan gate closes `scripts/` before it.
 - N11, `Verification`: "tests of X" means the commands of note N14 in the plan of the Employee record: `go -C apps/api test` with the folder of the module, platform package, or command, `bunx vitest run` with the folder of
   the feature in its app.
@@ -133,8 +134,8 @@ The names are binding: the security gate looks for them.
 - QA report: `PENDING`
 - Contract SHA: `PENDING`
 - Fork SHA (track worktrees start here): `PENDING`
-- Base commit: b62e0eb3d885f683b94ce21c6e8a1f0a4d9df5fa for T1 and T2; T3 needs the merge of `feature/employee`
-- Environment per track: contract uses the database `hris_core_work_schedule` and a free Redis index; fe uses ports of its own machine. `PENDING`, checked before each launch
+- Base commit: b62e0eb3d885f683b94ce21c6e8a1f0a4d9df5fa for T1 and T2; from T3 on, the merge of `feature/employee` at 4f047c9
+- Environment per track: contract uses the database `hris_core_work_schedule` and the Redis index 8; fe uses ports of its own machine. `PENDING`, checked before each launch
 
 ## GitHub
 
