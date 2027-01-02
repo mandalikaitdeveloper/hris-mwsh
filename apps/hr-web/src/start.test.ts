@@ -162,3 +162,20 @@ test.each(["64", "192.png", "..%2F..%2Fetc%2Fpasswd", "toString"])("there is no 
     delete process.env.APP_ICON_DIR;
     expect((await serve(`/bff/icon/${size}`)).status).toBe(404);
 });
+
+test("N21: no schema of the app is made before Zod is jitless, because the policy has no 'unsafe-eval'", async () => {
+    /** The place of each schema that would probe `eval`. */
+    const early: string[] = [];
+    vi.doMock("zod", async (original) => {
+        const real = await original<typeof import("zod")>();
+        real.config({ jitless: false }); // an earlier test of this worker may have set it
+        const object: typeof real.z.object = (...input) => {
+            if (!real.config().jitless) early.push(new Error().stack?.split("\n")[2]?.trim() ?? "?");
+            return real.z.object(...input);
+        };
+        return { ...real, z: { ...real.z, object } };
+    });
+    await import("./router");
+    expect(early).toEqual([]);
+    vi.doUnmock("zod");
+});
