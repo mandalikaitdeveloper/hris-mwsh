@@ -156,7 +156,15 @@ export function SearchChoice(props: Props) {
                 <Button
                     variant="outline"
                     // `aria-required` and `aria-invalid` belong to a combobox, not to a button.
-                    {...(trigger && { role: "combobox", onKeyDown: openWithArrow, ...trigger })}
+                    {...(trigger && {
+                        role: "combobox",
+                        onKeyDown: openWithArrow,
+                        ...trigger,
+                        // The open list takes the focus. That does not leave the field.
+                        onBlur: (event) => {
+                            if (!open) trigger.onBlur?.(event);
+                        },
+                    })}
                     aria-label={`${label}: ${current}`}
                     className={cn(
                         "justify-between",
