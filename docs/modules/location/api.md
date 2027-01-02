@@ -94,14 +94,17 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 | POST | – | Upload and check a file; multipart, field `file` | 201 | 400, 401, 403, 409, 413, 422, 429, 503, 504 |
 | GET | `/{import_id}` | Status, counts, and the first 100 wrong rows | 200 | 401, 403, 404, 504 |
 | POST | `/{import_id}/start` | Start; `existing` is `skip` or `update` | 202 | 400, 401, 403, 404, 409, 422, 504 |
-| GET | `/{import_id}/rejected` | CSV of the wrong rows with the column "Alasan" | 200 | 401, 403, 404, 504 |
+| GET | `/{import_id}/rows` | CSV of all rows of the file in their order, with the column "Alasan" filled for the wrong ones. 404 when the rows are gone | 200 | 401, 403, 404, 504 |
 
 - `import_id` is the id of a run in the Company mode, and of a batch in the Group mode. An id of the other mode is 404.
-- The answer has `status`, `companies` with one entry per Company, and `rejected_rows` with line, Company code, column, and message. A Company entry has its id, code,
-  name, status (`previewed`, `pending`, `running`, `done`, `failed`), a failure code, and the counts `new`, `existing`, `rejected`, `added`, `updated`, `unchanged`, `skipped`.
+- The answer has `status`, `companies` with one entry per Company, and `rejected_rows` with line, Company code, column, message, and `update_only`. `wrong` and `wrong_on_update` count the wrong rows of the file: the first for each choice, the second more with `update`. A Company entry has its id, code,
+  name, status (`previewed`, `pending`, `running`, `done`, `failed`), a failure code, and the counts `new`, `existing`, `wrong`, `wrong_on_update`, `added`, `updated`, `unchanged`, `skipped`.
 - The status of a batch is `previewed`, `running`, or `done`. It is `done` when each of its runs ended, also with a failed one.
 - A wrong file is 422 with one of the detail codes `file_type`, `file_broken`, `column_missing`, `column_foreign`, `too_many_rows`, `no_rows`. The detail names the column or the line.
 - Upload: 10 calls per minute per Account (S15).
+- A start is 409 `import_has_errors` when a row of the file is wrong for the sent `existing`, in the Group mode also when it belongs to another Company (BR25). This check comes
+  first and starts nothing.
+- A reason is `update_only` when it comes from the stored Location of the same code: it is inactive, or its new name belongs to another Location (BR26).
 - A start is 409 `invalid_state` when the run is no longer a preview, or when another import of Locations runs in the Company. In the Group mode, each
   run starts alone, in its own transaction. The call is 202 when the batch had at least one preview, also when each Company is busy. Each entry then tells its own state:
   `pending` or later for a started one, and `previewed` with the failure `busy` for a busy one.

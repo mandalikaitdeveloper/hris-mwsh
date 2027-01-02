@@ -9,7 +9,7 @@ HR adds and changes many Locations from one CSV file. The Company mode and the G
 person looks at the result, and the worker writes the rows. It is the first import, so it builds the two platform packages that the employee import
 uses later.
 
-- Rules and examples: [README](../modules/location/README.md), BR20 to BR28, AC21 to AC28, AB7 to AB11.
+- Rules and examples: [README](../modules/location/README.md), BR20 to BR28 and BR31, AC21 to AC28 and AC32, AB7 to AB11.
 - Design: the part Import of [ui.md](../modules/location/ui.md), [api.md](../modules/location/api.md), [data.md](../modules/location/data.md), and
   [flow.md](../modules/location/flow.md). Decision: [ADR 0030](../architecture/0030-csv-imports.md).
 - The user wants it in the same merge as the module (2027-01-02).
@@ -52,6 +52,8 @@ Notes:
 - N6, the upload in `hr-web`: a POST server function with `FormData`. The limit of the server entry holds for the whole server, and it is 64 KB today. So `hr-web` gets its own entry with 1 MB and 16 KB for the frame of the form. The first request
   middleware of `start.ts` then refuses with 413 each other request above 64 KB, and each one with a body but no `Content-Length`. It compares the path with the address of the upload function. `employee-web`
   keeps the shared entry. On the built server a file of 1 MB passes, 1 MB and one byte is 413, and 65 KB to another function is 413. The server function passes the bytes and reads no row.
+- N10, all or nothing (user, 2027-01-02): one function says whether a file may start for a choice. The preview, the start, and the worker use it. T8 changes the skill `import-pipeline`, which still
+  says that the right rows go in: all or nothing becomes its default, and a module that wants less asks the user.
 - N7, the drop zone is new in `packages/ui`, because the employee import needs it too. It works with the keyboard.
 - N8, the two tracks of `contract` and `csv` start at once. `fe` starts from the Contract SHA.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
@@ -60,12 +62,13 @@ Notes:
 
 | Rule | Test | Task |
 |---|---|---|
-| BR20, BR25, AC21 | HTTP: counts, nothing stored; job: 8 stored, 2 in the file | T3, T4 |
+| BR20, BR25, AC21 | HTTP: counts, the download with all rows, a direct start is 409 and makes no job; component: the button is locked, and a warning does not lock it; job: all 10 stored | T3, T4, T7 |
+| BR31, AC32 | job: a name taken after the preview; nothing stored, no second try, another Company done | T4 |
 | BR21, AC22 | HTTP: each template in the other mode; the template with one filled row passes | T3 |
 | BR20, AC23, AB8 | HTTP and job: two Companies, an unknown and an inactive code with one reason | T3, T4 |
 | BR22, AC24 | HTTP: spaces, capitals, "Kec.", a wrong pair, a village, a double village | T3 |
 | BR23, BR24, AC25 | job: skip, update, empty cells, another district | T4 |
-| BR26, AC26 | HTTP and job: an inactive row | T3, T4 |
+| BR26, AC26 | HTTP and job: an inactive row with "skip" and with "update"; component: the choice locks and opens the button | T3, T4 |
 | BR27, AC27 | HTTP: 500 and 501 rows, 2 000 and 2 001, 1 MB, 498 stored | T3 |
 | BR28, AC28 | job: ages around both limits | T4 |
 | AB7 | HTTP: each route with the id of PT B, in both modes: 404 | T3, T4 |

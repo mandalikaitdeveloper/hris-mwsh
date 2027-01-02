@@ -154,11 +154,15 @@ Notes:
 | fe-map | claude:sonnet | `feature/work-location-fe-map` | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example`, `apps/hr-web/src/features/location/map/` | every other path |
 | fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts`, the files `data-table*` of `packages/ui/src/components/` | `apps/api/`, every other path of `packages/`, the files of `fe-map` |
 | fe-form | claude:sonnet | `feature/work-location-fe-form`, from `5bc0de1` | only new files: `apps/hr-web/src/features/location/location.form*.ts`, and in `components/` there `location-form*`, `region-box*`, `place-search*`, `location-actions*` (N18) | every other path |
+| be, T19 | claude:sonnet | `feature/work-location-be2`, from `08db754` | `apps/api/internal/platform/geocode/`, `apps/api/internal/modules/location/`, `apps/api/openapi.json`. `be-geo`, `contract`, and `be` are merged and closed, so no other track writes there | every other path |
+| fe, T20 to T22 | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/router.tsx`, the two route folders `locations/`; T22 also `apps/hr-web/test/mock-api.ts` | `apps/api/`, `packages/` |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
 Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` each start from the Contract SHA and wait for none of the others:
 `be` on the first machine, `fe` and `fe-map` on the second. T16 and then T12 also wait for the merge of N14. `fe-map` merges into the
 branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders, so they run one after the other. Each track passes its security gate and its CODE review before its merge.
+Third change (N19): T19 runs beside T20. T20, T21, and T22 run one after the other in one worktree. T19 passes its two gates and merges into the plan branch. The plan branch then merges
+into `fe`, and T22 starts. The import tracks start from the plan branch after the merge of `fe`.
 
 ## Execution Context
 

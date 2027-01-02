@@ -146,6 +146,8 @@ erDiagram
         uuid created_by FK
         uuid_array company_ids
         jsonb rejected
+        int wrong
+        int wrong_on_update
         boolean ready
         timestamptz created_at
     }
@@ -157,7 +159,8 @@ erDiagram
         text status
         text existing
         bytea rows
-        jsonb rejected
+        int wrong
+        int wrong_on_update
         jsonb counts
         text failure
         uuid created_by FK
@@ -173,5 +176,7 @@ erDiagram
 | `import_runs` | company, forced policy (D16) | `UNIQUE (company_id, id)`; `status` in `previewed`, `pending`, `running`, `done`, `failed`; `existing` in `skip`, `update`; rows are empty after the end | partial unique `(company_id, module)` where `status` is `pending` or `running`: one import at a time; partial `(updated_at)` for the same two, for the schedule that ends a dead run; `(batch_id)`; `(company_id, created_at)` |
 
 - Invariant: a run ends once. The worker first sets `running` in a short transaction. Then one transaction locks the row with `status = 'running'` and writes the Locations, the counts, and the end (D12, D14, J11). A run that the schedule ended has another status, so a late worker writes nothing.
-- Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts; its wrong rows are emptied after 7 days (BR28).
+- Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts and has no rows. A run that failed with the code `rows_changed` keeps its rows for 7 days (BR28).
+- `rows` holds each row of the Company: its line, its cells as they were read, its checked values, and its reasons. `rejected` of a batch holds the rows without a known Company.
+- `wrong` and `wrong_on_update` of a batch are the numbers of wrong rows in the whole file. The upload writes them with `ready`. So a start reads one row and no data of a Company.
 - A batch becomes `ready` after all its runs exist. One that is not ready is 404 and goes with the clean-up.
