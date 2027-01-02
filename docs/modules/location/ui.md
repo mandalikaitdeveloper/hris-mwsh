@@ -265,7 +265,7 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update`, `ignored_columns` | `GET …/{import_id}` | import | AC21, AC23 |
 | Choice skip or update | `existing`; hidden without a match. It changes at once which rows are wrong (BR26) | – | import | AC25 |
 | Table of the wrong rows | line, Company code, column, message; the first 100 | – | import | AC21, AC24 |
-| Impor | the number of rows that change; disabled while the file has a wrong row for the choice, and the alert says why (BR25) | `POST …/{import_id}/start` | import | AC21, AC23 |
+| Impor | the number of new rows, and with "update" also of the matches: the server finds an equal row only in the run, and the result shows it as "Tidak Berubah". Without such a row the text is "Impor"; disabled while the file has a wrong row for the choice, and the alert says why (BR25) | `POST …/{import_id}/start` | import | AC21, AC23 |
 | Hasil | `added`, `updated`, `unchanged`, `skipped`, or the failure with its rows; Group: per Company | `GET …/{import_id}` every 2 s until the end | import | AC21, AC23 |
 | Unduh untuk Diperbaiki | – | `GET …/{import_id}/rows` | import | AC21 |
 
