@@ -8,6 +8,23 @@ Most operations have two addresses with one service behind them:
 - Group mode: `/hr/group/companies/{company_id}/organization/…`, keys `organization_setup:*`. Setup reason: one place prepares the structure of
   each Company. The service checks that the Company exists and is active, else 404.
 
+
+## People: numbered list and reports
+
+Status: planned ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028](../../architecture/0028-numbered-lists-and-reports.md). The code is in the module `auth`.
+
+| Method | Path | Mode | Purpose | Permission | Success | Errors |
+|---|---|---|---|---|---|---|
+| POST | `/hr/accounts/search` | company | The list becomes numbered: body `page`, `limit`, `sort`; answer `items`, `total`, `page`, `limit` | `account:read` | 200 | 401, 403, 404, 422, 504 |
+| POST | `/hr/group/accounts/search` | group: access in several Companies | The same | `account_setup:read` | 200 | 401, 403, 404, 422, 504 |
+| POST | `/hr/accounts/export`, `/hr/accounts/print` | company | CSV, or JSON for the print page | `account:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
+| POST | `/hr/group/accounts/export`, `/hr/group/accounts/print` | group: a check of the access in every Company | The same; `company_id` is optional | `account_setup:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
+
+- `sort`: `username`, `name`, each also with `-`. Default `name`. The role is no sort key: it joins after the page is read.
+- Body of a report: the filters of the list, `sort`, `ids` (unique, at most 5 000), `columns` (unique, at least one) from `username`, `name`, `role`, `access`.
+- The email is in no report. The limits, the cap, and the refusals equal those of the [Companies](../company/api.md).
+- Contract change (H06): kept `items`; dropped `cursor` and `next_cursor`; added `page`, `limit`, `total`, `sort`. `hr-web` is the only caller and changes too.
+
 ## Structure, in both modes
 
 | Method | Path below the base | Purpose | Permission | Success | Errors |

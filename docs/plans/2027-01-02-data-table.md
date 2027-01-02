@@ -126,3 +126,80 @@ Modules: [auth](../modules/auth/README.md), [company](../modules/company/README.
 ### Ready
 
 Ready: 2027-01-02, user — the Definition of Ready holds.
+
+## Design
+
+Decisions of the API: [ADR 0028](../architecture/0028-numbered-lists-and-reports.md). Operations: [people](../modules/organization/api.md),
+[Companies](../modules/company/api.md). No table and no migration changes: `accounts` has a unique username and an index on the name, and a Group has
+at most 100 Companies.
+
+### The shared `DataTable` (`packages/ui`)
+
+```wireframe
+Pengguna (45) | 2 terpilih @muted | Muat Ulang @muted | Kolom @muted | CSV (2) @muted | Cetak (2) @muted
+Pilih | Nama Pengguna | Nama | Role Grup | Status Akses | Detail
+Table @table
+1-20 dari 45 | Baris 20 | 1 / 3 | Pertama @muted | Sebelumnya @muted | Berikutnya @muted | Terakhir @muted
+```
+
+| Part | Behavior |
+|---|---|
+| Two forms | `list`: every part below. `plain`: header and rows only, for the positions and the check step of the copy |
+| Toolbar | Left: title, total, "n terpilih" with a clear button. Right: reload, "Kolom", "CSV", "Cetak" (DS-B02). "Aksi" shows only when a screen has a bulk action |
+| Header | A sort button with an arrow and `aria-sort`. Each click changes: up, down. A column without a sort has plain text |
+| Column panel | A popover: a checkbox per column, a drag handle, "Naik" and "Turun", a pin choice (left, right, none), and "Reset ke Default". It loads when it opens (FA16) |
+| Fixed parts | The checkbox and the identifier stay left. "Detail" stays right. All three stay in view while the table scrolls sideways. They cannot be hidden or moved |
+| Pins | A pin is refused, with a text, when less than 200 px stay free for the other columns. On a narrow window only the fixed parts stay pinned |
+| Saved choice | `localStorage`, key `hris-table:<table>`, with column ids only (FS14). An unknown id is ignored. It is read after the first render, so the server and the browser render the same |
+| Detail | `detail` of the component is a link, or an action for a sheet. The button is an arrow with the name "Buka detail Budi Santoso" and a tooltip |
+| Identifier | The name is a link in `text-primary`, so a person sees that it opens |
+| Pager | Range, total, rows per page (10, 20, 50, 100), page of pages, four icon buttons with names |
+| Row order by drag | `plain` takes an optional row wrapper, so the positions keep their drag, "Naik", and "Turun" |
+| Infinite mode | Not built here. The pager is one replaceable part, so the plan of the work locations adds its own |
+
+The arrow opens the page, not a sheet, for people and Companies. Both already have an object page with its own address, edit form, and actions. A second
+short view would show the same data twice. A record without a page uses the sheet.
+
+### Lists of `hr-web`
+
+- The address holds `page`, `limit`, and `sort`. The search text of people stays out of it (FS11).
+- A new search, filter, sort, or row count goes to page 1. Each of them except the row count clears the selection.
+- The selection holds ids in the memory of the page. It is never in the address or in a browser store.
+- Without the export right, the checkboxes, "CSV", and "Cetak" are absent, because the selection has no other use.
+- "Cetak" opens `/c/$companyId/print/accounts`, `/group/print/accounts`, or `/group/print/companies` in a new tab. The search text and the ids travel over
+  a `BroadcastChannel` with a random name (`print-report`).
+- The print is A4 landscape, in grayscale, with the Company or the Group, the filter in words, the time, and the person who prints.
+
+### Copy
+
+| Place | Text | Shows when |
+|---|---|---|
+| Toolbar | "Pengguna (45)", "Muat Ulang", "Kolom", "CSV", "Cetak", "CSV (2)", "Cetak (2)" | always; the counts with a selection |
+| Selection | "2 terpilih", "Batalkan Pilihan", "Pilih semua di halaman ini", "Pilih Budi Santoso" | with the export right |
+| Column panel | "Urutan & Visibilitas", "Pin Kiri", "Pin Kanan", "Lepas Pin", "Naik", "Turun", "Reset ke Default" | the panel is open |
+| Pin refused | "Ruang tabel tidak cukup. Lepas pin lain dahulu." | less than 200 px are free |
+| Header | "Detail" | always |
+| Pager | "1-20 dari 45", "Baris", "1 / 3", "Halaman pertama", "Halaman sebelumnya", "Halaman berikutnya", "Halaman terakhir" | always |
+| Page after the last one | "Halaman ini tidak ada lagi." · [Ke Halaman Pertama] | `page` is above the last page and `total` is above 0 |
+| Report without rows | "Tidak ada data untuk diunduh.", "Tidak ada data untuk dicetak." | `total` is 0 |
+| Over the cap | "Ada 5.001 baris. Batasnya 5.000 baris. Persempit filter." | 422 with the count |
+| Selection is old | "Sebagian baris terpilih sudah berubah. Pilih ulang barisnya." | 404 or 409 |
+| Too many reports | "Terlalu banyak unduhan. Coba lagi sebentar lagi." | 429 or 503 |
+| Rights editor | "Unduh dan cetak" · "Mengunduh daftar sebagai CSV dan mencetaknya. Berkas berisi data orang." For Companies: "Mengunduh daftar sebagai CSV dan mencetaknya." | the three new keys |
+
+### Docs that change after the approval
+
+- `docs/DESIGN.md`: DS-F07, DS-G04, DS-B02, "Lists", and "Data table". `AGENTS.md`: the list primitives.
+- ADR 0004 and ADR 0008: a link to ADR 0028. Rule D10: both list shapes.
+- Skills: `export-csv` and its `table-report.md`, `print-report`, `frontend-ui` `data-table.md`, `frontend-design` `list-and-table.md`, `frontend-route` and
+  its `list-modes.md`, `backend-database`, `backend-module`, `platform-data.md`, and the example of `frontend-dev-flow`.
+
+### SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| D10 | A numbered list beside the keyset list | owner, ADR 0028 |
+| S09 | The Group report reads Accounts of every Company with an own Group key | owner, ADR 0028 |
+| S18 | Three export keys; cap 5 000; audit per report; escaped cells | sensitive action |
+| H06 | The breaking change of two lists ships with `hr-web` | one caller |
+| D11, D12, S11 | Not touched | no record changes |

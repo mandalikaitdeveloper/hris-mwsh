@@ -160,6 +160,11 @@ Halaman Pertama @muted | Berikutnya @muted
 | Element | Data shown (names) | Action → endpoint (Group, Company) | Permission | AC |
 |---|---|---|---|---|
 | Row | `name`, `username`, Jabatan (Company) or `group_role_name` (Group), `access_state` | `POST /hr/group/accounts/search`, `POST /hr/accounts/search` | read | AC17 |
+| Toolbar | title with `total`; reload; "Kolom"; "CSV"; "Cetak" | the list; `POST …/export`, `POST …/print` | read; export | AC2, AC3, AC12 of the [plan](../../plans/2027-01-02-data-table.md) |
+| Header | – | a click sorts: username, name | read | AC6 |
+| Row checkbox, header checkbox | – | selects rows for a report; the header selects the page | export | AC11, AC13 |
+| Detail | – | an arrow button opens the object page | read | AC5 |
+| Pager | `total`, `page`, `limit` | first, previous, next, last, rows per page | read | AC8 to AC10 |
 | Tambah Pengguna | `name`, `email`, one Jabatan (Company) or a list of Company and Jabatan plus a Group role (Group); in the Group mode `reason` when a right is given, preset to "Penyiapan awal" | `POST /hr/group/accounts`, `POST /hr/accounts` | write | AC7, AC16 |
 | Choice of a Jabatan | `id`, `label`, `hint` | `GET …/roles/options` | reference `company_role` | AC7 |
 | Dialog after the save | the link, once, with "Salin Tautan" | the answer of the save | – | AC16 |
@@ -268,6 +273,8 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | links and sessions of every person (`account_setup:access`) | allow | deny | allow |
 | reset of the second factor (`account_setup:reset_factor`) | allow | deny | allow |
 | links and sessions in the own Company (`account:access`) | deny | allow | deny |
+| CSV and print of every person (`account_setup:export`), planned | allow | deny | allow |
+| CSV and print of the own people (`account:export`), planned | deny | allow | deny |
 
 ## List loading mode (user decision, FD04)
 
@@ -285,7 +292,8 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | `group_role` | the open rights of a Group role | – |
 | `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company, or `group` for the panel of the Group | – |
 | `access` | filter of the people | all |
-| `cursor` | pager of the people | – |
+| `cursor` | pager of the people; leaves with the plan of the data table | – |
+| `page`, `limit`, `sort` | pager, rows per page, and header of the people; planned | 1, 20, `name` |
 
 The number of Jabatan per Position and the number of Companies per person are not shown: row level security hides them from a list of the Group (ADR 0025). The
 detail of a person shows each Company.

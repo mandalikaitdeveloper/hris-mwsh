@@ -65,6 +65,11 @@ Halaman Pertama @muted | Berikutnya @muted
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
 | Row | `logo_url` or initials, `name`, `code`, `status` | open the detail | `company_setup:read` | AC5 |
+| Toolbar | title with `total`; reload; "Kolom"; "CSV"; "Cetak" | the list; `POST …/export`, `POST …/print` | read; export | AC2, AC3, AC12 of the [plan](../../plans/2027-01-02-data-table.md) |
+| Header | – | a click sorts: code, name, status | read | AC6 |
+| Row checkbox, header checkbox | – | selects rows for a report; the header selects the page | export | AC11, AC13 |
+| Detail | – | an arrow button opens the object page | read | AC5 |
+| Pager | `total`, `page`, `limit` | first, previous, next, last, rows per page | read | AC8 to AC10 |
 | Cari, Status | – | `GET /hr/group/companies` | `company_setup:read` | – |
 | Tambah Perusahaan | `code`, `name`, `address`, `phone`, `email` | `POST /hr/group/companies` | `company_setup:write` | AC2, AC7 |
 
@@ -132,6 +137,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | list and read each Company (`company_setup:read`) | allow | deny | deny |
 | add and change; name of the Group (`company_setup:write`) | allow | deny | deny |
 | activate, deactivate (`company_setup:change_status`) | allow | deny | deny |
+| CSV and print of the Companies (`company_setup:export`), planned | allow | deny | deny |
 | read the own profile (`company:read`) | deny | allow | deny |
 | change the own profile and logo (`company:write`) | deny | allow | deny |
 
@@ -147,7 +153,8 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 |---|---|---|
 | `q` | search by name or code; a Company is no person | empty |
 | `status` | select | all |
-| `cursor` | pager | – |
+| `cursor` | pager; leaves with the plan of the data table | – |
+| `page`, `limit`, `sort` | pager, rows per page, header; planned | 1, 20, `name` |
 
 ## Forms
 
