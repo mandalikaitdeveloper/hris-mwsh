@@ -325,3 +325,28 @@ func (i importer) failStartOf(t *testing.T, companyID uuid.UUID) {
 			WHEN (NEW.company_id = '%s' AND NEW.status = 'pending') EXECUTE FUNCTION refuse_start()`, companyID))
 	require.NoError(t, err)
 }
+
+// N4: two batches that share a Company start at once. That Company gets one import, and the other run of it stays a
+// preview that says busy. The other Company of the batch starts.
+func TestTwoBatchesThatShareACompanyStartedAtOnceGiveItOneImport(t *testing.T) {
+	i, ptB := twoCompanies(t)
+	first := i.preview(t, csvOf(groupHeader, "PTA;"+lokasi("A"), "PTB;"+lokasi("B")))
+	second := i.preview(t, csvOf(groupHeader, "PTB;"+lokasi("C")))
+	release := i.holdRuns(t)
+
+	statuses := make([]int, 2)
+	var wg sync.WaitGroup
+	for n, id := range []string{first.ID, second.ID} {
+		wg.Go(func() { statuses[n] = i.start(t, id, "skip").Status })
+	}
+	i.kit.WaitForLockWaiters(t, 2)
+	release()
+	wg.Wait()
+
+	require.Equal(t, []int{http.StatusAccepted, http.StatusAccepted}, statuses)
+	require.Equal(t, 1, i.count(t, `SELECT count(*) FROM import_runs WHERE company_id = $1 AND status = 'pending'`, ptB))
+	require.Equal(t, 1, i.count(t, `SELECT count(*) FROM import_runs WHERE company_id = $1 AND status = 'previewed'
+		AND failure = 'busy'`, ptB))
+	require.Equal(t, 1, i.count(t, `SELECT count(*) FROM import_runs WHERE company_id = $1 AND status = 'pending'`, i.company))
+	require.Len(t, i.jobs(t), 2)
+}
