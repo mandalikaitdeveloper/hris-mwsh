@@ -5,11 +5,11 @@ import { LoaderCircle, MapPin, Search } from "lucide-react";
 import { type ChosenRegion, placesQuery, type Point } from "../location.form";
 import { LOCATION_TEXT, PLACE_ERRORS } from "../location.labels";
 import { locationCalls, type Place } from "../location.mode";
+import { MAP_TEXT } from "../map/map.labels";
 
 /** The API takes a search of at least 3 characters. */
 const SHORTEST = 3;
 const MOST_RESULTS = 5;
-const CREDIT = "© OpenStreetMap";
 
 type Props = { place: Place; address: string; region: ChosenRegion | null; onPoint: (point: Point) => void };
 
@@ -62,7 +62,7 @@ export function PlaceSearch({ place, address, region, onPoint }: Props) {
                             </li>
                         ))}
                     </ul>
-                    <p className="text-help text-muted-foreground">{CREDIT}</p>
+                    <p className="text-help text-muted-foreground">{MAP_TEXT.credit}</p>
                 </div>
             )}
         </div>

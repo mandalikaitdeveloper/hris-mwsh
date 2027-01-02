@@ -4,6 +4,7 @@
  */
 import { type ActiveContext, company, group } from "@hris/web-core/active-context";
 import type { can } from "@hris/web-core/rights";
+import { linkOptions } from "@tanstack/react-router";
 import {
     activateGroupLocationFn,
     activateLocationFn,
@@ -48,6 +49,22 @@ const OPERATIONS = {
 
 /** The right of a screen: `write` covers add, change, both status actions, and both searches. */
 export const operationsOf = ({ mode }: Place) => OPERATIONS[mode];
+
+/** The list with its Company: in the Group mode the address keeps `company`. */
+export const locationsLink = ({ mode, companyId }: Place) =>
+    mode === "group"
+        ? linkOptions({ to: "/group/locations", search: { company: companyId } })
+        : linkOptions({ to: "/c/$companyId/locations", params: { companyId } });
+
+export const newLocationLink = ({ mode, companyId }: Place) =>
+    mode === "group"
+        ? linkOptions({ to: "/group/locations/$companyId/new", params: { companyId } })
+        : linkOptions({ to: "/c/$companyId/locations/new", params: { companyId } });
+
+export const locationLink = ({ mode, companyId }: Place, locationId: string) =>
+    mode === "group"
+        ? linkOptions({ to: "/group/locations/$companyId/$locationId", params: { companyId, locationId } })
+        : linkOptions({ to: "/c/$companyId/locations/$locationId", params: { companyId, locationId } });
 
 function ownCalls(companyId: string) {
     const context = { kind: "company", companyId } as const;

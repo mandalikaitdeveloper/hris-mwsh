@@ -1,13 +1,16 @@
+import { Button } from "@hris/ui/button";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
-import { Building2 } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Building2, Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
 import { ListCard } from "#/components/layout/list-card";
 import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
 import { EmptyState } from "#/features/organization/components/data-states";
 import { LOCATION_TEXT } from "../location.labels";
-import { operationsOf, type Place } from "../location.mode";
+import { newLocationLink, operationsOf, type Place } from "../location.mode";
 import type { LocationSearch } from "../location.schema";
 import { CompanyChoice } from "./company-choice";
 import { LocationFilterRow } from "./location-filters";
@@ -20,6 +23,25 @@ export type ListProps = {
     onSearch: (next: Partial<LocationSearch>, replace?: boolean) => void;
 };
 
+declare module "@tanstack/react-router" {
+    interface HistoryState {
+        /** The page that sent the person here is gone, so the title takes the focus (DS-A07). */
+        focusTitle?: boolean;
+    }
+}
+
+function useTitleAfterDelete() {
+    const title = useRef<HTMLHeadingElement>(null);
+    const asked = useRouterState({ select: ({ location }) => location.state.focusTitle });
+    useEffect(() => {
+        if (!asked) return;
+        // After the task in which the closing dialog gives the focus back to its button, which is gone.
+        const later = setTimeout(() => title.current?.focus());
+        return () => clearTimeout(later);
+    }, [asked]);
+    return title;
+}
+
 /** The Locations of one Company, in both modes. The Group mode chooses the Company first (ADR 0025). */
 export function LocationList({ context, search, onSearch }: ListProps) {
     const inGroup = context.kind === "group";
@@ -27,14 +49,25 @@ export function LocationList({ context, search, onSearch }: ListProps) {
     const place: Place | undefined = companyId ? { mode: context.kind, companyId } : undefined;
     const { rights } = useRights(context);
     const mayAdd = !!place && rights !== undefined && can(rights, operationsOf(place).write);
+    const title = useTitleAfterDelete();
     return (
         <div className="flex w-full flex-col gap-5">
-            {/* T13 adds "Tambah Lokasi" at the right of the title, when `mayAdd` holds. */}
-            <PageTitle
-                title={LOCATION_TEXT.title}
-                badge={<ContextBadge />}
-                hint={inGroup ? LOCATION_TEXT.hintGroup : LOCATION_TEXT.hintCompany}
-            />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <PageTitle
+                    titleRef={title}
+                    title={LOCATION_TEXT.title}
+                    badge={<ContextBadge />}
+                    hint={inGroup ? LOCATION_TEXT.hintGroup : LOCATION_TEXT.hintCompany}
+                />
+                {mayAdd && place && (
+                    <Button asChild>
+                        <Link {...newLocationLink(place)}>
+                            <Plus aria-hidden />
+                            {LOCATION_TEXT.add}
+                        </Link>
+                    </Button>
+                )}
+            </div>
             <ListCard
                 filters={
                     <>

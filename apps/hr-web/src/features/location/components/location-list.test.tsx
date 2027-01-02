@@ -98,7 +98,7 @@ test("a row shows the seven columns, with labels for the enum values (ui.md → 
     await screen.findByRole("cell", { name: "Outlet Contoh 1" });
     screen.getByRole("heading", { level: 1, name: "Lokasi" });
     screen.getByText("Tempat kerja karyawan di Perusahaan ini.");
-    expect(columns()).toEqual(["Nama", "Kode", "Jenis", "Alamat", "Kabupaten/Kota", "Zona Waktu", "Status"]);
+    expect(columns()).toEqual(["Nama", "Kode", "Jenis", "Alamat", "Kabupaten/Kota", "Zona Waktu", "Status", "Detail"]);
     for (const name of ["LOK-2", "Gudang", "Jalan Contoh 2", "WITA", "Nonaktif"]) screen.getByRole("cell", { name });
     screen.getByRole("cell", { name: "Outlet" });
     screen.getByRole("cell", { name: "Aktif" });
@@ -243,4 +243,38 @@ test("Companies that do not load say so and can be asked again (DS-M08)", async 
     vi.mocked(companyOptionsFn).mockResolvedValue([{ id: COMPANY, label: "PT Contoh Satu", hint: "PTA" }]);
     await user.click(await button("Coba Lagi"));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+test.each([
+    ["company", own, `/c/${COMPANY}/locations`],
+    ["group", group, `/group/locations/${OTHER_COMPANY}`],
+])(
+    "in the %s mode the name and Detail open the Location, and Tambah Lokasi opens the new page",
+    async (_, at, base) => {
+        await open(at, at.kind === "group" ? { company: OTHER_COMPANY } : {});
+        const name = await screen.findByRole("link", { name: "Outlet Contoh 1" });
+        const href = `${base}/00000000-0000-4000-8000-000000000001`;
+        expect(name.getAttribute("href")).toBe(href);
+        expect(screen.getByRole("link", { name: "Buka detail Outlet Contoh 1" }).getAttribute("href")).toBe(href);
+        const add = await screen.findByRole("link", { name: "Tambah Lokasi" });
+        expect(add.getAttribute("href")).toBe(`${base}/new`);
+    },
+);
+
+test("a reader and the Group mode without a Company have no Tambah Lokasi", async () => {
+    const reader = await open(own, {}, ["read"]);
+    await screen.findByRole("cell", { name: "Outlet Contoh 1" });
+    expect(screen.queryByRole("link", { name: "Tambah Lokasi" })).toBeNull();
+    reader.unmount();
+    await open(group);
+    await screen.findByText("Pilih Perusahaan", { selector: "p" });
+    expect(screen.queryByRole("link", { name: "Tambah Lokasi" })).toBeNull();
+});
+
+test("after a delete the title of the list takes the focus (DS-A07)", async () => {
+    const { router } = await open();
+    const title = await screen.findByRole("heading", { level: 1, name: "Lokasi" });
+    expect(document.activeElement).not.toBe(title);
+    await act(() => router.navigate({ to: ".", state: { focusTitle: true } }));
+    await waitFor(() => expect(document.activeElement).toBe(title));
 });
