@@ -9,7 +9,7 @@ import { failure, renderScreen } from "../../../../test/screen";
 import { RECORD, REGION } from "../fake-api";
 import * as functions from "../location.functions";
 import type { Place } from "../location.mode";
-import type { LocationRecord, PlaceAt } from "../location.server";
+import type { LocationRecord, PlaceAt, Region } from "../location.server";
 import { LocationForm, type MapSlot } from "./location-form";
 
 vi.mock("../location.functions");
@@ -24,21 +24,19 @@ const before = Object.getOwnPropertyDescriptor(navigator, "geolocation");
 
 /** An invented point in Suryatmajan, with a region of another zone, so each filled field changes. */
 const HERE = { latitude: -7.79264, longitude: 110.365845 };
-const FOUND: PlaceAt = {
-    address: "Jalan Malioboro 52-58",
-    region: {
-        ...REGION,
-        village_name: "Suryatmajan",
-        district_name: "Danurejan",
-        district_code: "34.71.02",
-        village_code: "34.71.02.1001",
-        postal_code: "55213",
-        time_zone: "Asia/Makassar",
-    },
+const SURYATMAJAN: Region = {
+    ...REGION,
+    village_name: "Suryatmajan",
+    district_name: "Danurejan",
+    district_code: "34.71.02",
+    village_code: "34.71.02.1001",
+    postal_code: "55213",
+    time_zone: "Asia/Makassar",
 };
+const FOUND: PlaceAt = { address: "Jalan Malioboro 52-58", region: SURYATMAJAN };
 const district: PlaceAt = {
     address: null,
-    region: { ...FOUND.region!, village_code: null, village_name: null, postal_code: null },
+    region: { ...SURYATMAJAN, village_code: null, village_name: null, postal_code: null },
 };
 const TEXT = "Alamat di titik ini: Jalan Malioboro 52-58, Suryatmajan, Danurejan, Kota Yogyakarta.";
 const NONE = "Alamat di titik ini tidak ditemukan. Isi sendiri.";
@@ -90,8 +88,7 @@ type User = ReturnType<typeof userEvent.setup>;
 const field = (name: string | RegExp) => screen.getByRole<HTMLInputElement>("textbox", { name });
 const value = (name: string | RegExp) => field(name).value;
 const zone = () => screen.getAllByRole("radio", { name: /^WI/ }).find((r) => r.getAttribute("aria-checked") === "true");
-const press = async (user: User, name = "Lokasi Saat Ini") =>
-    user.click(await screen.findByRole("button", { name }));
+const press = async (user: User, name = "Lokasi Saat Ini") => user.click(await screen.findByRole("button", { name }));
 /** The device answers the newest request. */
 const answer = (point = HERE) =>
     act(async () => getCurrentPosition.mock.lastCall?.[0]({ coords: { ...point, accuracy: 35 } }));
