@@ -22,7 +22,7 @@ Fixed, with either choice (D18): instants are `TIMESTAMPTZ`, days are `DATE`, a 
 
 ## Decision
 
-**B**. Each work location stores its zone. The zone of its province fills it, and HR can correct it (`docs/modules/location/README.md`, BR7, BR8). A
+**B**. Each work location stores its zone. The zone of the province of its district fills it, and HR can correct it (`docs/modules/location/README.md`, BR7, BR8). A
 point on the map never sets it. The list of zones is closed: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. Each attendance record stores the
 instant, the zone that was used, and the
 resulting business day.

@@ -14,23 +14,29 @@ Each row exists twice, with one service. Company mode: base `/hr/locations`, key
 | POST | `/{location_id}/deactivate`, `/{location_id}/activate` | Change the status; `version` in the body | write | 200 | 400, 401, 403, 404, 409, 422, 504 |
 | DELETE | `/{location_id}` | Delete an unused Location; `version` as a query parameter | delete | 204 | 401, 403, 404, 409, 422, 504 |
 | GET | `/places` | Search an address, at most 5 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
-| GET | `/provinces` | The 38 provinces with code, name, and zone, by name | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
+| GET | `/regions` | Search a district or a village, at most 20 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
 
 A Company that the actor may not use, an unknown one, and an inactive one in the Group mode answer 404, as in `organization`.
 
 ## Request rules
 
 - `point` is one object with `latitude`, `longitude`, and `radius_m`, or null. All three are required inside it (BR5, BR6).
-- `province_code` is required. An unknown code is 422 at the path `province_code` (BR7).
+- `district_code` is required. An unknown code is 422 at the path `district_code` (BR7).
+- `village_code` is optional. An unknown code, or one of another district, is 422 at the path `village_code` (BR17).
+- `postal_code` is optional, 5 digits. Null or missing means the code of the village, or none without a village. A sent one is stored as it is (BR18).
 - `time_zone` is optional. Null or missing means the zone of the province, for `POST` and for `PUT`. A sent one is stored as it is (BR8). The point never
   changes it.
 - `phone` is optional, 1 to 30 characters. An empty text is stored as null (BR16).
-- An answer gives `province_code` and `province_name`, so a reader needs no list of provinces.
+- An answer also gives the names of the village, the district, the regency, and the province, and the zone of the province. So a reader needs no search, and
+  the form can show a corrected zone.
+- `q` of `/regions` has 3 to 64 characters. The server splits it at each character that is no letter and no digit, and uses at most 6 words. Each word must be the start of a word
+  in the names or the postal code. Districts and villages whose own name starts with the first word come first, a district before a village, then by name and code.
+- A result of `/regions` has the codes and names of its levels, the postal code, and the zone. A district has no village and no postal code. No word gives an empty list.
 - `time_zone` is one of `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. `kind` is one of `office`, `store`, `warehouse`, `factory`, `other`.
 - The server rounds a coordinate to 6 decimals before it checks that the point is in Indonesia (BR9) and stores it.
-- `PUT` replaces every field, because the province and the zone depend on each other. It sends the `version` that was read.
+- `PUT` replaces every field, because the region, the postal code, and the zone depend on each other. It sends the `version` that was read.
 - `q` of `/places` has 3 to 200 characters.
-- `/provinces` has the limit of an options endpoint: 120 calls per minute per Account and 600 per client address (S15).
+- `/regions` has the limit of an options endpoint: 120 calls per minute per Account and 600 per client address (S15).
 - `/places` takes 20 calls per minute per Account and 100 per client address (S15). The whole application sends at most one search per second to the
   service. A second one in that second is 429 `rate_limited`.
 
@@ -44,7 +50,7 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 | `invalid_state` | 409 | A change of an inactive Location, or a status that it already has |
 | `in_use` | 409 | A record points at the Location. Nothing does before the employee module |
 | `limit_reached` | 409 | The Company has 500 Locations |
-| `validation_failed` | 422 | Also a point outside the three zones, at the path `point`, and an unknown province, at `province_code` |
+| `validation_failed` | 422 | Also a point outside the three zones, at the path `point`, and an unknown region, at `district_code` or `village_code` |
 | `unavailable` | 503 | The search service does not answer, refuses, or is switched off; or the rate limit cannot be checked |
 
 ## List query

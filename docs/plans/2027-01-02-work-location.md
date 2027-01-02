@@ -8,11 +8,13 @@ Modules: [location](../modules/location/README.md) · Apps: `hr-web`
 Each Company gets a list of its work locations, in the Company mode and the Group mode of `hr-web`. A Location has a code, a name, a kind, an address, an
 province, an optional phone number, an optional point with a radius, and a time zone. The zone comes from the province, and HR can correct it. The employee module and attendance use the list later.
 
-- Rules and examples: [README](../modules/location/README.md), BR1 to BR16, AC1 to AC17, AB1 to AB6. Ready: 2027-01-02, user.
+- Rules and examples: [README](../modules/location/README.md), BR1 to BR19, AC1 to AC20, AB1 to AB6. Ready: 2027-01-02, user.
 - Screens, operations, tables, flows: [ui.md](../modules/location/ui.md), [api.md](../modules/location/api.md),
   [data.md](../modules/location/data.md), [flow.md](../modules/location/flow.md). Map and search: [ADR 0029](../architecture/0029-map-and-address-search.md).
 - Change after T1 to T3 (user, 2027-01-02): the zone from the province, a phone number, "Outlet", and the infinite list. It adds T15 and T16 and changes
   T4, T5, T12, and T13. `geozone` stays for BR9 only.
+- Second change of the same day (user): the region down to the district, the village and the postal code optional, one search box. It adds T17 and T18. T7 runs
+  again after them.
 - Non-goals: the assignment of an Employee to a Location, attendance, schedules, an own map server, CSV and print of the list.
 - ASSUMPTION rows that the start bundle shows: the address is required and the name is unique; a point outside Indonesia is refused; a deactivation
   needs no reason; at most 500 Locations per Company; the Group mode shows one Company at a time; a change of a point never changes an old record;
@@ -38,7 +40,9 @@ Findings for the plan, each checked 2027-01-02:
 | T4 | contract | module, operations | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/modules/company/`, `apps/api/internal/app/`, `apps/api/sqlc.yaml` | `backend-module`, `backend-auth`, `rbac`, `backend-testing` | A01, A04, E03, D10, D12, D14, H01, H08, S01, S02, S09, S14, S27 | tests of `location`, `permission`, `company`, and `app` (fail first) | T1, T15 |
 | T5 | contract | operations places and provinces | `apps/api/internal/modules/location/`, `apps/api/internal/app/`, `apps/api/.env.example` | `backend-endpoint`, `backend-testing` | C04, D03, H01, S01, S04, S15, S21 | tests of `location` and `app` (fail first) | T2, T4 |
 | T6 | contract | setup summary | `apps/api/internal/modules/auth/`, `apps/api/internal/modules/location/`, `apps/api/internal/app/` | `backend-endpoint`, `backend-testing` | A02, A03, D09, H06 | `go -C apps/api test ./internal/modules/auth/... ./internal/archtest/...` (fails first) | T4 |
-| T7 | contract | openapi | `apps/api/openapi.json` | `frontend-api-client` | H06, H07 | `bun turbo run openapi --filter=@hris/api`, `bun turbo run build --filter=@hris/api-client`; see N5 | T5, T6 |
+| T17 | contract | migration, region data | `apps/api/migrations/`, `apps/api/cmd/migrate/`, `apps/api/internal/platform/testkit/` | `backend-database`, `backend-testing` | D01, D02, D07, D13, D15, S23 | the tests fail first; up, down, up on the track database; `go -C apps/api test ./migrations/... ./cmd/migrate/... ./internal/platform/testkit/...`; the time of the package tests before and after | T15 |
+| T18 | contract | operation regions, fields of the region | `apps/api/internal/modules/location/`, `apps/api/internal/modules/auth/` tests that add a Location | `backend-endpoint`, `backend-testing` | A04, D04, D05, H01, H08, S01, S15, S22 | `go -C apps/api test ./internal/modules/location/... ./internal/modules/auth/...` (fails first) | T5, T6, T17 |
+| T7 | contract | openapi | `apps/api/openapi.json` | `frontend-api-client` | H06, H07 | `bun turbo run openapi --filter=@hris/api`, `bun turbo run build --filter=@hris/api-client`; see N5 | T18 |
 | T8 | be | integrity tests, seed | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/` | `backend-testing`, `backend-database` | D12, D14, S09, T07, T09, T10 | `go -C apps/api test -race ./internal/modules/location/... ./cmd/seed/...` | T7 |
 | T9 | fe-map | dependency, settings, content policy | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example` | `frontend-security-review`, `frontend-testing` | FS08, FS13, FA16 | the tests of `start` and `env` (fail first); `bun audit`; the header check of N6 on the built app | T7 |
 | T10 | fe-map | ui, map | `apps/hr-web/src/features/location/map/` | `frontend-ui`, `frontend-design`, `frontend-testing` | FA02, FA16, FU02, FU05 | tests of the folder (fail first); `bun .agents/skills/frontend-verify/scripts/verify-bundle.ts` after the build | T9 |
@@ -89,6 +93,13 @@ Notes:
   contract track is done before that merge, the new SHA replaces the Contract SHA, before any frontend task starts.
 - N15, infinite mode (T16): the pager of the table becomes one of two forms, numbered or infinite. The infinite form takes the count, whether more rows
   exist, the loading and the failed state, and one callback. An `IntersectionObserver` calls it. The numbered lists do not change.
+- N16, region data (T17): the migration of T15 changes in place again: `provinces` stays, `locations.province_code` becomes `district_code`, `village_code`, and
+  `postal_code`. The tables and the data of the levels below come before `locations`. Goose takes the SQL files and one Go migration. One exported function of the package
+  `migrations` makes the provider, and `cmd/migrate`, `testkit`, and the tests of the package use it. The orchestrator makes the data file with a script in `/tmp/work-location/`
+  and gives the worker its path and its SHA-256. The worker copies it and writes no row by hand. `testkit` names its template after the files, so its hash covers the new
+  files too.
+- N17, search (T18): the text becomes words of letters and digits, and only these words form the parameter of `to_tsquery('simple', …)`. So no operator of a person reaches it. `/regions`
+  replaces `/provinces` of T5, which no client uses yet.
 
 ## Proof of each rule
 
@@ -97,7 +108,9 @@ Notes:
 | BR1, AC1, AB1 | each operation with an id of PT B, in both modes: 404 | T4, T8 |
 | BR2, BR3, AC2, AC3 | HTTP: taken code and name with other capitals, free in PT B, empty address | T4 |
 | BR4, BR5, BR6, AC4, AC5, AC6 | HTTP: unknown kind, half a point, radius 49, 50, 250, 1000, 1001; the checks of the table | T3, T4 |
-| BR7, AC7, AC8 | migration: 38 provinces with their zones; HTTP: zone from the province, no and unknown province | T15, T4 |
+| BR7, AC7, AC8 | migration: 38 provinces with their zones; HTTP: zone from the district, no and unknown district | T15, T18 |
+| BR17, BR18, AC18, AC19 | migration: a village of another district, 4 digits; HTTP: default and corrected postal code | T17, T18 |
+| BR19, AC20 | HTTP: code, two words, a district, 20 results, operators and only signs as text; component: a choice fills the fields | T18, T13 |
 | BR8, AC9 | HTTP: corrected zone with and without a point, unknown zone; component: a province fills the zone, the note shows | T4, T13 |
 | BR9, AC10 | `geozone`: places in and outside Indonesia; HTTP: Singapore is 422 | T1, T4 |
 | BR16, AC17 | migration and HTTP: 30 and 31 characters, empty | T15, T4 |
@@ -117,7 +130,7 @@ Notes:
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract | claude:sonnet | plan worktree, `feature/work-location` | `apps/api/migrations/`, `apps/api/sqlc.yaml`, `apps/api/.env.example`, `apps/api/internal/modules/location/`, `apps/api/internal/modules/company/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/`, `apps/api/internal/platform/permission/`, `apps/api/openapi.json`, the comments of N13 | `apps/hr-web/`, `packages/`, the folders of `be-geo` except N13 |
+| contract | claude:sonnet | plan worktree, `feature/work-location` | `apps/api/migrations/`, `apps/api/cmd/migrate/`, `apps/api/internal/platform/testkit/`, one line of `apps/api/cmd/api/main.go` (T5), `apps/api/sqlc.yaml`, `apps/api/.env.example`, `apps/api/internal/modules/location/`, `apps/api/internal/modules/company/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/`, `apps/api/internal/platform/permission/`, `apps/api/openapi.json`, the comments of N13 | `apps/hr-web/`, `packages/`, the folders of `be-geo` except N13 |
 | be-geo | claude:sonnet | `feature/work-location-be-geo` | `apps/api/internal/platform/geozone/`, `apps/api/internal/platform/geocode/`, `apps/api/go.mod`, `apps/api/go.sum` | every other path |
 | be | claude:sonnet | `feature/work-location-be` | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/`, after the contract SHA | `apps/hr-web/`, `packages/`, the other backend folders |
 | fe-map | claude:sonnet | `feature/work-location-fe-map` | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example`, `apps/hr-web/src/features/location/map/` | every other path |
@@ -131,7 +144,8 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
 ## Execution Context
 
 - Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with every ASSUMPTION row. Changed design and plan
-  (T15, T16, T4, T5, T12, T13): approved by the user on 2027-01-02, after a summary of the changes ("Kerjakan hingga ARC roles")
+  (T15, T16, T4, T5, T12, T13): approved by the user on 2027-01-02, after a summary of the changes ("Kerjakan hingga ARC roles"). The region (T17, T18): chosen by the
+  user in a dialog on 2027-01-02
 - Push: the plan branch after each finished stage (user), so that another machine can continue
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca
