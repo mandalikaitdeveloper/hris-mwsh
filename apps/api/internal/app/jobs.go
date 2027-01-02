@@ -31,7 +31,7 @@ func (a *App) Jobs() ([]jobs.Registration, []*river.PeriodicJob) {
 		river.NewPeriodicJob(every5Minutes(),
 			func() (river.JobArgs, *river.InsertOpts) { return imports.EndStaleArgs{}, nil },
 			&river.PeriodicJobOpts{ID: "imports_end_stale"}),
-		river.NewPeriodicJob(importsCleanupAt(), // UTC; 03:00 in Jakarta
+		river.NewPeriodicJob(importsCleanupAt(),
 			func() (river.JobArgs, *river.InsertOpts) { return imports.CleanupArgs{}, nil },
 			&river.PeriodicJobOpts{ID: "imports_cleanup"}),
 	}
@@ -56,4 +56,11 @@ func (d dailyAt) Next(now time.Time) time.Time {
 // move a job out of its day.
 func every5Minutes() river.PeriodicSchedule { return river.PeriodicInterval(5 * time.Minute) }
 
-func importsCleanupAt() river.PeriodicSchedule { return dailyAt{Hour: 20, Minute: 0} }
+// importsCleanupAt keeps a preview for 1 day and at most one hour more (BR28).
+func importsCleanupAt() river.PeriodicSchedule { return everyFullHour{} }
+
+// everyFullHour runs at each full hour. Like dailyAt it does not count from the start of the process.
+type everyFullHour struct{}
+
+// Next returns the first full hour after now.
+func (everyFullHour) Next(now time.Time) time.Time { return now.Truncate(time.Hour).Add(time.Hour) }

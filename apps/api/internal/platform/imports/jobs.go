@@ -46,7 +46,7 @@ func (w *endStaleWorker) Work(ctx context.Context, _ *river.Job[EndStaleArgs]) e
 }
 
 // AddWorkers registers the jobs of this package. Only the worker process calls it (J01). internal/app also schedules
-// EndStaleArgs every 5 minutes and CleanupArgs every night.
+// EndStaleArgs every 5 minutes and CleanupArgs every hour.
 func AddWorkers(workers *river.Workers, store *Store) {
 	river.AddWorker(workers, &cleanupWorker{store: store})
 	river.AddWorker(workers, &endStaleWorker{store: store})
