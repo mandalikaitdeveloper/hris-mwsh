@@ -26,7 +26,7 @@ two outside sources. An Employee sees the own schedule on the phone.
 | T3 | contract | migration | `apps/api/migrations/`: new files and their tests | `backend-database`, `backend-testing` | D01, D02, D07, D11, D13, D16, D19, D20, D21, S09 | tests of `migrations` (fail first); up, down, up on the track database | T1, T2 |
 | T4 | contract | working hours, shifts, versions | `apps/api/internal/modules/schedule/`, `apps/api/internal/platform/permission/`, `apps/api/internal/app/`, `apps/api/sqlc.yaml` | `backend-module`, `rbac`, `backend-testing` | A01, A04, D12, D14, D19, E03, G16, H01, H08, S01, S02, S09, T10 | tests of `schedule`, `permission`, and `app` (fail first) | T3 |
 | T5 | contract | facts of people and days, options | `apps/api/internal/modules/employee/`, `apps/api/internal/modules/organization/`, `apps/api/internal/modules/location/`, `apps/api/internal/app/` | `backend-endpoint`, `rbac`, `backend-testing` | A02, A03, D09, S09, S15, S27, T09 | tests of `employee`, `organization`, `location`, and `app` (fail first); the statement count is equal for 1 and 300 people | T4 |
-| T6 | contract | levels, settings, opening hours, the answer of a day | `apps/api/internal/modules/schedule/` | `backend-endpoint`, `backend-testing` | D09, D12, D14, D18, D19, S01, S02, S09, T09, T14 | tests of `schedule` (fail first) | T5 |
+| T6 | contract | levels, settings, opening hours, the answer of a day | `apps/api/internal/modules/schedule/`, `apps/api/internal/modules/organization/` | `backend-endpoint`, `backend-testing` | D09, D12, D14, D18, D19, S01, S02, S09, T09, T14 | tests of `schedule` (fail first) | T5 |
 | T7 | contract | holidays of the Group and of a Company, sync | `apps/api/internal/modules/schedule/`, `apps/api/internal/app/`, `apps/api/cmd/worker/` | `backend-endpoint`, `backend-jobs`, `backend-testing` | D12, D13, H01, J01, J02, J03, J09, J11, S01, S02, S15, S21, S23 | tests of `schedule`, `app`, and `worker` (fail first) | T6 |
 | T8 | contract | calendar: read, save, history, listeners | `apps/api/internal/modules/schedule/`, `apps/api/internal/app/` | `backend-endpoint`, `backend-testing` | A06, D09, D12, D14, D18, H09, S01, S02, S05, S09, S14, T07, T09, T14 | tests of `schedule` and `app` (fail first) | T7 |
 | T9 | contract | proposals and swap | `apps/api/internal/modules/schedule/` | `backend-endpoint`, `backend-testing` | D12, D13, D14, S01, S02, S05, S14, T07 | tests of `schedule` (fail first) | T8 |
@@ -68,6 +68,7 @@ Notes:
     date as cuti bersama after Nager.Date moved it, so a changed day always waits for the confirmation.
   - `holidayfeed/call.go` repeats the address check of `platform/geocode`. After the merge of the Locations, T7 moves it into one shared package, and both use it.
   - T23 also updates `rules.md`, `rules/api.md`, and `rules/security.md` of `backend-dev-flow`, which describe one key only.
+- N14, finding of T3: `work_hours_defaults` points at Divisions and Jabatan, so T6 lets `organization` answer `in_use` when one of them is deleted. `apps/api/internal/modules/organization/` joins the files of T6.
 - N12, the source of cuti bersama: the owner reads the terms of the public calendar before the first deploy. Without the setting the source is off, and HR enters these days by hand.
 
 ## Proof of each rule
@@ -153,6 +154,7 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | review-PLAN | – | codex:gpt-6-luna | 3e6d4f3 → 08ccd62 | Orca worker, delta of round 2 | r1–r2 APPROVED 08ccd62 | `docs/reviews/2027-01-02-work-schedule-plan-r1.md`, `docs/reviews/2027-01-02-work-schedule-plan-r2.md` |
 | task | T1 | claude:opus | 9e0b37f → 5b4016b | tests of `holidayfeed` and `app` with -race | 0 | 18 and 8 days for 2027; 31 broken guards red; the orchestrator ran the tests again |
 | task | T2 | claude:opus | 9e0b37f → 2957200 | tests of `actor`, `permission`, `app`, `api-client`, `web-core`, and the rule scan | 0 | no diff of `openapi.json`; merged, tests run again |
+| task | T3 | claude:opus | b3ad283 → 7d315dd | tests of `migrations` with -race; up, down to 20270102010008, up on `hris_core_work_schedule` | 0 | 15 broken forms red; the orchestrator ran the round trip: 7 down, no table of the schedule left, 7 up |
 
 ## Record
 
