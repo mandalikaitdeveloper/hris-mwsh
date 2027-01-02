@@ -1,6 +1,7 @@
 # Employee
 
 Status: planned
+Plans: [2027-01-02-employee](../../plans/2027-01-02-employee.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0031](../../architecture/0031-employment-and-dated-roles.md)
 Apps: hr-web · Modes in hr-web: company, and group (setup: import, add, and transfer for several Companies)
 
@@ -216,7 +217,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | D11 | Employees never; numbers and personal data hard, by a job after 10 years | user, BR31 |
 | D18, D19 | Each dated row stores its days and its instants, with the zone of the main Location | ADR 0031 |
 | S05 | The own record is read only for Jabatan, numbers, and bank account | BR10, BR19 |
-| S11 | No `Idempotency-Key` for an add, a proposal, or a decision | the unique number, the identity number, the one open proposal, and the status refuse a repeat. Nothing is paid or sent |
+| S11 | No `Idempotency-Key` for an add, a proposal, a decision, an end, or a move | the unique number, the identity number, the one open proposal, the one planned move, and the version refuse a repeat. Nothing is paid or sent |
 | S14 | An end, a change of a number, a proposal, a rejection, and an access in another Company need a reason | sensitive actions |
 | DS-M07 | A lost answer offers "Periksa Data" and no "Kirim Ulang" for an add, a proposal, a decision, an end, and a move | these operations have no `Idempotency-Key` (S11); a repeat is refused, so a check of the data gives the true state |
 | S29 | The numbers have their own operations and key, and each opening is in the audit log | ADR 0016, ADR 0017 |
