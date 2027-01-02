@@ -1,7 +1,7 @@
 # Security review: work locations, track contract
 
 Date: 2027-01-02 · Commit: `1a0983e` · Scope: `git diff origin/dev HEAD -- apps/api` without `regions.tsv` (T15, T4 to T7, T17, T18) ·
-Reviewer: a Claude Code session that did not build the code · Status: OPEN (SR1 to SR5 wait for a disposition)
+Reviewer: a Claude Code session that did not build the code · Status: OPEN (SR1, SR2, and SR4 wait for their fix)
 
 The packages `geocode` and `geozone` have their own closed gate. This review checks only how the module `location` uses them.
 
@@ -16,11 +16,11 @@ None found.
 
 | ID | Severity | Rule | Location | Disposition |
 |---|---|---|---|---|
-| SR1 | medium | D12, D14, AB2 | `apps/api/internal/modules/location/queries.sql:14` | open |
-| SR2 | low | H02 | `apps/api/internal/modules/location/dto.go:120` | open |
-| SR3 | low | S11 | `docs/modules/location/README.md:195` | open |
-| SR4 | low | licence, ADR 0029 | `apps/api/migrations/embed.go:8` | open |
-| SR5 | low | S09 | `apps/api/internal/platform/geocode/geocode.go:118` | open |
+| SR1 | medium | D12, D14, AB2 | `apps/api/internal/modules/location/queries.sql:14` | accepted: fix dispatch |
+| SR2 | low | H02 | `apps/api/internal/modules/location/dto.go:120` | accepted: fix dispatch. Zero-width characters stay allowed, as in `company` |
+| SR3 | low | S11 | `docs/modules/location/README.md:195` | accepted: two rows in the README |
+| SR4 | low | licence, ADR 0029 | `apps/api/migrations/embed.go:8` | accepted: embed both files (fix dispatch); the notices of the libraries are a step before the first deploy |
+| SR5 | low | S09 | `apps/api/internal/platform/geocode/geocode.go:118` | accepted risk: ADR 0029 has the reason |
 
 ### SR1: a change that waits for the lock answers 404 after a change of the district
 

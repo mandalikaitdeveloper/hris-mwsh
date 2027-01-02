@@ -192,7 +192,8 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | D10, FD04 | The list is `infinite`, 50 rows per page; the API stays keyset | user |
 | D11 | Hard delete of an unused row, else inactive | user, BR11 |
 | D18 | The zone is stored on each Location; its default comes from the province of the district | user; ADR 0014 |
-| S11 | No `Idempotency-Key` | nothing is sent or posted; the unique code refuses a repeated add |
+| S11 | No `Idempotency-Key` for adding a Location (2027-01-02) | nothing is sent or posted; the unique code refuses a repeat. Test: parallel adds of one code (T8) |
+| S11 | No `Idempotency-Key` for deactivate and activate (2027-01-02) | the status and the version guard the one statement, so a repeat answers 409. Test: 10 parallel calls give one change and one audit entry (T8) |
 | S14 | Delete has its own key but no reason; a deactivation needs neither | user accepted it. Only a row that nothing uses can go, as for an unused Division in `organization`. No access, money, or record of a person changes |
 | S21 | The address of the search is a checked setting | ADR 0029 |
 | S27 | `location_setup:read` and `:write` open the choice of a Company | one key finishes the task |

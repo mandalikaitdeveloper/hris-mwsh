@@ -28,6 +28,7 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
   the search text, never the person or the Company. The text is not logged (S03).
 - **Limit.** One counter in Redis lets one search per second pass for the whole application. A second one answers 429 and is not queued.
 - **Cache.** Each API process keeps at most 200 answers for 24 hours in memory. Redis keeps its role of counters only.
+  All Companies share it, so a fast answer can show that somebody searched the same text. This is accepted: the answer is public map data.
 - **Content policy of `hr-web`.** `connect-src` gets the origin of the style, `img-src` gets `blob:`, and `worker-src` is `'self'`. Without
   `MAP_STYLE_URL` the policy stays as it is today. The browser sends no referrer. This load of tiles is the second exception to FA02, beside ADR 0024:
   one file of the feature holds it.
@@ -39,6 +40,7 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 
 - The tile service and its network provider see the IP address of an HR person. No employee uses this page.
 - `tzf` adds about 13 MiB of memory to the API. Its data is under the ODbL, so the licence notice stays with the program.
+  The notices of the region data are inside the binary. Those of the Go libraries come with the first deploy (`docs/conventions/operations.md`).
 - A public service can stop without notice. Then HR types the coordinates.
 
 ## Before the first deploy

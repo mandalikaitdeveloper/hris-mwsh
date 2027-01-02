@@ -35,6 +35,7 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 - `time_zone` is one of `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. `kind` is one of `office`, `store`, `warehouse`, `factory`, `other`.
 - The server rounds a coordinate to 6 decimals before it checks that the point is in Indonesia (BR9) and stores it.
 - `PUT` replaces every field, because the region, the postal code, and the zone depend on each other. It sends the `version` that was read.
+- No text may hold a control character: 422 at its field. A line break is allowed in `address` only.
 - `q` of `/places` has 3 to 200 characters.
 - `/regions` has the limit of an options endpoint: 120 calls per minute per Account and 600 per client address (S15).
 - `/places` takes 20 calls per minute per Account and 100 per client address (S15). The whole application sends at most one search per second to the
