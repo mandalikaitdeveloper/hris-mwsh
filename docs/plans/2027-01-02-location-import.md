@@ -14,7 +14,7 @@ uses later.
   [flow.md](../modules/location/flow.md). Decision: [ADR 0030](../architecture/0030-csv-imports.md).
 - The user wants it in the same merge as the module (2027-01-02).
 - Non-goals: an export of Locations, XLSX files, a delete or a status change from a file, chunks for more than 500 rows, a list of old imports.
-- ASSUMPTION rows that the start bundle shows: the limits of BR27, the periods of BR28, the postal code of a file must belong to its district.
+- The start bundle confirmed the former ASSUMPTION rows: the limits of BR27, the periods of BR28, and the postal code of a file, which must belong to its district.
 
 Findings, each checked 2027-01-02:
 
@@ -71,7 +71,7 @@ Notes:
 | BR22, AC24 | HTTP: spaces, capitals, "Kec.", a wrong pair, a village, a double village | T3 |
 | BR23, BR24, AC25 | job: skip, update, empty cells, another district | T4 |
 | BR26, AC26 | HTTP and job: an inactive row with "skip" and with "update"; component: the choice locks and opens the button | T3, T4 |
-| BR27, AC27 | HTTP: 500 and 501 rows, 2 000 and 2 001, 1 MB, 498 stored | T3 |
+| BR27, AC27 | HTTP: 500 and 501 rows in both modes, 1 MB, 498 stored | T3 |
 | BR28, AC28 | job: ages around both limits | T4 |
 | AB7 | HTTP: each route with the id of PT B, in both modes: 404 | T3, T4 |
 | AB9 | N4 | T4 |
@@ -93,11 +93,11 @@ Notes:
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with one limit of 500 rows for both modes
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca · Orchestrator and doc author: claude:opus-5-6 (this session) · Doc reviewer: codex:gpt-6-luna medium
-- Main executor (contract): `PENDING`
-- Parallel executors: csv = `PENDING`, fe (hr-web) = `PENDING`
+- Main executor (contract): claude:sonnet
+- Parallel executors: csv = claude:sonnet, fe (hr-web) = claude:sonnet
 - Code reviewer: codex:gpt-6-luna medium · Review cap: 5
 - Finish: with the module: push, draft PR, and CI check; the merge into `dev` waits for the user
 - GitHub tracking: yes, in milestone #1
@@ -106,12 +106,20 @@ Notes:
 - Environment per track: contract uses the database `hris_core_work_location_import` and Redis index 10; csv runs tests only; fe uses the ports 3230 and 3231
 - Contract SHA: `PENDING` · Fork SHA: `PENDING` · Base commit: `PENDING`
 
+## GitHub
+
+- Milestone: #1
+- Issues: contract #11, csv #12, fe #13, docs #14
+- Branch cleanup: auto-delete (repo default)
+
 ## Ledger
 
 Format and writer: `docs/ai-development-flow.md` §7.
 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
+| review-DESIGN, review-PLAN | – | codex:gpt-6-luna | 177b492 → f7243d2 | worker-start, Orca | r1–r4 APPROVED f7243d2 | `docs/reviews/2027-01-02-location-import-{design,plan}-r1.md`, `docs/reviews/2027-01-02-work-location-designplan-r8.md`, `docs/reviews/2027-01-02-location-import-designplan-r{3..4}.md` |
+| task | T9 | claude:opus-5-6 | f7243d2 → a066736 | `bun run check:skills`, `bun run check:refs` | 0 | the skill makes all or nothing the default |
 
 ## Record
 

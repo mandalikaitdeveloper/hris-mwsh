@@ -160,10 +160,10 @@ text and the address of the server.
 | BR24 | An update keeps the stored value of an empty optional cell. With another district, an empty village means none, and an empty zone means the one of the province | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR25 | One wrong row refuses the whole file, in the Group mode for every Company of the file. Nobody can start it: the button is locked and the server refuses too. Each wrong row has a reason. A warning locks nothing | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR26 | A row of an inactive Location is wrong when HR chooses to update (BR10). With "skip" the row changes nothing, so it is right. The same holds for each other reason that comes from a stored Location of the same code | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR27 | A file has at most 1 MB and 500 rows, and 2 000 rows in the Group mode (ASSUMPTION) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR27 | A file has at most 1 MB and 500 rows, in both modes | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
 | BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
-| BR28 | A preview that nobody starts goes away after 1 day. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days (ASSUMPTION) | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR28 | A preview that nobody starts goes away after 1 day. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR31 | The worker checks each row again. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## Acceptance criteria
@@ -294,9 +294,9 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - Q: an empty optional cell in an update → A: the stored value stays (user)
 - Finding: 11 580 pairs of postal code and district name exist, and each names one district, also without spaces. 15 names of a village occur twice in one
   district with one postal code. Such a row without a clear village is wrong, and HR leaves the village empty or uses the form
-- ASSUMPTION: the limits of BR27 → a Company has at most 500 Locations
-- ASSUMPTION: the periods of BR28 → the owner confirms them in the start bundle
-- ASSUMPTION: the postal code of a file must belong to its district → the form accepts another one (BR18), a file has nobody who looks at each row
+- Q: how many rows may a file have → A: 500 in both modes; the owner expects fewer than 100 Locations (user, start bundle)
+- Q: how long do the rows stay → A: the periods of BR28 (user, start bundle)
+- Q: must the postal code of a file belong to its district → A: yes (user, start bundle): the form accepts another one (BR18), a file has nobody who looks at each row
 - Q: what does "Lokasi Saat Ini" fill → A: the point, and a suggested address that HR checks (user, 2027-01-02)
 - Q: the form on a desktop → A: cards at the left, one card of the point at the right, the save buttons always visible (user, 2027-01-02)
 - Finding: 15 public points in 14 cities, asked at Nominatim: the names gave the district for 13 and nothing for 2. Its postal code often

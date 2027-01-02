@@ -274,7 +274,7 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Hint | "Tambah atau perbarui banyak Lokasi dari satu berkas CSV." ; Group: "Satu berkas dapat berisi beberapa Perusahaan." | step 1 |
 | Steps | "Unggah", "Periksa", "Hasil" | always |
 | Template | "Unduh Template"; "Template ini untuk Perusahaan <nama>." ; Group: "Template ini untuk mode Grup. Isi Kode Perusahaan di setiap baris." | step 1 |
-| Limits | "CSV, paling besar 1 MB dan 500 baris." ; Group: "2.000 baris." | step 1 |
+| Limits | "CSV, paling besar 1 MB dan 500 baris." | step 1 |
 | Help for Excel | "Di Excel, pilih Simpan Sebagai, lalu CSV UTF-8." | step 1 |
 | Drop zone | "Tarik berkas ke sini atau pilih berkas"; "Pilih Berkas" | no file |
 | Check | "Periksa Berkas"; "Memeriksa berkas..." | a file is chosen; it runs |
