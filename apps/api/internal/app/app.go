@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"sync"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -61,6 +62,12 @@ type App struct {
 	imports   *imports.Store
 }
 
+// keepUploadsInMemory stops net/http from writing a part of a form to a temporary file. Huma parses the form on a
+// copy of the request, so nothing removes that file, and an upload must not stay on the disk (S28). Every body is
+// at most httpserver.MaxBodyBytes, so no part reaches the limit. Huma reads a package variable, so the value is set
+// once for the process, also when tests build many apps at once.
+var keepUploadsInMemory = sync.OnceFunc(func() { humago.MultipartMaxMemory = httpserver.MaxBodyBytes })
+
 // New builds the services in the order of their dependencies and registers their operations. It opens no connection
 // and reads no table, because cmd/openapi calls it without any dependency.
 func New(deps Deps) (*App, error) {
@@ -72,6 +79,7 @@ func New(deps Deps) (*App, error) {
 		"postgres": func(ctx context.Context) error { return deps.Pool.Ping(ctx) },
 		"redis":    func(ctx context.Context) error { return deps.Redis.Ping(ctx).Err() },
 	})
+	keepUploadsInMemory()
 	api := humago.New(mux, humaConfig())
 
 	// The order follows the dependencies (A06).

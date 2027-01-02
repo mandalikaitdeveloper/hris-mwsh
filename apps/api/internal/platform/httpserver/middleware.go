@@ -19,9 +19,10 @@ const (
 	requestTimeout = 30 * time.Second
 	// writeTimeout ends an answer that the client reads too slowly.
 	writeTimeout = requestTimeout + 10*time.Second
-	// maxBodyBytes is the ceiling for every route. Huma limits a JSON body to 1 MiB; a multipart operation sets
-	// its own MaxBodyBytes, because Huma gives it no default (S06).
-	maxBodyBytes = 25 << 20
+	// MaxBodyBytes is the ceiling for every route. Huma limits a JSON body to 1 MiB; a multipart operation sets
+	// its own MaxBodyBytes, because Huma gives it no default (S06). internal/app also keeps every part of a form in
+	// memory up to this size.
+	MaxBodyBytes = 25 << 20
 )
 
 var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -126,7 +127,7 @@ func withHeaders(next http.Handler) http.Handler {
 
 func withLimits(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
 		connection := http.NewResponseController(w)
 		if strings.HasSuffix(r.URL.Path, "/events") { // a stream has its own maximum life (C06)
 			_ = connection.SetWriteDeadline(time.Time{}) // clears the deadline of an earlier request; a test recorder has none
@@ -136,21 +137,8 @@ func withLimits(next http.Handler) http.Handler {
 		_ = connection.SetWriteDeadline(time.Now().Add(writeTimeout)) // a test recorder has none
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
-		inner := r.WithContext(ctx)
-		defer removeUploads(inner)
-		next.ServeHTTP(w, inner)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
-}
-
-// removeUploads deletes the temporary files of a multipart body. net/http does this for its own request only, and the
-// handler gets a copy of it.
-func removeUploads(r *http.Request) {
-	if r.MultipartForm == nil {
-		return
-	}
-	if err := r.MultipartForm.RemoveAll(); err != nil {
-		slog.WarnContext(r.Context(), "remove upload files", "request_id", apierror.RequestID(r.Context()), "error", err)
-	}
 }
 
 // withErrorBody gives the plain-text 404 and 405 of ServeMux the common error body.

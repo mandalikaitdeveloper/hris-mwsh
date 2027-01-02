@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -162,36 +160,4 @@ func TestARequestHasADeadlineAndAStreamHasNone(t *testing.T) {
 
 	_, has = deadline("/live/events")
 	require.False(t, has)
-}
-
-// A file above the memory limit of the parser lands in a temporary file. net/http removes the ones of its own request,
-// and the middleware hands a copy to the handler, so this layer removes them. The upload of an import is not kept.
-func TestTheTemporaryFilesOfAnUploadGoAwayWithTheRequest(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("TMPDIR", dir)
-	var form bytes.Buffer
-	writer := multipart.NewWriter(&form)
-	part, err := writer.CreateFormFile("file", "contoh.csv")
-	require.NoError(t, err)
-	_, err = part.Write(bytes.Repeat([]byte("a"), 20<<10))
-	require.NoError(t, err)
-	require.NoError(t, writer.Close())
-	r := request(t, http.MethodPost, "/berkas", &form)
-	r.Header.Set("Content-Type", writer.FormDataContentType())
-	during := 0
-	var parsed, listed error
-
-	serve(t, "POST /berkas", func(_ http.ResponseWriter, r *http.Request) {
-		parsed = r.ParseMultipartForm(1 << 10)
-		var found []os.DirEntry
-		found, listed = os.ReadDir(dir)
-		during = len(found)
-	}, r)
-
-	require.NoError(t, parsed)
-	require.NoError(t, listed)
-	require.Equal(t, 1, during, "the file went to the temporary folder")
-	left, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	require.Empty(t, left)
 }
