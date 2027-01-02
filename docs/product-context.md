@@ -50,6 +50,7 @@ One term has one meaning. Code uses the English term. The UI uses the Indonesian
 | Company role | Jabatan | One Division with one Position in one Company. It holds the rights there |
 | Group role | Role Grup | A named set of setup rights for every Company |
 | HR user | Pengguna | A person with a Jabatan or a Group role, in the HR app. In code an Account |
+| Location | Lokasi | A place of one Company where people work: an office, an outlet, a warehouse, a factory, or another one. It has its own time zone |
 
 Add a term in the change that designs its module. Do not add a term for a module that nobody asked for.
 

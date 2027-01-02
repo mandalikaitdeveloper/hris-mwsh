@@ -274,5 +274,5 @@ written when it ends.
 
 ## Record
 
-UAT: `PENDING`
+UAT: passed, `docs/uat/2027-01-02-work-location.md`
 UAT sign-off: `PENDING`

@@ -149,8 +149,14 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | task | fixes of the gate | claude:sonnet | 2b98aa1 → cceee9a | `go test -race` of migrations, platform, app, archtest, location, company; `backend-verify.ts --skip test,web` | 0 | rerun by the orchestrator, who read the code; `openapi.json` equals de791dc; lesson L012 |
 | review-CODE | contract | codex:gpt-6-luna | bf08429 → 2e21aa7 | worker-start, Orca, three slices and one delta; one fix by claude:sonnet | r1–r2 APPROVED 2e21aa7 | `docs/reviews/2027-01-02-location-import-code-contract.md` |
 | merge | contract, fe | claude:opus-5-6 | 2e21aa7, fb6f3a6 → c61cd84 | `git merge --no-ff` | 0 | no conflict; each app folder equals the reviewed commit |
+| task | T8 | claude:opus-5-6 | c61cd84 → 1e0bd4c | `check:refs`, `check:workflow`, `check:skills`, `check:lessons`; 295 script tests | 0 | statuses `implemented`; the skills describe the built packages |
+| uat-7a | contract, fe | claude:haiku, effort high | 251403f | four testers in the live Orca browser | – | 52 cases; findings U1 (medium), U2, U3 (low); `docs/uat/2027-01-02-work-location.md` |
+| task | fixes of U1 to U3 | claude:sonnet | 7f6bedb → c82daf5 | worker-start, Orca; `go test -race` of location, `backend-verify.ts --skip test,web`, lint, 622 and 245 web tests | 0 | rerun by the orchestrator, who read the code |
+| review-CODE | fixes of U1 to U3 | codex:gpt-6-luna | 7f6bedb → c82daf5 | worker-start, Orca, one delta | r1 APPROVED c82daf5 | no finding; merged as 49ee66b |
+| uat-7b | contract, fe | claude:haiku, effort high | 49ee66b | a new subagent in the live Orca browser, no diff | – | six findings, no defect; `docs/uat/2027-01-02-work-location.md` |
+| gate | whole branch | claude:opus-5-6 | 49ee66b | `go test -race ./...`, lint, fmt, sqlc, govulncheck, openapi, rule scan; lint, type check, 2,321 web tests, build, greps, bundle, audit; docs checks | 0 | `check:plan-gate` exits 1 for 08db754 and a066736: see Record |
 
 ## Record
 
-UAT: `PENDING`
+UAT: passed, `docs/uat/2027-01-02-work-location.md`
 UAT sign-off: `PENDING`
