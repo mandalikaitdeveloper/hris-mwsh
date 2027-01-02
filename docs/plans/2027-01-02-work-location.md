@@ -101,6 +101,9 @@ Notes:
   files too.
 - N17, search (T18): the text becomes words of letters and digits, and only these words form the parameter of `to_tsquery('simple', …)`. So no operator of a person reaches it. `/regions`
   replaces `/provinces` of T5, which no client uses yet.
+- N18, T13 in two parts (user, 2027-01-02: more parallel work): T13a makes the parts of the form as new files on the branch `fe-form`, beside T12 and T10. It adds no
+  route, and takes the map as a slot. T13b runs on `fe` after the merge of `fe-form` and `fe-map`: the routes, the links of the list, the map in its slot, and the visual checks. The security
+  gate and the CODE review of `fe` cover both parts.
 
 ## Proof of each rule
 
@@ -136,6 +139,7 @@ Notes:
 | be | claude:sonnet | `feature/work-location-be` | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/`, after the contract SHA | `apps/hr-web/`, `packages/`, the other backend folders |
 | fe-map | claude:sonnet | `feature/work-location-fe-map` | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example`, `apps/hr-web/src/features/location/map/` | every other path |
 | fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts`, the files `data-table*` of `packages/ui/src/components/` | `apps/api/`, every other path of `packages/`, the files of `fe-map` |
+| fe-form | claude:sonnet | `feature/work-location-fe-form`, from `5bc0de1` | only new files: `apps/hr-web/src/features/location/location.form*.ts`, and in `components/` there `location-form*`, `region-box*`, `place-search*`, `location-actions*` (N18) | every other path |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
 Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` each start from the Contract SHA and wait for none of the others:
@@ -219,6 +223,14 @@ written when it ends.
 | task | fixes of the security gate | claude:sonnet | a0e121a → d3348d6 | worker-start, Orca; `go test -race` of location, company, apierror, migrations, archtest; `backend-verify.ts --skip test,web` | 0 | RED by behavior for SR1, SR2, SR4; both rerun by the orchestrator; gate closed |
 | task | fixes of CODE round 1 | claude:sonnet | 14b2eda → a424111 | worker-start, Orca; `go test -race` of location, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator |
 | review-CODE | contract | codex:gpt-6-luna | b62e0eb → ac7b785 | worker-start, Orca; seven slices, then one delta round | r1–r2 APPROVED ac7b785 | `docs/reviews/2027-01-02-work-location-code-contract-r{1..2}.md` |
+| task | T9, T10 | claude:sonnet | b925f77 → 9b2893d | worker-start, Orca; tests of the map and of `start`; build; `verify-bundle.ts` | 0 | the type check waits for the fix of N5 on `fe` |
+| security | fe-map | claude:sonnet | 9b2893d → 5ecedb6 | worker-start, Orca, fresh session; probe on the built app | 0 | one medium, two low, one note: `docs/reviews/2027-01-02-work-location-fe-map-security.md` |
+| task | fixes of the security gate, fe-map | claude:sonnet | 5ecedb6 → f796bc6 | worker-start, Orca; the same probe again | 0 | another host got 4 requests before and 0 after; lint and 111 tests rerun by the orchestrator; gate closed |
+| task | T11, T16 | claude:sonnet | b925f77 → 5bc0de1 | worker-start, Orca; lint, type check, tests of both | 0 | rerun by the orchestrator |
+| task | T12 | claude:sonnet | 5bc0de1 → 8327d7f | worker-start, Orca; lint, type check, tests, greps, bundle; Orca browser | 0 | RED by behavior; lint, type check, and 348 tests rerun by the orchestrator; `visual:` both modes, next page, failed page at 1440, 1024, and 390 |
+| review-CODE | fe-map | codex:gpt-6-luna | b925f77 → f796bc6 | worker-start, Orca; two slices | r1 APPROVED f796bc6 | `docs/reviews/2027-01-02-work-location-code-fe-map-r1.md` |
+| merge | fe-map | claude:opus-5-6 | f796bc6 → e4fe58b | `git merge --no-ff` | 0 | the type check waits for the merge of `fe` (N5) |
+| task | T13a | claude:sonnet | 5bc0de1 → dcc95ae | worker-start, Orca; lint, type check, tests, greps | 0 | RED by behavior; lint, type check, and 260 tests of `location` rerun by the orchestrator; no browser check: T13b does it |
 
 ## Record
 

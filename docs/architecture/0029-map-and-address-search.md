@@ -39,6 +39,8 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 ## Consequences
 
 - The tile service and its network provider see the IP address of an HR person. No employee uses this page.
+  They also get the origin of `hr-web` and the numbers of the tiles, which show the area around the workplace on the screen. No data of a person goes there.
+- The map worker takes its policy from its own file, not from the page. So that file has its own header, and the map asks only the host of the style.
 - `tzf` adds about 13 MiB of memory to the API. Its data is under the ODbL, so the licence notice stays with the program.
   The notices of the region data are inside the binary. Those of the Go libraries come with the first deploy (`docs/conventions/operations.md`).
 - A public service can stop without notice. Then HR types the coordinates.

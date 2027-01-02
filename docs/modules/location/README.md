@@ -118,7 +118,8 @@ A master of the places where Employees work. The employee record and attendance 
 ## Personal data
 
 None. The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
-OpenFreeMap, so that service and its network provider receive the IP address. The search goes through the API, so Nominatim receives only the
+OpenFreeMap, so that service and its network provider receive the IP address, the origin of the app, and the
+area of the map on the screen. The search goes through the API, so Nominatim receives only the
 text and the address of the server.
 
 ## Business rules

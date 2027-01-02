@@ -55,9 +55,10 @@ test.each(["/login", "/health", "/bff/icon/192"])("AB19: %s refuses a frame too"
 });
 
 /** The policy of one answer. The nonce is new each time. */
-async function policy(origin?: string) {
+async function policy(origin?: string, mapStyle?: string) {
     vi.resetModules();
     process.env.FILE_STORAGE_ORIGIN = origin ?? "";
+    process.env.MAP_STYLE_URL = mapStyle ?? "";
     const { headers } = await serve("/health");
     return (headers.get("content-security-policy") ?? "").replace(/'nonce-[^']+'/, "'nonce'").split("; ");
 }
@@ -73,6 +74,37 @@ test("W2: the policy allows the one bucket of the storage, for the transfer and 
         "connect-src 'self' https://files.example.test/bucket/",
     ]);
     expect(closed.filter((directive) => !open.includes(directive))).toEqual(["img-src 'self' data:"]);
+});
+
+const STYLE = "https://tiles.example.test/styles/liberty";
+
+test("without MAP_STYLE_URL the policy is the one of a deployment without a map (FS08, ADR 0029)", async () => {
+    useMockApi();
+    expect((await policy()).join("; ")).toBe(
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    );
+});
+
+test("MAP_STYLE_URL opens its origin, blob images, and the own worker, and nothing else (FS08, ADR 0029)", async () => {
+    useMockApi();
+    const closed = await policy();
+    const open = await policy(undefined, STYLE);
+    expect(open.filter((directive) => !closed.includes(directive))).toEqual([
+        "img-src 'self' data: blob:",
+        "connect-src 'self' https://tiles.example.test",
+        "worker-src 'self'",
+    ]);
+    expect(closed.filter((directive) => !open.includes(directive))).toEqual(["img-src 'self' data:"]);
+    expect((await serve("/health")).headers.get("referrer-policy")).toBe("no-referrer");
+});
+
+test("the map and the storage share one img-src and one connect-src (FS08)", async () => {
+    useMockApi();
+    const both = await policy("https://files.example.test/bucket/", STYLE);
+    expect(both).toContain("img-src 'self' data: https://files.example.test/bucket/ blob:");
+    expect(both).toContain("connect-src 'self' https://files.example.test/bucket/ https://tiles.example.test");
+    expect(both.filter((directive) => directive.startsWith("connect-src"))).toHaveLength(1);
 });
 
 test("a POST of another site is 403 and reaches no API (FS07)", async () => {
