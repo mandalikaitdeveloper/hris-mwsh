@@ -291,6 +291,7 @@ Notes:
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 825d128 → dacb98b | – | r1–r2 APPROVED dacb98b | `docs/reviews/2027-01-02-data-table-design-r1.md`, `docs/reviews/2027-01-02-data-table-design-r2.md` |
+| review-PLAN | – | codex:gpt-6-luna | de7534f → 0017d71 | – | r1–r2 APPROVED 0017d71 | `docs/reviews/2027-01-02-data-table-plan-r1.md`, `docs/reviews/2027-01-02-data-table-plan-r2.md` |
 
 ## Record
 
