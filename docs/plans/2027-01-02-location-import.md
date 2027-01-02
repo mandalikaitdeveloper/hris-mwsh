@@ -128,6 +128,10 @@ Format and writer: `docs/ai-development-flow.md` §7.
 |---|---|---|---|---|---|---|
 | review-DESIGN, review-PLAN | – | codex:gpt-6-luna | 177b492 → f7243d2 | worker-start, Orca | r1–r4 APPROVED f7243d2 | `docs/reviews/2027-01-02-location-import-{design,plan}-r1.md`, `docs/reviews/2027-01-02-work-location-designplan-r8.md`, `docs/reviews/2027-01-02-location-import-designplan-r{3..4}.md` |
 | task | T9 | claude:opus-5-6 | f7243d2 → a066736 | `bun run check:skills`, `bun run check:refs` | 0 | the skill makes all or nothing the default |
+| task | T1 | claude:sonnet | bd96874 → ecd75af | worker-start, Orca; `go test -race` of csvfile, report, archtest; `backend-verify.ts --skip test,web` | 0 | RED by behavior; rerun by the orchestrator; the bytes of the existing exports are equal |
+| security | T1 | claude:sonnet | bd96874 → ecd75af | the building session; the orchestrator read the code | 0 | six notes, no must-fix: `docs/reviews/2027-01-02-location-import-t1-security.md` |
+| review-CODE | csv | codex:gpt-6-luna | bd96874 → f55b34b | worker-start, Orca; one fix by claude:sonnet | r1–r2 APPROVED f55b34b | `docs/reviews/2027-01-02-location-import-code-csv.md` |
+| merge | csv | claude:opus-5-6 | f55b34b → 17de696 | `git merge --no-ff` | 0 | both folders equal the reviewed commit |
 
 ## Record
 
