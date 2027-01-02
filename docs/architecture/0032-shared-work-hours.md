@@ -1,6 +1,6 @@
 # 0032 Working hours that every Company shares
 
-Status: Proposed 2027-01-02. The start bundle of the module `schedule` accepts it. It is an exception to rule S09.
+Status: Accepted 2027-01-02 (owner, start bundle of the module `schedule`). Not built. It is an exception to rule S09.
 
 ## Context
 

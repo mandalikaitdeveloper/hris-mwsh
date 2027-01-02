@@ -108,7 +108,7 @@ The names are binding: the security gate looks for them.
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with every ASSUMPTION row, ADR 0032, and the limits. The start page of the employee app has no fixed menu at the bottom (user)
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca
 - Orchestrator: claude:opus-5-6 (this session)
@@ -132,8 +132,9 @@ The names are binding: the security gate looks for them.
 
 ## GitHub
 
-- Milestone: `PENDING`
-- Issues: `PENDING`
+- Milestone: #3
+- Issues: contract #19, be #20, fe #21, docs #22
+- Branch cleanup: auto-delete (repo default)
 
 ## Ledger
 

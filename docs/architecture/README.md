@@ -35,4 +35,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0026](0026-release-branches.md) | The branches `dev`, `staging`, and `main`, and the release |
 | [0027](0027-ci.md) | CI on GitHub and the weekly audit |
 | [0028](0028-numbered-lists-and-reports.md) | Lists with a total and page numbers, CSV and print |
-| [0032](0032-shared-work-hours.md) | Proposed: working hours that every Company shares |
+| [0032](0032-shared-work-hours.md) | Working hours that every Company shares |
