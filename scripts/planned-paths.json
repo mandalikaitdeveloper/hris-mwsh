@@ -1,6 +1,5 @@
 {
   "paths": [
-    "apps/api/internal/platform/localtime",
     "apps/api/internal/platform/csvfile",
     "apps/api/internal/platform/imports",
     "apps/api/internal/modules/location",
