@@ -34,7 +34,8 @@ export function LocationMap(props: Props) {
     };
 
     return (
-        <div className="flex flex-col gap-1">
+        // It takes the height that its card leaves. MapLibre follows the box with its own `ResizeObserver`.
+        <div className="flex flex-1 flex-col gap-1">
             {down ? (
                 <Alert>
                     {MAP_TEXT.down}
@@ -46,7 +47,7 @@ export function LocationMap(props: Props) {
             ) : styleUrl ? (
                 <MapCanvas key={attempt} {...props} styleUrl={styleUrl} onFail={() => setFailed(true)} />
             ) : (
-                <Skeleton className="h-80 w-full lg:h-96" />
+                <Skeleton className="min-h-80 w-full flex-1" />
             )}
             <p className="text-help text-muted-foreground">{MAP_TEXT.credit}</p>
         </div>
@@ -99,8 +100,11 @@ function MapCanvas({ styleUrl, point, radius, readOnly = false, onPointChange, o
 
     return (
         // `contain-paint`: the attribution is HTML of the style host, and a `fixed` child must stay in this box.
-        <div className="relative isolate h-80 overflow-hidden rounded-md border border-border contain-paint lg:h-96">
-            <div ref={box} className="size-full" />
+        <div className="relative isolate min-h-80 flex-1 overflow-hidden rounded-md border border-border contain-paint">
+            {/* A box of its own: the class of MapLibre sets `position` on the element that holds the map. */}
+            <div className="absolute inset-0">
+                <div ref={box} className="size-full" />
+            </div>
             {!ready && <Skeleton className="absolute inset-0" />}
         </div>
     );

@@ -37,7 +37,8 @@ async function refusesFrame(path: string) {
     expect(headers.get("content-security-policy")).toMatch(/script-src 'self'/);
     expect(headers.get("cache-control")).toBe("no-store");
     expect(headers.get("cross-origin-opener-policy")).toBe("same-origin");
-    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(), microphone=()");
+    // "Lokasi Saat Ini" of a Location reads the position of the own device (BR29). Camera and microphone stay closed.
+    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(self), microphone=()");
     expect(headers.get("referrer-policy")).toBe("no-referrer");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("x-app-build")).toBeTruthy();
@@ -160,4 +161,21 @@ test("the icon comes from APP_ICON_DIR when it holds the file, else the default"
 test.each(["64", "192.png", "..%2F..%2Fetc%2Fpasswd", "toString"])("there is no icon %s", async (size) => {
     delete process.env.APP_ICON_DIR;
     expect((await serve(`/bff/icon/${size}`)).status).toBe(404);
+});
+
+test("N21: no schema of the app is made before Zod is jitless, because the policy has no 'unsafe-eval'", async () => {
+    /** The place of each schema that would probe `eval`. */
+    const early: string[] = [];
+    vi.doMock("zod", async (original) => {
+        const real = await original<typeof import("zod")>();
+        real.config({ jitless: false }); // an earlier test of this worker may have set it
+        const object: typeof real.z.object = (...input) => {
+            if (!real.config().jitless) early.push(new Error().stack?.split("\n")[2]?.trim() ?? "?");
+            return real.z.object(...input);
+        };
+        return { ...real, z: { ...real.z, object } };
+    });
+    await import("./router");
+    expect(early).toEqual([]);
+    vi.doUnmock("zod");
 });

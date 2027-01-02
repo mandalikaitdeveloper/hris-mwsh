@@ -121,7 +121,7 @@ A master of the places where Employees work. The employee record and attendance 
 
 | Kind | Purpose | Permission | Retention | Receiver |
 |---|---|---|---|---|
-| Position of the device of an HR person, only after "Lokasi Saat Ini" (BR29) | put the point of a workplace where the person stands | write | not stored; a saved point is the one of the workplace | the location service of the browser; Nominatim gets the coordinates without the person (BR30) |
+| Position of the device of an HR person, only after "Lokasi Saat Ini" (BR29) | put the point of a workplace where the person stands | write | not stored; a saved point is the one of the workplace | the location service of the browser; Nominatim gets the coordinates without the person (BR30); OpenFreeMap gets the IP address and the tile numbers around the point |
 
 The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
 OpenFreeMap, so that service and its network provider receive the IP address, the origin of the app, and the
@@ -145,7 +145,7 @@ text and the address of the server.
 | BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | implemented |
 | BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | implemented |
 | BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | implemented |
-| BR12 | The address search starts only from the button "Cari" or the Enter key in its box, never while a person types. A result sets the point; HR can move the pin | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
+| BR12 | The address search starts only from the button "Cari" or the Enter key in its box, never while a person types. A result sets the point; HR can move the pin | hr-web | implemented |
 | BR13 | A failure of the map or the search never blocks a save | hr-web, service | implemented |
 | BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | implemented |
 | BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | implemented |
@@ -161,8 +161,8 @@ text and the address of the server.
 | BR25 | One wrong row refuses the whole file, in the Group mode for every Company of the file. Nobody can start it: the button is locked and the server refuses too. Each wrong row has a reason. A warning locks nothing | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR26 | A row of an inactive Location is wrong when HR chooses to update (BR10). With "skip" the row changes nothing, so it is right. The same holds for each other reason that comes from a stored Location of the same code | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR27 | A file has at most 1 MB and 500 rows, in both modes | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
-| BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
+| BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | implemented |
+| BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | implemented |
 | BR28 | A preview that nobody starts goes away after 1 day. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR31 | The worker checks each row again. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 
@@ -215,7 +215,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | implemented |
 | AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | implemented |
 | AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | implemented |
-| AB12 | False address | The address service names a region that does not exist, or a text with control characters | No region, or no address; only a region of the own data is offered | S23 | planned (`docs/plans/2027-01-02-work-location.md`) |
+| AB12 | False address | The address service names a region that does not exist, or a text with control characters | No region, or no address; only a region of the own data is offered | S23 | implemented |
 | AB7 | Other Company | Sari opens the run of PT B by its id, or writes the code of PT B into a file | 404; the column is refused | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
 | AB8 | Unknown Company | A Group file names a Company that is inactive or does not exist | The same reason for both | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
 | AB9 | Double start | Two people start one run, or River runs the job twice | One run, one change per row | J03, D12 | planned (`docs/plans/2027-01-02-location-import.md`) |

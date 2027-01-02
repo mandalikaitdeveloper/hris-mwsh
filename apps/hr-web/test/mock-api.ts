@@ -43,6 +43,22 @@ export const RECORD: Schemas["CompanyDTO"] = {
     updated_at: "2027-01-01T00:00:00Z",
 };
 
+const PLACE_AT: Schemas["PlaceAtDTO"] = {
+    address: "Jalan Contoh 1",
+    region: {
+        province_code: "34",
+        province_name: "DI Yogyakarta",
+        regency_code: "34.71",
+        regency_name: "Kota Yogyakarta",
+        district_code: "34.71.01",
+        district_name: "Gedongtengen",
+        village_code: "34.71.01.1001",
+        village_name: "Sosromenduran",
+        postal_code: "55271",
+        time_zone: "Asia/Jakarta",
+    },
+};
+
 const reply = <T>(body: T, status = 200) => Response.json(body, { status });
 
 /** A stand-in for the operations of the modules auth and company behind a fake `fetch`: the only boundary that a test mocks (FQ03). */
@@ -121,12 +137,16 @@ export function mockApi(options: Options = {}) {
                     total: 1,
                     printed_at: "2027-01-02T01:30:00Z",
                 });
+            case "GET /hr/locations/places/at":
+            case "GET /hr/group/companies/{company_id}/locations/places/at":
+                return reply<Schemas["PlaceAtDTO"]>(PLACE_AT);
             case "GET /hr/group/setup":
                 return reply<Schemas["GroupSetupDTO"]>({
                     group_name: "Grup Contoh",
                     active_companies: 1,
                     without_structure: [{ id: COMPANY, name: "PT Contoh Satu" }],
                     without_people: [],
+                    without_locations: [{ id: COMPANY, name: "PT Contoh Satu" }],
                 });
             case "GET /hr/group/profile":
                 return reply<Schemas["GroupProfileDTO"]>({ name: null, version: 0 });

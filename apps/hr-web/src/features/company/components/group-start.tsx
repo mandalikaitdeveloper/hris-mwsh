@@ -18,7 +18,7 @@ import { stepsOf } from "../company.setup";
 // Loaded when it opens, so the first page of the Group stays small (FA16).
 const GroupNameSheet = lazy(() => import("./group-name-sheet").then((part) => ({ default: part.GroupNameSheet })));
 
-/** The four steps of the setup with their state. A step opens its screen, and hides that button without the right. */
+/** The five steps of the setup with their state. A step opens its screen, and hides that button without the right. */
 export function GroupStart() {
     const setup = useQuery(companyQueries.setup());
     const { rights } = useRights(group);

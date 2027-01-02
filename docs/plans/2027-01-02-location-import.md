@@ -34,6 +34,8 @@ Findings, each checked 2027-01-02:
 | T3 | contract | keys, upload, template, columns, status, wrong rows | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/app/`, `apps/api/internal/platform/httpserver/` | `import-pipeline`, `backend-endpoint`, `rbac`, `file-upload`, `backend-testing` | A04, D04, D05, D09, H01, H08, S01, S02, S09, S15, S19, S27, G16 | tests of `location`, `permission`, `app`, and `httpserver` (fail first); the statement count is equal for 20 and 500 rows | T1, T2 |
 | T4 | contract | start, worker, schedules | `apps/api/internal/modules/location/`, `apps/api/internal/platform/imports/`, `apps/api/internal/modules/organization/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/` | `import-pipeline`, `backend-jobs`, `backend-testing` | A02, A03, D12, D13, D14, J01, J02, J03, J04, J05, J06, J07, J11, J12, S02, S28 | tests of `location`, `imports`, `organization`, `auth`, and `app` (fail first), with the races of N4 | T3 |
 | T5 | contract | contract | `apps/api/openapi.json` | `frontend-api-client` | H01, H06 | `bun turbo run openapi --filter=@hris/api`; `bun turbo run check --filter=...@hris/api`; only additions | T4 |
+| T10 | lock | contract lock: keys, DTO, routes, handlers that check the key and then answer 503 | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/openapi.json` | `backend-endpoint`, `rbac`, `frontend-api-client`, `backend-testing` | A04, H01, H06, H08, S01, S27 | tests of 401 and 403 per operation (fail first); `bun turbo run openapi --filter=@hris/api`, only additions | T9 |
+| T11 | fe | parts without the contract: drop zone, body limits of the server | `packages/ui/src/components/`, `packages/web-core/src/`, `apps/hr-web/server.ts`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts` | `frontend-ui`, `file-upload`, `frontend-testing` | FU01, FU05, FS12, S06 | tests of `ui`, `web-core`, and `start` (fail first); `visual: drop zone` | T9 |
 | T6 | fe | server functions, queries | `apps/hr-web/src/features/location/import/`, `apps/hr-web/src/server/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/server.ts`, `packages/web-core/src/` | `frontend-api-client`, `file-upload`, `frontend-testing` | FA02, FA06, FA10, FS01, FS12, FD03, FD10, FS11 | tests of the folder, of `server`, and of `web-core` (fail first); type check of both apps | T5 |
 | T7 | fe | wizard, routes, list button | `apps/hr-web/src/features/location/`, `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `packages/ui/src/components/` | `frontend-design`, `frontend-ui`, `frontend-route`, `live-updates`, `frontend-testing`, `rbac` | FA01, FT05, FD10, FU01, FU05, FS12 | tests of the feature and of `ui` (fail first); `visual: each step, both modes, a failed Company` | T6 |
 | T8 | docs | docs | `docs/modules/location/`, `docs/architecture/`, `docs/prd/README.md`, `AGENTS.md`, `.agents/skills/import-pipeline/`, `.agents/skills/backend-jobs/`, `.agents/skills/file-upload/`, `scripts/planned-paths.json` | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`, `bun run check:skills`; status `implemented` | T7 |
@@ -58,6 +60,11 @@ Notes:
   default, and a module that wants less asks the user. The tracks start from the commit of T9. T8 later adds what the build taught.
 - N7, the drop zone is new in `packages/ui`, because the employee import needs it too. It works with the keyboard.
 - N8, the two tracks of `contract` and `csv` start at once, after T9. `fe` starts from the Contract SHA.
+- N11, backend and frontend at one time (user, 2027-01-02): T10 locks the contract first, on its own branch. T2, T1, T10, and T11 start together. T10 merges into `contract` and into `fe`; its commit is the
+  Contract SHA. T3 and T4 then replace the 503 handlers while `fe` builds T6 and T7 against the locked contract. T5 proves that `openapi.json` did not change after the lock. A change of the contract stops `fe` until the orchestrator
+  merges the new one. All of it stays in the one PR of the module.
+- N12, warning (found by T10): the design named a warning for an unknown column and gave it no field. `ignored_columns` now carries it. T10 also adds the codes to `internal/platform/apierror` and their texts to
+  `packages/web-core/src/messages.ts`.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
 
 ## Proof of each rule
@@ -89,6 +96,7 @@ Notes:
 | csv | claude:sonnet | `feature/work-location-import-csv` | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | every other path |
 | contract | claude:sonnet | `feature/work-location-import` | `apps/api/` without the two folders of `csv` | `apps/hr-web/`, `packages/` |
 | fe | claude:sonnet | `feature/work-location-import-fe` | `apps/hr-web/src/features/location/`, `apps/hr-web/src/server/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/server.ts`, the two route folders `locations/`, `routeTree.gen.ts`, `packages/web-core/src/`, `packages/ui/src/components/` | `apps/api/` |
+| lock (T10) | claude:sonnet | `feature/work-location-import-lock` | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/platform/apierror/`, `apps/api/internal/app/`, `apps/api/openapi.json`, `packages/web-core/src/messages.ts` with its test | every other path |
 | docs | orchestrator | `feature/work-location` | `docs/`, `AGENTS.md`, `.agents/`, `scripts/planned-paths.json` | `apps/`, `packages/` |
 
 ## Execution Context
@@ -104,7 +112,7 @@ Notes:
 - UAT: runs, together with the UAT of the module
 - Team mode: solo
 - Environment per track: contract uses the database `hris_core_work_location_import` and Redis index 10; csv runs tests only; fe uses the ports 3230 and 3231
-- Contract SHA: `PENDING` · Fork SHA: `PENDING` · Base commit: `PENDING`
+- Contract SHA: `de791dc` (T10) · Fork SHA: `de791dc` · Base commit: `bd96874` (start of `csv` and `contract`, 2027-01-02)
 
 ## GitHub
 
@@ -120,6 +128,13 @@ Format and writer: `docs/ai-development-flow.md` §7.
 |---|---|---|---|---|---|---|
 | review-DESIGN, review-PLAN | – | codex:gpt-6-luna | 177b492 → f7243d2 | worker-start, Orca | r1–r4 APPROVED f7243d2 | `docs/reviews/2027-01-02-location-import-{design,plan}-r1.md`, `docs/reviews/2027-01-02-work-location-designplan-r8.md`, `docs/reviews/2027-01-02-location-import-designplan-r{3..4}.md` |
 | task | T9 | claude:opus-5-6 | f7243d2 → a066736 | `bun run check:skills`, `bun run check:refs` | 0 | the skill makes all or nothing the default |
+| task | T1 | claude:sonnet | bd96874 → ecd75af | worker-start, Orca; `go test -race` of csvfile, report, archtest; `backend-verify.ts --skip test,web` | 0 | RED by behavior; rerun by the orchestrator; the bytes of the existing exports are equal |
+| security | T1 | claude:sonnet | bd96874 → ecd75af | the building session; the orchestrator read the code | 0 | six notes, no must-fix: `docs/reviews/2027-01-02-location-import-t1-security.md` |
+| review-CODE | csv | codex:gpt-6-luna | bd96874 → f55b34b | worker-start, Orca; one fix by claude:sonnet | r1–r2 APPROVED f55b34b | `docs/reviews/2027-01-02-location-import-code-csv.md` |
+| merge | csv | claude:opus-5-6 | f55b34b → 17de696 | `git merge --no-ff` | 0 | both folders equal the reviewed commit |
+| task | T10 | claude:sonnet | 465084c → de791dc | worker-start, Orca; `go test -race` of location, permission, apierror, app, archtest; `backend-verify.ts --skip test,web`; `openapi` | 0 | RED by behavior; rerun by the orchestrator; a comparison of both files shows only additions; the security gate and the CODE review come with the track `contract` |
+| task | T11 | claude:sonnet | 6c3742c → 0215967 | worker-start, Orca; lint, type check, tests, build of both apps, greps, bundle; the built server | 0 | RED by behavior; `start` and `server` tests and the type check rerun by the orchestrator after the merge of the contract; `visual:` drop zone at 1440 and 390 |
+| merge | plan branch and T10 into fe | claude:opus-5-6 | 0215967 → 473e517 | `git merge --no-ff` | 0 | no conflict |
 
 ## Record
 

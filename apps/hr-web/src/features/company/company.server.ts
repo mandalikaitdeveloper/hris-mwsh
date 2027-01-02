@@ -33,6 +33,7 @@ const toSetup = (setup: Schemas["GroupSetupDTO"]) => ({
     active_companies: setup.active_companies,
     without_structure: setup.without_structure.map(toNamed),
     without_people: setup.without_people.map(toNamed),
+    without_locations: setup.without_locations.map(toNamed),
 });
 const toGroupProfile = ({ name, version }: Schemas["GroupProfileDTO"]) => ({ name, version });
 export type GroupSetup = ReturnType<typeof toSetup>;
