@@ -112,6 +112,12 @@ and the dated work rows stay. An Account that moved to another Company keeps its
 | `employee_personal`, `employee_ptkp`, `employee_identities`, `employee_bank_accounts`, `bank_account_changes` | hard, by the job of BR31 | 10 years after the last day | owner |
 | `banks` | never by the app | – | a migration changes it |
 
+## Banks
+
+The 105 rows come from the list of commercial and sharia banks of OJK, June 2026
+(<https://ojk.go.id/en/kanal/perbankan/data-dan-statistik/Pages/Daftar-Alamat-Kantor-Pusat-Bank-Umum-Dan-Syariah.aspx>, read 2027-01-02). Each code equals the one in a table of a large bank of March 2026. The short names
+are common names, not official ones. A sharia unit of a bank has the code of its parent and no row. The list changes with each merger: a later change is a new migration, and a code that a record uses stays.
+
 ## Limits
 
 | What | Limit | Reason |
