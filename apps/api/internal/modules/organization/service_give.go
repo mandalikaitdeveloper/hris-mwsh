@@ -45,8 +45,8 @@ type GroupRoleRemoval struct {
 }
 
 // GiveCompanyRole gives a Jabatan. It replaces another one of the same Company (BR10), and the same one changes nothing.
-// The transaction shows the rows of in.CompanyID. Errors: ErrCompanyNotFound, ErrRoleNotFound, ErrReasonRequired, and
-// permission_denied for the own Account and for rights that the caller may not give or take.
+// The transaction shows the rows of in.CompanyID. Errors: ErrCompanyNotFound, ErrRoleNotFound, ErrRoleOfEmployee,
+// ErrReasonRequired, and permission_denied for the own Account and for rights that the caller may not give or take.
 func (s *Service) GiveCompanyRole(ctx context.Context, tx pgx.Tx, caller actor.Actor, in CompanyRoleGrant) error {
 	return s.moveCompanyRole(ctx, tx, caller, in)
 }
@@ -69,6 +69,9 @@ func (s *Service) moveCompanyRole(ctx context.Context, tx pgx.Tx, caller actor.A
 		}
 		move, err := roleMoveOf(held, in.RoleID)
 		if err != nil || move.nothing() {
+			return err
+		}
+		if err := refuseSecondKind(ctx, tx, in); err != nil {
 			return err
 		}
 		keys, err := shareCompanyRoles(ctx, tx, in.CompanyID, move.roles())
@@ -97,6 +100,19 @@ func (s *Service) moveCompanyRole(ctx context.Context, tx pgx.Tx, caller actor.A
 		}
 		return move.record(ctx, tx, at(caller, in.CompanyID), "organization.role", in.AccountID, in.Reason)
 	})(ctx, tx)
+}
+
+// refuseSecondKind keeps the Jabatan for access away from an Employee with a dated one in the same Company, so an Account
+// holds at most one of both (ADR 0031). Errors: ErrRoleOfEmployee.
+func refuseSecondKind(ctx context.Context, tx pgx.Tx, in CompanyRoleGrant) error {
+	if in.RoleID == uuid.Nil() {
+		return nil
+	}
+	dated, err := hasDatedCompanyRole(ctx, tx, in.CompanyID, in.AccountID)
+	if err == nil && dated {
+		return ErrRoleOfEmployee
+	}
+	return err
 }
 
 // GiveGroupRole gives a Group role. It replaces another one (BR10), and the same one changes nothing. The transaction

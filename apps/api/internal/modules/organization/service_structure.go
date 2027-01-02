@@ -203,7 +203,8 @@ func (s *Service) AddCompanyRole(
 }
 
 // DeleteCompanyRole deletes a Jabatan that nobody holds. Its rights go with it, so the caller must be able to take them
-// (AB4). Errors: ErrCompanyNotFound, ErrRoleNotFound, ErrRoleInUse, and permission_denied.
+// (AB4). Errors: ErrCompanyNotFound, ErrRoleNotFound, ErrRoleInUse,
+// ErrRoleInHistory, and permission_denied.
 func (s *Service) DeleteCompanyRole(ctx context.Context, caller actor.Actor, companyID, id uuid.UUID) error {
 	return s.changeStructure(ctx, caller, companyID, func(ctx context.Context, tx pgx.Tx) error {
 		role, err := lockCompanyRole(ctx, tx, companyID, id)

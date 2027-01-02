@@ -3,6 +3,7 @@ package organization
 import (
 	"context"
 	"fmt"
+	"slices"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -13,9 +14,10 @@ import (
 
 // storedCompanyRole is the Jabatan of an Account in one Company as the tables hold it.
 type storedCompanyRole struct {
-	ID   uuid.UUID
-	Held bool // false without a Jabatan there
+	Held bool // false without a Jabatan there today
 	Keys []permission.Key
+	// IDs are the Jabatan of today and each later one (ADR 0031).
+	IDs []uuid.UUID
 }
 
 func findCompanyRole(ctx context.Context, tx pgx.Tx, companyID, accountID uuid.UUID) (storedCompanyRole, error) {
@@ -25,11 +27,16 @@ func findCompanyRole(ctx context.Context, tx pgx.Tx, companyID, accountID uuid.U
 	if err != nil {
 		return storedCompanyRole{}, fmt.Errorf("list company role keys: %w", err)
 	}
-	found := storedCompanyRole{Held: len(rows) > 0}
-	keys := make([]*string, len(rows))
-	for i, row := range rows {
-		found.ID = row.RoleID
-		keys[i] = row.Key
+	var found storedCompanyRole
+	var keys []*string
+	for _, row := range rows {
+		if !slices.Contains(found.IDs, row.RoleID) {
+			found.IDs = append(found.IDs, row.RoleID)
+		}
+		if row.HoldsNow {
+			found.Held = true
+			keys = append(keys, row.Key)
+		}
 	}
 	found.Keys = toKeys(keys)
 	return found, nil

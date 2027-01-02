@@ -1,7 +1,9 @@
 // Package organization holds the structure of each Company and the rights: Divisions, Positions, the Jabatan of a
 // Company (company roles), Group roles, their keys, and who holds them (ADR 0025).
-// Owns: divisions, positions, company_roles, company_role_keys, account_company_roles, group_roles, group_role_keys,
-// account_group_roles. Depends on: company. It never imports auth.
+// Owns: divisions, positions, company_roles, company_role_keys, account_company_roles, employee_roles, group_roles,
+// group_role_keys, account_group_roles.
+// It reads account_employees of auth to find the Employee of an Account (ADR 0031). Depends on: company. It never
+// imports auth.
 package organization
 
 import (

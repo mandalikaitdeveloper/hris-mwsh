@@ -12,6 +12,11 @@ overrides:
       - db_type: timestamptz
         nullable: true
         go_type: { import: time, type: Time, pointer: true }
+      - db_type: date
+        go_type: { import: hris/api/internal/platform/localtime, type: Date }
+      - db_type: date
+        nullable: true
+        go_type: { import: hris/api/internal/platform/localtime, type: Date, pointer: true }
 sql:
   # One block per module, alphabetical.
   - schema: migrations

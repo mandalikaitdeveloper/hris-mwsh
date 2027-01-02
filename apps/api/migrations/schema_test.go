@@ -44,6 +44,7 @@ var wanted = map[string]grants{
 	},
 	"employee_ptkp":          {table: "SELECT INSERT DELETE", columns: "status updated_at"},
 	"employee_identities":    {table: "SELECT INSERT DELETE", columns: "digest sealed_number updated_at"},
+	"held_company_roles":     {table: "SELECT"}, // a view
 	"banks":                  {table: "SELECT"},
 	"employee_bank_accounts": {table: "SELECT INSERT DELETE", columns: "bank_code digest holder_name sealed_number updated_at"},
 	"bank_account_changes":   {table: "SELECT INSERT DELETE", columns: "decided_at decided_by decision_reason status updated_at"},

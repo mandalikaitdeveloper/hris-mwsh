@@ -147,6 +147,9 @@ func deleteCompanyRole(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) 
 	if db.IsConstraint(err, "account_company_roles_company_id_role_id_fk") {
 		return ErrRoleInUse
 	}
+	if db.IsConstraint(err, "employee_roles_company_id_role_id_fk") {
+		return ErrRoleInHistory
+	}
 	if err != nil {
 		return fmt.Errorf("delete company role: %w", err)
 	}
