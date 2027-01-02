@@ -6,6 +6,27 @@ import { setResponseHeaders } from "@tanstack/react-start/server";
 import { appBuild } from "#/lib/app-build";
 import { env } from "#/server/env";
 
+const BODY_LIMIT = 64 * 1024;
+
+/** The only paths that may send more: the upload server functions, each by its `url`. `server.ts` still limits them. */
+const UPLOAD_PATHS: readonly string[] = [];
+
+/**
+ * The server entry (`server.ts`) lets a body pass up to the size of an upload, so every other path stops here (S06). A
+ * body without a `Content-Length` has no size to check. A `Transfer-Encoding` overrides the length, so it counts as none.
+ */
+export function refusesBody(request: Request, uploadPaths = UPLOAD_PATHS) {
+    if (uploadPaths.includes(new URL(request.url).pathname)) return false;
+    const length = request.headers.get("content-length");
+    if (length !== null && Number(length) > BODY_LIMIT) return true;
+    return request.body !== null && (length === null || request.headers.has("transfer-encoding"));
+}
+
+/** First in the chain: a refused body is never read. */
+const bodyLimit = createMiddleware().server(({ next, request }) =>
+    refusesBody(request) ? new Response("Payload Too Large", { status: 413 }) : next(),
+);
+
 /** With an own `start.ts` the built-in CSRF check is off, so this list must hold it (FS07). */
 const sameOrigin = createCsrfMiddleware({
     filter: ({ handlerType, request }) => handlerType === "serverFn" || !["GET", "HEAD"].includes(request.method),
@@ -50,7 +71,7 @@ const securityHeaders = createMiddleware().server(({ next }) => {
 
 export const startInstance = createStart(() => ({
     serializationAdapters: [appErrorAdapter],
-    requestMiddleware: [requestScope, securityHeaders, sameOrigin],
+    requestMiddleware: [bodyLimit, requestScope, securityHeaders, sameOrigin],
     functionMiddleware: [errorBoundary],
     serverFns: { fetch: createServerFnFetch(appBuild) },
 }));

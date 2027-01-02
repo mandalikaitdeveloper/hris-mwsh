@@ -123,6 +123,46 @@ test("a server function call of another site is 403 (FS07)", async () => {
     expect(response.status).toBe(403);
 });
 
+/** A request as a browser of the own origin sends it. `length` is the `Content-Length` header; `null` sends none. */
+const upload = (length: number | null, headers: Record<string, string> = {}) => ({
+    method: "POST",
+    headers: {
+        "sec-fetch-site": "same-origin",
+        ...(length === null ? {} : { "content-length": String(length) }),
+        ...headers,
+    },
+    body: "contoh",
+});
+
+test.each(["/login", "/_serverFn/any", "/health"])(
+    "S06: a body above 64 KB, or without a length, is 413 at %s and reaches no API",
+    async (path) => {
+        const api = useMockApi();
+        expect((await serve(path, upload(64 * 1024 + 1))).status).toBe(413);
+        expect((await serve(path, upload(null))).status).toBe(413);
+        expect((await serve(path, upload(6, { "transfer-encoding": "chunked" }))).status).toBe(413);
+        expect(api.seen).toHaveLength(0);
+    },
+);
+
+test("S06: a body of 64 KB passes the limit, and a GET without a body is never refused", async () => {
+    useMockApi();
+    expect((await serve("/login", upload(64 * 1024))).status).not.toBe(413);
+    expect((await serve("/health")).status).toBe(204);
+});
+
+test("S06: only a path of the upload list may pass the limit, and without a query trick", async () => {
+    const { refusesBody } = await import("./start");
+    const uploads = ["/_serverFn/test-upload"];
+    const post = (path: string, length: number | null) => new Request(`http://localhost:3201${path}`, upload(length));
+    expect(refusesBody(post("/_serverFn/test-upload", 1024 * 1024), uploads)).toBe(false);
+    expect(refusesBody(post("/_serverFn/test-upload", null), uploads)).toBe(false);
+    expect(refusesBody(post("/_serverFn/test-upload-2", 1024 * 1024), uploads)).toBe(true);
+    expect(refusesBody(post("/_serverFn/other?x=/_serverFn/test-upload", 1024 * 1024), uploads)).toBe(true);
+    // The list of the app is empty: the import adds its one path with its server function.
+    expect(refusesBody(post("/_serverFn/test-upload", 1024 * 1024))).toBe(true);
+});
+
 test("/health answers 204 without a call of the API (FA10)", async () => {
     const api = useMockApi();
     expect((await serve("/health")).status).toBe(204);
