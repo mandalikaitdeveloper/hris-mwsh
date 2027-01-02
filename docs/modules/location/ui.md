@@ -293,6 +293,7 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Result | "Impor selesai"; "Ditambahkan", "Diperbarui", "Tidak Berubah", "Dilewati"; "Lihat Lokasi"; "Impor Lagi" | the end |
 | Failed | "Impor gagal. Tidak ada Lokasi yang berubah."; data changed: "Data berubah setelah pemeriksaan, dan 1 baris menjadi salah." with the wrong rows and the download; lost right: "Hak impor sudah dicabut."; stopped: "Impor berhenti. Coba lagi." | a run failed |
 | Busy | "Impor lain sedang berjalan di Perusahaan ini. Coba lagi setelah selesai." | 409, or the failure `busy` |
+| Lost answer | "Hasilnya belum pasti. Ulangi tindakan ini untuk memastikan." | the answer of the start was lost, and the import is still a preview |
 | Wrong file | "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8."; "Berkas rusak di baris 7."; "Kolom Kecamatan tidak ada."; "Kolom Kode ada dua kali."; "Berkas ini memakai template Grup. Unduh template Perusahaan."; "Berkas ini memakai template Perusahaan. Unduh template Grup."; "Berkas berisi lebih dari 500 baris."; "Berkas lebih besar dari 1 MB."; "Berkas tidak berisi data." | 422, 413 |
 | Removed | "Impor ini sudah dihapus." · [Impor Lagi] | 404 |
 
