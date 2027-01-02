@@ -26,6 +26,6 @@ One writer: the session that talks to the user. Workers and track subagents neve
 | Platform | Sign-in screens of both apps, with the web foundation | [auth](../modules/auth/README.md) | implemented |
 | Platform | Setup of the Group and its Companies | [company](../modules/company/README.md) | implemented |
 | Platform | Divisions, Jabatan, rights, and HR people | [organization](../modules/organization/README.md) | implemented |
-| HR core | Working hours, the shift calendar, and holidays | [schedule](../modules/schedule/README.md) | idea |
+| HR core | Working hours, the shift calendar, and holidays | [schedule](../modules/schedule/README.md) | ready |
 
 The owner names each module. An agent never adds a row on its own.

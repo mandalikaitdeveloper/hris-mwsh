@@ -76,11 +76,11 @@ Read on 2027-01-02. This is no legal advice.
 
 | Rule | Source | Confirmed by the owner |
 |---|---|---|
-| BR8: 7 hours a day for 6 days, or 8 hours for 5 days, and 40 hours a week | UU 27/2026 Pasal 115 ayat (2), <https://jdih.kemnaker.go.id/peraturan/baca_digital/3126>, official | open |
+| BR8: 7 hours a day for 6 days, or 8 hours for 5 days, and 40 hours a week | UU 27/2026 Pasal 115 ayat (2), <https://jdih.kemnaker.go.id/peraturan/baca_digital/3126>, official | 2027-01-02 |
 | BR8: a break of at least 30 minutes after 4 hours, and 1 or 2 days of weekly rest | UU 27/2026 Pasal 118 ayat (2), same page | open |
 | BR25: no duty to work on an official holiday; work on it is overtime | UU 27/2026 Pasal 125, 116, same page | open |
-| BR24: 18 holidays and 8 days of cuti bersama in 2027 | Joint decree of three ministers, September 2026, <https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf>, official | open |
-| BR26: cuti bersama is optional for a private company | SE M/6/HK.04/XII/2024, <https://jdih.kemnaker.go.id/asset/data_puu/2024senaker006.pdf>, official | open |
+| BR24: 18 holidays and 8 days of cuti bersama in 2027 | Joint decree of three ministers, September 2026, <https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf>, official | 2027-01-02 |
+| BR26: cuti bersama is optional for a private company | SE M/6/HK.04/XII/2024, <https://jdih.kemnaker.go.id/asset/data_puu/2024senaker006.pdf>, official | 2027-01-02 |
 
 Not found in UU 27/2026 or PP 35/2021: a minimum rest between two shifts, and a notice before a change of a shift. So both are policy. For the leave module:
 Pasal 118 ayat (6) says that cuti bersama no longer reduces the yearly leave, and the decree for 2027 still says that it does.
@@ -107,7 +107,7 @@ Pasal 118 ayat (6) says that cuti bersama no longer reduces the yearly leave, an
 | BR16 | A night shift belongs to the day on which it starts | service | planned |
 | BR17 | All hours are clock times in the zone of the main Location of that day | service | planned |
 | BR18 | A day that has begun can change with a reason. Each changed day gives a signal, and attendance calculates it again in the same transaction, later | service | planned |
-| BR19 | Nobody changes the own day after it has begun. Somebody else with the right does it (ASSUMPTION) | service | planned |
+| BR19 | A change of the own day that has begun is a proposal with a reason. The old value stays until HR or the superior approves. A change of an own later day applies at once | service, DB constraint | planned |
 | BR20 | A day inside a closed pay period cannot change. Until payroll exists, no period is closed | service | planned |
 | BR21 | A head with the right for the own Location changes only Employees whose main Location on that day is the same as the own one | service | planned |
 | BR22 | A swap exchanges the calendar values of two Employees of one Location on one day, or on two days, in one step. It also works for begun days, with a reason | service | planned |
@@ -118,8 +118,11 @@ Pasal 118 ayat (6) says that cuti bersama no longer reduces the yearly leave, an
 | BR27 | The Group can also move or switch off a day for every Company. The decision of a Company wins for that Company | service | planned |
 | BR28 | A change that takes an official holiday away warns with the article, and can be saved | service, form | planned |
 | BR29 | A holiday is a day off for Jam Tetap and Bebas. A shift follows the calendar and ignores the holiday | service | planned |
-| BR30 | Two shifts of one Employee that overlap are refused, also over midnight. Less rest than the setting of the Company gives a warning; it starts with 11 hours (ASSUMPTION) | service | planned |
+| BR30 | Two shifts of one Employee that overlap are refused, also over midnight. Less rest between two shifts than the setting of the Company gives a warning; the setting starts with 11 hours | service | planned |
 | BR31 | An Employee sees the own schedule from 7 days back to 14 days ahead: hours, place, holidays, and a mark on a day that changed in the last 7 days | service, employee-web | planned |
+| BR33 | Every number of a Jam Kerja is data that HR changes: days, hours, break, tolerance, target, and the repeating weeks. A new form starts with a break of 45 minutes. Examples for an office and a store fill the form, and HR changes them | service, form | planned |
+| BR34 | A Location can have opening hours per weekday. The calendar of a Location warns about opening hours without a planned person. The warning never stops a save | service | planned |
+| BR35 | The person who approves a change of BR19 is not the person who asked. It is somebody with the right for the whole calendar, or a superior with the right for the Location. At most one open proposal exists per Employee and day | service, DB constraint | planned |
 | BR32 | A Jam Kerja or a shift that is in use cannot be deleted. It becomes inactive and stays valid for the days that use it | DB constraint, service | planned |
 
 ## Acceptance criteria
@@ -146,7 +149,7 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | AC15 | BR15 | Given Dewi saves a shift for 2027-01-15, then Budi sees it with the next read | both apps | HTTP test |
 | AC16 | BR16, BR17 | Given a shift 22.00 to 06.00 on 2027-01-15 in Makassar, then it is one day, 2027-01-15, and ends on 2027-01-16 at 06.00 WITA | company | service test |
 | AC17 | BR18 | Given 2027-01-12 is over, when Dewi changes the shift of Budi with a reason, then it is saved with an audit entry and one signal for that day; without a reason 422 | company | HTTP test |
-| AC18 | BR19 | Given Dewi has the right, when she changes her own 2027-01-12, then 403; Sari can do it, and Dewi can change her own 2027-01-15 | company | HTTP test |
+| AC18 | BR19, BR35 | Given Dewi has the right, when she changes her own 2027-01-12 with a reason, then the old shift stays and a proposal is open; after Sari approves, the new one is valid. Dewi cannot approve it: 403. Her own 2027-01-15 changes at once | company | HTTP test |
 | AC19 | BR20 | Given a closed period with 2027-01-12, when somebody changes that day, then 409 | - | service test |
 | AC20 | BR21 | Given Dewi, then she reads and changes Budi and Tono; Ani is 404 | company | HTTP test |
 | AC21 | BR22 | Given Budi with Pagi and Tono with Malam on 2027-01-12, when Dewi swaps them with a reason, then both values changed or none; Budi with Ani is refused | company | HTTP test |
@@ -159,6 +162,9 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | AC28 | BR29 | Given 2027-08-17, then a person with Jam Tetap is off, and Budi with the shift Pagi works | company | service test |
 | AC29 | BR30 | Given Malam until 06.00 on 2027-01-16, when Budi gets a shift from 05.00 on 2027-01-16, then refused; from 12.00 a warning about 6 hours of rest | company | HTTP test |
 | AC30 | BR31 | Given Budi on the phone, then he sees 2027-01-06 to 2027-01-27, and a day that Dewi changed yesterday has a mark; the id of a colleague changes nothing | employee-web | HTTP test, UAT |
+| AC32 | BR33, BR3, BR8 | Given the example "Kantor": Monday to Friday 09.00 to 17.45 with 45 minutes of break, and Saturday 09.00 to 13.00 without a break in week 1 and 09.00 to 15.30 with 45 minutes in week 2, then the weeks have 44 hours and 45 hours 45 minutes, and a warning names Pasal 115. HR can change each value | company | service test |
+| AC33 | BR34 | Given JKT-01 is open from 10.00 to 22.00, with Budi 10.00 to 18.00 and nobody later, then the calendar of 2027-01-15 warns about 18.00 to 22.00; with Tono 14.00 to 22.00 no warning | company | service test |
+| AC34 | BR35 | Given an open proposal of Dewi for 2027-01-12, when she sends a second one, then 409; two parallel decisions give one result | company | HTTP test |
 | AC31 | BR32 | Given a shift that a day uses, when Sari deletes it, then 409; inactive, it cannot be chosen and the day keeps it | company | HTTP test |
 
 ## Abuse cases
@@ -166,7 +172,7 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | ID | Case | Attack | Expected result | Rule | Status |
 |---|---|---|---|---|---|
 | AB1 | Other Company | Sari sends the id of an Employee, a Jam Kerja, or a shift of PT B | 404 | S09 | planned |
-| AB2 | Hide a late arrival | Dewi changes her own past shift, or swaps herself into another one | 403 | BR19 | planned |
+| AB2 | Hide a late arrival | Dewi changes her own past shift, swaps herself into another one, or copies a week over it | A proposal that somebody else decides; the copy never writes a begun day | BR19, BR22, BR23 | planned |
 | AB3 | Favor | Dewi moves the past shift of a friend again and again | Each change has a reason, the old and the new value, and the actor in the audit log | BR18, S02 | planned |
 | AB4 | Race | Two people save the same Employee and day | One value; the other save is 409 `stale_version` | D12 | planned |
 | AB5 | Race | A copy runs while somebody changes the target week | One order; no half week | D14 | planned |
@@ -182,10 +188,10 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | CV1 | Problem and outcome | Clear | user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user |
-| CV4 | Rules and examples | Partial | BR19, BR26, and BR30 need the answer of the owner |
+| CV4 | Rules and examples | Clear | BR1 to BR35, AC1 to AC34 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR9, BR32 |
-| CV6 | States and transitions | Clear | No state of a roster (BR15); a day of a source waits for a confirmation (BR25) |
-| CV7 | UX flow and list mode | Partial | the navigation of `employee-web` is a design question |
+| CV6 | States and transitions | Clear | No state of a roster (BR15); a day of a source waits for a confirmation (BR25); a proposal for the own day (BR19, BR35) |
+| CV7 | UX flow and list mode | Clear | user; the navigation of `employee-web` is a choice of the design |
 | CV8 | Edge, failure, and abuse cases | Clear | AB1 to AB9 |
 | CV9 | Integrations and background work | Clear | BR24, BR25 |
 | CV10 | Non-functional, privacy, compliance | Clear | Personal data; Legal sources |
@@ -219,6 +225,14 @@ The owner confirmed the decisions of an earlier discussion (2026-12-29) as the b
 - Q: where do the holidays come from → A: from two outside sources, stored in the own database, with a sync. HR can move a day, for example 5 January to 4 January, or turn it into a working day (user)
 - Q: who keeps the list → A: the Group; a Company adapts it (user)
 - Q: when does the sync run → A: each week and by a button. A moved day waits for a confirmation (user)
+- Q: may a head change the own schedule → A: yes. A day that has begun needs the approval of HR or the superior; a later day applies at once (user)
+- Q: what is a cuti bersama without a decision → A: a working day. The page reminds HR from 30 days before (user)
+- Q: which hours has the office → A: Monday to Friday 09.00 to 17.45 with 45 minutes of break and a tolerance until 10.00; Saturday 09.00 to 13.00 without a break, and 09.00 to 15.30 with 45 minutes, in turn every 2 weeks. All of it
+  must stay easy to change (user). The owner was told that this is above 40 hours a week and 7 hours a day for 6 days
+- Q: which hours has a store → A: open 10.00 to 22.00 every day, without a closed day; the people work in shifts (user)
+- Q: who enters the shifts of a store → A: the head of the store or the team leader (user). Both are a Jabatan with the right for the own Location
+- ASSUMPTION: the rest between two shifts starts with 11 hours, and each Company can change it → no number in the law; one Indonesian product uses it
+- ASSUMPTION: "upload" of a shift schedule means to fill the calendar and copy weeks, not a CSV file → the design asks it
 - ASSUMPTION: the employee app shows a mark on a changed day, and sends no push → push notifications are an open decision of `AGENTS.md`
 - ASSUMPTION: this module starts to build after the contract of `employee` is locked → it reads the dated Jabatan and Location
 
@@ -228,4 +242,5 @@ The owner confirmed the decisions of an earlier discussion (2026-12-29) as the b
 
 ## Ready
 
-Open.
+Ready: 2027-01-02, user — the Definition of Ready holds (`feature-discovery` step 7). The user confirmed the legal sources. The answers about the own schedule, the office, and the store came
+with it; they changed BR19 and added BR33 to BR35.
