@@ -78,6 +78,7 @@ async function open(...addresses: string[]) {
         history: createMemoryHistory({ initialEntries: addresses }),
         defaultErrorComponent: RouteError,
         defaultNotFoundComponent: NotFoundPage,
+        scrollRestoration: true, // as in `router.tsx`
     });
     await act(() => router.load());
     render(
@@ -200,4 +201,17 @@ describe("the route of one Location", () => {
         const entry = screen.getAllByRole("link", { name: "Lokasi" })[0];
         expect(entry?.getAttribute("aria-current")).toBe("page");
     });
+});
+
+// The router keeps the position of a box by its place in the DOM, and the next page has a box at the same place.
+test("a new page of a Location starts at the top, not where the page before it was scrolled", async () => {
+    const { router } = await open(own(LOCATION));
+    await heading(RECORD.name);
+    const box = () => document.querySelector("h1")?.closest("header")?.nextElementSibling as HTMLElement;
+    const first = box();
+    first.scrollTop = 500;
+    first.dispatchEvent(new Event("scroll", { bubbles: true }));
+    await act(() => router.navigate({ to: "/c/$companyId/locations/new", params: { companyId: COMPANY } }));
+    await heading("Tambah Lokasi");
+    expect(box().scrollTop).toBe(0);
 });

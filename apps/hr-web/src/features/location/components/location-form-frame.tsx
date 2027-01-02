@@ -47,8 +47,14 @@ export function LocationFrame({ place, record, back, actions, focusTitle, childr
                     {actions}
                 </div>
             </header>
-            {/* The padding keeps a focus ring inside the scroll box. */}
-            <div className="-m-1 min-h-0 flex-1 overflow-y-auto p-1">{children}</div>
+            {/* The padding keeps a focus ring inside the scroll box. The id belongs to this record: without one the router
+                keys the box by its place, and the page of the next record would open at the same position. */}
+            <div
+                data-scroll-restoration-id={`location-${record?.id ?? "new"}`}
+                className="-m-1 min-h-0 flex-1 overflow-y-auto p-1"
+            >
+                {children}
+            </div>
         </div>
     );
 }
