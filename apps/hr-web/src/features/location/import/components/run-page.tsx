@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { RouteError } from "#/components/layout/route-states";
 import { companyQueries } from "#/features/company/company.queries";
 import { useRefresh } from "#/features/session/use-refresh";
-import { locationKeys } from "../../location.queries";
+import { locationKeys } from "#/features/location/location.queries";
 import { failureText, IMPORT_TEXT, importProblem } from "../import.labels";
 import { importCalls } from "../import.mode";
 import { importQueries } from "../import.queries";

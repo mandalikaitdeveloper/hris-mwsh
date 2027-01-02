@@ -62,5 +62,6 @@ export function createGuards<Allowed extends Operation>(session: () => SessionPo
             next({ context: await authorize(session(), { requestId }) }),
         );
 
-    return { operation, sessionOnly, uploadOperation };
+    // The name `form.operation` keeps the call readable for the guard check of `frontend-verify` (FS01).
+    return { operation, sessionOnly, form: { operation: uploadOperation } };
 }

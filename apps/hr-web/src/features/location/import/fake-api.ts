@@ -1,11 +1,13 @@
 /** Test only: the operations of the import of Locations on top of the fake API of the app (FQ03). */
 import type { components } from "@hris/api-client";
 import { vi } from "vitest";
-import { COMPANY, OTHER_COMPANY } from "../../../../test/mock-api";
 
 type Schemas = components["schemas"];
 type Api = { handle: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> };
 
+/** The two Companies of `test/mock-api.ts`. */
+const COMPANY = "11111111-1111-4111-8111-111111111111";
+const OTHER_COMPANY = "22222222-2222-4222-8222-222222222222";
 export const IMPORT = "66666666-6666-4666-8666-666666666666";
 export const ownImportBase = "/hr/locations/imports";
 export const groupImportBase = "/hr/group/locations/imports";

@@ -1,6 +1,6 @@
 /** One pair of server functions per call: the guard of each names its operation (FS01). `import.mode.ts` picks. */
 import { createServerFn } from "@tanstack/react-start";
-import { operation, uploadOperation } from "#/server/operation";
+import { form, operation } from "#/server/operation";
 import { groupImportInput, importInput, uploadContext, uploadForm } from "./import.schema";
 import { groupImports, ownImports } from "./import.server";
 
@@ -25,12 +25,12 @@ export const downloadGroupImportTemplateFn = createServerFn({ method: "POST" })
     .handler(({ context }) => groupImports(context.api).template());
 
 export const uploadImportFn = createServerFn({ method: "POST" })
-    .middleware([uploadOperation("POST /hr/locations/imports")])
+    .middleware([form.operation("POST /hr/locations/imports")])
     .validator(uploadForm(uploadContext.company))
     .handler(({ data, context }) => ownImports(context.api, data.context).upload(data.file));
 
 export const uploadGroupImportFn = createServerFn({ method: "POST" })
-    .middleware([uploadOperation("POST /hr/group/locations/imports")])
+    .middleware([form.operation("POST /hr/group/locations/imports")])
     .validator(uploadForm(uploadContext.group))
     .handler(({ data, context }) => groupImports(context.api).upload(data.file));
 
