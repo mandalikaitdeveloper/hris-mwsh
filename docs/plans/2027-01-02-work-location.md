@@ -123,10 +123,14 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 - GitHub tracking: yes (milestone, because the owner may continue the work on another machine)
 - UAT: runs (live Orca browser, Claude Haiku, effort high, desktop)
 - Team mode: solo
-- Positions: the owner holds each one. This machine does the ARC work up to the contract lock: T1 to T7 with their gates (user, 2027-01-02)
-- Hand-off: after T7 this session pushes the Contract SHA and stops. Another machine of the owner runs T8 (BE), T9 to T13 (FE), UAT, T14, the last review,
-  and the finish. It starts from the pushed branch with `.agents/prompt-execution.md` or `.agents/prompt-pipeline.md` and this plan. One machine at a time
-  writes one track. The executors of the other tracks stay as listed until the owner changes them there
+- Positions: the owner holds each one. This machine stopped after T3 (user, 2027-01-02). It changes the earlier stop after T7
+- Hand-off: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
+  `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
+  - T3 is done and on this branch. Its CODE review runs with the contract track.
+  - T1 and T2 are built on `feature/work-location-be-geo` at 872d73b, security gate closed, tests green. That branch is local to the first machine until the
+    owner allows its push. Its CODE review was started and stopped without a verdict, and it is not merged.
+  - Next: the CODE review of `be-geo` (round 1), its merge, then T4. Without that branch, T1 and T2 start again from the notes N1 and N2.
+  - T4 to T14 are not started. No Contract SHA exists, so no frontend task may start.
 - QA report: `PENDING`
 - Contract SHA: `PENDING`
 - Fork SHA: be-geo 76cafad; be, fe, and fe-map `PENDING` (the Contract SHA)
@@ -151,6 +155,8 @@ written when it ends.
 | review-PLAN | – | codex:gpt-6-luna | 0e9aa34 → 02c6185 | worker-start, Orca | r1–r3 APPROVED 02c6185 | `docs/reviews/2027-01-02-work-location-plan-r{1..3}.md` |
 | readiness | – | claude:sonnet, codex:gpt-6-luna | – | probe in a throwaway worktree | 0 | claude 2.1.358: two commits, PostgreSQL and Redis reachable, `worker_done` arrived; codex 0.180.0: five reviews with a clean worktree |
 | task | T3 | claude:sonnet | 76cafad → 662f9ae | worker-start, Orca; `go test ./migrations/...` | 0 | rerun by the orchestrator: up, down, up on `hris_core_work_location`, and the package tests |
+| task | T1, T2 | claude:sonnet | 76cafad → 872d73b (`feature/work-location-be-geo`) | worker-start, Orca; `go test -race` on both packages | 0 | rerun by the orchestrator; the security evidence file `2027-01-02-work-location-be-geo-security.md` in `docs/reviews/` of that branch, SR1 to SR4 fixed |
+| review-CODE | be-geo | codex:gpt-6-luna | 872d73b | worker-start, Orca, two slices | stopped | no verdict: the user stopped the work |
 
 ## Record
 
