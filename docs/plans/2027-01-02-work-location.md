@@ -36,8 +36,8 @@ Findings for the plan, each checked 2027-01-02:
 | T6 | contract | setup summary | `apps/api/internal/modules/auth/`, `apps/api/internal/modules/location/`, `apps/api/internal/app/` | `backend-endpoint`, `backend-testing` | A02, A03, D09, H06 | `go -C apps/api test ./internal/modules/auth/... ./internal/archtest/...` (fails first) | T4 |
 | T7 | contract | openapi | `apps/api/openapi.json` | `frontend-api-client` | H06, H07 | `bun turbo run openapi --filter=@hris/api`, `bun turbo run build --filter=@hris/api-client`; see N5 | T5, T6 |
 | T8 | be | integrity tests, seed | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/` | `backend-testing`, `backend-database` | D12, D14, S09, T07, T09, T10 | `go -C apps/api test -race ./internal/modules/location/... ./cmd/seed/...` | T7 |
-| T9 | fe-map | dependency, settings, content policy | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example` | `frontend-security-review`, `frontend-testing` | FS08, FS13, FA16 | the tests of `start` and `env` (fail first); `bun audit` | – |
-| T10 | fe-map | ui, map | `apps/hr-web/src/features/location/map/` | `frontend-ui`, `frontend-design`, `frontend-testing` | FA02, FA16, FU02, FU05 | tests of the folder (fail first); `visual: map`, see N6 | T9 |
+| T9 | fe-map | dependency, settings, content policy | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example` | `frontend-security-review`, `frontend-testing` | FS08, FS13, FA16 | the tests of `start` and `env` (fail first); `bun audit`; the header check of N6 on the built app | T7 |
+| T10 | fe-map | ui, map | `apps/hr-web/src/features/location/map/` | `frontend-ui`, `frontend-design`, `frontend-testing` | FA02, FA16, FU02, FU05 | tests of the folder (fail first); `bun .agents/skills/frontend-verify/scripts/verify-bundle.ts` after the build; `visual: map` on the built app, see N6 | T9 |
 | T11 | fe | schema, labels, server functions, queries, group start | `apps/hr-web/src/features/location/` without `map/`, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts` | `frontend-api-client`, `frontend-testing` | FA02, FA06, FD04, FF02, FS01, FS12, FQ04, FQ07 | the tests of both features (fail first) | T7 |
 | T12 | fe | route, list, menu | `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `apps/hr-web/src/components/layout/`, `apps/hr-web/src/features/location/components/` | `frontend-route`, `frontend-ui`, `frontend-design`, `rbac` | FA01, FD04, FU01, FU04, FU06, FU09 | the tests of the feature and the menu; `visual: list, both modes` | T11 |
 | T13 | fe | form, status, delete | the same feature and route folders as T12 | `frontend-forms`, `frontend-ui`, `frontend-design`, `frontend-testing` | FD10, FD11, FF02, FF06, FU05 | the tests of the feature (fail first); `visual: new, detail, inactive, both modes` | T10, T12 |
@@ -57,9 +57,14 @@ Notes:
   gets them from the registry, as today.
 - N5, contract (T7): `without_locations` is a new required field of an answer. It breaks the type check of the two handwritten fixtures and of `company.server.ts`.
   T11 fixes them. So at the Contract SHA, `bun turbo run check --filter=@hris/hr-web` fails only there.
-- N6, map (T10): one component with the props point, radius, read-only, and a change callback. It loads MapLibre with a dynamic import, sets the worker address to
-  the own origin, and shows the credit. T9 proves with the built app which hosts the style uses; the policy opens those only. Without `MAP_STYLE_URL` or after a
-  load error, it shows its error state, and the form works. The browser check runs the built app, because the dev policy is weaker.
+- N6, map (T9, T10): one component with the props point, radius, read-only, and a change callback. It loads MapLibre with a dynamic import, sets the worker address
+  to the own origin, and shows the credit. Without `MAP_STYLE_URL` or after a load error, it shows its error state, and the form works. Two checks run on
+  the built app, because the dev policy is weaker:
+  - T9, header check: list each host that the style file of `MAP_STYLE_URL` names (tiles, glyphs, sprite). Build and start `hr-web` with and without the setting.
+    The `Content-Security-Policy` of `/login` opens exactly those hosts, `blob:` images, and the own worker; without the setting it equals the one of today.
+  - T10, browser check: the orchestrator launches the Haiku runner on the built app of the track before the CODE review. It passes when tiles and the pin show, the console has
+    no policy error, and the error state shows after a start without the setting. A page of T12 does not exist yet, so the worker mounts the component in a temporary
+    route and removes it before the last commit of the track.
 - N7, `bun install` (T9): a worker may not run it. The orchestrator installs `maplibre-gl` in the worktree of `fe-map` before its launch, and T9 commits the lockfile.
 - N8, `verify-greps.ts` rule 6e names each file that reaches a foreign host. When the map trips it, the orchestrator adds the file in T14, with the reason
   of ADR 0028. T14 then also runs `bun test ./.agents/skills`.
@@ -96,8 +101,8 @@ Notes:
 | fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/`, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts` | `apps/api/`, `packages/`, the files of `fe-map` |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
-Order: `be-geo`, `fe-map`, and T3 start together. `be-geo` merges into the plan branch before T4. `fe-map` merges into the branch of `fe` before T13. `be` and `fe` start
-from the Contract SHA. Each track passes its security gate and its CODE review before its merge.
+Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` start together from the Contract SHA. `fe-map` merges into the
+branch of `fe` before T13. Each track passes its security gate and its CODE review before its merge.
 
 ## Execution Context
 
