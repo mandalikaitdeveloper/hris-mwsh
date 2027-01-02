@@ -45,8 +45,14 @@ func (LocationDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.S
 	return listZones(schema, "time_zone", "province_time_zone")
 }
 
-// TransformSchema also serves LocationChange, which embeds the input.
-func (LocationInput) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+// TransformSchema also serves LocationChange, which embeds the input. The point takes null by an inline copy of the
+// schema of LocationPoint: with anyOf, an error inside the point would answer at the path point.
+// The list of time_zone holds no null, because the document must hold no null value (TestTheDocumentHoldsNoNullValue).
+func (LocationInput) TransformSchema(registry huma.Registry, schema *huma.Schema) *huma.Schema {
+	ref := schema.Properties["point"]
+	point := *registry.SchemaFromRef(ref.Ref)
+	point.Nullable, point.Description = true, ref.Description
+	schema.Properties["point"] = &point
 	return listZones(schema, "time_zone")
 }
 
@@ -109,11 +115,11 @@ type LocationInput struct {
 	Kind         string         `json:"kind" enum:"office,store,warehouse,factory,other"`
 	Address      string         `json:"address" minLength:"1" maxLength:"500"`
 	DistrictCode string         `json:"district_code" minLength:"1" maxLength:"8" doc:"A district of the list of regions"`
-	VillageCode  *string        `json:"village_code,omitempty" maxLength:"13" doc:"null or missing means no village"`
-	PostalCode   *string        `json:"postal_code,omitempty" pattern:"^[0-9]{5}$" doc:"null or missing means the code of the village"`
-	Phone        *string        `json:"phone,omitempty" maxLength:"30" doc:"An empty text or null means no phone"`
+	VillageCode  *string        `json:"village_code,omitempty" nullable:"true" maxLength:"13" doc:"null or missing means no village"`
+	PostalCode   *string        `json:"postal_code,omitempty" nullable:"true" pattern:"^[0-9]{5}$" doc:"null or missing means the code of the village"`
+	Phone        *string        `json:"phone,omitempty" nullable:"true" maxLength:"30" doc:"An empty text or null means no phone"`
 	Point        *LocationPoint `json:"point,omitempty" doc:"null or missing means no point"`
-	TimeZone     *string        `json:"time_zone,omitempty" doc:"null or missing means the zone of the province"`
+	TimeZone     *string        `json:"time_zone,omitempty" nullable:"true" doc:"null or missing means the zone of the province"`
 }
 
 // Resolve trims each text, refuses one of spaces only, and refuses a control character. The tags already reported a

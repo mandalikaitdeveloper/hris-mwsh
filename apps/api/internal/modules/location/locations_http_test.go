@@ -358,3 +358,41 @@ func TestTheListSearchesFiltersSortsAndPages(t *testing.T) {
 		}
 	})
 }
+
+// H02: null passes for each optional field, and a wrong value answers 422 at its own path with its own text.
+func TestAnOptionalFieldTakesNullAndRefusesAWrongValue(t *testing.T) {
+	inBothModes(t, func(t *testing.T, m mode) {
+		app := testkit.NewApp(t)
+		d := m.admin(t, app, app.NewCompany(t))
+		added := d.add(t, newBody("JKT-01"))
+		path := "/" + added.ID.String()
+
+		version := added.Version
+		for i, field := range []string{"village_code", "postal_code", "phone", "point", "time_zone"} {
+			d.add(t, with(newBody(fmt.Sprintf("N-%d", i)), body{field: nil}))
+			version = d.replace(t, added.ID, with(newBody("JKT-01"), body{field: nil, "version": version})).Version
+		}
+
+		for name, one := range map[string]struct {
+			changes body
+			detail  apierror.Detail
+		}{
+			"postal code of 6": {body{"postal_code": "552711"},
+				apierror.Detail{Path: "postal_code", Code: "invalid", Message: `expected string to match pattern ^[0-9]{5}$`}},
+			"unknown zone": {body{"time_zone": "Asia/Pontianak"},
+				apierror.Detail{Path: "time_zone", Code: "invalid",
+					Message: `harus salah satu dari "Asia/Jakarta, Asia/Makassar, Asia/Jayapura"`}},
+			"radius of 10": {body{"point": body{"latitude": -6.2, "longitude": 106.8, "radius_m": 10}},
+				apierror.Detail{Path: "point.radius_m", Code: "invalid", Message: "minimal 50"}},
+		} {
+			bad := with(newBody("JKT-02"), one.changes)
+			for method, res := range map[string]testkit.Response{
+				http.MethodPost: d.do(t, http.MethodPost, "", bad),
+				http.MethodPut:  d.do(t, http.MethodPut, path, with(bad, body{"version": version})),
+			} {
+				got := testkit.RequireError(t, res, http.StatusUnprocessableEntity, apierror.CodeValidationFailed)
+				require.Equal(t, []apierror.Detail{one.detail}, got.Details, "%s %s", method, name)
+			}
+		}
+	})
+}
