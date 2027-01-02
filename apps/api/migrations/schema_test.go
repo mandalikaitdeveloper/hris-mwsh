@@ -40,6 +40,11 @@ var wanted = map[string]grants{
 		columns: "address code district_code kind latitude longitude name phone postal_code radius_m status time_zone " +
 			"updated_at version village_code",
 	},
+	"import_batches": {table: "SELECT INSERT DELETE", columns: "ignored_columns ready wrong wrong_on_update"},
+	"import_runs": {
+		table:   "SELECT INSERT DELETE",
+		columns: "counts existing failure finished_at ignored_columns rows status updated_at wrong wrong_on_update",
+	},
 	"provinces":             {table: "SELECT"},
 	"regencies":             {table: "SELECT"},
 	"districts":             {table: "SELECT"},
