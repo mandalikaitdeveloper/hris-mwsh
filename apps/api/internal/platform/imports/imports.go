@@ -97,6 +97,7 @@ type Run struct {
 	Counts         map[string]int
 	Failure        string
 	CreatedBy      uuid.UUID
+	StartedBy      *uuid.UUID // the Account that started the run; nil for a preview
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	FinishedAt     *time.Time

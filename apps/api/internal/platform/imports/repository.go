@@ -14,7 +14,7 @@ import (
 
 // runColumns are the columns of Run, in the order of its fields.
 const runColumns = `id, company_id, batch_id, module, status, existing, wrong, wrong_on_update, ignored_columns, counts,
-	coalesce(failure, ''), created_by, created_at, updated_at, finished_at`
+	coalesce(failure, ''), created_by, started_by, created_at, updated_at, finished_at`
 
 func oneRun(ctx context.Context, tx pgx.Tx, sql string, args ...any) (Run, error) {
 	rows, err := tx.Query(ctx, sql, args...)
@@ -46,19 +46,6 @@ func insertRun(ctx context.Context, tx pgx.Tx, id, createdBy uuid.UUID, n NewRun
 		return fmt.Errorf("insert import run: %w", err)
 	}
 	return nil
-}
-
-// findStarter reads the Account of the audit entry of the start. audit_logs_entity_idx serves it.
-func findStarter(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, action string, id uuid.UUID) (uuid.UUID, error) {
-	var account uuid.UUID
-	err := tx.QueryRow(ctx, `
-		SELECT account_id FROM audit_logs
-		WHERE entity_id = $1 AND company_id = $2 AND action = $3 AND account_id IS NOT NULL
-		ORDER BY created_at DESC LIMIT 1`, id, companyID, action).Scan(&account)
-	if err != nil {
-		return account, noRows(fmt.Errorf("find starter of an import: %w", err), ErrNotFound)
-	}
-	return account, nil
 }
 
 // whereRef finds the run of a Ref ($1 to $4). A run of a batch that is not ready does not exist yet.
@@ -98,12 +85,12 @@ func readRows(ctx context.Context, tx pgx.Tx, ref Ref) ([]byte, error) {
 }
 
 // startRun is one conditional change (D12). The unique index of the active runs refuses a second one (D13).
-func startRun(ctx context.Context, tx pgx.Tx, ref Ref, existing Existing) (Run, error) {
+func startRun(ctx context.Context, tx pgx.Tx, ref Ref, existing Existing, startedBy uuid.UUID) (Run, error) {
 	run, err := oneRun(ctx, tx, `
-		UPDATE import_runs SET status = 'pending', existing = $3, failure = NULL, updated_at = now()
+		UPDATE import_runs SET status = 'pending', existing = $3, started_by = $4, failure = NULL, updated_at = now()
 		WHERE id = $1 AND company_id = $2 AND status = 'previewed'
 			AND wrong = 0 AND ($3 = 'skip' OR wrong_on_update = 0)
-		RETURNING `+runColumns, ref.ID, ref.CompanyID, existing)
+		RETURNING `+runColumns, ref.ID, ref.CompanyID, existing, startedBy)
 	if db.IsConstraint(err, "import_runs_company_id_module_active_uq") {
 		return Run{}, ErrBusy
 	}

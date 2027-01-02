@@ -46,10 +46,13 @@ CREATE TABLE import_runs (
                         CONSTRAINT import_runs_counts_ck CHECK (jsonb_typeof(counts) = 'object'),
     failure         TEXT CONSTRAINT import_runs_failure_code_ck CHECK (failure ~ '^[a-z_]{1,40}$'),
     created_by      UUID NOT NULL CONSTRAINT import_runs_created_by_fk REFERENCES accounts (id),
+    started_by      UUID CONSTRAINT import_runs_started_by_fk REFERENCES accounts (id),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     finished_at     TIMESTAMPTZ,
     CONSTRAINT import_runs_company_id_id_uq UNIQUE (company_id, id),
+    -- A run that left the preview has the Account that started it; the worker checks the right of that one.
+    CONSTRAINT import_runs_started_by_ck CHECK ((status = 'previewed') = (started_by IS NULL)),
     CONSTRAINT import_runs_finished_at_ck CHECK ((status IN ('done', 'failed')) = (finished_at IS NOT NULL)),
     -- A failed run has a code. A preview can hold 'busy': its start met another import of the Company.
     CONSTRAINT import_runs_failure_ck CHECK (CASE status
@@ -68,13 +71,14 @@ CREATE INDEX import_runs_updated_at_active_idx ON import_runs (updated_at) WHERE
 CREATE INDEX import_runs_batch_id_idx ON import_runs (batch_id);
 CREATE INDEX import_runs_company_id_created_at_idx ON import_runs (company_id, created_at);
 CREATE INDEX import_runs_created_by_idx ON import_runs (created_by);
+CREATE INDEX import_runs_started_by_idx ON import_runs (started_by);
 ALTER TABLE import_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE import_runs FORCE ROW LEVEL SECURITY;
 CREATE POLICY import_runs_company ON import_runs
     USING (company_id = (SELECT nullif(current_setting('app.company_id', true), '')::uuid));
 GRANT SELECT, INSERT, DELETE ON import_runs TO hris_app;
 GRANT UPDATE (status, existing, rows, wrong, wrong_on_update, ignored_columns, counts, failure, updated_at,
-    finished_at) ON import_runs TO hris_app;
+    finished_at, started_by) ON import_runs TO hris_app;
 
 -- +goose Down
 DROP TABLE import_runs;

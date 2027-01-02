@@ -104,8 +104,8 @@ func TestTheWorkerRunsTheSchedulesOfTheImports(t *testing.T) {
 	company, account := kit.NewCompany(t), kit.NewAccount(t)
 	stale, old := uuid.New(), uuid.New()
 	_, err := kit.Owner.Exec(t.Context(), `
-		INSERT INTO import_runs (id, company_id, module, status, created_by, updated_at)
-		VALUES ($1, $2, 'location', 'running', $3, now() - interval '16 minutes')`, stale, company, account)
+		INSERT INTO import_runs (id, company_id, module, status, created_by, started_by, updated_at)
+		VALUES ($1, $2, 'location', 'running', $3, $3, now() - interval '16 minutes')`, stale, company, account)
 	require.NoError(t, err)
 	_, err = kit.Owner.Exec(t.Context(), `
 		INSERT INTO import_runs (id, company_id, module, created_by, created_at)

@@ -3,7 +3,6 @@ package location
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"uuid"
 
@@ -17,10 +16,10 @@ import (
 // mayStillImport reads at this moment whether the person who started the run may still write: an open Account, an
 // active Company, and the key of the mode of the run (N5, S01). The transaction is db.InCompany with companyID.
 func (s *Service) mayStillImport(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, run imports.Run) (bool, error) {
-	starter, err := imports.Starter(ctx, tx, companyID, run.Module, run.ID)
-	if err != nil {
-		return false, fmt.Errorf("read the starter of an import: %w", err)
+	if run.StartedBy == nil {
+		return false, nil // the table refuses a started run without a starter
 	}
+	starter := *run.StartedBy
 	active, err := s.accountActive(ctx, tx, starter)
 	if err != nil || !active {
 		return false, err

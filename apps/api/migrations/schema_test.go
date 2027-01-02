@@ -43,7 +43,7 @@ var wanted = map[string]grants{
 	"import_batches": {table: "SELECT INSERT DELETE", columns: "ignored_columns ready wrong wrong_on_update"},
 	"import_runs": {
 		table:   "SELECT INSERT DELETE",
-		columns: "counts existing failure finished_at ignored_columns rows status updated_at wrong wrong_on_update",
+		columns: "counts existing failure finished_at ignored_columns rows started_by status updated_at wrong wrong_on_update",
 	},
 	"provinces":             {table: "SELECT"},
 	"regencies":             {table: "SELECT"},

@@ -354,7 +354,8 @@ func TestAnEndedRunKeepsItsCountsOnly(t *testing.T) {
 	i := newImporter(t, companyMode)
 	id := i.preview(t, csvOf(companyHeader, "A;A;Jalan;Kebun;55271;Gedongtengen;;;;;;")).ID
 	_, err := i.kit.Owner.Exec(t.Context(), `
-		UPDATE import_runs SET status = 'failed', failure = 'stopped', rows = '', finished_at = now() WHERE id = $1`, id)
+		UPDATE import_runs SET status = 'failed', failure = 'stopped', rows = '', finished_at = now(), started_by = created_by
+		WHERE id = $1`, id)
 	require.NoError(t, err)
 
 	found := answer[location.LocationImportDTO](t, i.get(t, "/"+id), http.StatusOK)

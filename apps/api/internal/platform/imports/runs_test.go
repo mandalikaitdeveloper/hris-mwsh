@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/imports"
 )
 
@@ -216,6 +217,33 @@ func TestAStartMakesTheRunPendingWithOneAuditEntry(t *testing.T) {
 		Action: "contoh_import.started", Company: &f.ptA, Account: &f.who.AccountID,
 		Details: map[string]any{"existing": "update"},
 	}, entries[1])
+}
+
+// The starter is the person who started the run, who can be another one than the uploader. It stays after the end.
+func TestAStartKeepsThePersonWhoStartedNotTheUploader(t *testing.T) {
+	f := newFixture(t)
+	ref := f.newRun(t, f.ptA)
+	other := actor.Actor{AccountID: f.kit.NewAccount(t), SessionID: uuid.NewV7()}
+	preview, err := f.find(t, ref)
+	require.NoError(t, err)
+	assert.Nil(t, preview.StartedBy, "a preview has no starter")
+
+	var started imports.Run
+	require.NoError(t, f.inCompany(t, f.ptA, func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		started, err = imports.Start(ctx, tx, other, ref, imports.Skip)
+		return err
+	}))
+
+	require.NotNil(t, started.StartedBy)
+	assert.Equal(t, other.AccountID, *started.StartedBy)
+	assert.Equal(t, f.who.AccountID, started.CreatedBy)
+	require.NoError(t, f.take(t, ref))
+	require.NoError(t, f.finish(t, ref))
+	done, err := f.find(t, ref)
+	require.NoError(t, err)
+	require.NotNil(t, done.StartedBy)
+	assert.Equal(t, other.AccountID, *done.StartedBy)
 }
 
 func TestOneImportOfACompanyRunsAndTheBusyPreviewKeepsAMark(t *testing.T) {

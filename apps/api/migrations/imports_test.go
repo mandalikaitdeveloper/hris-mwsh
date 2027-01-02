@@ -20,6 +20,7 @@ type importRun struct {
 	rows, counts             string
 	wrong, wrongOnUpdate     int
 	finished                 bool
+	starter                  func(account uuid.UUID) any // nil: the account for a started run, none for a preview
 }
 
 func validRun() importRun {
@@ -46,11 +47,19 @@ func TestAnImportKeepsAtMostTwentyIgnoredColumns(t *testing.T) {
 
 func addImportRun(t *testing.T, kit *testkit.DB, company, account uuid.UUID, batch any, r importRun) error {
 	t.Helper()
+	var starter any
+	switch {
+	case r.starter != nil:
+		starter = r.starter(account)
+	case r.status != "previewed":
+		starter = account
+	}
 	return run(t, kit, `INSERT INTO import_runs
-		(id, company_id, batch_id, module, status, existing, rows, wrong, wrong_on_update, counts, failure, created_by, finished_at)
-		VALUES ($1, $2, $3, $4, $5, $6, convert_to($7, 'UTF8'), $8, $9, $10, $11, $12, CASE WHEN $13 THEN now() END)`,
+		(id, company_id, batch_id, module, status, existing, rows, wrong, wrong_on_update, counts, failure, created_by,
+			finished_at, started_by)
+		VALUES ($1, $2, $3, $4, $5, $6, convert_to($7, 'UTF8'), $8, $9, $10, $11, $12, CASE WHEN $13 THEN now() END, $14)`,
 		uuid.NewV7(), company, batch, r.module, r.status, r.existing, r.rows, r.wrong, r.wrongOnUpdate, r.counts, r.failure,
-		account, r.finished)
+		account, r.finished, starter)
 }
 
 func addImportBatch(t *testing.T, kit *testkit.DB, account uuid.UUID, companies []uuid.UUID, rejected string) error {
@@ -88,6 +97,10 @@ func TestTheChecksOfAnImportRun(t *testing.T) {
 	}
 
 	company := newCompany(t, kit, "PTA")
+	nobody := func(uuid.UUID) any { return nil }
+	without := func(change func(*importRun)) func(*importRun) {
+		return func(r *importRun) { change(r); r.starter = nobody }
+	}
 	refused := []struct {
 		name, constraint string
 		change           func(*importRun)
@@ -108,6 +121,16 @@ func TestTheChecksOfAnImportRun(t *testing.T) {
 		{"a preview with another code", "import_runs_failure_ck", func(r *importRun) { r.failure = "stopped" }},
 		{"done with rows", "import_runs_rows_ck", ended("done", nil, "isi")},
 		{"stopped with rows", "import_runs_rows_ck", ended("failed", "stopped", "isi")},
+		{"a preview with a starter", "import_runs_started_by_ck", func(r *importRun) {
+			r.starter = func(account uuid.UUID) any { return account }
+		}},
+		{"pending without a starter", "import_runs_started_by_ck", without(func(r *importRun) { r.status = "pending" })},
+		{"running without a starter", "import_runs_started_by_ck", without(func(r *importRun) { r.status = "running" })},
+		{"done without a starter", "import_runs_started_by_ck", without(ended("done", nil, ""))},
+		{"failed without a starter", "import_runs_started_by_ck", without(ended("failed", "stopped", ""))},
+		{"an unknown starter", "import_runs_started_by_fk", func(r *importRun) {
+			r.status, r.starter = "pending", func(uuid.UUID) any { return uuid.NewV7() }
+		}},
 	}
 	for _, tc := range refused {
 		t.Run(tc.name, func(t *testing.T) {
@@ -214,6 +237,7 @@ func TestTheIndexesOfTheImportTables(t *testing.T) {
 		"import_runs_company_id_module_active_uq",
 		"import_runs_created_by_idx",
 		"import_runs_pkey",
+		"import_runs_started_by_idx",
 		"import_runs_updated_at_active_idx",
 	}, names(t, kit, `SELECT indexname FROM pg_indexes WHERE tablename IN ('import_batches', 'import_runs') ORDER BY 1`))
 }

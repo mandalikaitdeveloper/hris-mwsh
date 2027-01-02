@@ -67,13 +67,6 @@ func FindBatchRun(ctx context.Context, tx pgx.Tx, module string, companyID, batc
 	return findRun(ctx, tx, Ref{Module: module, CompanyID: companyID, ID: id, BatchID: batchID})
 }
 
-// Starter returns the Account that started the run, from the audit entry of the start, which Start writes in the same
-// transaction. It is not always the one that uploaded the file. It runs in db.InCompany with companyID.
-// ErrNotFound means that the run was never started.
-func Starter(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, module string, id uuid.UUID) (uuid.UUID, error) {
-	return findStarter(ctx, tx, companyID, module+"_import.started", id)
-}
-
 // Rows reads the rows of a run as the module stored them, in db.InCompany. ErrRowsGone means that they are gone.
 func Rows(ctx context.Context, tx pgx.Tx, ref Ref) ([]byte, error) {
 	rows, err := readRows(ctx, tx, ref)
@@ -83,7 +76,7 @@ func Rows(ctx context.Context, tx pgx.Tx, ref Ref) ([]byte, error) {
 	return rows, err
 }
 
-// Start makes a preview pending, with its audit entry. The caller inserts the job with InsertTx in the same
+// Start makes a preview pending and keeps who.AccountID as its starter, with its audit entry. The caller inserts the job with InsertTx in the same
 // transaction (J02), which is db.InCompany with ref.CompanyID. It returns ErrHasErrors when a row of the run, or of
 // its file, is wrong for existing; ErrNotPreview; or ErrBusy. After ErrBusy the transaction is broken, so the caller
 // returns the error and may then call MarkBusy in a new one.
@@ -104,7 +97,7 @@ func Start(ctx context.Context, tx pgx.Tx, who actor.Actor, ref Ref, existing Ex
 			return Run{}, ErrHasErrors
 		}
 	}
-	started, err := startRun(ctx, tx, ref, existing)
+	started, err := startRun(ctx, tx, ref, existing, who.AccountID)
 	if errors.Is(err, ErrNotPreview) {
 		// Another start or the clean-up changed the row first; a deleted run is not found.
 		if _, err := findRun(ctx, tx, ref); err != nil {

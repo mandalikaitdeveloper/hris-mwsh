@@ -363,6 +363,21 @@ func TestTheRightOfTheStarterCountsNotTheOneOfTheUploader(t *testing.T) {
 	require.Len(t, uploader.stored(t, uploader.company), 1)
 }
 
+// The run names its starter. The audit is a record, so a change of it does not change what the job may do.
+func TestTheJobReadsTheStarterFromTheRunNotFromTheAudit(t *testing.T) {
+	uploader := newImporter(t, companyMode)
+	starter := uploader
+	starter.who = companyMode.signIn(t, uploader.kit, uploader.company, companyMode.imports)
+	found := uploader.preview(t, csvOf(companyHeader, lokasi("A")))
+	starter.started(t, found.ID, "skip")
+	uploader.exec(t, `DELETE FROM audit_logs WHERE action = 'location_import.started'`)
+	uploader.exec(t, `UPDATE accounts SET status = 'closed' WHERE id = '`+uploader.who.AccountID.String()+`'`)
+
+	starter.work(t)
+
+	require.Len(t, uploader.stored(t, uploader.company), 1)
+}
+
 // The system role holds every key without a Jabatan, also location_setup:import.
 func TestAStarterWithTheSystemRoleWritesInTheGroupMode(t *testing.T) {
 	i := newImporter(t, groupMode)

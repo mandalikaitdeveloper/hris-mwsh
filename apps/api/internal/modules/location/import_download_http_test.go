@@ -72,7 +72,7 @@ func TestTheRowsOfAnEndedRunAreNotFound(t *testing.T) {
 			content = csvOf(groupHeader, "PTA;"+lokasi("A"))
 		}
 		id := i.preview(t, content).ID
-		_, err := i.kit.Owner.Exec(t.Context(), `UPDATE import_runs SET status = 'done', rows = '', finished_at = now()`)
+		_, err := i.kit.Owner.Exec(t.Context(), `UPDATE import_runs SET status = 'done', rows = '', finished_at = now(), started_by = created_by`)
 		require.NoError(t, err)
 
 		testkit.RequireError(t, i.get(t, "/"+id+"/rows"), http.StatusNotFound, apierror.CodeNotFound)
