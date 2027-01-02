@@ -172,7 +172,8 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
   - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.
   - The contract track is done: T15, T4, T5, T6, T17, T18, and T7. `dev` with the shared table is merged (N14), so T16 and T12 wait for nothing else.
-  - Next: T8 on the first machine; T9, T10, T11, T16, T12, and T13 on the second machine. Both start from the Contract SHA.
+  - T8 is done, and the track `be` is merged and closed. The first machine has no open task.
+  - Next: T11, T16, T12, and T13 on the second machine, from the Contract SHA. Then it does T14, the UAT, and the finish.
   - Only the second machine (ARC) changes a migration, a key, a DTO, or `openapi.json`. T8 reports such a need in the issue of `be` and waits.
   - For T8, read "What T8 must do" in `docs/reviews/2027-01-02-work-location-contract-security.md`.
   - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
@@ -231,6 +232,13 @@ written when it ends.
 | review-CODE | fe-map | codex:gpt-6-luna | b925f77 → f796bc6 | worker-start, Orca; two slices | r1 APPROVED f796bc6 | `docs/reviews/2027-01-02-work-location-code-fe-map-r1.md` |
 | merge | fe-map | claude:opus-5-6 | f796bc6 → e4fe58b | `git merge --no-ff` | 0 | the type check waits for the merge of `fe` (N5) |
 | task | T13a | claude:sonnet | 5bc0de1 → dcc95ae | worker-start, Orca; lint, type check, tests, greps | 0 | RED by behavior; lint, type check, and 260 tests of `location` rerun by the orchestrator; no browser check: T13b does it |
+| task | T8, races and repeats | claude:sonnet | b925f77 → 6f8ae42 | worker-start, Orca; `go test -race ./internal/modules/location/...`; the race tests 10 times | 0 | each test failed once on a broken guard; no defect of the module found |
+| task | T8, statement counts and isolation | claude:sonnet | b925f77 → 1255531 | worker-start, Orca; `go test -race ./internal/modules/location/...` | 0 | each test failed once on a broken form of the code |
+| task | T8, seed | claude:sonnet | b925f77 → ba4e3b9 | worker-start, Orca; `go test -race ./cmd/seed/...` | 0 | RED by behavior; five invented Locations in the two active seed Companies |
+| merge | the three parts of T8 | claude:opus-5-6 | b925f77 → ed75f2b | `git merge --no-ff`; `go test -race` of location and cmd/seed; lint, sqlc, vuln, openapi, rule scan | 0 | run by the orchestrator after the merge; `openapi.json` unchanged |
+| security | be | claude:opus-5-6 | ed75f2b → 37f73cf | the orchestrator session, which wrote none of the code | 0 | no finding; gate closed: `docs/reviews/2027-01-02-work-location-be-security.md` |
+| review-CODE | be | codex:gpt-6-luna | b925f77 → 37f73cf | worker-start, Orca; two slices | r1 APPROVED 37f73cf | `docs/reviews/2027-01-02-work-location-code-be-r1.md` |
+| merge | be | claude:opus-5-6 | 37f73cf → e6edf68 | `git merge --no-ff` | 0 | `apps/api` equals the tested commit |
 
 ## Record
 
