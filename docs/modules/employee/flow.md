@@ -22,9 +22,9 @@ The state is no column. It comes from the period and the time of the server.
 | Transition | Who (app) | Guard (D12) | Side effects |
 |---|---|---|---|
 | add | `employee:write`, `employee_setup:write` (`hr-web`) | unique number and identity number; right to give the Jabatan | Account without a password, audit entry |
-| end | `employee:end` (`hr-web`) | version; not the own record; another active holder of the system role stays (BR28 of `auth`) | the open Jabatan, Locations, and terms end on the same day; later ones are deleted; open proposal withdrawn; `closes_at` of the Account; audit entry |
+| end | `employee:end` (`hr-web`) | version; not the own record; another active holder of the system role stays (BR28 of `auth`) | the open Jabatan, Locations, and terms end on the same day; rows that start later are deleted for good, and the sheet names them first; open proposal withdrawn; `closes_at` of the Account; audit entry |
 | close now | `employee:end` (`hr-web`) | the same | the end instant is now; the Account closes in the same transaction |
-| take back the end | `employee:end` (`hr-web`) | the end has not passed | the rows that the end cut are open again; `closes_at` is cleared |
+| take back the end | `employee:end` (`hr-web`) | the end has not passed | the rows that ended on the last day are open again; rows that the end deleted stay deleted; `closes_at` is cleared |
 | take back a person | `employee:end` (`hr-web`) | the last period is over; no later move | new period, terms, Jabatan, Location; the Account opens again without a password, and HR sends a new link |
 
 After the end of the terms the employment goes on. The list shows "Kontrak akan berakhir" from 30 days before, and HR extends or ends it.
@@ -57,11 +57,15 @@ sequenceDiagram
     P->>W: form
     W->>E: POST employees
     E->>E: check the fields, seal the numbers
-    E->>E: lock the numbers of the Company, take the next one when none is sent
+    E->>O: lock the row of the system role
     E->>U: open an Account with the name
+    E->>O: lock the structure of the Company
+    E->>E: lock the numbers of the Company, take the next one when none is sent
+    E->>E: Employee, period, terms, Location, personal data
+    E->>U: bind the Account to the Employee
     E->>O: give the Jabatan from the first day
     O->>O: check the rights of the actor, write
-    E->>E: period, terms, Location, personal data, audit
+    E->>E: audit
     E-->>P: Employee
 ```
 
@@ -113,8 +117,19 @@ sequenceDiagram
 
 ## Locks (D14)
 
-The order of `organization/flow.md` stays: the row of the system role, the Account, the structure lock. Then follow the lock of numbers and bank accounts of the
-Company, the Employee, and the Jabatan `FOR SHARE`. A move takes the source Company before the target in the order of their ids.
+One order holds for every operation. It extends the order of `organization/flow.md`:
+
+| # | Lock | Kind | Guards |
+|---|---|---|---|
+| 1 | the row of the system role | row | BR28 of `auth` |
+| 2 | the Account | row; the worker of an import and a move take several in the order of their ids | sessions, rights, `closes_at` |
+| 3 | the structure of a Company | the advisory lock of `organization` | a Jabatan is not deleted while it is given |
+| 4 | `employee.numbers` with the Company id | advisory | the next number (BR2), one owner of a bank account over two tables (BR34), the limit of Employees |
+| 5 | the Employee | row, `FOR UPDATE` | no gap between dated rows (BR16, BR17), one end, one proposal |
+| 6 | the Jabatan | row, `FOR SHARE` | its rights stay while it is given (BR19) |
+
+- An operation skips a lock that it does not need, and never goes back. An add of an Employee, an end, a new Jabatan, a proposal, a decision, and the worker follow it.
+- A move needs steps 3 to 6 in two Companies. It takes step 3 in both, then step 4 in both, and so on, each time the smaller Company id first.
 
 ## Jobs
 
@@ -148,7 +163,7 @@ Each entry holds ids, field names, dates, and codes, never a name or a number (S
 
 | Caller | Calls | For |
 |---|---|---|
-| `employee` | `auth` | open, rename, close, reopen, and bind an Account; the access state |
+| `employee` | `auth` | open, bind, rename, close, and reopen an Account, each in the transaction of the caller; the access state |
 | `employee` | `organization` | give and end a Jabatan, superiors, names of Divisions |
 | `employee` | `location` | active Location, its zone, its name |
 | `employee` | `company` | active Company of a Group request |

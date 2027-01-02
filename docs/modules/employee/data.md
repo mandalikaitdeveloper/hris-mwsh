@@ -20,6 +20,8 @@ erDiagram
     EMPLOYEES ||--o{ BANK_ACCOUNT_CHANGES : "waits for"
     EMPLOYEES ||--o{ EMPLOYEE_TRANSFERS : "moves by"
     BANKS ||--o{ EMPLOYEE_BANK_ACCOUNTS : keeps
+    EMPLOYEES ||--o| ACCOUNT_EMPLOYEES : "is bound by"
+    ACCOUNTS ||--o| ACCOUNT_EMPLOYEES : "is bound by"
 ```
 
 Example: PT A · FLA-0008 · Budi · period from 2027-01-04 · Kontrak until 2029-01-03 · "Gudang · Staff", from 2027-02-01 "Gudang · Supervisor" · main
@@ -45,10 +47,35 @@ Each table with the owner `company` has forced row level security (D16), `UNIQUE
 | `employee_bank_accounts` | employee | The valid account: bank, sealed number, digest, holder | company | PK `(company_id, employee_id)`; `UNIQUE (company_id, bank_code, digest)` | the unique ones |
 | `bank_account_changes` | employee | A proposal and its decision | company | one open per Employee (partial unique); one open per account (partial unique); `decided_by <> proposed_by`; decision fields match the status | `(company_id, status, created_at)` |
 | `employee_transfers` | employee | A move: target Company, new record, first day and its instant, status | company: the source | one planned per Employee (partial unique); target other than the source; FK `(to_company_id, new_employee_id)` | `(company_id, status, starts_at)` |
+| `account_employees` | auth | Exists (ADR 0015): binds an Account to its Employee. A move changes the row | company | PK `account_id`; `UNIQUE (company_id, employee_id)`; FK `(company_id, employee_id)` | the unique ones |
 | `accounts` | auth | Gets `closes_at`: from this instant no session works | group | – | – |
 
 "No overlap" is a unique constraint with `WITHOUT OVERLAPS` on the range of the dates (D19). The one for the main Location is an exclusion constraint,
 because it holds for main rows only. Both need the extension `btree_gist`.
+
+## Named constraints (D13)
+
+| Invariant | Constraint | Second guard (`flow.md` → Locks) |
+|---|---|---|
+| One number per Company, for ever (BR2) | `employees_company_id_number_uq` | lock 4 |
+| One identity number per Company (BR5) | `employee_identities_digest_uq` | – |
+| One bank account per Company (BR34) | `employee_bank_accounts_digest_uq`; `bank_account_changes_open_digest_uq` | lock 4 for the pair of tables |
+| Periods do not overlap (BR24) | `employee_periods_span_uq` | lock 5 |
+| One kind on each day (BR12) | `employee_terms_span_uq` | lock 5 for a gap |
+| One Jabatan on each day (BR16) | `employee_roles_span_uq` | lock 5 for a gap |
+| One main Location on each day (BR17) | `employee_locations_main_ex`; each Location once: `employee_locations_span_uq` | lock 5 for a gap |
+| Vendor, end date, and probation fit the kind (BR12, BR13, BR15) | `employee_terms_vendor_ck`, `employee_terms_end_ck`, `employee_terms_probation_ck` | – |
+| The last day and its reason come together (BR23) | `employee_periods_end_ck` | – |
+| One open proposal (BR11) | `bank_account_changes_open_uq` | lock 5 |
+| The proposer does not decide (BR10) | `bank_account_changes_decider_ck` | the service, for the owner of the account |
+| One planned move (BR25) | `employee_transfers_planned_uq` | lock 5 |
+| One Employee per Account, and one Account per Employee (BR22) | the two keys of `account_employees` | lock 2. That each working Employee has one is a check of the service and a test: a person who moved away has none |
+
+## Erasure (BR31)
+
+The job sets `employees.phone` to null and `erased_at` to the time. It deletes the rows of the Employee in `employee_personal`, `employee_ptkp`,
+`employee_identities`, `employee_bank_accounts`, and `bank_account_changes`. `auth` removes the email of the closed Account in the same transaction. The name, the number,
+and the dated work rows stay. An Account that moved to another Company keeps its email.
 
 ## Dates and instants
 

@@ -125,12 +125,14 @@ Atasan: Sari, Tono
 | Identitas dan Rekening | citizenship, and each number masked; bank, holder; the open proposal | `GET …/{id}/identity` | `employee:identity` | AC6 |
 | Lihat (one per number) | the full number for 30 seconds | `POST …/{id}/identity/reveal` | `employee:identity` | AC7 |
 | Ubah Identitas | NIK or passport number, NPWP, reason | `PUT …/{id}/identity` | `employee:identity` | AC4, AC5 |
+| Rekening, for a person without `employee:identity` | bank, masked number, holder, the open proposal | `GET …/{id}/bank-account` | `employee:bank_propose` | AC9 |
 | Ubah Rekening | bank, number, holder, reason | `POST …/{id}/bank-changes` | `employee:bank_propose` | AC9, AC12, AC36 |
 | Tarik Usulan | – | `POST …/bank-changes/{change_id}/withdraw` | `employee:bank_propose` | AC12 |
 | Akses | username, access state, devices | the operations of `auth`: issue and void a link, end the sessions | `account:access` | AC24 |
 | Riwayat | periods, kinds of employment, Jabatan, and Locations by date | `GET …/{id}/history` | `employee:read` | AC18, AC26 |
 
-A tab that the person may not open does not show. An own record is text only in the tabs Pekerjaan and "Identitas dan Rekening" (BR10, BR19).
+A tab that the person may not open does not show. "Identitas dan Rekening" opens with `employee:identity` or `employee:bank_propose`; with the second one
+alone it holds only the bank account. An own record is text only in the tabs Pekerjaan and "Identitas dan Rekening" (BR10, BR19).
 
 ### Decision on a bank account (sheet)
 
@@ -198,6 +200,7 @@ The wizard, its steps, and its endpoints equal the import of the module `locatio
 | Number masked | "•••• 4821" ; after "Lihat": "Pembukaan ini dicatat." | identity |
 | Bank proposal | "Menunggu persetujuan. Rekening lama tetap dipakai." ; "Alasan" ("Rekening lama ditutup", "Ganti bank", "Salah ketik", "Lainnya") | open proposal |
 | Own proposal | "Anda mengajukan perubahan ini, jadi orang lain yang harus menyetujuinya." | worklist, own one |
+| End, later changes | "Perubahan setelah hari terakhir ikut dihapus dan tidak kembali saat akhir kerja dibatalkan: Jabatan Gudang Supervisor mulai 01/02/2027." | later rows exist |
 | End, sheet | "Hari Terakhir", "Alasan", "Tutup akses sekarang" · "Orang ini langsung keluar dari kedua aplikasi." | end |
 | Reasons of the end | "Mengundurkan diri", "Kontrak berakhir", "Pekerjaan selesai", "Kesepakatan bersama", "Pensiun", "Meninggal dunia", "Sakit atau disabilitas lebih dari 12 bulan", "Mangkir", "Pelanggaran", "Ditahan lebih dari 6 bulan", "Efisiensi atau kerugian", "Perusahaan tutup, bergabung, atau pailit", "Putusan pengadilan", "Batal masuk" | end; "Pindah Perusahaan" comes from a move only |
 | Dialog, Tutup sekarang | "Tutup akses Budi sekarang?" · "Budi langsung keluar dari semua perangkat." · [Batal] [Tutup Akses] | before the save |
@@ -208,7 +211,7 @@ The wizard, its steps, and its endpoints equal the import of the module `locatio
 | Messages of the fields | "<Label> wajib diisi.", "NIK harus 16 angka.", "Pilih <label>.", "Tanggal akhir harus setelah tanggal mulai." | empty or wrong |
 | Import | "Impor Karyawan"; "Perbaiki 3 baris yang salah, lalu unggah lagi. Belum ada data yang disimpan."; "Impor 120 Karyawan"; "Dilewati karena sudah terdaftar"; "Unduh Daftar Kesalahan" | wizard |
 | Success | "Karyawan disimpan", "Jabatan disimpan", "Lokasi disimpan", "Kontrak disimpan", "Usulan rekening dikirim", "Rekening disetujui", "Usulan rekening ditolak", "Akhir kerja disimpan", "Karyawan dipindahkan", "Akses disimpan" | after the answer |
-| Lost answer | "Status penyimpanan belum pasti. Periksa daftar Karyawan dahulu." | no answer |
+| Lost answer | add: "Status penyimpanan belum pasti. Periksa daftar Karyawan dahulu." · [Periksa Data] opens the list; each other form: "Status penyimpanan belum pasti. Periksa data Karyawan ini dahulu." · [Periksa Data] loads the record again | no answer; the fields stay read-only until then |
 
 New terms for `docs/product-context.md`: Employment period (Masa Kerja), Terms (Jenis Kerja), Access from another Company (Dari PT Lain).
 
@@ -221,7 +224,7 @@ New terms for `docs/product-context.md`: Employment period (Masa Kerja), Terms (
 | end, take back (`employee:end`) | allow | deny | deny | deny |
 | personal data (`employee:personal`) | allow | deny | deny | deny |
 | numbers, masked and full, and their change (`employee:identity`) | allow | deny | deny | deny |
-| propose a bank account (`employee:bank_propose`) | allow | deny | deny | deny |
+| see the masked bank account and propose another (`employee:bank_propose`) | allow | deny | deny | deny |
 | decide on it, never the own proposal (`employee:bank_approve`) | deny | allow | deny | deny |
 | import (`employee:import`) | allow | deny | deny | deny |
 | CSV and print (`employee:export`) | allow | deny | deny | deny |

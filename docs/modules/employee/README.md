@@ -59,8 +59,7 @@ Schedules, attendance, leave, and payroll build on it.
 
 ## Actors and permissions
 
-The matrix with each key is in [ui.md](ui.md#permission-matrix). Each action key needs `employee:read` or `employee_setup:read`; `employee:bank_propose` also
-needs `employee:identity`.
+The matrix with each key is in [ui.md](ui.md#permission-matrix). Each action key needs the read key of its mode, and no other key.
 
 | Actor | App | Mode | Can | Permission key | References (S27) | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|---|
@@ -144,7 +143,7 @@ with a start date, and the system warns only.
 | BR28 | In the Company mode the menu "Karyawan" replaces "Pengguna". The "Pengguna" of the Group mode lists the holders of a Group role | hr-web, service | planned |
 | BR29 | The religion gives the holiday for the THR. Payroll calculates the THR | service | planned |
 | BR30 | The PTKP status is stored per tax year | DB constraint | planned |
-| BR31 | 10 years after the end of the last period, a job erases every personal value except the name and the number. The period is a setting | job | planned |
+| BR31 | 10 years after the end of the last period, a job erases every personal value except the name and the number. The work history without personal data stays. The period is a setting | job | planned |
 | BR32 | The list marks an Employee whose personal data is not complete | service | planned |
 | BR33 | An Employee is never deleted. A person who never started ends with the reason "Batal masuk" | DB grant, service | planned |
 | BR34 | A bank account belongs to at most one Employee of a Company, people who left and open proposals included | DB constraint, service | planned |
@@ -161,7 +160,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | AC3 | BR3 | Given a form without a main Location, when Sari saves, then the field says that it is required, and no Employee and no Account exist | company | HTTP test |
 | AC4 | BR4 | Given a WNI with a NIK of 15 digits, then 422; given a WNA with a passport number and no NIK, then saved | company | HTTP test |
 | AC5 | BR5 | Given Budi's NIK in PT A, when Sari adds it again, then refused with his number; Rina can add it in PT B without a warning | both | HTTP test |
-| AC6 | BR6 | Given a saved NIK, then the row in the database does not hold it, and the page shows only its last 4 digits | company | DB test, HTTP test |
+| AC6 | BR6 | Given a saved NIK, then the database holds the sealed value and its digest, a search of all columns for the 16 digits finds nothing, and the API answers only the last 4 digits | company | DB test, HTTP test |
 | AC7 | BR7 | Given Sari with the right, when she opens Budi's NIK twice, then two audit entries name Budi and the field, and none holds the NIK; without the right 403 and no number | company | HTTP test |
 | AC8 | BR8 | Given a person with the right to read Employees only, then the answer of the API holds no religion, address, or birth date | company | HTTP test |
 | AC9 | BR9 | Given Budi with an account at bank X, when Sari proposes one at bank Y with a reason, then X stays valid; after Tono approves, Y is valid; without a reason 422 | company | HTTP test |
@@ -188,7 +187,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | AC30 | BR28 | Given Sari, then her menu shows "Karyawan" and no "Pengguna"; given Rina, then "Pengguna" lists Group role holders only | both | UI test, UAT |
 | AC31 | BR29 | Given the religion Islam, then the holiday is Idulfitri; Kristen and Katolik give Natal | company | service test |
 | AC32 | BR30 | Given TK/0 for 2027, when Sari sets K/0 for 2028, then 2027 stays TK/0 | company | HTTP test |
-| AC33 | BR31 | Given Budi left on 2027-01-31 and did not come back, when the job runs on 2037-01-31, then nothing changes; on 2037-02-01 his NIK, bank account, and address are gone, and name and number stay | - | job test |
+| AC33 | BR31 | Given Budi left on 2027-01-31 and did not come back, when the job runs on 2037-01-31, then nothing changes; on 2037-02-01 his phone and each row in the five tables of `data.md` → Erasure are gone, and his name, number, periods, terms, Jabatan, and Locations stay | - | job test |
 | AC34 | BR32 | Given an Employee without a bank account, then the list marks the person as not complete; an Outsourcing person without one is not marked | company | HTTP test |
 | AC35 | BR33 | Given any Employee, when the role of the app deletes the row, then the database refuses it | - | DB test |
 | AC36 | BR34 | Given Budi's bank account in PT A, when Sari adds or proposes it for another Employee of PT A, then it is refused with his number; PT B can use it | company | HTTP test |
@@ -219,6 +218,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | S05 | The own record is read only for Jabatan, numbers, and bank account | BR10, BR19 |
 | S11 | No `Idempotency-Key` for an add, a proposal, or a decision | the unique number, the identity number, the one open proposal, and the status refuse a repeat. Nothing is paid or sent |
 | S14 | An end, a change of a number, a proposal, a rejection, and an access in another Company need a reason | sensitive actions |
+| DS-M07 | A lost answer offers "Periksa Data" and no "Kirim Ulang" for an add, a proposal, a decision, an end, and a move | these operations have no `Idempotency-Key` (S11); a repeat is refused, so a check of the data gives the true state |
 | S29 | The numbers have their own operations and key, and each opening is in the audit log | ADR 0016, ADR 0017 |
 | S27 | `employee:bank_approve` opens the new number of a proposal without `employee:identity` | one key finishes the task |
 | J02 | A start on a date is no job; the close of an Account and the change of a binding are | ADR 0031 |

@@ -32,6 +32,7 @@ people of every Company. A Company that the actor may not use answers 404. Each 
 | PUT | `/{employee_id}/personal/ptkp/{year}` | PTKP of one tax year | `employee:personal` | 200 | 409 |
 | GET, PUT | `/{employee_id}/identity` | Masked numbers; change NIK, passport number, or NPWP with a reason | `employee:identity` | 200 | 409 |
 | POST | `/{employee_id}/identity/reveal` | One full number: `nik`, `passport`, `npwp`, or `bank_account` | `employee:identity` | 200 | 429, 503 |
+| GET | `/{employee_id}/bank-account` | The masked bank account and the open proposal | `employee:bank_propose` | 200 | – |
 | POST | `/{employee_id}/bank-changes` | Propose a bank account | `employee:bank_propose` | 201 | 409 |
 | POST | `/bank-changes/{change_id}/withdraw` | Take back the own proposal | `employee:bank_propose` | 200 | 409 |
 | GET | `/bank-changes`, `/bank-changes/{change_id}` | Open proposals; one of them, masked | `employee:bank_approve` | 200 | – |
