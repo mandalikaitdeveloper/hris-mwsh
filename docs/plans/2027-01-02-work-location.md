@@ -202,6 +202,13 @@ written when it ends.
 | task | T15 | claude:sonnet | dde7b79 → 96b2ced | worker-start, Orca; `go test -race ./migrations/...`; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator; up, down, up on `hris_core_work_location` by the worker |
 | review-DESIGN | change of the zone and the list | codex:gpt-6-luna | d6d310c → 725b3a7 | worker-start, Orca | r3–r5 APPROVED 725b3a7 | `docs/reviews/2027-01-02-work-location-design-r{3..5}.md` |
 | task | T4 | claude:sonnet | 725b3a7 → 2366009 | worker-start, Orca; `go test -race` of location, permission, company, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator; RED was a compile failure only |
+| review-DESIGN | region and postal code | codex:gpt-6-luna | 1165f32 → 0d4ddfd | worker-start, Orca | r6–r7 APPROVED 0d4ddfd | `docs/reviews/2027-01-02-work-location-design-r{6..7}.md` |
+| review-PLAN | T17, T18 | codex:gpt-6-luna | 1165f32 → 0d4ddfd | worker-start, Orca | r5–r6 APPROVED 0d4ddfd | `docs/reviews/2027-01-02-work-location-plan-r{5..6}.md` |
+| task | T5 | claude:sonnet | 18723ab → 8402832 | worker-start, Orca; `go test -race` of location, app, archtest | 0 | RED by behavior; rerun by the orchestrator after T7 |
+| task | T6 | claude:sonnet | 8402832 → 6766805 | worker-start, Orca; `go test -race` of location, auth, app, archtest, db | 0 | RED by behavior; rerun by the orchestrator after T7 |
+| task | T7, first run | claude:sonnet | 6766805 → 939d17c | worker-start, Orca; `backend-verify.ts --skip test,web`; build of `api-client` | 0 | only additions in `openapi.json`; the type check of `hr-web` fails at one place (N5); T7 runs again after T18 |
+| task | T17 | claude:sonnet | 0d4ddfd → 556976b | worker-start, Orca; `go test -race` of migrations, cmd/migrate, testkit, company | 0 | up, down, up by the worker. Package `company`: 10 s before, 20 s with all regions, 10 s after the file copy of `556976b` |
+| merge | T17 | claude:opus-5-6 | 556976b → 755ccb1 | `git merge --no-ff` | 0 | `go build ./...`; the tests of `location` and `auth` wait for T18 |
 
 ## Record
 
