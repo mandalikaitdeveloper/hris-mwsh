@@ -28,8 +28,9 @@ Findings, each checked 2027-01-02:
 
 | # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
 |---|---|---|---|---|---|---|---|
-| T1 | csv | platform | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | `import-pipeline`, `backend-testing` | A03, S18, S19, T13 | `go -C apps/api test ./internal/platform/csvfile/... ./internal/platform/report/...` (fails first), with a fuzz test | – |
-| T2 | contract | migration, platform | `apps/api/migrations/`, `apps/api/internal/platform/imports/`, `apps/api/sqlc.yaml` | `backend-database`, `backend-jobs`, `backend-testing` | D01, D02, D11, D12, D13, D16, J10, J11 | tests of `migrations` and `imports` (fail first); up, down, up on the track database | – |
+| T9 | docs | skill, first task | `.agents/skills/import-pipeline/` | – | – | `bun run check:skills`, `bun run check:refs`; no line of the skill still writes a part of a file by default | – |
+| T1 | csv | platform | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | `import-pipeline`, `backend-testing` | A03, S18, S19, T13 | `go -C apps/api test ./internal/platform/csvfile/... ./internal/platform/report/...` (fails first), with a fuzz test | T9 |
+| T2 | contract | migration, platform | `apps/api/migrations/`, `apps/api/internal/platform/imports/`, `apps/api/sqlc.yaml` | `backend-database`, `backend-jobs`, `backend-testing` | D01, D02, D11, D12, D13, D16, J10, J11 | tests of `migrations` and `imports` (fail first); up, down, up on the track database | T9 |
 | T3 | contract | keys, upload, template, columns, status, wrong rows | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/app/`, `apps/api/internal/platform/httpserver/` | `import-pipeline`, `backend-endpoint`, `rbac`, `file-upload`, `backend-testing` | A04, D04, D05, D09, H01, H08, S01, S02, S09, S15, S19, S27, G16 | tests of `location`, `permission`, `app`, and `httpserver` (fail first); the statement count is equal for 20 and 500 rows | T1, T2 |
 | T4 | contract | start, worker, schedules | `apps/api/internal/modules/location/`, `apps/api/internal/platform/imports/`, `apps/api/internal/modules/organization/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/` | `import-pipeline`, `backend-jobs`, `backend-testing` | A02, A03, D12, D13, D14, J01, J02, J03, J04, J05, J06, J07, J11, J12, S02, S28 | tests of `location`, `imports`, `organization`, `auth`, and `app` (fail first), with the races of N4 | T3 |
 | T5 | contract | contract | `apps/api/openapi.json` | `frontend-api-client` | H01, H06 | `bun turbo run openapi --filter=@hris/api`; `bun turbo run check --filter=...@hris/api`; only additions | T4 |
@@ -52,10 +53,11 @@ Notes:
 - N6, the upload in `hr-web`: a POST server function with `FormData`. The limit of the server entry holds for the whole server, and it is 64 KB today. So `hr-web` gets its own entry with 1 MB and 16 KB for the frame of the form. The first request
   middleware of `start.ts` then refuses with 413 each other request above 64 KB, and each one with a body but no `Content-Length`. It compares the path with the address of the upload function. `employee-web`
   keeps the shared entry. On the built server a file of 1 MB passes, 1 MB and one byte is 413, and 65 KB to another function is 413. The server function passes the bytes and reads no row.
-- N10, all or nothing (user, 2027-01-02): one function says whether a file may start for a choice. The preview, the start, and the worker use it. T8 changes the skill `import-pipeline`, which still
-  says that the right rows go in: all or nothing becomes its default, and a module that wants less asks the user.
+- N10, all or nothing (user, 2027-01-02): one function says whether a file may start for a choice. The preview, the start, and the worker use it. The skill `import-pipeline` still
+  says that the right rows go in. The plan gate closes `.agents/` until the approval, so T9 corrects it right after the approval and before each other task: all or nothing becomes the
+  default, and a module that wants less asks the user. The tracks start from the commit of T9. T8 later adds what the build taught.
 - N7, the drop zone is new in `packages/ui`, because the employee import needs it too. It works with the keyboard.
-- N8, the two tracks of `contract` and `csv` start at once. `fe` starts from the Contract SHA.
+- N8, the two tracks of `contract` and `csv` start at once, after T9. `fe` starts from the Contract SHA.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
 
 ## Proof of each rule
