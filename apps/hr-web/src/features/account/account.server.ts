@@ -14,8 +14,6 @@ import type {
 
 type Schemas = components["schemas"];
 
-const PAGE_SIZE = 20;
-
 /** Only the fields that the screens use reach the browser (FD02). `role_name` is the Jabatan, or the Group role. */
 type AnyRow = Omit<Schemas["AccountRowDTO"], "role_name">;
 const toRow = ({ id, name, username, access_state }: AnyRow, role: string | null) => ({
@@ -64,10 +62,9 @@ export function ownPeople(api: Api, { companyId }: CompanyContext) {
     const header = { "X-Company-Id": companyId };
     const at = (id: string) => ({ header, path: { id } });
     return {
-        search: async (search: Omit<PeopleQuery, "company_id">) => {
-            const body = { ...search, limit: PAGE_SIZE };
+        search: async (body: Omit<PeopleQuery, "company_id">) => {
             const page = unwrap(await api.POST("/hr/accounts/search", { params: { header }, body }));
-            return { items: page.items.map((row) => toRow(row, row.role_name)), next_cursor: page.next_cursor };
+            return { items: page.items.map((row) => toRow(row, row.role_name)), total: page.total };
         },
         read: async (id: string): Promise<Person> => {
             const answer = unwrap(await api.GET("/hr/accounts/{id}", { params: at(id) }));
@@ -104,10 +101,9 @@ export function everyPerson(api: Api) {
     const at = (id: string) => ({ path: { id } });
     const inCompany = (id: string, company_id: string) => ({ path: { id, company_id } });
     return {
-        search: async (search: PeopleQuery) => {
-            const body = { ...search, limit: PAGE_SIZE };
+        search: async (body: PeopleQuery) => {
             const page = unwrap(await api.POST("/hr/group/accounts/search", { body }));
-            return { items: page.items.map((row) => toRow(row, row.group_role_name)), next_cursor: page.next_cursor };
+            return { items: page.items.map((row) => toRow(row, row.group_role_name)), total: page.total };
         },
         read: async (id: string): Promise<Person> => {
             const answer = unwrap(await api.GET("/hr/group/accounts/{id}", { params: at(id) }));

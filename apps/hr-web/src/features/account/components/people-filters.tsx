@@ -39,7 +39,7 @@ export function PeopleFilters({ inGroup, search, onSearch, onText }: Props) {
         clearTimeout(timer.current);
         setText("");
         onText("");
-        onSearch({ access: undefined, company: undefined, cursor: undefined });
+        onSearch({ access: undefined, company: undefined, page: undefined });
     };
     return (
         <>
@@ -58,17 +58,14 @@ export function PeopleFilters({ inGroup, search, onSearch, onText }: Props) {
                 </FieldBox>
             </div>
             {inGroup && (
-                <CompanyFilter
-                    value={search.company}
-                    onChange={(company) => onSearch({ company, cursor: undefined })}
-                />
+                <CompanyFilter value={search.company} onChange={(company) => onSearch({ company, page: undefined })} />
             )}
             <Select
                 label="Status Akses"
                 value={search.access ?? ALL}
                 onChange={(value) => {
                     // "Semua Status" is no state of the API, so the schema turns it into none.
-                    onSearch({ access: peopleSearch.parse({ access: value }).access, cursor: undefined });
+                    onSearch({ access: peopleSearch.parse({ access: value }).access, page: undefined });
                 }}
                 options={ACCESS_OPTIONS}
                 className="md:w-44"

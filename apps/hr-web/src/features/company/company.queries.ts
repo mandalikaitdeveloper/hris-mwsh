@@ -7,7 +7,7 @@ import {
     getOwnCompanyFn,
     listCompaniesFn,
 } from "./company.functions";
-import type { CompanySearch } from "./company.schema";
+import type { CompanyQuery } from "./company.schema";
 
 type Read = { context: ActiveContext; id: string; background?: true; signal: AbortSignal };
 
@@ -40,7 +40,7 @@ export const companyQueries = {
                 getGroupProfileFn({ data: { context: { kind: "group" }, background: true }, signal }),
             refetchInterval: 60_000,
         }),
-    list: (context: ActiveContext, search: CompanySearch) =>
+    list: (context: ActiveContext, search: CompanyQuery) =>
         queryOptions({
             queryKey: [...companyQueries.all(context), "list", search],
             queryFn: ({ signal }) => listCompaniesFn({ data: { context, search }, signal }),

@@ -14,9 +14,11 @@ import { ContextBadge } from "#/components/layout/context-badge";
 import { ListCard } from "#/components/layout/list-card";
 import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
+import { pagerOf } from "#/lib/list-place";
+import { useSelection } from "#/lib/use-selection";
 import { COMPANY_STATUS, COMPANY_TEXT, STATUS_TONE } from "../company.labels";
 import { companyQueries } from "../company.queries";
-import type { CompanySearch } from "../company.schema";
+import { type CompanySearch, companySearch, toQuery } from "../company.schema";
 import type { CompanyRow } from "../company.server";
 import { CompanyFilters } from "./company-filters";
 import { CompanyLogo } from "./company-logo";
@@ -31,16 +33,22 @@ type Props = {
 };
 
 const column = columnHelper<CompanyRow>();
+/** The ids are the columns of the reports of the API. */
 const columns = column.columns([
-    column.accessor("code", { header: "Kode", cell: ({ getValue }) => <CodeBadge>{getValue()}</CodeBadge> }),
+    column.accessor("code", {
+        header: "Kode",
+        meta: { sortable: true },
+        cell: ({ getValue }) => <CodeBadge>{getValue()}</CodeBadge>,
+    }),
     column.accessor("name", {
         header: "Nama",
+        meta: { sortable: true, identifier: true },
         cell: ({ row: { original }, getValue }) => (
             <Link
                 to="/group/companies/$companyId"
                 params={{ companyId: original.id }}
                 className={cn(
-                    "inline-flex min-h-6 items-center gap-3 rounded-md border border-transparent text-sm font-bold text-foreground underline-offset-4 hover:underline",
+                    "inline-flex min-h-6 items-center gap-3 rounded-md border border-transparent text-sm font-bold text-primary underline-offset-4 hover:underline",
                     focusRing,
                 )}
             >
@@ -51,6 +59,7 @@ const columns = column.columns([
     }),
     column.accessor("status", {
         header: "Status",
+        meta: { sortable: true },
         cell: ({ getValue }) => <StatusBadge tone={STATUS_TONE[getValue()]}>{COMPANY_STATUS[getValue()]}</StatusBadge>,
     }),
 ]);
@@ -59,7 +68,10 @@ export function CompanyList({ search, onSearch }: Props) {
     const [adding, setAdding] = useState(false);
     const { rights } = useRights(group);
     const mayAdd = rights !== undefined && can(rights, "POST /hr/group/companies");
-    const companies = useQuery({ ...companyQueries.list(group, search), placeholderData: keepPreviousData });
+    const mayExport = rights !== undefined && can(rights, "POST /hr/group/companies/export");
+    const query = toQuery(search);
+    const companies = useQuery({ ...companyQueries.list(group, query), placeholderData: keepPreviousData });
+    const selection = useSelection(query.q, query.status, query.sort);
     const filtered = search.q !== undefined || search.status !== undefined;
     const addButton = (
         <Button onClick={() => setAdding(true)}>
@@ -75,16 +87,25 @@ export function CompanyList({ search, onSearch }: Props) {
             </div>
             <ListCard filters={<CompanyFilters search={search} onSearch={onSearch} />}>
                 <DataTable
+                    name="companies"
                     label={COMPANY_TEXT.listTitle}
                     columns={columns}
                     rows={companies.data?.items}
                     getRowId={(row) => row.id}
-                    pager={{
-                        hasPrevious: search.cursor !== undefined,
-                        nextCursor: companies.data?.next_cursor,
-                        onFirst: () => onSearch({ cursor: undefined }),
-                        onNext: (cursor) => onSearch({ cursor }),
+                    total={companies.data?.total}
+                    nameOf={(row) => row.name}
+                    sort={query.sort}
+                    onSort={(sort) => onSearch({ sort: companySearch.parse({ sort }).sort, page: undefined })}
+                    onReload={() => void companies.refetch()}
+                    detail={{
+                        link: ({ id }, icon) => (
+                            <Link to="/group/companies/$companyId" params={{ companyId: id }}>
+                                {icon}
+                            </Link>
+                        ),
                     }}
+                    selection={mayExport ? selection : undefined}
+                    pager={pagerOf(query, onSearch)}
                     busy={companies.isPlaceholderData}
                     error={
                         companies.error

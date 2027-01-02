@@ -15,6 +15,7 @@ import { fitsPin } from "./table-columns-pins";
 
 export { columnHelper, type Columns } from "./data-table-columns";
 export type { Selection } from "./data-table-grid";
+export type { Pager } from "./data-table-pager";
 /** The row that a `Row` of the form `plain` renders. */
 export { TableRow as DataTableRow } from "./table";
 

@@ -105,9 +105,11 @@ export function mockApi(options: Options = {}) {
                 return reply<Schemas["RecoveryCodesDTO"]>({ recovery_codes: CODES });
             case "GET /hr/group/companies": {
                 const { id, code, name, logo_url, status } = RECORD;
-                return reply<Schemas["CursorPageCompanySummaryDTO"]>({
+                return reply<Schemas["NumberedPageCompanySummaryDTO"]>({
                     items: [{ id, code, name, logo_url, status }],
-                    next_cursor: "next",
+                    total: 1,
+                    page: 1,
+                    limit: 20,
                 });
             }
             case "GET /hr/group/setup":

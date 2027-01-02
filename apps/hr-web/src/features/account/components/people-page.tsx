@@ -14,10 +14,12 @@ import { ContextBadge } from "#/components/layout/context-badge";
 import { ListCard } from "#/components/layout/list-card";
 import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
+import { pagerOf } from "#/lib/list-place";
+import { useSelection } from "#/lib/use-selection";
 import { ACCESS_STATE, ACCESS_TONE, PEOPLE_TEXT } from "../account.labels";
 import { operationsOf, personLink } from "../account.mode";
 import { accountQueries } from "../account.queries";
-import { type PeopleSearch, toQuery } from "../account.schema";
+import { type PeopleSearch, peopleSearch, toQuery } from "../account.schema";
 import type { PersonRow } from "../account.server";
 import type { ShownLink } from "./access-link-dialog";
 import { PeopleFilters } from "./people-filters";
@@ -40,19 +42,22 @@ type Props = {
 };
 
 const column = columnHelper<PersonRow>();
+/** The ids are the columns of the reports of the API. */
 const columnsOf = (context: ActiveContext) =>
     column.columns([
         column.accessor("username", {
             header: "Nama Pengguna",
+            meta: { sortable: true },
             cell: ({ getValue }) => <CodeBadge className="uppercase">{getValue()}</CodeBadge>,
         }),
         column.accessor("name", {
             header: "Nama",
+            meta: { sortable: true, identifier: true },
             cell: ({ row: { original }, getValue }) => (
                 <Link
                     {...personLink(context, original.id)}
                     className={cn(
-                        "inline-flex min-h-6 items-center rounded-md border border-transparent text-sm font-bold wrap-anywhere text-foreground underline-offset-4 hover:underline",
+                        "inline-flex min-h-6 items-center rounded-md border border-transparent text-sm font-bold wrap-anywhere text-primary underline-offset-4 hover:underline",
                         focusRing,
                     )}
                 >
@@ -61,10 +66,12 @@ const columnsOf = (context: ActiveContext) =>
             ),
         }),
         column.accessor("role_name", {
+            id: "role",
             header: context.kind === "group" ? "Role Grup" : "Jabatan",
             cell: ({ getValue }) => getValue() ?? <span className="text-muted-foreground">{PEOPLE_TEXT.none}</span>,
         }),
         column.accessor("access_state", {
+            id: "access",
             header: "Status Akses",
             cell: ({ getValue }) => (
                 <StatusBadge tone={ACCESS_TONE[getValue()]}>{ACCESS_STATE[getValue()]}</StatusBadge>
@@ -82,22 +89,22 @@ export function PeoplePage({ context, search, onSearch }: Props) {
     const [link, setLink] = useState<ShownLink>();
     const { titleRef, focusTitle } = useTitleFocus();
 
-    /** `left` is the cursor of the list before the last search. The address drops it a moment later. */
-    const [asked, setAsked] = useState<{ q: string; left?: string }>({ q: "" });
-    if (asked.left && search.cursor === undefined) setAsked({ q: asked.q });
-    const cursor = asked.left === search.cursor ? undefined : search.cursor;
+    /** `left` is the page of the list before the last search. The address drops it a moment later. */
+    const [asked, setAsked] = useState<{ q: string; left?: number }>({ q: "" });
+    if (asked.left && search.page === undefined) setAsked({ q: asked.q });
+    const page = asked.left === search.page ? undefined : search.page;
     const ask = (q: string) => {
         if (q === asked.q) return;
-        setAsked({ q, left: search.cursor });
-        if (search.cursor) onSearch({ cursor: undefined });
+        setAsked({ q, left: search.page });
+        if (search.page) onSearch({ page: undefined });
     };
 
     const { rights } = useRights(context);
     const mayAdd = rights !== undefined && can(rights, operationsOf(context).add);
-    const people = useQuery({
-        ...accountQueries.list(context, toQuery({ ...search, cursor }, asked.q)),
-        placeholderData: keepPreviousData,
-    });
+    const mayExport = rights !== undefined && can(rights, operationsOf(context).export);
+    const query = toQuery({ ...search, page }, asked.q);
+    const people = useQuery({ ...accountQueries.list(context, query), placeholderData: keepPreviousData });
+    const selection = useSelection(query.q, query.access, query.company_id, query.sort);
     const filtered = asked.q !== "" || search.access !== undefined || search.company !== undefined;
     const AddSheet = inGroup ? GroupPersonAddSheet : PersonAddSheet;
     return (
@@ -118,16 +125,19 @@ export function PeoplePage({ context, search, onSearch }: Props) {
             </div>
             <ListCard filters={<PeopleFilters inGroup={inGroup} search={search} onSearch={onSearch} onText={ask} />}>
                 <DataTable
+                    name="people"
                     label={PEOPLE_TEXT.title}
                     columns={columns}
                     rows={people.data?.items}
                     getRowId={(row) => row.id}
-                    pager={{
-                        hasPrevious: cursor !== undefined,
-                        nextCursor: people.data?.next_cursor,
-                        onFirst: () => onSearch({ cursor: undefined }),
-                        onNext: (next) => onSearch({ cursor: next }),
-                    }}
+                    total={people.data?.total}
+                    nameOf={(row) => row.name}
+                    sort={query.sort}
+                    onSort={(sort) => onSearch({ sort: peopleSearch.parse({ sort }).sort, page: undefined })}
+                    onReload={() => void people.refetch()}
+                    detail={{ link: (row, icon) => <Link {...personLink(context, row.id)}>{icon}</Link> }}
+                    selection={mayExport ? selection : undefined}
+                    pager={pagerOf(query, onSearch)}
                     busy={people.isPlaceholderData}
                     error={
                         people.error

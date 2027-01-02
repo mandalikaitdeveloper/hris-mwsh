@@ -34,7 +34,8 @@ const form = { ...profile, code: "PTA" };
 const file = { content_type: "image/png" as const, size: 3 };
 const upload_id = UPLOAD.id;
 
-const list = (context: ActiveContext = group) => listCompaniesFn({ data: { context, search: {} } });
+const list = (context: ActiveContext = group) =>
+    listCompaniesFn({ data: { context, search: { page: 1, limit: 20, sort: "name" } } });
 const add = (context: ActiveContext = group) => addCompanyFn({ data: { context, body: form } });
 
 /** Each function with the operation that it calls, and with the context that it refuses. */
@@ -174,17 +175,18 @@ describe.each(EVERY_FUNCTION)("%s", (_name, operation, call, foreign) => {
 
 test("the list sends its URL state and returns the named fields (FD02, FU06)", async () => {
     const api = useMockApi(ALL);
-    const search = { q: "pt", status: "active", cursor: "c1" } as const;
+    const search = { q: "pt", status: "active", page: 2, limit: 50, sort: "-code" } as const;
     const { value } = await inRequest(() => listCompaniesFn({ data: { context: group, search } }));
     expect(value).toEqual({
         items: [{ id, code: "PTA", name: "PT Contoh Satu", logo_url: null, status: "active" }],
-        next_cursor: "next",
+        total: 1,
     });
     expect(Object.fromEntries(new URLSearchParams(api.calls()[0]?.search))).toEqual({
         q: "pt",
         status: "active",
-        cursor: "c1",
-        limit: "20",
+        page: "2",
+        limit: "50",
+        sort: "-code",
     });
 });
 

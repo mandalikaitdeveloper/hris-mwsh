@@ -1,14 +1,12 @@
 import type { components } from "@hris/api-client";
 import { type Api, unwrap } from "@hris/web-core/server";
 import type { z } from "zod";
-import type { CompanyContext, CompanyForm, companyInput, CompanySearch } from "./company.schema";
+import type { CompanyContext, CompanyForm, companyInput, CompanyQuery } from "./company.schema";
 
 type Schemas = components["schemas"];
 type Body<K extends "changeGroupProfile" | "change" | "changeOwn" | "deactivate" | "activate" | "startLogo"> = z.infer<
     (typeof companyInput)[K]
 >["body"];
-
-const PAGE_SIZE = 20;
 
 const toRow = ({ id, code, name, logo_url, status }: Schemas["CompanySummaryDTO"]) => ({
     id,
@@ -54,10 +52,9 @@ export const getGroupProfile = async (api: Api) => toGroupProfile(unwrap(await a
 export const changeGroupProfile = async (api: Api, body: Body<"changeGroupProfile">) =>
     toGroupProfile(unwrap(await api.PUT("/hr/group/profile", { body })));
 
-export async function listCompanies(api: Api, search: CompanySearch) {
-    const query = { ...search, limit: PAGE_SIZE };
+export async function listCompanies(api: Api, query: CompanyQuery) {
     const page = unwrap(await api.GET("/hr/group/companies", { params: { query } }));
-    return { items: page.items.map(toRow), next_cursor: page.next_cursor };
+    return { items: page.items.map(toRow), total: page.total };
 }
 
 export const getCompany = async (api: Api, id: string) =>

@@ -35,7 +35,8 @@ const KEYS = {
     groupReferences: REFERENCES,
 };
 
-const page = { status: 200, body: { items: [], next_cursor: null } };
+const page = { status: 200, body: { items: [], total: 0, page: 1, limit: 20 } };
+const place = { page: 2, limit: 50, sort: "-name" } as const;
 const options = { status: 200, body: { items: [{ id: HR_STAFF, label: "HR · Staff", hint: "" }] } };
 const added = { status: 201, body: { account: PROFILE, link: LINK_ANSWER } };
 const givenRole = { status: 200, body: { id: HR_STAFF, name: "HR · Staff", version: 6 } };
@@ -53,7 +54,7 @@ type Case = [
 ];
 
 const OWN: Case[] = [
-    ["search", () => own.search({ q: "bud" }), "POST /hr/accounts/search", page, { q: "bud", limit: 20 }],
+    ["search", () => own.search({ q: "bud", ...place }), "POST /hr/accounts/search", page, { q: "bud", ...place }],
     ["one person", () => own.read(PERSON), `GET /hr/accounts/${PERSON}`, { status: 200, body: ACCOUNT_ANSWER }],
     [
         "add",
@@ -104,10 +105,10 @@ const OWN: Case[] = [
 const EVERY: Case[] = [
     [
         "search",
-        () => every.search({ access: "active", company_id: COMPANY, cursor: "c1" }),
+        () => every.search({ access: "active", company_id: COMPANY, ...place }),
         "POST /hr/group/accounts/search",
         page,
-        { access: "active", company_id: COMPANY, cursor: "c1", limit: 20 },
+        { access: "active", company_id: COMPANY, ...place },
     ],
     [
         "one person",
@@ -270,20 +271,20 @@ test("a row has one shape for both modes, with named fields only (FD02)", async 
     answerWith(useMockApi(KEYS), {
         "POST /hr/accounts/search": {
             status: 200,
-            body: { items: [{ ...row, ...secret, role_name: "HR · Manager" }], next_cursor: "c2" },
+            body: { items: [{ ...row, ...secret, role_name: "HR · Manager" }], total: 45, page: 2, limit: 50 },
         },
         "POST /hr/group/accounts/search": {
             status: 200,
-            body: { items: [{ ...row, ...secret, group_role_name: "HR Pusat" }], next_cursor: null },
+            body: { items: [{ ...row, ...secret, group_role_name: "HR Pusat" }], total: 1, page: 2, limit: 50 },
         },
     });
-    expect((await inRequest(() => own.search({}))).value).toEqual({
+    expect((await inRequest(() => own.search(place))).value).toEqual({
         items: [{ ...row, role_name: "HR · Manager" }],
-        next_cursor: "c2",
+        total: 45,
     });
-    expect((await inRequest(() => every.search({}))).value).toEqual({
+    expect((await inRequest(() => every.search(place))).value).toEqual({
         items: [{ ...row, role_name: "HR Pusat" }],
-        next_cursor: null,
+        total: 1,
     });
 });
 
@@ -332,7 +333,7 @@ test("a refused email reaches its field; a text of a defect does not reach the p
 test("a Company of somebody else is 404 from the API (AB1)", async () => {
     useMockApi(KEYS);
     const other = peopleCalls(company(OTHER_COMPANY));
-    expect((await inRequest(() => other.search({}))).error).toMatchObject({ status: 404 });
+    expect((await inRequest(() => other.search(place))).error).toMatchObject({ status: 404 });
 });
 
 test("a value that is no id never reaches the API (FS09, FF05)", async () => {

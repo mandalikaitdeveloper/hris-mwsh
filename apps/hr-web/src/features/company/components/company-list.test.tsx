@@ -16,7 +16,7 @@ const row = { id: COMPANY, code: "PTA", name: "PT Contoh Satu", logo_url: null, 
 
 beforeEach(() => {
     vi.resetAllMocks();
-    server.listCompaniesFn.mockResolvedValue({ items: [row], next_cursor: "next" });
+    server.listCompaniesFn.mockResolvedValue({ items: [row], total: 45 });
 });
 
 const WRITE = ["company_setup:read", "company_setup:write"];
@@ -48,7 +48,15 @@ test("a row shows initials, name as a link, code, and status (DS-G02)", async ()
 test("the code comes first, and the filters and the table are one card (DS-F07, DS-G02)", async () => {
     await open();
     await screen.findByRole("link", { name: "PT Contoh Satu" });
-    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Kode", "Nama", "Status"]);
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+        "Kode",
+        "Nama",
+        "Status",
+        "Detail",
+    ]);
+    screen.getByRole("heading", { level: 2, name: "Perusahaan (45)" });
+    const detail = screen.getByRole("link", { name: "Buka detail PT Contoh Satu" });
+    expect(detail.getAttribute("href")).toBe(`/group/companies/${COMPANY}`); // AC5
     const panels = [...document.querySelectorAll("div")].filter((part) => part.classList.contains("bg-muted/50"));
     expect(panels).toHaveLength(1);
     const card = screen.getByRole("separator").parentElement as HTMLElement; // reason: the card holds the line
@@ -59,29 +67,31 @@ test("the code comes first, and the filters and the table are one card (DS-F07, 
 
 test("a row shows its logo instead of the initials, and the link keeps the name (BR8)", async () => {
     const logo_url = "https://files.test/bucket/logo?signature=1";
-    server.listCompaniesFn.mockResolvedValue({ items: [{ ...row, logo_url }], next_cursor: null });
+    server.listCompaniesFn.mockResolvedValue({ items: [{ ...row, logo_url }], total: 1 });
     await open();
     const link = await screen.findByRole("link", { name: "PT Contoh Satu" });
     expect(link.querySelector("img")?.getAttribute("src")).toBe(logo_url);
     expect(screen.queryByText("CS")).toBeNull();
 });
 
-test("the pager and the status write the address, and a filter drops the cursor (FD04, FU06)", async () => {
-    const { user, onSearch } = await open({ cursor: "c1" });
-    await user.click(await button("Berikutnya"));
-    expect(onSearch).toHaveBeenLastCalledWith({ cursor: "next" });
-    await user.click(await button("Halaman Pertama"));
-    expect(onSearch).toHaveBeenLastCalledWith({ cursor: undefined });
+test("the pager, the sort, and the status write the address; the last two go to page 1 (FD04, FU06)", async () => {
+    const { user, onSearch } = await open({ page: 2, sort: "code" });
+    await user.click(await button("Halaman berikutnya"));
+    expect(onSearch).toHaveBeenLastCalledWith({ page: 3 });
+    await user.click(await button("Halaman pertama"));
+    expect(onSearch).toHaveBeenLastCalledWith({ page: undefined });
+    await user.click(await button("Kode"));
+    expect(onSearch).toHaveBeenLastCalledWith({ sort: "-code", page: undefined });
     await user.click(screen.getByRole("combobox", { name: "Status" }));
     await user.click(await screen.findByRole("option", { name: "Nonaktif" }));
-    expect(onSearch).toHaveBeenLastCalledWith({ status: "inactive", cursor: undefined });
+    expect(onSearch).toHaveBeenLastCalledWith({ status: "inactive", page: undefined });
 });
 
 test("the search waits until the person stops typing, and asks once (FD04)", async () => {
     const { user, onSearch } = await open();
     await user.type(await field("Cari"), "pta");
     expect(onSearch).not.toHaveBeenCalled();
-    await waitFor(() => expect(onSearch).toHaveBeenCalledExactlyOnceWith({ q: "pta", cursor: undefined }));
+    await waitFor(() => expect(onSearch).toHaveBeenCalledExactlyOnceWith({ q: "pta", page: undefined }));
 });
 
 test("Hapus Filter shows only with a filter, and a search that still waits is dropped", async () => {
@@ -91,11 +101,22 @@ test("Hapus Filter shows only with a filter, and a search that still waits is dr
     fireEvent.click(screen.getByRole("button", { name: "Hapus Filter" }));
     expect((await field("Cari")).value).toBe("");
     await new Promise((done) => setTimeout(done, 350));
-    expect(onSearch).toHaveBeenCalledExactlyOnceWith({ q: undefined, status: undefined, cursor: undefined });
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith({ q: undefined, status: undefined, page: undefined });
+});
+
+test("a selection stays on another page and ends with another filter, also through Back (AC11, BR9)", async () => {
+    const { go } = await openAt({ page: 1 }, [...WRITE, "company_setup:export"]);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Pilih PT Contoh Satu" }));
+    go({ page: 2 });
+    screen.getByText("1 terpilih");
+    go({ status: "active" });
+    expect(screen.queryByText("1 terpilih")).toBeNull();
+    go({ page: 2 });
+    expect(screen.queryByText("1 terpilih")).toBeNull();
 });
 
 /** The list with an address that the test moves, as Back or an own navigation does. */
-async function openAt(search: CompanySearch) {
+async function openAt(search: CompanySearch, groupKeys = WRITE) {
     const onSearch = vi.fn();
     let go: (next: CompanySearch) => void = () => {};
     function Address() {
@@ -103,7 +124,7 @@ async function openAt(search: CompanySearch) {
         go = setAt;
         return <CompanyList search={at} onSearch={onSearch} />;
     }
-    const view = await renderScreen("/group/companies", () => <Address />, WRITE);
+    const view = await renderScreen("/group/companies", () => <Address />, groupKeys);
     const input = await field("Cari");
     const type = (value: string) => fireEvent.change(input, { target: { value } });
     return { ...view, onSearch, type, go: (next: CompanySearch) => act(() => go(next)) };
@@ -112,7 +133,7 @@ const pastTheWait = () => act(() => new Promise((done) => setTimeout(done, 350))
 
 test.each<[string, CompanySearch, CompanySearch]>([
     ["another search", { q: "pt" }, { q: "cv" }],
-    ["another page of the same search", { q: "pt", cursor: "c1" }, { q: "pt" }],
+    ["another page of the same search", { q: "pt", page: 2 }, { q: "pt" }],
 ])("F2: Back to %s ends a search that still waits, and the field shows the address (FD04)", async (_name, from, to) => {
     const { onSearch, type, go } = await openAt(from);
     type("ptx");
@@ -126,25 +147,25 @@ test("F2: an answer to an own search keeps the text that the person typed since"
     const { onSearch, type, go } = await openAt({});
     type("p");
     await pastTheWait();
-    expect(onSearch).toHaveBeenLastCalledWith({ q: "p", cursor: undefined });
+    expect(onSearch).toHaveBeenLastCalledWith({ q: "p", page: undefined });
     type("pt");
     go({ q: "p" });
     expect((await field("Cari")).value).toBe("pt");
     await pastTheWait();
-    expect(onSearch).toHaveBeenLastCalledWith({ q: "pt", cursor: undefined });
+    expect(onSearch).toHaveBeenLastCalledWith({ q: "pt", page: undefined });
 });
 
 test("F2: a choice of the status keeps the search that still waits", async () => {
-    const { onSearch, type, go } = await openAt({ cursor: "c1" });
+    const { onSearch, type, go } = await openAt({ page: 2 });
     const user = userEvent.setup();
     await user.click(screen.getByRole("combobox", { name: "Status" }));
     const option = await screen.findByRole("option", { name: "Nonaktif" });
     type("pt");
     fireEvent.keyDown(option, { key: "Enter" });
-    expect(onSearch).toHaveBeenLastCalledWith({ status: "inactive", cursor: undefined });
+    expect(onSearch).toHaveBeenLastCalledWith({ status: "inactive", page: undefined });
     go({ status: "inactive" });
     await pastTheWait();
-    expect(onSearch).toHaveBeenLastCalledWith({ q: "pt", cursor: undefined });
+    expect(onSearch).toHaveBeenLastCalledWith({ q: "pt", page: undefined });
 });
 
 test("without a filter there is no Hapus Filter", async () => {
@@ -154,7 +175,7 @@ test("without a filter there is no Hapus Filter", async () => {
 });
 
 test("the first use, no match, and a failed read each have their own text (DS-G06, FU04)", async () => {
-    server.listCompaniesFn.mockResolvedValue({ items: [], next_cursor: null });
+    server.listCompaniesFn.mockResolvedValue({ items: [], total: 0 });
     const first = await open();
     await screen.findByText("Belum ada Perusahaan");
     screen.getByText("Tambahkan Perusahaan pertama untuk memulai.");
@@ -168,13 +189,13 @@ test("the first use, no match, and a failed read each have their own text (DS-G0
     server.listCompaniesFn.mockRejectedValue(failure({ status: 503, code: "unavailable", message: "Belum dapat." }));
     const { user } = await open();
     expect((await screen.findByRole("alert")).textContent).toContain("Belum dapat.");
-    server.listCompaniesFn.mockResolvedValue({ items: [row], next_cursor: null });
+    server.listCompaniesFn.mockResolvedValue({ items: [row], total: 1 });
     await user.click(await button("Coba Lagi"));
     await screen.findByRole("cell", { name: "PTA" });
 });
 
 test("a reader sees the list without an action that needs the write right (FS12)", async () => {
-    server.listCompaniesFn.mockResolvedValue({ items: [], next_cursor: null });
+    server.listCompaniesFn.mockResolvedValue({ items: [], total: 0 });
     await open({}, ["company_setup:read"]);
     await screen.findByText("Belum ada Perusahaan");
     expect(screen.queryByText("Tambahkan Perusahaan pertama untuk memulai.")).toBeNull();

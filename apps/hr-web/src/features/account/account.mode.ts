@@ -35,6 +35,7 @@ type InCompany = { company_id: string };
 const OPERATIONS = {
     company: {
         list: "POST /hr/accounts/search",
+        export: "POST /hr/accounts/export",
         read: "GET /hr/accounts/{id}",
         add: "POST /hr/accounts",
         change: "PATCH /hr/accounts/{id}",
@@ -45,6 +46,7 @@ const OPERATIONS = {
     },
     group: {
         list: "POST /hr/group/accounts/search",
+        export: "POST /hr/group/accounts/export",
         read: "GET /hr/group/accounts/{id}",
         add: "POST /hr/group/accounts",
         change: "PATCH /hr/group/accounts/{id}",
@@ -93,8 +95,7 @@ function everyCalls() {
 function ownCalls(companyId: string): ReturnType<typeof everyCalls> {
     const context = { kind: "company", companyId } as const;
     return {
-        search: ({ q, access, cursor }, signal) =>
-            searchPeopleFn({ data: { context, search: { q, access, cursor } }, signal }),
+        search: ({ company_id: _, ...search }, signal) => searchPeopleFn({ data: { context, search }, signal }),
         read: (id, { signal, background } = {}) => getPersonFn({ data: { context, id, background }, signal }),
         add: ({ name, email, roles }) =>
             addPersonFn({ data: { context, body: { name, email, role_id: roles[0]?.role_id ?? "" } } }),
