@@ -106,7 +106,7 @@ For docs, specs, plans, skills, code comments, OpenAPI descriptions, commits, an
 - Each app owns its session, navigation, shell, and routes. An app never imports another app.
 
 ```
-apps/api/internal/platform/          # permission, audit, db, jobs, idempotency, pagination, ratelimit, apierror, testkit
+apps/api/internal/platform/          # permission, audit, db, jobs, idempotency, pagination, ratelimit, report, apierror, testkit
 apps/api/internal/modules/<feature>/ # module, routes, handlers_hr, handlers_me, service, repository, dto, errors, jobs,
                                      #   queries.sql, internal/store (sqlc), tests (ADR 0006)
 apps/api/internal/app/               # wiring of all modules

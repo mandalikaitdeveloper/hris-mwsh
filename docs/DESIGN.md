@@ -209,7 +209,7 @@ The size of a text is a token, because the two apps are read at a different dist
 | Create or edit | `Sheet` |
 | Decision | `AlertDialog` |
 | Row menu | `DropdownMenu` |
-| Data table | the shared `DataTable`; a small fixed table: the `Table` parts |
+| Data table | the shared `DataTable`: the form `list` for records, the form `plain` for a small fixed table. An app never uses the `Table` parts |
 | Tabs | `Tabs`: an arrow key selects at once |
 | Level of access | `LevelButtons`: one row, one Tab stop |
 | Large form | `LargeDialog` (DS-F09) |
@@ -243,8 +243,8 @@ Shared patterns:
 
 - Card: `rounded-md border border-border bg-card p-4`. The icon of a KPI sits on `bg-primary/10 text-primary`.
 - Data table: header `sticky top-0 bg-muted text-muted-foreground px-4 py-3`, cells `px-4 py-3`, a border on each row
-  and column, row hover `bg-muted/50`, a sort button in the header. The scroll box is at most
-  `min(600px, 100dvh - 14rem)` high. The header stays visible in it.
+  and column, row hover `bg-background`, selected row `bg-muted`, a sort button in the header. A fixed cell needs an opaque background. The scroll
+  box is at most `min(600px, 100dvh - 14rem)` high. The header stays visible in it. The box is `isolate`, so its fixed parts never cover a popover.
 - Badge: `rounded-full border px-2 py-0.5` plus `border-success/25 bg-success/10 text-success` or the matching state of
   DS-C08. Neutral: `border-border bg-muted text-muted-foreground`.
 - Sheet and dialog header: an icon in `rounded-md bg-primary/10 p-2.5 text-primary`, the title, and one line of help.
@@ -287,8 +287,8 @@ Shared patterns:
 - **DS-HR03** The context lives in the URL: `/c/$companyId/...` or `/group/...` (ADR 0008). A switch is a navigation, so
   Back returns to the earlier Company, and two tabs can show two Companies. MUST NOT keep it in a store or a cookie that
   another tab reads. A cookie may remember the last context for the start page only.
-- **DS-HR04** A switch opens the same list screen in the new context. It drops the object id, filters, search, and
-  cursor. When the target context has no such screen, it opens the first page that the user may open. An open form with
+- **DS-HR04** A switch opens the same list screen in the new context. It drops the object id, filters, search, sort, and
+  page. When the target context has no such screen, it opens the first page that the user may open. An open form with
   changes asks first (DS-O05).
 - **DS-HR05** In the Group mode the sidebar shows setup screens only, and the page shows a badge "Grup" beside its title.
   A Group action MUST name the Companies that it changes and their count before it runs.
@@ -338,7 +338,7 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-F05** A wizard has 3 to 8 steps and ends with a read-only summary. The user submits only there. An import confirms
   in its check step (`import-pipeline`).
 - **DS-F06** Every page has one `h1`.
-- **DS-F07** `hr-web`: a list is one card: the filter panel (`rounded-md border bg-muted/50 p-4`), a line, the table, and the pager. Tabs stand above the
+- **DS-F07** `hr-web`: a list is one card: the filter panel (`rounded-md border bg-muted/50 p-4`), a line, the toolbar, the table, and the pager. Tabs stand above the
   card (owner, 2027-01-01).
 - **DS-F08** `hr-web`: a structure with parents is an organization chart with a panel per box. The chart is a nested `ul` of buttons. It has fold buttons with
   `aria-expanded`, zoom buttons, and a named scroll region that takes the arrow keys. A drag is never the only way. Below `md` an indented list
@@ -351,20 +351,25 @@ with wireframes, and the user decides. The rules below hold for each choice.
 
 ### Lists
 
-- **DS-G01** A filter applies at once. Filters, tab, sort, and cursor live in the URL (FD04). A search text that can hold
+- **DS-G01** A filter applies at once. Filters, tab, sort, page, and rows per page live in the URL (FD04). A search text that can hold
   a name or an identity number does not (FS11). A list with many filters may group them in a dialog behind one button
   "Filter" with the count of active filters. That dialog applies on "Terapkan".
-- **DS-G02** The identifier is the first data column, bold, and always visible.
+- **DS-G02** The identifier is the first data column, or the second one after a code. It is bold, always visible, and a link in `text-primary` when the
+  record has a page.
 - **DS-G03** Text, codes, and status align left. Numbers align right. A header aligns like its cells.
-- **DS-G04** The action column is last. Several actions go into one `DropdownMenu`, the main one first. A row shows at
-  most two buttons. A destructive item is last, after a separator. Hide an action that the user cannot use. Exception: a list that
-  the person puts in order shows "Naik" and "Turun" beside the menu.
+- **DS-G04** The last column of a list of records is "Detail": one arrow button with the name "Buka detail Budi Santoso" (owner, 2027-01-02). It opens the
+  page of the record, or a sheet when the record has no page. The actions of the record are on that page. A list without a detail has an action column
+  instead. Several actions go into one `DropdownMenu`, the main one first. A row shows at most two buttons. A destructive item is last, after a
+  separator. Hide an action that the user cannot use. Exception: a list that the person puts in order shows "Naik" and "Turun" beside the menu.
 - **DS-G05** MUST NOT disable a row checkbox. Disable a bulk action when no selected row qualifies. A partial run warns
   first with the counts.
 - **DS-G06** Each empty case has its own text: no record yet, no match, load failed, filter needed.
 
-A list has no total count and no page number (ADR 0004). The footer of a `paged` list shows the row count of the page,
-"Halaman Pertama", and "Berikutnya". Back in the browser returns to the page before.
+A `paged` list has a total and page numbers (ADR 0028, owner, 2027-01-02). The title of its toolbar holds the total: "Pengguna (45)". Its footer shows
+"1-20 dari 45", the rows per page (10, 20, 50, 100), "1 / 3", and four buttons: first, previous, next, last. Back in the browser returns to the page
+before. An infinite list shows the loaded count only (ADR 0004).
+
+The person chooses the order, the visibility, and the pins of the columns under "Kolom". The checkbox, the identifier, and "Detail" stay in place.
 
 ### Forms
 
@@ -391,8 +396,8 @@ A list has no total count and no page number (ADR 0004). The footer of a `paged`
 - **DS-B01** At most one primary action per page and per dialog. The save button uses the `success` variant and counts as
   that action.
 - **DS-B02** Finishing actions sit in the footer: "Batal", then the primary at the right. Page actions sit in the header
-  at the right. Table actions sit in one toolbar above the table: title, selection count, and the menu "Aksi" for the
-  selected rows at the left; reload, columns, "CSV", "Cetak", and "Lainnya" at the right, in that order.
+  at the right. Table actions sit in one toolbar above the table: title, selection count with "Batalkan Pilihan", and the menu "Aksi" for the
+  selected rows at the left; reload, "Kolom", "CSV", "Cetak", and "Lainnya" at the right, in that order.
 - **DS-B03** The variants `success`, `destructive`, and `warning` keep their meaning. A pair such as "Setujui" and "Tolak"
   has no other primary action beside it.
 - **DS-B04** When space runs out, secondary actions move into a menu named "Lainnya".

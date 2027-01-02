@@ -69,8 +69,8 @@ query or header field is optional unless it says `required:"true"`; an empty val
 - JSON fields are `snake_case`. An instant is RFC 3339 in UTC (`2027-01-31T15:30:00Z`); a day is `2027-01-31`
   (`localtime.Date`). A client never makes a day from an instant by itself: the answer holds the business day (D18). Money and
   balances are
-  integers in the smallest unit, inside the range that JavaScript keeps exact (S12). A list is `CursorPage[T]`: `{ "items": [],
-  "next_cursor": null }`.
+  integers in the smallest unit, inside the range that JavaScript keeps exact (S12). A list is `NumberedPage[T]`:
+  `{ "items": [], "total": 0, "page": 1, "limit": 20 }`, or `CursorPage[T]`: `{ "items": [], "next_cursor": null }` (D10).
 - `nullable:"false"` on a slice keeps `null` out of the generated type. The code then returns an empty slice (G07).
 
 ## H05: Status codes and error codes

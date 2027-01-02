@@ -20,7 +20,8 @@ Browser ──(HTML, server functions, same origin, cookie)──► TanStack St
 | `apps/employee-web` | employees, PWA, phone first | `/me/*` | `sessionOnly` | none: the session fixes the Company |
 
 **State on 2027-01-01:** both apps have their frame and the feature `session`; `employee-web` also has `access`, and `hr-web` has `company`, `organization`, and `account`. A form
-follows `apps/hr-web/src/features/company/components/company-add-sheet.tsx`: the submit button of the example is older than DS-O04. They win over the example. The folder `templates/example` is a complete small app in the
+follows `apps/hr-web/src/features/company/components/company-add-sheet.tsx`: the submit button of the example is older than DS-O04. A list
+follows `apps/hr-web/src/features/company/components/company-list.tsx`: the table of the example is older than ADR 0028. They win over the example. The folder `templates/example` is a complete small app in the
 agreed layout: guards, session, errors, one list, one form, one status change, and tests. It passed the build, the type
 check, its tests, and a Chromium run. Copy from the nearest feature of the app. When none shows the layer yet, copy from
 the example. When a skill text and the example differ, the example is right: fix the text.
@@ -75,7 +76,7 @@ Before each task, write `Invoking <skill> for <T#> <layer>.` Mode and gates: flo
 | Value | Owner |
 |---|---|
 | Server data | TanStack Query, through a server function |
-| Active context (`hr-web`), filter, sort, tab, cursor | URL |
+| Active context (`hr-web`), filter, sort, tab, page | URL |
 | Search text that can hold a name or an identity number | `useState`, sent by a POST server function (FS11) |
 | Form values and errors | React Hook Form |
 | UI state of one component | `useState` |

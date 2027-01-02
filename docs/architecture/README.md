@@ -34,4 +34,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0025](0025-company-roles-and-group-roles.md) | Jabatan of a Company, and Group roles |
 | [0026](0026-release-branches.md) | The branches `dev`, `staging`, and `main`, and the release |
 | [0027](0027-ci.md) | CI on GitHub and the weekly audit |
-| [0028](0028-numbered-lists-and-reports.md) | Lists with a total and page numbers, CSV and print; proposed |
+| [0028](0028-numbered-lists-and-reports.md) | Lists with a total and page numbers, CSV and print |

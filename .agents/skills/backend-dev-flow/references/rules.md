@@ -82,7 +82,7 @@ Read the detail file for the reason, the example, and the correct pattern.
 | D07 | MUST use the types of the table in `data.md`: money and balances `BIGINT` and `int64`, time `TIMESTAMPTZ`, a calendar date `DATE` and `localtime.Date`, a status `TEXT` with a named `CHECK`, ids UUID v7 | rules + review |
 | D08 | MUST change a counter or a balance in one SQL statement with its limit in the `WHERE`, never read, compute, and write | test (T07) + review |
 | D09 | MUST NOT run a query inside a loop over rows (N+1); use `= ANY(@ids)` or `unnest` | test (T09) + review |
-| D10 | MUST page a list by keyset, 20 rows by default and 100 at most, inside `db.ListRead` (ADR 0004) | test + review |
+| D10 | MUST page a list inside `db.ListRead`, 20 rows by default and 100 at most. A `paged` list of `hr-web` is numbered, with `page` at most 1 000 (ADR 0028). Every other list is keyset (ADR 0004) | test + review |
 | D11 | MUST choose a delete strategy per table: never, hard, or soft. Soft delete needs partial indexes, an archive table, and a retention job | review + test |
 | D12 | MUST write a state change as one conditional `UPDATE` (Company, id, expected status), or as a locked check in one transaction (D14). No row → 409 `invalid_state`. Each edit sends the `version` that it read; an old one → 409 `stale_version` | test (T07) + review |
 | D13 | MUST back every invariant with a named constraint as well as the service check: `CHECK`, `UNIQUE`, or a partial `UNIQUE` for "one open X per Y". A unique rule of Company data starts with `company_id` | test (T07, schema test) + review |

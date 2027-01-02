@@ -58,8 +58,9 @@ Without `company_setup:read` the page shows the menu entries of the person as li
 ```wireframe
 Sidebar @sidebar | Perusahaan | Tambah Perusahaan @primary
 Cari | Status
+Perusahaan (3) | Kolom @muted | CSV @muted | Cetak @muted
 Table @table
-Halaman Pertama @muted | Berikutnya @muted
+1-3 dari 3 | Baris 20 | 1 / 1
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
@@ -137,7 +138,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 | list and read each Company (`company_setup:read`) | allow | deny | deny |
 | add and change; name of the Group (`company_setup:write`) | allow | deny | deny |
 | activate, deactivate (`company_setup:change_status`) | allow | deny | deny |
-| CSV and print of the Companies (`company_setup:export`), planned | allow | deny | deny |
+| CSV and print of the Companies (`company_setup:export`) | allow | deny | deny |
 | read the own profile (`company:read`) | deny | allow | deny |
 | change the own profile and logo (`company:write`) | deny | allow | deny |
 
@@ -153,8 +154,7 @@ A new Company is saved first. Its logo is a second step on the detail page, so a
 |---|---|---|
 | `q` | search by name or code; a Company is no person | empty |
 | `status` | select | all |
-| `cursor` | pager; leaves with the plan of the data table | – |
-| `page`, `limit`, `sort` | pager, rows per page, header; planned | 1, 20, `name` |
+| `page`, `limit`, `sort` | pager, rows per page, header | 1, 20, `name` |
 
 ## Forms
 

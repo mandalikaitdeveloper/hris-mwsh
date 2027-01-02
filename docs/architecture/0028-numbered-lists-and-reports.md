@@ -1,6 +1,6 @@
 # 0028 Numbered lists and list reports
 
-Status: Proposed 2027-01-02. The owner decided the total, the page number, and the report of people in the Group mode.
+Status: Accepted 2027-01-02. Built. The owner decided the total, the page number, and the report of people in the Group mode.
 
 ## Context
 

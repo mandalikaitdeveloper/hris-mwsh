@@ -33,7 +33,7 @@ and the API. Without shared code, each module writes its own version, and the ve
 ## Consequences
 
 - Every sort column is `NOT NULL` and has a `(column, id)` index.
-- A keyset list has no total count and no page jump.
+- A keyset list has no total count and no page jump. A `paged` list of `hr-web` has both: [ADR 0028](0028-numbered-lists-and-reports.md).
 
 ## Revisit when
 

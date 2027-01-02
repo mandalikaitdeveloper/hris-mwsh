@@ -153,8 +153,9 @@ The positions are the second tab of the structure in the Group mode. "Simpan Uru
 ```wireframe
 Sidebar @sidebar | Pengguna | Tambah Pengguna @primary
 Cari | Perusahaan | Status akses
+Pengguna (45) | Kolom @muted | CSV @muted | Cetak @muted
 Table @table
-Halaman Pertama @muted | Berikutnya @muted
+1-20 dari 45 | Baris 20 | 1 / 3
 ```
 
 | Element | Data shown (names) | Action → endpoint (Group, Company) | Permission | AC |
@@ -273,8 +274,8 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | links and sessions of every person (`account_setup:access`) | allow | deny | allow |
 | reset of the second factor (`account_setup:reset_factor`) | allow | deny | allow |
 | links and sessions in the own Company (`account:access`) | deny | allow | deny |
-| CSV and print of every person (`account_setup:export`), planned | allow | deny | allow |
-| CSV and print of the own people (`account:export`), planned | deny | allow | deny |
+| CSV and print of every person (`account_setup:export`) | allow | deny | allow |
+| CSV and print of the own people (`account:export`) | deny | allow | deny |
 
 ## List loading mode (user decision, FD04)
 
@@ -292,8 +293,7 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | `group_role` | the open rights of a Group role | – |
 | `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company, or `group` for the panel of the Group | – |
 | `access` | filter of the people | all |
-| `cursor` | pager of the people; leaves with the plan of the data table | – |
-| `page`, `limit`, `sort` | pager, rows per page, and header of the people; planned | 1, 20, `name` |
+| `page`, `limit`, `sort` | pager, rows per page, and header of the people | 1, 20, `name` |
 
 The number of Jabatan per Position and the number of Companies per person are not shown: row level security hides them from a list of the Group (ADR 0025). The
 detail of a person shows each Company.

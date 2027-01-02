@@ -302,6 +302,8 @@ Notes:
 | build | T7 | claude:claude-opus-5-6 | 49364f1 → 6376152 | tests of `hr-web`; eslint; `tsc` of both apps | 0 | 49 tests failed first, then 987 pass |
 | build | T8 | claude:claude-opus-5-6 | 6376152 → 4cafdaa | tests of `hr-web` and `packages/ui`; eslint; `tsc`; bundle; rule script; visual check of 16 cases | 0 | 1039 and 196 tests pass. Incidents that only the browser showed: an empty fourth print page, a print in color, and the fixed header above the Company filter. All fixed |
 | build | T9 | claude:claude-opus-5-6 | 4cafdaa → this commit | tests of `hr-web`, `packages/ui`, and the rule script | 0 | The check `6y` failed 3 planted hits first; the run over the apps finds none (AC1). `hr-web` needs no drag library any more |
+| security | be, fe | claude:claude-opus-5-6 | 442c6a3 | `backend-security-review`, `frontend-security-review`; `govulncheck`; `bun audit` | 0 | No finding: `docs/reviews/2027-01-02-data-table-be-security.md`, `…-fe-security.md` |
+| build | T10 | claude:claude-opus-5-6 | 442c6a3 → this commit | `check:refs`, `check:workflow`, `check:skills`, `check:lessons`; the script tests | 0 | 295 script tests pass. The runnable example of `frontend-dev-flow` stays as it is; the skill names the real list instead. Lesson L006 |
 
 ## Record
 

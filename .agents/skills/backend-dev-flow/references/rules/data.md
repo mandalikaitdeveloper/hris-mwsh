@@ -111,16 +111,26 @@ A bulk write uses `INSERT … SELECT unnest(@ids::uuid[]), unnest(@names::text[]
 
 ## D10: Pagination
 
-`OFFSET` reads and drops all earlier rows, and it skips or repeats rows when data changes. Use `platform/pagination`:
+Two shapes exist. Both order by `(sort column, id)` and run in `db.ListRead`: one snapshot, read-only, 5 seconds at most. Never write the paging by hand;
+use `platform/pagination`.
+
+| Shape | For | Calls |
+|---|---|---|
+| `NumberedPage` (ADR 0028) | a `paged` list of `hr-web`: total and page numbers | `ParseSort`, `ReadNumbered`, `Numbered` |
+| `CursorPage` (ADR 0004) | an infinite list, `/me/*`, and every list without a table in `hr-web` | `ParseSort`, `ParseCursor`, `Finish`, `Page` |
+
+`OFFSET` reads and drops all earlier rows. A change between two reads can skip or repeat a row. So `page` ends at 1 000, and a numbered list that passes
+100 000 rows needs a new decision. `ReadNumbered` counts first. A page after the last one answers no rows and the true total.
+
+Keyset:
 
 - `ParseSort` checks the whitelist (D05). `ParseCursor` refuses a cursor of another sort or type before PostgreSQL sees it.
 - `Finish` adds `(column, id) > (@seek_value, @seek_id)`, the order, and `LIMIT` with one extra row. The pair keeps rows with equal
   values.
 - `Page` cuts the extra row and makes `next_cursor`.
-- The read runs in `db.ListRead`: one snapshot, read-only, 5 seconds at most (ADR 0004).
 - Each sort column is `NOT NULL` and has a `(company_id, column, id)` index.
 
-A list has no total. A search with few matches reads all rows of the Company (D20). Check the plan as `hris_app` with realistic data
+The count and a search with few matches read all rows of the Company (D20). Check the plan as `hris_app` with realistic data
 before a table grows large (`backend-database` → `references/performance.md`).
 
 ## D11: Delete strategy

@@ -31,15 +31,15 @@ The summary holds counts and names of Companies only, no person. `ui.md` → Gro
 
 ## Numbered list and reports
 
-Status: planned ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028](../../architecture/0028-numbered-lists-and-reports.md).
+Status: implemented ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028](../../architecture/0028-numbered-lists-and-reports.md).
 
 | Method | Path | Mode | Purpose | Permission | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/hr/group/companies` | group | The list becomes numbered: query `page`, `limit`, `sort`; answer `items`, `total`, `page`, `limit` | `company_setup:read` | 200 | 401, 403, 422, 504 |
+| GET | `/hr/group/companies` | group | The numbered list: query `page`, `limit`, `sort`; answer `items`, `total`, `page`, `limit` | `company_setup:read` | 200 | 401, 403, 422, 504 |
 | POST | `/hr/group/companies/export` | group: a list of the setup | CSV | `company_setup:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
 | POST | `/hr/group/companies/print` | group: a list of the setup | Columns, rows, count, and time as JSON | `company_setup:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
 
-- `sort`: `code`, `name`, `status`, each also with `-`. Default `name`. `cursor` and `next_cursor` leave this operation.
+- `sort`: `code`, `name`, `status`, each also with `-`. Default `name`.
 - Body of a report: `q`, `status`, `sort`, `ids` (unique, at most 5 000), `columns` (unique, from `code`, `name`, `status`, at least one).
 - A report takes 10 calls per minute per Account and 60 per client address (S15). At most 2 reports run at once per API process (S22); the next one is 503.
 - More than 5 000 rows: 422 `validation_failed` with the count and the cap. An unknown id: 404. A selected row outside the filter: 409 `invalid_state`.
@@ -58,20 +58,17 @@ Status: planned ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028
 
 ## List query
 
-Implemented today. The plan of the data table replaces `cursor` and the values of `sort`; see "Numbered list and reports".
-
 | Param | Values | Default |
 |---|---|---|
 | `q` | 1 to 64 characters, start of the name or the code | – |
 | `status` | `active`, `inactive` | – |
-| `sort` | `name`; planned: `code`, `name`, `status`, each also with `-` | `name` |
-| `cursor` | opaque cursor; leaves with the plan | – |
-| `page` | planned: 1 to 1 000 | 1 |
+| `sort` | `code`, `name`, `status`, each also with `-` | `name` |
+| `page` | 1 to 1 000 | 1 |
 | `limit` | 1 to 100 | 20 |
 
 ## Contract changes
 
 | Date | Change | Breaking (H06) |
 |---|---|---|
-| 2027-01-02, planned | `GET /hr/group/companies`: kept `items`; dropped `cursor`, `next_cursor`; added `page`, `limit`, `total`, `sort` keys. Two new operations | yes; `hr-web` is the only caller and changes too |
+| 2027-01-02 | `GET /hr/group/companies`: kept `items`; dropped `cursor`, `next_cursor`; added `page`, `limit`, `total`, `sort` keys. Two new operations | yes; `hr-web` is the only caller and changed too |
 | 2026-12-31 | New operations. `GET /hr/session` also gives `group_name`, and `logo_url` per Company | no |
