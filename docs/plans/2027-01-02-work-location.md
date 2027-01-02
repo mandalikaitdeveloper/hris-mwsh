@@ -275,4 +275,4 @@ written when it ends.
 ## Record
 
 UAT: passed, `docs/uat/2027-01-02-work-location.md`
-UAT sign-off: `PENDING`
+UAT sign-off: UAT ok (user, 2027-01-02)

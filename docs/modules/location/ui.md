@@ -102,7 +102,7 @@ Lengkapi: Nama, Kode. | Batal @muted | Simpan @primary
 | Latitude, Longitude | the point, 6 decimals | typed or pasted; the way without a map and without a mouse | write | AC14 |
 | Hapus Titik | – | clears the point and the radius | write | AC5 |
 | Radius | `radius_m`; shows only with a point | number, starts with 100 | write | AC6 |
-| Wilayah | results: the names of the village, the district, the regency, and the province, `postal_code`, `time_zone` | combobox that searches after 3 characters and a rest of 300 ms, `GET …/regions?q=`; a choice fills Kode Pos and Zona Waktu. Below it, the chosen levels show as text | write | AC7, AC18, AC20 |
+| Wilayah | results: the names of the village, the district, the regency, and the province, `postal_code`, `time_zone` | combobox that searches after 3 characters and a rest of 300 ms, `GET …/regions?q=`; a choice fills Kode Pos and Zona Waktu. The box then names the choice, and below it the chosen levels show as text | write | AC7, AC18, AC20 |
 | Kode Pos | `postal_code` | 5 digits; HR can change it | write | AC19 |
 | Zona Waktu | WIB, WITA, WIT | radio; HR can change it. A note shows while it differs from the province | write | AC7, AC9 |
 | Telepon | `phone` | text | write | AC17 |
@@ -151,7 +151,8 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Zone differs | "Zona waktu provinsi ini adalah WITA." | the chosen zone differs from the province |
 | Help of Telepon | "Nomor tempat kerja, bukan nomor pribadi." | always |
 | Help of Alamat | "Jalan, nomor, dan patokan." | always |
-| Wilayah, empty box | "Cari kelurahan, kecamatan, atau kode pos" | always |
+| Wilayah, empty box | "Cari kelurahan, kecamatan, atau kode pos" | no region is chosen; also the hint of the search in the open list |
+| Wilayah, a chosen region | "Sosromenduran, Gedongtengen"; a district: "Kecamatan Gedongtengen" | a region is chosen. The box cuts a long name |
 | Wilayah, a result | "Sosromenduran, Gedongtengen, Kota Yogyakarta, DI Yogyakarta 55271"; a district: "Kecamatan Gedongtengen, Kota Yogyakarta, DI Yogyakarta" | results |
 | Wilayah, chosen levels | "Kelurahan/Desa", "Kecamatan", "Kabupaten/Kota", "Provinsi" | a region is chosen |
 | Wilayah, loading | "Mencari..." in the open list, as a polite live region | a search runs |

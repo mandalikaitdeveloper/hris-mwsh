@@ -159,4 +159,4 @@ Format and writer: `docs/ai-development-flow.md` §7.
 ## Record
 
 UAT: passed, `docs/uat/2027-01-02-work-location.md`
-UAT sign-off: `PENDING`
+UAT sign-off: UAT ok (user, 2027-01-02)

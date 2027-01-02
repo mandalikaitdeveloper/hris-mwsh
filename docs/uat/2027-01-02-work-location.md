@@ -2,7 +2,7 @@
 
 Date: 2027-01-02 · Branch: `feature/work-location` · Plans: [module](../plans/2027-01-02-work-location.md), [import](../plans/2027-01-02-location-import.md)
 Apps: hr-web
-Result: passed · Sign-off: pending
+Result: passed · Sign-off: UAT ok, 2027-01-02
 
 ## Environment
 
@@ -78,7 +78,7 @@ Findings:
 - X3 (low): the example of "Kode Perusahaan" is `PTA`, not a code of this Group → rejected: an example is no real code
 - X4 (low): "Perbaiki: Kode Pos." without a message at the field → rejected: the field still had the focus. The message shows when the person leaves it (DS-O04, case S13)
 - X5 (low): the badge keeps the old status while the banner of a change stands → rejected: the page changes nothing by itself while a form has changes
-- X6 (low): the box "Wilayah" shows its hint again after a choice, and the choice stands below it → open: the user decides ([png](2027-01-02-work-location/X6.png))
+- X6 (low): the box "Wilayah" shows its hint again after a choice, and the choice stands below it → accepted by the user: the box names the choice ([png](2027-01-02-work-location/X6.png))
 
 ## Runs
 
