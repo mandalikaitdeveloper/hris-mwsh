@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/ratelimit"
@@ -27,6 +28,8 @@ import (
 const (
 	callTimeout = 5 * time.Second // C04
 	maxBody     = 256 << 10       // S23
+	maxHeader   = 16 << 10        // S23
+	maxLabel    = 500             // characters: the limit of the address field
 	maxPlaces   = 5
 )
 
@@ -62,7 +65,9 @@ func New(config Config, limiter *ratelimit.Limiter) (*Client, error) {
 	c.http = &http.Client{
 		Timeout: callTimeout,
 		// No proxy: a proxy would connect for us, and the check of the address would see the proxy only.
-		Transport:     &http.Transport{DialContext: c.dial, ForceAttemptHTTP2: true, IdleConnTimeout: time.Minute},
+		Transport: &http.Transport{
+			DialContext: c.dial, ForceAttemptHTTP2: true, IdleConnTimeout: time.Minute, MaxResponseHeaderBytes: maxHeader,
+		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	if config.URL == "" {
@@ -95,6 +100,10 @@ func parseEndpoint(raw string) (endpoint *url.URL, local bool, err error) {
 	local = host == "127.0.0.1" || host == "::1" || host == "localhost"
 	if u.Scheme != "https" && (u.Scheme != "http" || !local) {
 		return nil, false, errors.New("GEOCODER_URL is not an https address, or an http address of this machine")
+	}
+	// The check at the dial refuses such an address too. Here a wrong setting stops the start.
+	if address, err := netip.ParseAddr(host); err == nil && !address.Unmap().IsLoopback() && !public(address) {
+		return nil, false, errors.New("GEOCODER_URL names an internal address")
 	}
 	return u.JoinPath("search"), local, nil
 }
@@ -152,7 +161,7 @@ func (c *Client) call(ctx context.Context, query string) ([]Place, error) {
 	return decode(body)
 }
 
-// decode keeps the results with a name and a coordinate inside its range (C04, S23).
+// decode keeps the results with a usable name and a coordinate inside its range (C04, S23).
 func decode(body []byte) ([]Place, error) {
 	var results []struct {
 		Lat         string `json:"lat"`
@@ -166,7 +175,7 @@ func decode(body []byte) ([]Place, error) {
 	for _, result := range results {
 		latitude, okLatitude := coordinate(result.Lat, 90)
 		longitude, okLongitude := coordinate(result.Lon, 180)
-		if okLatitude && okLongitude && result.DisplayName != "" {
+		if okLatitude && okLongitude && usableLabel(result.DisplayName) {
 			places = append(places, Place{Label: result.DisplayName, Latitude: latitude, Longitude: longitude})
 		}
 		if len(places) == maxPlaces {
@@ -174,6 +183,11 @@ func decode(body []byte) ([]Place, error) {
 		}
 	}
 	return slices.Clip(places), nil
+}
+
+// usableLabel says that a person can save the text as an address (S23).
+func usableLabel(label string) bool {
+	return label != "" && utf8.RuneCountInString(label) <= maxLabel && !strings.ContainsFunc(label, unicode.IsControl)
 }
 
 func coordinate(text string, limit float64) (float64, bool) {

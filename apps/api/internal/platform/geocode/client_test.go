@@ -178,10 +178,13 @@ func TestOnlyAPublicAddressIsAllowedForAPublicHost(t *testing.T) {
 	for _, address := range []string{
 		"127.0.0.1", "::1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "fd00::1", "169.254.169.254", "fe80::1",
 		"0.0.0.0", "::", "224.0.0.1", "ff02::1", "255.255.255.255", "100.100.100.200", "::ffff:10.0.0.1",
+		// Ranges that reach an IPv4 address through a translator, or that are reserved.
+		"0.1.2.3", "240.0.0.1", "::a00:5", "64:ff9b::a00:5", "64:ff9b:1::a00:5", "2002:a00:5::",
+		"64:ff9b::a00:5%en0",
 	} {
 		require.False(t, geocode.Public(netip.MustParseAddr(address)), address)
 	}
-	for _, address := range []string{"203.0.113.7", "100.128.0.1", "2001:db8::1"} {
+	for _, address := range []string{"203.0.113.7", "100.128.0.1", "1.0.0.1", "2001:db8::1", "2003::1"} {
 		require.True(t, geocode.Public(netip.MustParseAddr(address)), address)
 	}
 }
@@ -189,6 +192,11 @@ func TestOnlyAPublicAddressIsAllowedForAPublicHost(t *testing.T) {
 func TestAWrongSettingIsRefused(t *testing.T) {
 	for name, config := range map[string]geocode.Config{
 		"http to another machine": {URL: "http://search.example", UserAgent: agent},
+		"a private address":       {URL: "https://10.0.0.5", UserAgent: agent},
+		"a metadata address":      {URL: "https://169.254.169.254/latest", UserAgent: agent},
+		"a unique local address":  {URL: "https://[fd00::1]:8443", UserAgent: agent},
+		"a translated address":    {URL: "https://[64:ff9b::a00:5]", UserAgent: agent},
+		"a link local with zone":  {URL: "https://[fe80::1%25en0]", UserAgent: agent},
 		"another scheme":          {URL: "ftp://search.example", UserAgent: agent},
 		"no host":                 {URL: "https://", UserAgent: agent},
 		"a port without a host":   {URL: "https://:443", UserAgent: agent},
@@ -205,6 +213,16 @@ func TestAWrongSettingIsRefused(t *testing.T) {
 			require.Error(t, err)
 			require.NotContains(t, err.Error(), "zqsecret") // S04
 		})
+	}
+}
+
+func TestAnAddressLiteralOfThisMachineOrAPublicOneIsAccepted(t *testing.T) {
+	for _, address := range []string{
+		"https://203.0.113.7", "https://[2001:db8::1]", "https://127.0.0.2", "http://127.0.0.1:8080", "http://[::1]:8080",
+	} {
+		_, err := geocode.New(geocode.Config{URL: address, UserAgent: agent}, nil)
+
+		require.NoError(t, err, address)
 	}
 }
 
@@ -254,6 +272,10 @@ func TestAWrongAnswerIsUnavailable(t *testing.T) {
 		"a huge tail":   answer("[]" + strings.Repeat(" ", 256<<10)),
 		"not JSON":      answer(`<html>`),
 		"another shape": answer(`{"error":"x"}`),
+		"a huge header": func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Large", strings.Repeat("a", 32<<10))
+			answer(oneResult)(w, r)
+		},
 		"a refusal": func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = io.WriteString(w, oneResult)
@@ -294,6 +316,23 @@ func TestAWrongResultIsLeftOut(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, want, places)
+}
+
+// AB6: a label that the address field cannot hold, or with a control character, is left out. The field counts
+// characters, not bytes.
+func TestALabelThatCannotBeSavedIsLeftOut(t *testing.T) {
+	longest := strings.Repeat("é", 500)
+	labels := []string{longest + "é", `a\u0000b`, `a\nb`, `a\u007fb`, `a\u0085b`, longest}
+	body := make([]string, len(labels))
+	for i, label := range labels {
+		body[i] = `{"lat":"-6","lon":"106","display_name":"` + label + `"}`
+	}
+	s := serve(t, answer("["+strings.Join(body, ",")+"]"))
+
+	places, err := client(t, s.url).Search(t.Context(), "jalan contoh")
+
+	require.NoError(t, err)
+	require.Equal(t, []geocode.Place{{Label: longest, Latitude: -6, Longitude: 106}}, places)
 }
 
 // AB3: one call per second for the whole application. A cache hit takes no place.
