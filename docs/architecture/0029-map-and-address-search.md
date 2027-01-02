@@ -1,6 +1,6 @@
-# 0028 Map, address search, and the zone of a point
+# 0029 Map, address search, and the check of a point
 
-Status: Proposed 2027-01-02. The owner chose open-source services, public ones during the development. The start bundle of the location module
+Status: Proposed 2027-01-02 (named 0028 in the reviews before this number moved). The owner chose open-source services, public ones during the development. The start bundle of the location module
 decides the rest.
 
 ## Context
@@ -15,7 +15,7 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 | Map in the page | MapLibre GL JS, loaded only on the page of a Location (FA16) | – |
 | Map tiles | OpenFreeMap | the browser |
 | Address search | Nominatim of OpenStreetMap, only after a button | `apps/api` |
-| Zone of a point | `tzf` in the process of the API | – |
+| Check that a point is in Indonesia | `tzf` in the process of the API | – |
 
 - **Settings.** `hr-web`: `MAP_STYLE_URL`. `apps/api`: `GEOCODER_URL` and `GEOCODER_USER_AGENT`. Each is optional. Without them, the map or the search
   is off and the form still works. So an own server replaces a public one without new code.
@@ -31,8 +31,8 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 - **Content policy of `hr-web`.** `connect-src` gets the origin of the style, `img-src` gets `blob:`, and `worker-src` is `'self'`. Without
   `MAP_STYLE_URL` the policy stays as it is today. The browser sends no referrer. This load of tiles is the second exception to FA02, beside ADR 0024:
   one file of the feature holds it.
-- **Zone.** `tzf` names `Asia/Pontianak` for West Kalimantan. It has the clock of `Asia/Jakarta`, so the server stores `Asia/Jakarta`. Every zone
-  outside the closed list of ADR 0014 is refused.
+- **Point.** `tzf` finds the zone of a point. A point outside the closed list of ADR 0014 is refused. The found zone is not stored: the zone of a
+  Location comes from its province, and HR can correct it (ADR 0014).
 - **Credit.** Each map and each result list shows "© OpenStreetMap".
 
 ## Consequences

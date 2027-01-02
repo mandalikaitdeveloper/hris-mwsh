@@ -14,18 +14,23 @@ Each row exists twice, with one service. Company mode: base `/hr/locations`, key
 | POST | `/{location_id}/deactivate`, `/{location_id}/activate` | Change the status; `version` in the body | write | 200 | 400, 401, 403, 404, 409, 422, 504 |
 | DELETE | `/{location_id}` | Delete an unused Location; `version` as a query parameter | delete | 204 | 401, 403, 404, 409, 422, 504 |
 | GET | `/places` | Search an address, at most 5 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
-| GET | `/zone` | The zone of a point | write | 200 | 401, 403, 404, 422, 504 |
+| GET | `/provinces` | The 38 provinces with code, name, and zone, by name | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
 
 A Company that the actor may not use, an unknown one, and an inactive one in the Group mode answer 404, as in `organization`.
 
 ## Request rules
 
 - `point` is one object with `latitude`, `longitude`, and `radius_m`, or null. All three are required inside it (BR5, BR6).
-- With a `point`, `time_zone` must be null or missing. A sent one is 422 at the path `time_zone` (BR7). Without a `point`, it is required (BR8).
+- `province_code` is required. An unknown code is 422 at the path `province_code` (BR7).
+- `time_zone` is optional. Null or missing means the zone of the province, for `POST` and for `PUT`. A sent one is stored as it is (BR8). The point never
+  changes it.
+- `phone` is optional, 1 to 30 characters. An empty text is stored as null (BR16).
+- An answer gives `province_code` and `province_name`, so a reader needs no list of provinces.
 - `time_zone` is one of `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. `kind` is one of `office`, `store`, `warehouse`, `factory`, `other`.
-- The server rounds a coordinate to 6 decimals before it computes the zone and stores the point.
-- `PUT` replaces every field, because the point and the zone depend on each other. It sends the `version` that was read.
+- The server rounds a coordinate to 6 decimals before it checks that the point is in Indonesia (BR9) and stores it.
+- `PUT` replaces every field, because the province and the zone depend on each other. It sends the `version` that was read.
 - `q` of `/places` has 3 to 200 characters.
+- `/provinces` has the limit of an options endpoint: 120 calls per minute per Account and 600 per client address (S15).
 - `/places` takes 20 calls per minute per Account and 100 per client address (S15). The whole application sends at most one search per second to the
   service. A second one in that second is 429 `rate_limited`.
 
@@ -39,8 +44,8 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 | `invalid_state` | 409 | A change of an inactive Location, or a status that it already has |
 | `in_use` | 409 | A record points at the Location. Nothing does before the employee module |
 | `limit_reached` | 409 | The Company has 500 Locations |
-| `validation_failed` | 422 | Also a point outside the three zones, at the path `point` |
-| `unavailable` | 503 | The search service does not answer, refuses, or is switched off |
+| `validation_failed` | 422 | Also a point outside the three zones, at the path `point`, and an unknown province, at `province_code` |
+| `unavailable` | 503 | The search service does not answer, refuses, or is switched off; or the rate limit cannot be checked |
 
 ## List query
 
@@ -49,8 +54,8 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 | `q` | 1 to 64 characters, start of the name or the code | – |
 | `kind` | the five kinds | – |
 | `status` | `active`, `inactive` | – |
-| `sort` | `name` | `name` |
-| `cursor`, `limit` | opaque cursor; 1 to 100 | –, 20 |
+| `sort` | `name`, `-name` | `name` |
+| `cursor`, `limit` | opaque cursor; 1 to 100 | –, 20. `hr-web` sends 50 |
 
 ## Contract changes
 

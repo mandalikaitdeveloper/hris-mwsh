@@ -46,14 +46,18 @@ Sidebar, both modes: "Lokasi" stands in the group ORGANISASI, below "Struktur Or
 ```wireframe
 Sidebar @sidebar | Lokasi | Tambah Lokasi @primary
 Perusahaan | Cari | Jenis | Status
+Muat Ulang @muted | Kolom @muted
 Table @table
-Halaman Pertama @muted | Berikutnya @muted
+50 Lokasi dimuat @muted
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
 | Perusahaan | options of active Companies; Group only | `GET /hr/group/companies/options`; sets `company` | `location_setup:read` | – |
-| Row | `code`, `name`, `kind`, `address`, `time_zone`, `status` | open the detail | read | AC1, AC11 |
+| Row | `name`, `code`, `kind`, `address`, `province_name`, `time_zone`, `status` | the name and the arrow "Detail" open the detail | read | AC1, AC11 |
+| Header "Nama" | – | changes the sort: up, down | read | – |
+| Muat Ulang, Kolom | – | parts of the shared table | read | – |
+| End of the list | count of the loaded rows | the next page loads when the end comes into view: `GET …` with the cursor | read | – |
 | Cari, Jenis, Status | – | `GET …` | read | – |
 | Tambah Lokasi | – | open the new page | write | AC2 |
 
@@ -68,23 +72,26 @@ Sidebar @sidebar | Kembali @muted | Toko Contoh | Aktif | Nonaktifkan @muted | H
 Kode | Nama | Peta @table
 Jenis | Peta @table
 Alamat | Cari di Peta @muted | Peta @table
+Provinsi | Zona Waktu
+Telepon
 Latitude | Longitude | Hapus Titik @muted
-Radius | Zona Waktu
+Radius
 Simpan @primary
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
-| Form, new | `code`, `name`, `kind`, `address`, `point`, `time_zone` | `POST …` | write | AC2 to AC10 |
+| Form, new | `code`, `name`, `kind`, `address`, `province_code`, `time_zone`, `phone`, `point` | `POST …` | write | AC2 to AC10, AC17 |
 | Form, change | the same and `version` | `GET …/{id}`, `PUT …/{id}` | read, write | AC2 to AC10 |
 | Cari di Peta | at most 5 results: `label`, `latitude`, `longitude` | `GET …/places?q=` with the text of Alamat | write | AC13, AC14 |
 | A result | – | sets the point; asks nothing about the address and never changes it | write | – |
 | Peta | tiles, the pin, the circle of the radius, the credit | click or drag sets the point; arrow keys move the pin | write | AC15 |
 | Latitude, Longitude | the point, 6 decimals | typed or pasted; the way without a map and without a mouse | write | AC14 |
-| Hapus Titik | – | clears the point and the radius; Zona Waktu becomes a choice | write | AC9 |
+| Hapus Titik | – | clears the point and the radius | write | AC5 |
 | Radius | `radius_m`; shows only with a point | number, starts with 100 | write | AC6 |
-| Zona Waktu, with a point | the zone as text | `GET …/zone?latitude=&longitude=` after the point rests for 500 ms | write | AC7, AC8, AC10 |
-| Zona Waktu, without a point | WIB, WITA, WIT | radio | write | AC9 |
+| Provinsi | the 38 provinces: `code`, `name`, `time_zone` | combobox, `GET …/provinces`; a choice fills Zona Waktu | write | AC7 |
+| Zona Waktu | WIB, WITA, WIT | radio; HR can change it. A note shows while it differs from the province | write | AC7, AC9 |
+| Telepon | `phone` | text | write | AC17 |
 | Nonaktifkan, Aktifkan | `status`, `version` | `POST …/{id}/deactivate`, `POST …/{id}/activate` | write | AC11 |
 | Hapus | – | `DELETE …/{id}` | delete | AC12 |
 
@@ -106,19 +113,25 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Empty, filter | "Lokasi tidak ditemukan" · "Ubah pencarian atau filter." | no match |
 | Filter row | "Perusahaan"; "Cari" · "Cari nama atau kode"; "Jenis" · "Semua Jenis"; "Status" · "Semua Status"; "Hapus Filter" | always; the first in the Group mode |
 | New page, title | "Tambah Lokasi" | new |
-| Fields | "Kode", "Nama", "Jenis", "Alamat", "Latitude", "Longitude", "Radius (meter)", "Zona Waktu" | always |
-| Kinds | "Kantor", "Toko", "Gudang", "Pabrik", "Lainnya" | field and filter |
+| Fields | "Kode", "Nama", "Jenis", "Alamat", "Provinsi", "Zona Waktu", "Telepon (opsional)", "Latitude", "Longitude", "Radius (meter)" | always |
+| Kinds | "Kantor", "Outlet", "Gudang", "Pabrik", "Lainnya" | field and filter |
 | Zones | "WIB", "WITA", "WIT" | field and list |
 | Help of Kode | "Singkatan yang unik di Perusahaan ini, paling banyak 20 karakter. Contoh: JKT-01." | always |
 | Help of the point | "Opsional. Klik peta, geser pin, atau isi koordinat." | always |
 | Help of Radius | "50 sampai 1.000 meter." | with a point |
-| Help of Zona Waktu | "Mengikuti titik peta." | with a point |
+| Help of Zona Waktu | "Terisi dari provinsi. Ubah hanya jika salah." | always |
+| Zone differs | "Zona waktu provinsi ini adalah WITA." | the chosen zone differs from the province |
+| Help of Telepon | "Nomor tempat kerja, bukan nomor pribadi." | always |
+| Provinces not loaded | "Daftar provinsi tidak dapat dimuat." · [Coba Lagi] | the read failed |
+| Loaded rows | "50 Lokasi dimuat" | below the table |
+| Next page | "Memuat..."; "Muat Lagi" | while it loads; the button: on keyboard focus |
+| Next page failed | "Lokasi berikutnya tidak dapat dimuat." · [Coba Lagi] | the loaded rows stay |
 | Search button | "Cari di Peta"; while it runs "Mencari..." | with an address |
 | No result | "Alamat tidak ditemukan. Coba alamat yang lebih singkat, atau klik peta." | 0 results |
 | Search busy | "Pencarian sedang ramai. Coba lagi sebentar." | 429 |
 | Search down | "Pencarian alamat sedang tidak tersedia. Klik peta atau isi koordinat." | 503, 504 |
 | Map down | "Peta tidak dapat dimuat. Koordinat tetap dapat diisi." · [Coba Lagi] | the map fails |
-| Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Kode ini sudah dipakai.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Nama ini sudah dipakai.", "Pilih jenis.", "Alamat wajib diisi.", "Alamat maksimal 500 karakter.", "Isi latitude dan longitude.", "Koordinat ini di luar Indonesia.", "Radius harus 50 sampai 1.000 meter.", "Pilih zona waktu." | the field is empty or wrong |
+| Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Kode ini sudah dipakai.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Nama ini sudah dipakai.", "Pilih jenis.", "Alamat wajib diisi.", "Alamat maksimal 500 karakter.", "Isi latitude dan longitude.", "Koordinat ini di luar Indonesia.", "Radius harus 50 sampai 1.000 meter.", "Pilih provinsi.", "Pilih zona waktu.", "Telepon maksimal 30 karakter." | the field is empty or wrong |
 | Submit | "Tambah" for a new one, "Simpan" for a change | form |
 | Dialog Nonaktifkan | "Nonaktifkan <nama>?" · "Lokasi ini tidak dapat dipilih lagi. Datanya tetap tersimpan." · [Batal] [Nonaktifkan] | before the action |
 | Aktifkan | no dialog (DS-M03) | – |
@@ -144,7 +157,13 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 
 | Screen | Mode | Page size | `staleTime` | Decided |
 |---|---|---|---|---|
-| Locations, both modes | paged | 20 | 30 s | 2027-01-02, by user (accepted ASSUMPTION) |
+| Locations, both modes | infinite, the next page loads by scrolling | 50 | 30 s | 2027-01-02, by user |
+
+- The shared `DataTable` gets a second paging part for this mode. Toolbar, header, column settings, "Detail", and rows look the same as in a numbered list.
+- The list has no total, no page numbers, no selection, no CSV, and no print. The toolbar shows the title without a number.
+- One page loads per arrival at the end, and none while a page loads. After a failed page, nothing loads before "Coba Lagi".
+- "Muat Lagi" stays in the page for the keyboard and the screen reader. It is visually hidden until it has the focus. The count is a polite live region.
+- At most 500 rows exist, so a list has at most 10 pages. There is no `maxPages` and no virtual list.
 
 ## List state in the URL (FD04)
 
@@ -153,13 +172,16 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | `company` | Company; Group only | empty |
 | `q` | search by the start of the name or the code; a Location is no person | empty |
 | `kind`, `status` | select | all |
-| `cursor` | pager; a change of another param clears it | – |
+| `sort` | header "Nama" | `name` |
+
+The cursor is not in the URL. A change of a param starts the list again.
 
 ## Forms
 
 | Form | Fields | Server errors mapped (FF06) |
 |---|---|---|
-| new, change | `code`, `name`, `kind`, `address`, `point`, `time_zone` | 409 `code_taken` → `code`, 409 `name_taken` → `name`, 409 `stale_version` → banner, 409 `invalid_state` and `limit_reached` → message, 422 → fields |
+| new, change | `code`, `name`, `kind`, `address`, `province_code`, `time_zone`, `phone`, `point` | 409 `code_taken` → `code`, 409 `name_taken` → `name`, 409 `stale_version` → banner, 409 `invalid_state` and `limit_reached` → message, 422 → fields |
 | status, delete | – | 409 `invalid_state`, `in_use`, `stale_version` → message in the dialog |
 
-The form follows DS-O04 and DS-O05. A failed or slow zone lookup never locks the submit button: the server computes the zone at the save (BR7).
+The form follows DS-O04 and DS-O05. A new province always fills the zone again. When the provinces do not load, a new Location cannot be
+saved, and an existing one keeps its province.

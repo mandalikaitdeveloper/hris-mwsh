@@ -6,14 +6,17 @@ Modules: [location](../modules/location/README.md) · Apps: `hr-web`
 ## Change brief
 
 Each Company gets a list of its work locations, in the Company mode and the Group mode of `hr-web`. A Location has a code, a name, a kind, an address, an
-optional point with a radius, and a time zone. The server computes the zone from the point. The employee module and attendance use the list later.
+province, an optional phone number, an optional point with a radius, and a time zone. The zone comes from the province, and HR can correct it. The employee module and attendance use the list later.
 
-- Rules and examples: [README](../modules/location/README.md), BR1 to BR15, AC1 to AC16, AB1 to AB6. Ready: 2027-01-02, user.
+- Rules and examples: [README](../modules/location/README.md), BR1 to BR16, AC1 to AC17, AB1 to AB6. Ready: 2027-01-02, user.
 - Screens, operations, tables, flows: [ui.md](../modules/location/ui.md), [api.md](../modules/location/api.md),
-  [data.md](../modules/location/data.md), [flow.md](../modules/location/flow.md). Map and search: [ADR 0028](../architecture/0028-map-and-address-search.md).
-- Non-goals: the assignment of an Employee to a Location, attendance, schedules, an own map server.
+  [data.md](../modules/location/data.md), [flow.md](../modules/location/flow.md). Map and search: [ADR 0029](../architecture/0029-map-and-address-search.md).
+- Change after T1 to T3 (user, 2027-01-02): the zone from the province, a phone number, "Outlet", and the infinite list. It adds T15 and T16 and changes
+  T4, T5, T12, and T13. `geozone` stays for BR9 only.
+- Non-goals: the assignment of an Employee to a Location, attendance, schedules, an own map server, CSV and print of the list.
 - ASSUMPTION rows that the start bundle shows: the address is required and the name is unique; a point outside Indonesia is refused; a deactivation
-  needs no reason; at most 500 Locations per Company; the Group mode shows one Company at a time; a change of a point never changes an old record.
+  needs no reason; at most 500 Locations per Company; the Group mode shows one Company at a time; a change of a point never changes an old record;
+  a newer province has the zone of its origin; the list has no CSV and no print; a changed province fills the zone again.
 
 Findings for the plan, each checked 2027-01-02:
 
@@ -31,27 +34,29 @@ Findings for the plan, each checked 2027-01-02:
 | T1 | be-geo | platform | `apps/api/internal/platform/geozone/`, `apps/api/go.mod`, `apps/api/go.sum` | `backend-testing` | A03, C01, D18 | `go -C apps/api test ./internal/platform/geozone/...` (fails first); `govulncheck` | – |
 | T2 | be-geo | platform | `apps/api/internal/platform/geocode/` | `backend-testing` | C02, C04, C07, S03, S15, S21, S23 | `go -C apps/api test ./internal/platform/geocode/...` (fails first) | – |
 | T3 | contract | migration | `apps/api/migrations/`, one new file for `locations`, and its tests there | `backend-database` | D01, D02, D11, D13, D16 | up, down, up on the track database; `go -C apps/api test ./migrations/...` | – |
-| T4 | contract | module, operations | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/modules/company/`, `apps/api/internal/app/`, `apps/api/sqlc.yaml` | `backend-module`, `backend-auth`, `rbac`, `backend-testing` | A01, A04, E03, D10, D12, D14, H01, H08, S01, S02, S09, S14, S27 | tests of `location`, `permission`, `company`, and `app` (fail first) | T1, T3 |
-| T5 | contract | operations places and zone | `apps/api/internal/modules/location/`, `apps/api/internal/app/`, `apps/api/.env.example` | `backend-endpoint`, `backend-testing` | C04, D03, H01, S01, S04, S15, S21 | tests of `location` and `app` (fail first) | T2, T4 |
+| T15 | contract | migration | `apps/api/migrations/`: the migration of T3 and its tests, `schema_test.go` | `backend-database` | D01, D02, D07, D13, D16, D17 | as T3: the tests fail first, then up, down, up on the track database; `go -C apps/api test ./migrations/...` | T3 |
+| T4 | contract | module, operations | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/modules/company/`, `apps/api/internal/app/`, `apps/api/sqlc.yaml` | `backend-module`, `backend-auth`, `rbac`, `backend-testing` | A01, A04, E03, D10, D12, D14, H01, H08, S01, S02, S09, S14, S27 | tests of `location`, `permission`, `company`, and `app` (fail first) | T1, T15 |
+| T5 | contract | operations places and provinces | `apps/api/internal/modules/location/`, `apps/api/internal/app/`, `apps/api/.env.example` | `backend-endpoint`, `backend-testing` | C04, D03, H01, S01, S04, S15, S21 | tests of `location` and `app` (fail first) | T2, T4 |
 | T6 | contract | setup summary | `apps/api/internal/modules/auth/`, `apps/api/internal/modules/location/`, `apps/api/internal/app/` | `backend-endpoint`, `backend-testing` | A02, A03, D09, H06 | `go -C apps/api test ./internal/modules/auth/... ./internal/archtest/...` (fails first) | T4 |
 | T7 | contract | openapi | `apps/api/openapi.json` | `frontend-api-client` | H06, H07 | `bun turbo run openapi --filter=@hris/api`, `bun turbo run build --filter=@hris/api-client`; see N5 | T5, T6 |
 | T8 | be | integrity tests, seed | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/` | `backend-testing`, `backend-database` | D12, D14, S09, T07, T09, T10 | `go -C apps/api test -race ./internal/modules/location/... ./cmd/seed/...` | T7 |
 | T9 | fe-map | dependency, settings, content policy | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example` | `frontend-security-review`, `frontend-testing` | FS08, FS13, FA16 | the tests of `start` and `env` (fail first); `bun audit`; the header check of N6 on the built app | T7 |
 | T10 | fe-map | ui, map | `apps/hr-web/src/features/location/map/` | `frontend-ui`, `frontend-design`, `frontend-testing` | FA02, FA16, FU02, FU05 | tests of the folder (fail first); `bun .agents/skills/frontend-verify/scripts/verify-bundle.ts` after the build | T9 |
 | T11 | fe | schema, labels, server functions, queries, group start | `apps/hr-web/src/features/location/` without `map/`, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts` | `frontend-api-client`, `frontend-testing` | FA02, FA06, FD04, FF02, FS01, FS12, FQ04, FQ07 | the tests of both features (fail first) | T7 |
-| T12 | fe | route, list, menu | `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `apps/hr-web/src/components/layout/`, `apps/hr-web/src/features/location/components/` | `frontend-route`, `frontend-ui`, `frontend-design`, `rbac` | FA01, FD04, FU01, FU04, FU06, FU09 | the tests of the feature and the menu; `visual: list, both modes` | T11 |
+| T16 | fe | ui, infinite mode of the shared table | `packages/ui/src/components/`, only the files `data-table*` | `frontend-ui`, `frontend-testing` | FU01, FU04, FU05, FA16, FQ04 | the tests of `data-table` (fail first); `visual: infinite list, next page, failed page` | T7, merge of `feature/data-table` into `dev` and of `dev` into this branch |
+| T12 | fe | route, list, menu | `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `apps/hr-web/src/components/layout/`, `apps/hr-web/src/features/location/components/` | `frontend-route`, `frontend-ui`, `frontend-design`, `rbac` | FA01, FD04, FU01, FU04, FU06, FU09 | the tests of the feature and the menu; `visual: list, both modes` | T11, T16 |
 | T13 | fe | form, status, delete | the same feature and route folders as T12 | `frontend-forms`, `frontend-ui`, `frontend-design`, `frontend-testing` | FD10, FD11, FF02, FF06, FU05 | the tests of the feature (fail first); `visual: new, detail, inactive, both modes`; the browser check of N6 on the built app | T10, T12 |
 | T14 | docs | docs | `docs/modules/location/`, `docs/modules/company/`, `docs/modules/README.md`, `docs/prd/README.md`, `docs/product-context.md`, `docs/architecture/`, `AGENTS.md`, `docs/uat/` | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`; status `implemented`; runs before the last CODE review | T8, T13 |
 
 Notes:
 
-- N1, zone (T1): the package takes a point and returns one of the three zones of ADR 0014, or "none". It maps `Asia/Pontianak` to `Asia/Jakarta`. One finder
+- N1, zone (T1): T4 uses the package only to refuse a point outside Indonesia (BR9), and ignores the zone that it found. The package takes a point and returns one of the three zones of ADR 0014, or "none". It maps `Asia/Pontianak` to `Asia/Jakarta`. One finder
   lives for the process, made by `internal/app`. The tests hold each place of the findings above.
 - N2, search (T2): the package holds the client, its address check at the dial, the cache of 200 answers for 24 hours, and the limit of one call per second
   through `ratelimit`. A cache hit takes no place of the limit. The mutex of the cache never spans the network call. The tests use a local HTTP server and cover AB5
   and AB6, a slow answer, a second call in one second, and a log without the text. No test calls the public service.
-- N3, module (T4): one service serves both modes, as `inPlace` does in `apps/api/internal/modules/organization/service_structure.go`. The zone is computed before
-  the transaction. An insert takes one advisory lock per Company before it counts. A foreign key error of a delete maps to `in_use` for later modules; a test proves it
+- N3, module (T4): one service serves both modes, as `inPlace` does in `apps/api/internal/modules/organization/service_structure.go`. The point is checked before
+  the transaction. The zone of the province is read inside it, only when the request has none. An insert takes one advisory lock per Company before it counts. A foreign key error of a delete maps to `in_use` for later modules; a test proves it
   with a temporary table.
 - N4, rights (T4): six keys as in the module README, in the group "Lokasi" of the editor. `location_setup:read` and `:write` reference `company`. The system role
   gets them from the registry, as today.
@@ -67,13 +72,23 @@ Notes:
     after a start without the setting. A fault in the map folder goes to `fe`, which owns that folder after the merge of `fe-map`.
 - N7, `bun install` (T9): a worker may not run it. The orchestrator installs `maplibre-gl` in the worktree of `fe-map` before its launch, and T9 commits the lockfile.
 - N8, `verify-greps.ts` rule 6e names each file that reaches a foreign host. When the map trips it, the orchestrator adds the file in T14, with the reason
-  of ADR 0028. T14 then also runs `bun test ./.agents/skills`.
+  of ADR 0029. T14 then also runs `bun test ./.agents/skills`.
 - N9, `check:refs`: it reports the folders of this plan that do not exist yet. The plan gate closes `scripts/` until the approval. So the approval commit
   adds them to `scripts/planned-paths.json`, and the orchestrator removes each one in the merge that creates it. Only the orchestrator writes that file.
 - N10, D18: `geozone` holds the three zone names of ADR 0014, and the rule scan refused them. The orchestrator gave `check-backend-rules.ts` an exemption for the
   names in this one folder, with a test, and `rules.md` says so. A clock or a fixed offset stays refused there. The CODE review of `be-geo` covers this change.
 - N11, D07: the scan refused the two coordinate columns of T3, which `data.md` of the module has as `DOUBLE PRECISION`. The rule protects amounts. The scan now lets
   `latitude` and `longitude` pass with that one type, with a test, and the type table of D07 says so. The orchestrator had accepted T3 without this scan.
+- N12, migration (T15): it edits the migration of T3 in place, because no release and no `dev` has it. It adds `provinces` with its 38 rows, then
+  `province_code` and `phone` to `locations` with their grants. `Down` drops both tables. A database that ran the old file needs one step down with the old
+  file first. Only `hris_core_work_location` can have it. A test compares the 38 rows with `data.md`.
+- N13, ADR number: `feature/data-table` took the number that the ADR of the map had, so the map is now ADR 0029. T4 corrects the number in the comments of `geocode` and `geozone`. That is
+  the only change that the contract track makes there.
+- N14, shared table: `feature/data-table` merges into `dev` first. The orchestrator then merges `dev` into this branch. Both change
+  `openapi.json`, `permission/registry.go`, and `internal/app`. The orchestrator generates `openapi.json` again and never merges it by hand. When the
+  contract track is done before that merge, the new SHA replaces the Contract SHA, before any frontend task starts.
+- N15, infinite mode (T16): the pager of the table becomes one of two forms, numbered or infinite. The infinite form takes the count, whether more rows
+  exist, the loading and the failed state, and one callback. An `IntersectionObserver` calls it. The numbered lists do not change.
 
 ## Proof of each rule
 
@@ -82,7 +97,11 @@ Notes:
 | BR1, AC1, AB1 | each operation with an id of PT B, in both modes: 404 | T4, T8 |
 | BR2, BR3, AC2, AC3 | HTTP: taken code and name with other capitals, free in PT B, empty address | T4 |
 | BR4, BR5, BR6, AC4, AC5, AC6 | HTTP: unknown kind, half a point, radius 49, 50, 250, 1000, 1001; the checks of the table | T3, T4 |
-| BR7, BR8, BR9, AC7 to AC10 | HTTP and `geozone`: each place, a zone with a point, no zone without one | T1, T4 |
+| BR7, AC7, AC8 | migration: 38 provinces with their zones; HTTP: zone from the province, no and unknown province | T15, T4 |
+| BR8, AC9 | HTTP: corrected zone with and without a point, unknown zone; component: a province fills the zone, the note shows | T4, T13 |
+| BR9, AC10 | `geozone`: places in and outside Indonesia; HTTP: Singapore is 422 | T1, T4 |
+| BR16, AC17 | migration and HTTP: 30 and 31 characters, empty | T15, T4 |
+| FD04, infinite list | component: next page at the end, one at a time, a failed page keeps the rows | T16, T12 |
 | BR10, AC11, AB2 | HTTP: status, refused change; two parallel changes with one version | T4, T8 |
 | BR11, AC12 | HTTP: delete with and without the right; delete of a used row | T4 |
 | BR12, AC13 | component: typing sends nothing, the button sends one call | T13 |
@@ -98,19 +117,20 @@ Notes:
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract | claude:sonnet | plan worktree, `feature/work-location` | `apps/api/migrations/`, `apps/api/sqlc.yaml`, `apps/api/.env.example`, `apps/api/internal/modules/location/`, `apps/api/internal/modules/company/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/`, `apps/api/internal/platform/permission/`, `apps/api/openapi.json` | `apps/hr-web/`, `packages/`, the folders of `be-geo` |
+| contract | claude:sonnet | plan worktree, `feature/work-location` | `apps/api/migrations/`, `apps/api/sqlc.yaml`, `apps/api/.env.example`, `apps/api/internal/modules/location/`, `apps/api/internal/modules/company/`, `apps/api/internal/modules/auth/`, `apps/api/internal/app/`, `apps/api/internal/platform/permission/`, `apps/api/openapi.json`, the comments of N13 | `apps/hr-web/`, `packages/`, the folders of `be-geo` except N13 |
 | be-geo | claude:sonnet | `feature/work-location-be-geo` | `apps/api/internal/platform/geozone/`, `apps/api/internal/platform/geocode/`, `apps/api/go.mod`, `apps/api/go.sum` | every other path |
 | be | claude:sonnet | `feature/work-location-be` | `apps/api/internal/modules/location/`, `apps/api/cmd/seed/`, after the contract SHA | `apps/hr-web/`, `packages/`, the other backend folders |
 | fe-map | claude:sonnet | `feature/work-location-fe-map` | `apps/hr-web/package.json`, `bun.lock`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/server/env.ts`, `apps/hr-web/src/server/env.test.ts`, `apps/hr-web/.env.example`, `apps/hr-web/src/features/location/map/` | every other path |
-| fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts` | `apps/api/`, `packages/`, the files of `fe-map` |
+| fe | claude:sonnet | `feature/work-location-fe` | `apps/hr-web/src/features/location/` without `map/` until `fe-map` is merged and closed, then with it, `apps/hr-web/src/features/company/`, `apps/hr-web/test/mock-api.ts`, `apps/hr-web/src/components/layout/`, the two route folders `locations/`, the generated `routeTree.gen.ts`, the files `data-table*` of `packages/ui/src/components/` | `apps/api/`, every other path of `packages/`, the files of `fe-map` |
 | docs | orchestrator | `feature/work-location`, after the tracks merge | `docs/`, `AGENTS.md`, `.agents/` for N8, `scripts/planned-paths.json` for N9 | `apps/`, `packages/` |
 
 Order: `be-geo` and T3 start together. `be-geo` merges into the plan branch before T4. `be`, `fe`, and `fe-map` start together from the Contract SHA. `fe-map` merges into the
-branch of `fe` before T13. Each track passes its security gate and its CODE review before its merge.
+branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders, so they run one after the other. Each track passes its security gate and its CODE review before its merge.
 
 ## Execution Context
 
-- Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with every ASSUMPTION row
+- Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with every ASSUMPTION row. Changed design and plan
+  (T15, T16, T4, T5, T12, T13): `PENDING`
 - Push: the plan branch after each finished stage (user), so that another machine can continue
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca
@@ -125,11 +145,12 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 - GitHub tracking: yes (milestone, because the owner may continue the work on another machine)
 - UAT: runs (live Orca browser, Claude Haiku, effort high, desktop)
 - Team mode: solo
-- Positions: the owner holds each one. This machine stopped after T1, T2, and T3 (user, 2027-01-02). It changes the earlier stop after T7
-- Hand-off: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
+- Positions: the owner holds each one. The first machine stopped after T1, T2, and T3. A second machine does the
+  change of the design, T15, and T4 to T7 with their gates, then stops (user, 2027-01-02)
+- Hand-off after T3: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
   - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.
-  - Next: T4 by the contract executor, then T5, T6, and T7. No Contract SHA exists, so no frontend task may start.
+  - Next: T15 by the contract executor, then T4, T5, T6, and T7. No Contract SHA exists, so no frontend task may start.
   - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
   - The migration grants `UPDATE` on named columns only, so T4 cannot change `id`, `company_id`, or `created_at`.
 - QA report: `PENDING`
