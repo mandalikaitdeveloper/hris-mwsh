@@ -112,7 +112,7 @@ Notes:
 - UAT: runs, together with the UAT of the module
 - Team mode: solo
 - Environment per track: contract uses the database `hris_core_work_location_import` and Redis index 10; csv runs tests only; fe uses the ports 3230 and 3231
-- Contract SHA: `PENDING` · Fork SHA: `PENDING` · Base commit: `bd96874` (start of `csv` and `contract`, 2027-01-02)
+- Contract SHA: `de791dc` (T10) · Fork SHA: `de791dc` · Base commit: `bd96874` (start of `csv` and `contract`, 2027-01-02)
 
 ## GitHub
 
@@ -132,6 +132,7 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | security | T1 | claude:sonnet | bd96874 → ecd75af | the building session; the orchestrator read the code | 0 | six notes, no must-fix: `docs/reviews/2027-01-02-location-import-t1-security.md` |
 | review-CODE | csv | codex:gpt-6-luna | bd96874 → f55b34b | worker-start, Orca; one fix by claude:sonnet | r1–r2 APPROVED f55b34b | `docs/reviews/2027-01-02-location-import-code-csv.md` |
 | merge | csv | claude:opus-5-6 | f55b34b → 17de696 | `git merge --no-ff` | 0 | both folders equal the reviewed commit |
+| task | T10 | claude:sonnet | 465084c → de791dc | worker-start, Orca; `go test -race` of location, permission, apierror, app, archtest; `backend-verify.ts --skip test,web`; `openapi` | 0 | RED by behavior; rerun by the orchestrator; a comparison of both files shows only additions; the security gate and the CODE review come with the track `contract` |
 
 ## Record
 
