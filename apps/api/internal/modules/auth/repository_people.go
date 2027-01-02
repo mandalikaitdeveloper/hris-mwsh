@@ -11,10 +11,14 @@ import (
 	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/platform/db"
 	"hris/api/internal/platform/pagination"
+	"hris/api/internal/platform/report"
 )
 
-// byDisplayName is the only order of the people. accounts_display_name_id_idx serves it.
-var byDisplayName = pagination.Sort{Column: pagination.Column{Key: "name", SQL: "lower(display_name)", Kind: pagination.Text}}
+// The sort keys of the people. accounts_display_name_id_idx and the unique username serve them.
+var (
+	byDisplayName = pagination.Sort{Column: pagination.Column{Key: "name", SQL: "lower(display_name)", Kind: pagination.Text}}
+	peopleSorts   = []pagination.Column{byDisplayName.Column, {Key: "username", SQL: "username", Kind: pagination.Text}}
+)
 
 type personRow struct {
 	ID          uuid.UUID
@@ -24,67 +28,53 @@ type personRow struct {
 	HasPassword bool
 }
 
-// cursorOf leaves the name out of the cursor: the web app keeps the cursor in the URL (FS11).
-func cursorOf(row personRow) (any, uuid.UUID) { return "", row.ID }
-
-// peopleFilter limits the list to ids when limited is true. No id then gives an empty page.
-type peopleFilter struct {
+// peopleScope limits the people to ids when limited is true. No id then gives nobody.
+type peopleScope struct {
 	limited bool
 	ids     []uuid.UUID
 }
 
-// listPeople uses pgx directly: sqlc cannot check a query with optional filters. At most 17 576 Accounts exist (BR21),
-// so the search for a part of a name needs no index.
-func listPeople(ctx context.Context, tx pgx.Tx, in AccountSearch, filter peopleFilter) ([]personRow, error) {
-	seek, err := pagination.ParseCursor(in.Cursor, byDisplayName)
+// peopleQuery builds the query of the list and of its reports. sqlc cannot check a query with optional filters. At most
+// 17 576 Accounts exist (BR21), so the search for a part of a name needs no index.
+func peopleQuery(scope peopleScope, in AccountFilter) (report.Query, error) {
+	sort, err := pagination.ParseSort(in.Sort, peopleSorts, byDisplayName)
 	if err != nil {
-		return nil, errBadCursor
+		return report.Query{}, err
 	}
-	sql, args := `SELECT id, username, display_name, status, password_hash IS NOT NULL AS has_password FROM accounts WHERE true`, pgx.NamedArgs{}
-	if filter.limited {
-		sql += ` AND id = ANY(@ids::uuid[])`
-		args["ids"] = filter.ids
+	query := report.Query{
+		Scope: `SELECT id, username, display_name, status, password_hash IS NOT NULL AS has_password FROM accounts WHERE true`,
+		Args:  pgx.NamedArgs{}, Sort: sort,
+	}
+	if scope.limited {
+		query.Scope += ` AND id = ANY(@ids::uuid[])`
+		query.Args["ids"] = scope.ids
 	}
 	if in.Q != "" {
-		sql += ` AND (strpos(lower(display_name), lower(@q)) > 0 OR username ^@ lower(@q))`
-		args["q"] = in.Q
+		query.Filter += ` AND (strpos(lower(display_name), lower(@q)) > 0 OR username ^@ lower(@q))`
+		query.Args["q"] = in.Q
 	}
 	switch in.Access {
 	case stateNoPassword:
-		sql += ` AND status = 'active' AND password_hash IS NULL`
+		query.Filter += ` AND status = 'active' AND password_hash IS NULL`
 	case stateActive:
-		sql += ` AND status = 'active' AND password_hash IS NOT NULL`
+		query.Filter += ` AND status = 'active' AND password_hash IS NOT NULL`
 	case stateClosed:
-		sql += ` AND status = 'closed'`
+		query.Filter += ` AND status = 'closed'`
 	}
-	sql = pagination.Finish(sql, args, byDisplayName, seek, in.Limit)
-	if last, paged := args["seek_id"].(uuid.UUID); paged {
-		// An Account is never deleted, so its place in the order is known, also when it no longer matches the filter.
-		if args["seek_value"], err = placeOf(ctx, tx, last); err != nil {
-			return nil, err
-		}
-	}
-	rows, err := tx.Query(ctx, sql, args)
-	if err != nil {
-		return nil, fmt.Errorf("list people: %w", err)
-	}
-	found, err := pgx.CollectRows(rows, pgx.RowToStructByName[personRow])
-	if err != nil {
-		return nil, fmt.Errorf("list people: %w", err)
-	}
-	return found, nil
+	return query, nil
 }
 
-// placeOf returns the sort value of an Account. Errors: errBadCursor.
-func placeOf(ctx context.Context, tx pgx.Tx, id uuid.UUID) (string, error) {
-	place, err := store.New(tx).GetAccountPlace(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", errBadCursor
-	}
+// listPeople returns one page and the number of all matches.
+func listPeople(ctx context.Context, tx pgx.Tx, scope peopleScope, in AccountSearch) ([]personRow, int, error) {
+	query, err := peopleQuery(scope, in.AccountFilter)
 	if err != nil {
-		return "", fmt.Errorf("get place of account: %w", err)
+		return nil, 0, err
 	}
-	return place, nil
+	return pagination.ReadNumbered[personRow](ctx, tx, query.Scope+query.Filter, query.Args, query.Sort, numberOf(in))
+}
+
+func numberOf(in AccountSearch) pagination.Number {
+	return pagination.Number{Page: in.Page, Limit: in.Limit}
 }
 
 // findProfile reads the Account without its roles. The caller already holds the row or has just made it.

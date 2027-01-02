@@ -75,8 +75,10 @@ type personRow struct {
 }
 
 type peoplePage struct {
-	Items      []personRow `json:"items"`
-	NextCursor *string     `json:"next_cursor"`
+	Items []personRow `json:"items"`
+	Total int         `json:"total"`
+	Page  int         `json:"page"`
+	Limit int         `json:"limit"`
 }
 
 const (

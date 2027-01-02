@@ -288,18 +288,6 @@ func (q *Queries) GetAccountForHR(ctx context.Context, id uuid.UUID) (GetAccount
 	return i, err
 }
 
-const getAccountPlace = `-- name: GetAccountPlace :one
-SELECT lower(display_name)::text AS place FROM accounts WHERE id = $1
-`
-
-// The sort value of the list, for a cursor that holds the id only.
-func (q *Queries) GetAccountPlace(ctx context.Context, id uuid.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, getAccountPlace, id)
-	var place string
-	err := row.Scan(&place)
-	return place, err
-}
-
 const getAccountProfile = `-- name: GetAccountProfile :one
 SELECT username, display_name FROM accounts WHERE id = $1
 `

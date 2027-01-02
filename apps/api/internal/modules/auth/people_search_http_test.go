@@ -1,9 +1,10 @@
 package auth_test
 
 import (
-	"encoding/base64"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"uuid"
 
@@ -29,54 +30,57 @@ func watcher(t *testing.T, a *testkit.App, c caller) caller {
 	return c
 }
 
-// D10, FS11: pages over equal names, in both modes. The cursor goes into a URL, so it holds no name.
-func TestThePeoplePageByNameWithACursorThatHoldsNoName(t *testing.T) {
+// D05, AC6, AC9: equal names keep one order over the pages, in both modes and in both directions.
+func TestThePeoplePageByNumberInTheSortOrder(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
 	role := a.NewCompanyRole(t, companyID)
 	// The names sort the other way than the ids.
+	var made []uuid.UUID
 	for i := range 6 {
-		namedHolder(t, a, []string{"cici", "Budi", "andi"}[i/2], companyID, role)
+		made = append(made, namedHolder(t, a, []string{"cici", "Budi", "andi"}[i/2], companyID, role))
 	}
+	byUsername := slices.Clone(made)
+	slices.SortFunc(byUsername, func(x, y uuid.UUID) int { return strings.Compare(usernameOf(t, a, x), usernameOf(t, a, y)) })
+	up := []uuid.UUID{made[4], made[5], made[2], made[3], made[0], made[1]}
 
 	for name, who := range map[string]caller{
 		"Company mode": watcher(t, a, peopleHR(t, a, companyID)), "Group mode": watcher(t, a, peopleGroup(t, a)),
 	} {
-		t.Run(name, func(t *testing.T) {
-			all := who.search(t, a, fields{"q": "i"})
-			var wanted []uuid.UUID
-			for _, row := range all.Items {
-				if row.Name != "Zz Pengamat" {
-					wanted = append(wanted, row.ID)
+		for sort, want := range map[string][]uuid.UUID{
+			"": up, "name": up, "-name": reversed(up), "username": byUsername, "-username": reversed(byUsername),
+		} {
+			t.Run(name+" "+sort, func(t *testing.T) {
+				body := fields{"limit": 2}
+				if sort != "" {
+					body["sort"] = sort
 				}
-			}
-			require.Equal(t, []string{"andi", "andi", "Budi", "Budi", "cici", "cici"}, namesOf(all)[:6])
-
-			var found []uuid.UUID
-			body := fields{"q": "i", "limit": 1}
-			for range len(all.Items) {
-				page := who.search(t, a, body)
-				for _, row := range page.Items {
-					if row.Name != "Zz Pengamat" {
-						found = append(found, row.ID)
+				var found []uuid.UUID
+				total := who.search(t, a, fields{}).Total
+				for number := 1; number <= (total+1)/2; number++ {
+					body["page"] = number
+					page := who.search(t, a, body)
+					require.Equal(t, []int{total, number, 2}, []int{page.Total, page.Page, page.Limit})
+					for _, row := range page.Items {
+						if slices.Contains(made, row.ID) {
+							found = append(found, row.ID)
+						}
 					}
 				}
-				if page.NextCursor == nil {
-					break
-				}
-				raw, err := base64.RawURLEncoding.DecodeString(*page.NextCursor)
-				require.NoError(t, err)
-				require.NotContains(t, string(raw), page.Items[0].Name)
-				require.Contains(t, string(raw), page.Items[0].ID.String())
-				body["cursor"] = *page.NextCursor
-			}
-			require.Equal(t, wanted, found)
-		})
+				require.Equal(t, want, found)
+			})
+		}
 	}
 }
 
-func TestThePeopleShow20RowsByDefault(t *testing.T) {
+func reversed(ids []uuid.UUID) []uuid.UUID {
+	out := slices.Clone(ids)
+	slices.Reverse(out)
+	return out
+}
+
+func TestThePeopleShow20RowsByDefaultAndTheTrueTotal(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
 	companyID := a.NewCompany(t)
@@ -84,11 +88,17 @@ func TestThePeopleShow20RowsByDefault(t *testing.T) {
 	for i := range 20 {
 		namedHolder(t, a, fmt.Sprintf("Orang %02d", i), companyID, role)
 	}
+	who := watcher(t, a, peopleHR(t, a, companyID))
 
-	page := peopleHR(t, a, companyID).search(t, a, fields{})
-
+	page := who.search(t, a, fields{})
 	require.Len(t, page.Items, 20)
-	require.NotNil(t, page.NextCursor)
+	require.Equal(t, []int{21, 1, 20}, []int{page.Total, page.Page, page.Limit})
+	require.Equal(t, []string{"Zz Pengamat"}, namesOf(who.search(t, a, fields{"page": 2})))
+	// AC10: a page after the last one has the true total.
+	after := who.search(t, a, fields{"page": 3})
+	require.Equal(t, peoplePage{Items: []personRow{}, Total: 21, Page: 3, Limit: 20}, after)
+	// The total follows the filter.
+	require.Equal(t, 1, who.search(t, a, fields{"q": "Orang 07", "limit": 1}).Total)
 }
 
 // BR17, S05: a Company sees the people with a Jabatan here. A row names no other Company and no Group role.
@@ -166,20 +176,22 @@ func TestAWrongSearchIsRefusedAtItsField(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
 	who := peopleGroup(t, a)
-	other := base64.RawURLEncoding.EncodeToString([]byte(`{"s":"name","v":"","i":"` + uuid.NewV7().String() + `"}`))
 
 	for name, test := range map[string]struct {
 		body fields
 		path string
 	}{
-		"no cursor":          {fields{"cursor": "bukan"}, "cursor"},
-		"an unknown Account": {fields{"cursor": other}, "cursor"},
-		"a page of nothing":  {fields{"limit": -1}, "limit"},
-		"a large page":       {fields{"limit": 101}, "limit"},
-		"another state":      {fields{"access": "lain"}, "access"},
-		"a long text":        {fields{"q": string(make([]byte, 65))}, "q"},
-		"a zero":             {fields{"q": "a\x00"}, "q"},
-		"another field":      {fields{"email": "a@b.test"}, "email"},
+		"the old cursor":    {fields{"cursor": "bukan"}, "cursor"},
+		"a page before 1":   {fields{"page": -1}, "page"},
+		"a far page":        {fields{"page": 1001}, "page"},
+		"an unknown sort":   {fields{"sort": "email"}, "sort"},
+		"SQL as a sort":     {fields{"sort": "name; DROP TABLE accounts"}, "sort"},
+		"a page of nothing": {fields{"limit": -1}, "limit"},
+		"a large page":      {fields{"limit": 101}, "limit"},
+		"another state":     {fields{"access": "lain"}, "access"},
+		"a long text":       {fields{"q": string(make([]byte, 65))}, "q"},
+		"a zero":            {fields{"q": "a\x00"}, "q"},
+		"another field":     {fields{"email": "a@b.test"}, "email"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			res := who.send(t, a, http.MethodPost, groupPeople+"/search", test.body)

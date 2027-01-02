@@ -34,7 +34,6 @@ var (
 	errSamePassword  = errors.New("new password equals the current one")
 
 	// The people of the HR app.
-	errBadCursor        = errors.New("cursor names no place in the list")
 	errStaleVersion     = errors.New("account changed since it was read")
 	errEmailTaken       = errors.New("email belongs to another account")
 	errNameFromEmployee = errors.New("name comes from the employee")
@@ -144,8 +143,6 @@ func toAPIError(err error) error {
 // error.
 func toPeopleError(err error) *apierror.ErrorBody {
 	switch {
-	case errors.Is(err, errBadCursor):
-		return apierror.ValidationFailed(apierror.Detail{Path: "cursor", Code: "invalid", Message: "nilai tidak valid"})
 	case errors.Is(err, errStaleVersion):
 		return apierror.StaleVersion()
 	case errors.Is(err, errEmailTaken):

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
 )
 
 // File is a CSV answer of Huma.
@@ -14,6 +16,14 @@ type File struct {
 	ContentDisposition string `header:"Content-Disposition"`
 	ContentLength      string `header:"Content-Length"`
 	Body               []byte
+}
+
+// FileResponses documents the CSV answer of an operation.
+func FileResponses() map[string]*huma.Response {
+	return map[string]*huma.Response{"200": {
+		Description: "The CSV file",
+		Content:     map[string]*huma.MediaType{"text/csv": {Schema: &huma.Schema{Type: huma.TypeString}}},
+	}}
 }
 
 // NewFile writes the whole file before the first byte leaves the API: a stream that breaks looks like a short file. The

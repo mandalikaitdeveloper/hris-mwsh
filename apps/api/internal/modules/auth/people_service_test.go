@@ -2,10 +2,13 @@ package auth_test
 
 import (
 	"context"
+	"net/netip"
+	"os"
 	"testing"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 
 	"hris/api/internal/modules/auth"
@@ -15,6 +18,8 @@ import (
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/permission"
+	"hris/api/internal/platform/ratelimit"
+	"hris/api/internal/platform/report"
 	"hris/api/internal/platform/testkit"
 )
 
@@ -61,7 +66,7 @@ func TestThePeopleOfTwoCompaniesStayApart(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			svc := peopleService(pool)
 
-			page, err := svc.SearchAccounts(t.Context(), sari, auth.AccountSearch{Q: "i", Limit: 20})
+			page, err := svc.SearchAccounts(t.Context(), sari, auth.AccountSearch{AccountFilter: auth.AccountFilter{Q: "i"}, Page: 1, Limit: 20})
 			require.NoError(t, err)
 			var ids []uuid.UUID
 			for _, row := range page.Items {
@@ -120,7 +125,7 @@ func TestTheStatementsOfThePeopleListDoNotGrowWithTheRows(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			count := func(rows int) int64 {
 				return testkit.CountStatements(t.Context(), func(ctx context.Context) {
-					found, err := list(ctx, auth.AccountSearch{Q: "orang", Limit: rows})
+					found, err := list(ctx, auth.AccountSearch{AccountFilter: auth.AccountFilter{Q: "orang"}, Page: 1, Limit: rows})
 					require.NoError(t, err)
 					require.Equal(t, rows, found)
 				})
@@ -188,4 +193,36 @@ func TestTheStatementsOfTheSetupSummaryAreFixedPerCompany(t *testing.T) {
 	require.Positive(t, one-none)
 	require.Equal(t, one-none, two-one)
 	require.Equal(t, 8*(one-none), count()-two)
+}
+
+// T09, D09: a report costs the same for 1 and 31 rows.
+func TestTheStatementsOfAReportOfPeopleDoNotGrowWithTheRows(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	companyID := a.NewCompany(t)
+	role := a.NewCompanyRole(t, companyID)
+	settings, err := redis.ParseURL(os.Getenv("REDIS_TEST_URL"))
+	require.NoError(t, err)
+	cache := redis.NewClient(settings)
+	t.Cleanup(func() { require.NoError(t, cache.Close()) })
+	companies := company.New(company.Deps{Pool: a.App})
+	svc := auth.New(auth.Deps{
+		Pool: a.App, Companies: companies, Employees: employee.New(),
+		Organization: organization.New(organization.Deps{Pool: a.App, Companies: companies}),
+		Reports:      report.NewMaker(a.App, ratelimit.New(cache, []byte(uuid.NewV7().String()))),
+	})
+	sari := companyActor(t, a, companyID, permission.AccountRead, permission.AccountExport)
+	count := func(rows int) int64 {
+		return testkit.CountStatements(t.Context(), func(ctx context.Context) {
+			table, err := auth.ReportAccounts(svc, ctx, sari, netip.MustParseAddr("203.0.113.1"), auth.ActionPeopleExported, auth.AccountReport{})
+			require.NoError(t, err)
+			require.Len(t, table.Rows, rows)
+		})
+	}
+
+	one := count(1)
+	for range 30 {
+		namedHolder(t, a, "Budi", companyID, role)
+	}
+	require.Equal(t, one, count(31))
 }
