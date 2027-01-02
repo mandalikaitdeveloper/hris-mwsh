@@ -230,3 +230,56 @@ func writeError(err error) error {
 	}
 	return err
 }
+
+func regionsByPostalCodes(ctx context.Context, tx pgx.Tx, codes []string) ([]store.RegionsByPostalCodesRow, error) {
+	rows, err := store.New(tx).RegionsByPostalCodes(ctx, codes)
+	if err != nil {
+		return nil, fmt.Errorf("list regions of postal codes: %w", err)
+	}
+	return rows, nil
+}
+
+// matchKeys returns, for each row in its order, the code and the name as the unique indexes compare them, and the
+// Location that has each one. sqlc cannot type unnest of two arrays with their order.
+func matchKeys(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, codes, names []string) ([]importKey, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT upper(sent.code), lower(sent.name), by_code.id, by_name.id
+		FROM unnest(@codes::text[], @names::text[]) WITH ORDINALITY AS sent(code, name, ord)
+			LEFT JOIN locations by_code ON by_code.company_id = @company_id AND upper(by_code.code) = upper(sent.code)
+			LEFT JOIN locations by_name ON by_name.company_id = @company_id AND lower(by_name.name) = lower(sent.name)
+		ORDER BY sent.ord`, pgx.NamedArgs{"company_id": companyID, "codes": codes, "names": names})
+	if err != nil {
+		return nil, fmt.Errorf("match import rows: %w", err)
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[importKey])
+	if err != nil {
+		return nil, fmt.Errorf("match import rows: %w", err)
+	}
+	return found, nil
+}
+
+// locationsByIDs reads the Locations that have the code of a row.
+func locationsByIDs(
+	ctx context.Context, tx pgx.Tx, companyID uuid.UUID, keys []importKey,
+) (map[uuid.UUID]store.GetLocationRow, error) {
+	ids := []uuid.UUID{}
+	for _, key := range keys {
+		if key.CodeID != nil {
+			ids = append(ids, *key.CodeID)
+		}
+	}
+	rows, err := store.New(tx).GetLocationsByIDs(ctx, store.GetLocationsByIDsParams{CompanyID: companyID, Ids: ids})
+	if err != nil {
+		return nil, fmt.Errorf("get locations of an import: %w", err)
+	}
+	return byID(rows), nil
+}
+
+// countAll counts the Locations of the Company, also the inactive ones (BR27).
+func countAll(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (int64, error) {
+	count, err := store.New(tx).CountLocations(ctx, companyID)
+	if err != nil {
+		return 0, fmt.Errorf("count locations: %w", err)
+	}
+	return count, nil
+}

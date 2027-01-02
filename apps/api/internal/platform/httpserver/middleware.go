@@ -136,8 +136,21 @@ func withLimits(next http.Handler) http.Handler {
 		_ = connection.SetWriteDeadline(time.Now().Add(writeTimeout)) // a test recorder has none
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
-		next.ServeHTTP(w, r.WithContext(ctx))
+		inner := r.WithContext(ctx)
+		defer removeUploads(inner)
+		next.ServeHTTP(w, inner)
 	})
+}
+
+// removeUploads deletes the temporary files of a multipart body. net/http does this for its own request only, and the
+// handler gets a copy of it.
+func removeUploads(r *http.Request) {
+	if r.MultipartForm == nil {
+		return
+	}
+	if err := r.MultipartForm.RemoveAll(); err != nil {
+		slog.WarnContext(r.Context(), "remove upload files", "request_id", apierror.RequestID(r.Context()), "error", err)
+	}
 }
 
 // withErrorBody gives the plain-text 404 and 405 of ServeMux the common error body.

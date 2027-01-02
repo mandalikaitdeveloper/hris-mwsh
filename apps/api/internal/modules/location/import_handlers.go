@@ -2,6 +2,9 @@ package location
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"log/slog"
 	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -13,7 +16,7 @@ import (
 )
 
 // The operations of the CSV import, in /hr/locations/imports and /hr/group/locations/imports. The contract is locked
-// before the code (docs/plans/2027-01-02-location-import.md, N11): each handler checks its key, then answers 503.
+// before the code (docs/plans/2027-01-02-location-import.md, N11): the start answers 503 until it is built.
 
 type uploadImportInput struct {
 	RawBody huma.MultipartFormFiles[locationImportForm]
@@ -50,18 +53,20 @@ func (h *handlers) importColumns(ctx context.Context, _ *struct{}) (*importColum
 	return &importColumnsOutput{Body: LocationImportColumnList{Items: importColumns(false)}}, nil
 }
 
-func (h *handlers) uploadImport(ctx context.Context, _ *uploadImportInput) (*importOutput, error) {
-	if err := actor.From(ctx).Require(permission.LocationImport); err != nil {
+func (h *handlers) uploadImport(ctx context.Context, in *uploadImportInput) (*importOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	return upload(ctx, caller, in, h.svc.UploadImport)
 }
 
-func (h *handlers) getImport(ctx context.Context, _ *importIDInput) (*importOutput, error) {
-	if err := actor.From(ctx).Require(permission.LocationImport); err != nil {
+func (h *handlers) getImport(ctx context.Context, in *importIDInput) (*importOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	return answerImport(h.svc.Import(ctx, caller, in.ID))
 }
 
 func (h *handlers) startImport(ctx context.Context, _ *startImportInput) (*importOutput, error) {
@@ -92,18 +97,20 @@ func (h *handlers) importColumnsGroup(ctx context.Context, _ *struct{}) (*import
 	return &importColumnsOutput{Body: LocationImportColumnList{Items: importColumns(true)}}, nil
 }
 
-func (h *handlers) uploadImportGroup(ctx context.Context, _ *uploadImportInput) (*importOutput, error) {
-	if err := actor.From(ctx).Require(permission.LocationSetupImport); err != nil {
+func (h *handlers) uploadImportGroup(ctx context.Context, in *uploadImportInput) (*importOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationSetupImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	return upload(ctx, caller, in, h.svc.UploadGroupImport)
 }
 
-func (h *handlers) getImportGroup(ctx context.Context, _ *importIDInput) (*importOutput, error) {
-	if err := actor.From(ctx).Require(permission.LocationSetupImport); err != nil {
+func (h *handlers) getImportGroup(ctx context.Context, in *importIDInput) (*importOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationSetupImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	return answerImport(h.svc.GroupImport(ctx, caller, in.ID))
 }
 
 func (h *handlers) startImportGroup(ctx context.Context, _ *startImportInput) (*importOutput, error) {
@@ -118,4 +125,33 @@ func (h *handlers) importRowsGroup(ctx context.Context, _ *importIDInput) (*repo
 		return nil, err
 	}
 	return nil, apierror.Overloaded()
+}
+
+// upload reads the file of the form and gives it to the service of the mode. A file above 1 MB is refused before it is
+// read, also when the frame of the form is small enough.
+func upload(
+	ctx context.Context, caller actor.Actor, in *uploadImportInput,
+	check func(context.Context, actor.Actor, []byte) (LocationImportDTO, error),
+) (*importOutput, error) {
+	file := in.RawBody.Data().File
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.WarnContext(ctx, "close import file", "request_id", apierror.RequestID(ctx), "error", err)
+		}
+	}()
+	if file.Size > maxFileBytes {
+		return nil, toAPIError(ErrFileTooLarge)
+	}
+	raw, err := io.ReadAll(file)
+	if err != nil {
+		return nil, toAPIError(fmt.Errorf("read upload: %w", err))
+	}
+	return answerImport(check(ctx, caller, raw))
+}
+
+func answerImport(found LocationImportDTO, err error) (*importOutput, error) {
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return &importOutput{Body: found}, nil
 }

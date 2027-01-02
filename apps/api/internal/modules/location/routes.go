@@ -2,6 +2,7 @@ package location
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -9,6 +10,10 @@ import (
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/report"
 )
+
+// uploadReadTimeout is the time to receive a file. Huma gives 5 seconds, which 1 MB on a slow line can pass; the
+// request itself ends after 30 seconds.
+const uploadReadTimeout = 20 * time.Second
 
 // Register adds the operations of the module. The route group and the handler check the key of each one (S01, H08).
 func Register(r actor.Routes, svc *Service) {
@@ -188,10 +193,11 @@ func registerImports(r actor.Routes, h *handlers, tags []string) {
 		Summary:       "Upload and check a CSV file",
 		DefaultStatus: http.StatusCreated,
 		// 1 MB of file and 16 KB for the frame of the form (BR27, S06).
-		MaxBodyBytes: 1<<20 + 16<<10,
-		RequestBody:  sent,
-		Extensions:   map[string]any{"x-permission": permission.LocationImport},
-		Errors:       []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
+		MaxBodyBytes:    maxFileBytes + 16<<10,
+		BodyReadTimeout: uploadReadTimeout,
+		RequestBody:     sent,
+		Extensions:      map[string]any{"x-permission": permission.LocationImport},
+		Errors:          []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
 	}, h.uploadImport)
 	sent.Required = true
 	huma.Register(r.HR, huma.Operation{
@@ -239,10 +245,11 @@ func registerGroupImports(r actor.Routes, h *handlers, tags []string) {
 		Summary:       "Upload and check a CSV file for the Group",
 		DefaultStatus: http.StatusCreated,
 		// 1 MB of file and 16 KB for the frame of the form (BR27, S06).
-		MaxBodyBytes: 1<<20 + 16<<10,
-		RequestBody:  sentGroup,
-		Extensions:   map[string]any{"x-permission": permission.LocationSetupImport},
-		Errors:       []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
+		MaxBodyBytes:    maxFileBytes + 16<<10,
+		BodyReadTimeout: uploadReadTimeout,
+		RequestBody:     sentGroup,
+		Extensions:      map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:          []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
 	}, h.uploadImportGroup)
 	sentGroup.Required = true
 	huma.Register(r.Group, huma.Operation{

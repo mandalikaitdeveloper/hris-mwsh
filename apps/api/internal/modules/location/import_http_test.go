@@ -5,12 +5,11 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"mime/multipart"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/redis/go-redis/v9"
@@ -23,25 +22,6 @@ import (
 
 // uploadLimit is the largest request of an upload: 1 MB of file and 16 KB for the frame of the form (BR27).
 const uploadLimit = 1<<20 + 16<<10
-
-// upload sends a multipart request, which testkit cannot build, through the real router.
-func upload(t *testing.T, handler http.Handler, path, token, companyID string, size int) testkit.Response {
-	t.Helper()
-	var form bytes.Buffer
-	writer := multipart.NewWriter(&form)
-	part, err := writer.CreateFormFile("file", "lokasi.csv")
-	require.NoError(t, err)
-	_, err = part.Write(bytes.Repeat([]byte("a"), size))
-	require.NoError(t, err)
-	require.NoError(t, writer.Close())
-	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, &form)
-	r.Header.Set("Content-Type", writer.FormDataContentType())
-	r.Header.Set("Authorization", "Bearer "+token)
-	r.Header.Set("X-Company-Id", companyID)
-	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
-	return testkit.Response{Status: w.Code, Header: w.Header(), Body: w.Body.Bytes()}
-}
 
 func newUploadHandler(t *testing.T, kit *testkit.DB) http.Handler {
 	t.Helper()
@@ -56,27 +36,20 @@ func newUploadHandler(t *testing.T, kit *testkit.DB) http.Handler {
 	return wired.Handler
 }
 
-// Until the import is built, each operation answers 503 to a person who holds the key. The key is checked first, as
-// TestEachOperationOpensWithItsKeyOnly shows.
-func TestEachImportOperationIsNotBuiltYet(t *testing.T) {
+// The start is not built yet (T4): it answers 503 to a person who holds the key, which the access table checks first.
+func TestTheStartOfAnImportIsNotBuiltYet(t *testing.T) {
 	inBothModes(t, func(t *testing.T, m mode) {
 		kit := testkit.NewApp(t)
 		ptA := kit.NewCompany(t)
 		who := m.signIn(t, kit, ptA, m.imports)
-		handler := newUploadHandler(t, kit.DB)
 
 		for _, one := range importAccess(m) {
-			if one.path == "/template" || one.path == "/columns" {
+			if !strings.HasSuffix(one.path, "/start") {
 				continue
 			}
-			var res testkit.Response
-			if one.method == http.MethodPost && one.path == "" {
-				res = upload(t, handler, m.importBase, who.Token, ptA.String(), 10)
-			} else {
-				res = kit.Do(t, testkit.Request{
-					Method: one.method, Path: m.importBase + one.path, Token: who.Token, CompanyID: ptA, Body: one.body,
-				})
-			}
+			res := kit.Do(t, testkit.Request{
+				Method: one.method, Path: m.importBase + one.path, Token: who.Token, CompanyID: ptA, Body: one.body,
+			})
 			testkit.RequireError(t, res, http.StatusServiceUnavailable, apierror.CodeUnavailable)
 		}
 	})
@@ -90,10 +63,8 @@ func TestAnUploadAboveItsLimitIsTooLarge(t *testing.T) {
 		who := m.signIn(t, kit, ptA, m.imports)
 		handler := newUploadHandler(t, kit.DB)
 
-		testkit.RequireError(t, upload(t, handler, m.importBase, who.Token, ptA.String(), uploadLimit),
+		testkit.RequireError(t, uploadBytes(t, handler, m.importBase, who.Token, ptA.String(), bytes.Repeat([]byte("a"), uploadLimit)),
 			http.StatusRequestEntityTooLarge, apierror.CodePayloadTooLarge)
-		testkit.RequireError(t, upload(t, handler, m.importBase, who.Token, ptA.String(), 1<<20),
-			http.StatusServiceUnavailable, apierror.CodeUnavailable)
 	})
 }
 

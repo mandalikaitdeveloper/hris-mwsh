@@ -38,7 +38,7 @@ type checkedRow struct {
 // checkedSheet is the outcome of the rows of one Company. Each wrong row counts once, as wrong for each choice or as
 // wrong with update only.
 type checkedSheet struct {
-	Rows                                 []checkedRow
+	Rows                                []checkedRow
 	New, Existing, Wrong, WrongOnUpdate int
 }
 
