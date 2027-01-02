@@ -22,7 +22,10 @@ type body = map[string]any
 type mode struct {
 	name                string
 	read, write, delete permission.Key
+	imports             permission.Key
 	base                func(companyID uuid.UUID) string
+	// importBase is the address of the imports, which names no Company in either mode.
+	importBase string
 	// signIn opens a session that holds the keys of this mode and can work in the Company.
 	signIn func(t *testing.T, app *testkit.App, companyID uuid.UUID, keys ...permission.Key) testkit.Session
 }
@@ -31,6 +34,7 @@ var companyMode = mode{
 	name: "Company mode",
 	read: permission.LocationRead, write: permission.LocationWrite, delete: permission.LocationDelete,
 	base: func(uuid.UUID) string { return "/hr/locations" },
+	imports: permission.LocationImport, importBase: "/hr/locations/imports",
 	signIn: func(t *testing.T, app *testkit.App, companyID uuid.UUID, keys ...permission.Key) testkit.Session {
 		t.Helper()
 		return app.HR(t, companyID, keys...)
@@ -41,6 +45,7 @@ var groupMode = mode{
 	name: "Group mode",
 	read: permission.LocationSetupRead, write: permission.LocationSetupWrite, delete: permission.LocationSetupDelete,
 	base: func(companyID uuid.UUID) string { return "/hr/group/companies/" + companyID.String() + "/locations" },
+	imports: permission.LocationSetupImport, importBase: "/hr/group/locations/imports",
 	signIn: func(t *testing.T, app *testkit.App, _ uuid.UUID, keys ...permission.Key) testkit.Session {
 		t.Helper()
 		return app.Group(t, keys...)

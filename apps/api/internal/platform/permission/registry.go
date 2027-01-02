@@ -15,9 +15,11 @@ const (
 	LocationRead        Key = "location:read"
 	LocationWrite       Key = "location:write"
 	LocationDelete      Key = "location:delete"
+	LocationImport      Key = "location:import"
 	LocationSetupRead   Key = "location_setup:read"
 	LocationSetupWrite  Key = "location_setup:write"
 	LocationSetupDelete Key = "location_setup:delete"
+	LocationSetupImport Key = "location_setup:import"
 )
 
 // The keys of the module organization (docs/modules/organization/README.md).
@@ -78,6 +80,7 @@ const (
 	labelGrant  = "Atur hak akses"
 	labelAccess = "Tautan akses"
 	labelExport = "Unduh dan cetak"
+	labelImport = "Impor"
 
 	helpAccess       = "Membuat tautan akses dan mengakhiri semua akses orang lain."
 	helpExport       = "Mengunduh daftar sebagai CSV dan mencetaknya."
@@ -112,6 +115,10 @@ var entries = []Entry{
 	{LocationDelete, Def{
 		Scope: Company, Module: moduleLocation, Level: LevelAction, Label: labelDelete, Requires: []Key{LocationRead},
 		Help: "Menghapus Lokasi yang tidak dipakai.",
+	}},
+	{LocationImport, Def{
+		Scope: Company, Module: moduleLocation, Level: LevelAction, Label: labelImport, Requires: []Key{LocationRead},
+		Help: "Menambah dan mengubah banyak Lokasi dari satu berkas CSV.",
 	}},
 	{AccountRead, Def{
 		Scope: Company, Module: modulePeople, Level: LevelRead, Label: labelRead, References: []Reference{RefCompanyRole},
@@ -173,6 +180,10 @@ var entries = []Entry{
 	{LocationSetupDelete, Def{
 		Scope: Group, Module: moduleLocation, Level: LevelAction, Label: labelDelete, Requires: []Key{LocationSetupRead},
 		Help: "Menghapus Lokasi yang tidak dipakai.",
+	}},
+	{LocationSetupImport, Def{
+		Scope: Group, Module: moduleLocation, Level: LevelAction, Label: labelImport, Requires: []Key{LocationSetupRead},
+		Help: "Menambah dan mengubah Lokasi banyak Perusahaan dari satu berkas CSV.",
 	}},
 	{AccountSetupRead, Def{
 		Scope: Group, Module: modulePeople, Level: LevelRead, Label: labelRead, References: []Reference{RefCompany, RefCompanyRole},

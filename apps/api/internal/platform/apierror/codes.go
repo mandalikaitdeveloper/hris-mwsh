@@ -13,6 +13,7 @@ const (
 	CodeDivisionCycle         Code = "division_cycle"
 	CodeEmailTaken            Code = "email_taken"
 	CodeIdempotencyInProgress Code = "idempotency_in_progress"
+	CodeImportHasErrors       Code = "import_has_errors"
 	CodeIdempotencyKeyReused  Code = "idempotency_key_reused"
 	CodeInUse                 Code = "in_use"
 	CodeInternal              Code = "internal"
@@ -43,6 +44,7 @@ var codes = []any{
 	CodeEmailTaken,
 	CodeIdempotencyInProgress,
 	CodeIdempotencyKeyReused,
+	CodeImportHasErrors,
 	CodeInUse,
 	CodeInternal,
 	CodeInvalidCredentials,

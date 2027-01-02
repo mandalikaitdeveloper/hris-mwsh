@@ -12,6 +12,7 @@ export const ERROR_TEXT = {
     email_taken: "Email ini tidak dapat dipakai. Periksa kembali, atau hubungi HR Grup.",
     idempotency_in_progress: "Penyimpanan sebelumnya masih diproses. Tunggu sebentar, lalu coba lagi.",
     idempotency_key_reused: "Isian berbeda dari pengiriman sebelumnya. Tutup formulir ini, lalu buka lagi.",
+    import_has_errors: "Berkas belum bisa diimpor. Perbaiki baris yang salah, lalu unggah lagi.",
     in_use: "Data ini masih dipakai oleh data lain. Lepaskan dahulu, lalu coba lagi.",
     internal: "Terjadi kendala di sistem. Coba lagi.",
     invalid_credentials: "Nama pengguna atau kata sandi salah. Coba lagi.",

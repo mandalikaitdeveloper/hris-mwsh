@@ -7,6 +7,7 @@ import (
 
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/permission"
+	"hris/api/internal/platform/report"
 )
 
 // Register adds the operations of the module. The route group and the handler check the key of each one (S01, H08).
@@ -16,6 +17,8 @@ func Register(r actor.Routes, svc *Service) {
 	registerCompany(r, h, tags)
 	registerGroup(r, h, tags)
 	registerHelpers(r, h, tags)
+	registerImports(r, h, tags)
+	registerGroupImports(r, h, tags)
 }
 
 // registerHelpers adds the search of an address and of a region, and the address of a point, in both modes. The Group ones have the
@@ -160,4 +163,106 @@ func registerGroup(r actor.Routes, h *handlers, tags []string) {
 		Extensions:    map[string]any{"x-permission": permission.LocationSetupDelete},
 		Errors:        []int{401, 403, 404, 409, 422, 504},
 	}, h.removeGroup)
+}
+
+// registerImports adds the CSV import of the Company (docs/modules/location/api.md → Import).
+func registerImports(r actor.Routes, h *handlers, tags []string) {
+	const base = "/locations/imports"
+	// Huma marks a multipart body as optional, and the generated client needs it as required.
+	sent := &huma.RequestBody{}
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "get-location-import-template", Method: http.MethodGet, Path: base + "/template", Tags: tags,
+		Summary:    "Get the CSV template of the import",
+		Responses:  report.FileResponses(),
+		Extensions: map[string]any{"x-permission": permission.LocationImport},
+		Errors:     []int{401, 403},
+	}, h.importTemplate)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "list-location-import-columns", Method: http.MethodGet, Path: base + "/columns", Tags: tags,
+		Summary:    "List the columns of the template",
+		Extensions: map[string]any{"x-permission": permission.LocationImport},
+		Errors:     []int{401, 403},
+	}, h.importColumns)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "upload-location-import", Method: http.MethodPost, Path: base, Tags: tags,
+		Summary:    "Upload and check a CSV file",
+		DefaultStatus: http.StatusCreated,
+		// 1 MB of file and 16 KB for the frame of the form (BR27, S06).
+		MaxBodyBytes: 1<<20 + 16<<10,
+		RequestBody:  sent,
+		Extensions: map[string]any{"x-permission": permission.LocationImport},
+		Errors:     []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
+	}, h.uploadImport)
+	sent.Required = true
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "get-location-import", Method: http.MethodGet, Path: base + "/{import_id}", Tags: tags,
+		Summary:    "Get the status, the counts, and the first wrong rows of an import",
+		Extensions: map[string]any{"x-permission": permission.LocationImport},
+		Errors:     []int{401, 403, 404, 504},
+	}, h.getImport)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "start-location-import", Method: http.MethodPost, Path: base + "/{import_id}/start", Tags: tags,
+		Summary:    "Start an import",
+		DefaultStatus: http.StatusAccepted,
+		Extensions: map[string]any{"x-permission": permission.LocationImport},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.startImport)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "get-location-import-rows", Method: http.MethodGet, Path: base + "/{import_id}/rows", Tags: tags,
+		Summary:    "Get all rows of the file with their reasons as CSV",
+		Responses:  report.FileResponses(),
+		Extensions: map[string]any{"x-permission": permission.LocationImport},
+		Errors:     []int{401, 403, 404, 504},
+	}, h.importRows)
+}
+
+// registerGroupImports adds the import for the Group. Setup reason: one file prepares several Companies (ADR 0008).
+func registerGroupImports(r actor.Routes, h *handlers, tags []string) {
+	const base = "/locations/imports"
+	// Huma marks a multipart body as optional, and the generated client needs it as required.
+	sentGroup := &huma.RequestBody{}
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-group-location-import-template", Method: http.MethodGet, Path: base + "/template", Tags: tags,
+		Summary:    "Get the CSV template of the import for the Group",
+		Responses:  report.FileResponses(),
+		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:     []int{401, 403},
+	}, h.importTemplateGroup)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "list-group-location-import-columns", Method: http.MethodGet, Path: base + "/columns", Tags: tags,
+		Summary:    "List the columns of the template for the Group",
+		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:     []int{401, 403},
+	}, h.importColumnsGroup)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "upload-group-location-import", Method: http.MethodPost, Path: base, Tags: tags,
+		Summary:    "Upload and check a CSV file for the Group",
+		DefaultStatus: http.StatusCreated,
+		// 1 MB of file and 16 KB for the frame of the form (BR27, S06).
+		MaxBodyBytes: 1<<20 + 16<<10,
+		RequestBody:  sentGroup,
+		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:     []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
+	}, h.uploadImportGroup)
+	sentGroup.Required = true
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-group-location-import", Method: http.MethodGet, Path: base + "/{import_id}", Tags: tags,
+		Summary:    "Get the status, the counts, and the first wrong rows of an import for the Group",
+		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:     []int{401, 403, 404, 504},
+	}, h.getImportGroup)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "start-group-location-import", Method: http.MethodPost, Path: base + "/{import_id}/start", Tags: tags,
+		Summary:    "Start an import for the Group",
+		DefaultStatus: http.StatusAccepted,
+		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+	}, h.startImportGroup)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "get-group-location-import-rows", Method: http.MethodGet, Path: base + "/{import_id}/rows", Tags: tags,
+		Summary:    "Get all rows of the file with their reasons as CSV for the Group",
+		Responses:  report.FileResponses(),
+		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:     []int{401, 403, 404, 504},
+	}, h.importRowsGroup)
 }
