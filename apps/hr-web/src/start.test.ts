@@ -37,7 +37,8 @@ async function refusesFrame(path: string) {
     expect(headers.get("content-security-policy")).toMatch(/script-src 'self'/);
     expect(headers.get("cache-control")).toBe("no-store");
     expect(headers.get("cross-origin-opener-policy")).toBe("same-origin");
-    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(), microphone=()");
+    // "Lokasi Saat Ini" of a Location reads the position of the own device (BR29). Camera and microphone stay closed.
+    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(self), microphone=()");
     expect(headers.get("referrer-policy")).toBe("no-referrer");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("x-app-build")).toBeTruthy();

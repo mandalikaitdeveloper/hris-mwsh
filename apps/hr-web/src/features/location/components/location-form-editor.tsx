@@ -26,6 +26,7 @@ import { locationCalls, locationsLink } from "../location.mode";
 import { locationKeys } from "../location.queries";
 import { fieldsOf, type LocationFields, locationForm } from "../location.schema";
 import type { LocationRecord, Region } from "../location.server";
+import { CurrentPosition } from "./current-position";
 import { LocationActions } from "./location-actions";
 import type { LocationFormProps } from "./location-form";
 import { LocationCards } from "./location-form-cards";
@@ -267,13 +268,26 @@ export function LocationEditor(props: Props) {
                         }
                         point={
                             <>
-                                <PlaceSearch place={place} address={address} region={region} onPoint={setPoint} />
-                                {map?.({
-                                    point: shown,
-                                    radius: shown ? radiusOf(point.radius_m) : null,
-                                    readOnly,
-                                    onPoint: setPoint,
-                                })}
+                                <PlaceSearch
+                                    place={place}
+                                    address={address}
+                                    region={region}
+                                    onPoint={setPoint}
+                                    actions={
+                                        <CurrentPosition
+                                            pointKey={`${point.latitude},${point.longitude}`}
+                                            saving={readOnly}
+                                            onPoint={setPoint}
+                                        />
+                                    }
+                                >
+                                    {map?.({
+                                        point: shown,
+                                        radius: shown ? radiusOf(point.radius_m) : null,
+                                        readOnly,
+                                        onPoint: setPoint,
+                                    })}
+                                </PlaceSearch>
                                 <LocationPointFields
                                     control={control}
                                     latitude={point.latitude}

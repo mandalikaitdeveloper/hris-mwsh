@@ -269,6 +269,19 @@ describe("the point (BR5, BR6)", () => {
         expect(slot.radius).toBe(250);
     });
 
+    test("Lokasi Saat Ini writes 6 decimals into the point", async () => {
+        const getCurrentPosition = vi.fn((done: (position: object) => void) =>
+            done({ coords: { latitude: -6.1753924, longitude: 106.8271528, accuracy: 35 } }),
+        );
+        Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+        const { user } = await open();
+        await user.click(await button("Lokasi Saat Ini"));
+        expect(value("Latitude")).toBe("-6.175392");
+        expect(value("Longitude")).toBe("106.827153");
+        screen.getByText(/akurasi sekitar 35 meter/);
+        Reflect.deleteProperty(navigator, "geolocation");
+    });
+
     test("Hapus Titik clears both and the radius, and the focus returns to Latitude", async () => {
         const { user } = await open({ record: { ...RECORD, point: { ...PLACE, radius_m: 300 } } });
         await user.click(await button("Hapus Titik"));
@@ -284,7 +297,7 @@ describe("the point (BR5, BR6)", () => {
     test("a result of the search sets the point, not the address (AC13)", async () => {
         const { user } = await open();
         await user.type(field(/^Alamat/), "Jalan Contoh 9");
-        await user.click(await button("Cari di Peta"));
+        await user.click(await button("Cari"));
         await user.click(await button(PLACE.label));
         expect(value("Latitude")).toBe("-6.200000");
         expect(value(/^Alamat/)).toBe("Jalan Contoh 9");
@@ -295,7 +308,7 @@ describe("the point (BR5, BR6)", () => {
         server.addLocationFn.mockResolvedValue(RECORD);
         const { user } = await open();
         await fillNew(user);
-        await user.click(await button("Cari di Peta"));
+        await user.click(await button("Cari"));
         await screen.findByText("Pencarian alamat sedang tidak tersedia. Klik peta atau isi koordinat.");
         await user.click(await button("Tambah"));
         await waitFor(() => expect(server.addLocationFn).toHaveBeenCalled());
@@ -481,7 +494,9 @@ describe("a Location that the person only reads (DS-O03)", () => {
         expect(screen.queryByRole("combobox")).toBeNull();
         expect(screen.queryByRole("radio")).toBeNull();
         missing("Simpan");
-        missing("Cari di Peta");
+        missing("Cari");
+        missing("Lokasi Saat Ini");
+        expect(screen.queryByRole("textbox", { name: "Cari di Peta" })).toBeNull();
         missing("Hapus Titik");
         expect(cards()).toEqual(CARDS);
         expect(backLink()).toBeNull();
