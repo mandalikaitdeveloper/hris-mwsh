@@ -43,7 +43,7 @@ func execute(t *testing.T, kit *testkit.DB, sql string, args ...any) {
 var tables = []string{
 	"companies", "employees", "accounts", "account_employees", "divisions", "positions", "company_roles",
 	"company_role_keys", "account_company_roles", "group_roles", "group_role_keys", "account_group_roles", "sessions", "sign_in_challenges", "second_factors", "recovery_codes", "trusted_devices",
-	"access_links", "handoff_keys", "audit_logs",
+	"access_links", "handoff_keys", "locations", "audit_logs",
 }
 
 // snapshot is every row of every table, so a test sees any change, also an updated time.
@@ -401,7 +401,7 @@ func TestResetAccessGivesTheSeedPeopleTheFirstPasswordAndNothingElse(t *testing.
 	}
 	for _, table := range []string{
 		"companies", "employees", "account_employees", "divisions", "positions", "company_roles", "company_role_keys",
-		"account_company_roles", "group_roles", "group_role_keys", "account_group_roles",
+		"account_company_roles", "group_roles", "group_role_keys", "account_group_roles", "locations",
 	} {
 		require.Equal(t, before[table], after[table], table)
 	}

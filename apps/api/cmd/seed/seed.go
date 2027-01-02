@@ -53,6 +53,9 @@ func seed(ctx context.Context, owner *pgxpool.Pool, resetAccess bool) error {
 		if err := addStructure(ctx, tx, missing); err != nil {
 			return err
 		}
+		if err := addLocations(ctx, tx); err != nil {
+			return err
+		}
 		return addKeys(ctx, tx)
 	})
 }
@@ -198,6 +201,26 @@ func rolesOf(people []seedPerson) []seedCompanyRole {
 		roles = append(roles, person.roles...)
 	}
 	return roles
+}
+
+// addLocations makes the work locations. As with the structure, one Location is enough: then each one stays as
+// somebody left it, also a deleted one. A database that an earlier seed filled has none.
+func addLocations(ctx context.Context, tx pgx.Tx) error {
+	built, err := hasLocations(ctx, tx)
+	if err != nil || built {
+		return err
+	}
+	var made []uuid.UUID
+	for _, location := range seedLocations {
+		if err := insertLocation(ctx, tx, location); err != nil {
+			return err
+		}
+		made = append(made, location.id)
+	}
+	if err := setCompany(ctx, tx, uuid.Nil()); err != nil {
+		return err
+	}
+	return record(ctx, tx, "location.seeded", made)
 }
 
 // addKeys gives the roles with all keys each key of their scope, also one that a later module added.
