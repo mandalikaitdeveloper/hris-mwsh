@@ -1,15 +1,17 @@
+import "./zod-jitless"; // first: the upload functions below make schemas
 import { appErrorAdapter } from "@hris/web-core/app-error";
 import { errorBoundary, requestScope } from "@hris/web-core/request-scope";
 import { BUILD_HEADER, createServerFnFetch } from "@hris/web-core/server-fn-fetch";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
+import { uploadGroupImportFn, uploadImportFn } from "#/features/location/import/import.functions";
 import { appBuild } from "#/lib/app-build";
 import { env } from "#/server/env";
 
 const BODY_LIMIT = 64 * 1024;
 
 /** The only paths that may send more: the upload server functions, each by its `url`. `server.ts` still limits them. */
-const UPLOAD_PATHS: readonly string[] = [];
+const UPLOAD_PATHS: readonly string[] = [uploadImportFn.url, uploadGroupImportFn.url];
 
 /**
  * The server entry (`server.ts`) lets a body pass up to the size of an upload, so every other path stops here (S06). A

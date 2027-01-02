@@ -159,7 +159,7 @@ test("S06: only a path of the upload list may pass the limit, and without a quer
     expect(refusesBody(post("/_serverFn/test-upload", null), uploads)).toBe(false);
     expect(refusesBody(post("/_serverFn/test-upload-2", 1024 * 1024), uploads)).toBe(true);
     expect(refusesBody(post("/_serverFn/other?x=/_serverFn/test-upload", 1024 * 1024), uploads)).toBe(true);
-    // The list of the app is empty: the import adds its one path with its server function.
+    // A path that no upload function has is not in the list of the app.
     expect(refusesBody(post("/_serverFn/test-upload", 1024 * 1024))).toBe(true);
 });
 

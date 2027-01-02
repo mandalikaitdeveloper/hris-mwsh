@@ -28,6 +28,25 @@ export function createGuards<Allowed extends Operation>(session: () => SessionPo
                 }),
             );
 
+    /**
+     * The guard of an upload, whose input is a `FormData`: the field `context` holds the active context as JSON. It has
+     * no validator, so the form passes on as it is, and the validator of the server function reads the rest.
+     */
+    const uploadOperation = (name: Allowed) =>
+        createMiddleware({ type: "function" })
+            .middleware([requestScope])
+            .server(async ({ next, data, context: { requestId } }) => {
+                // reason: without a validator the type of the input is unknown here
+                const sent = (data as unknown as FormData).get("context");
+                return next({
+                    context: await authorize(session(), {
+                        requestId,
+                        context: activeContext.parse(JSON.parse(String(sent))),
+                        operation: name,
+                    }),
+                });
+            });
+
     /** For `/me/*`: the API takes the person and the Company from the session (S05). */
     const sessionOnly = createMiddleware({ type: "function" })
         .middleware([requestScope])
@@ -35,5 +54,5 @@ export function createGuards<Allowed extends Operation>(session: () => SessionPo
             next({ context: await authorize(session(), { requestId }) }),
         );
 
-    return { operation, sessionOnly };
+    return { operation, sessionOnly, uploadOperation };
 }
