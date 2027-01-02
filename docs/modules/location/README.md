@@ -88,7 +88,13 @@ A master of the places where Employees work. The employee record and attendance 
 - Practice: the decree gives a zone to whole provinces, so a province is enough to find the zone. No border data is needed.
 - Practice: the codes and names of the 38 provinces follow Kepmendagri 300.2.2-2138 of 2025
   (<https://github.com/cahyadsn/wilayah>, `db/wilayah.sql`, MIT, read 2027-01-02; a transcription). [Likely]
-- Recommendation: HR chooses the province, and the server takes the zone from it. HR can correct the zone. `geozone` only refuses a point
+- Practice: the same source has 514 regencies and cities, 7 285 districts, and 83 762 villages. Its sister list
+  (<https://github.com/cahyadsn/wilayah_kodepos>, MIT, read 2027-01-02) has a postal code for each village. Own count of both files: every code matches.
+- Practice: 10 632 postal codes exist. Half of them cover 6 or more villages, 125 cover more than one regency, and none covers two provinces. Other lists
+  sometimes name another code, for example for Sosromenduran. So a postal code narrows the choice, and HR can correct it.
+- Practice: a search result of OpenStreetMap is no source for the region. "Jalan Malioboro" came back with the district Depok, which is wrong.
+- Measured: the four tables with their search need 36 MB. A search takes 1 to 3 ms. A test database takes 0.1 s more.
+- Recommendation: HR finds the region in one search box, and the server takes the zone from its province. HR can correct the zone. `geozone` only refuses a point
   outside Indonesia. So the zone needs neither a point nor a map provider.
 
 ## Weak points of the request
@@ -99,7 +105,7 @@ A master of the places where Employees work. The employee record and attendance 
 3. A place without an Employee proves little. The assignment waits for the employee module.
 4. A radius check is weak evidence: the phone sends a claim, which a person can fake (`docs/conventions/privacy.md` section 5).
 
-5. An automatic zone from the point fails without a point. The required province solves it (BR7).
+5. An automatic zone from the point fails without a point. The required district solves it (BR7).
 6. A zone that HR corrects can be wrong. The form shows when it differs from the province, and the audit log names the changed field.
 
 ## Actors and permissions
@@ -127,7 +133,7 @@ text and the address of the server.
 | BR4 | A Location has one kind: Kantor, Outlet, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | planned |
 | BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | planned |
 | BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | planned |
-| BR7 | A Location has one of the 38 provinces. Without a chosen zone, the server takes the zone of the province | service, DB constraint | planned |
+| BR7 | A Location has a district (kecamatan). Its regency and province follow from it. Without a chosen zone, the server takes the zone of the province | service, DB constraint | planned |
 | BR8 | HR can correct the zone to WIB, WITA, or WIT. The point never changes the zone | service, DB constraint | planned |
 | BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | planned |
 | BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | planned |
@@ -137,6 +143,9 @@ text and the address of the server.
 | BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | planned |
 | BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | planned |
 | BR16 | A phone number of the workplace is optional, 1 to 30 characters | DB constraint | planned |
+| BR17 | A village (kelurahan or desa) is optional and belongs to the district of the Location | service, DB constraint | planned |
+| BR18 | A postal code is optional and has 5 digits. Without a sent one, the server takes the one of the village. HR can correct it | service, DB constraint | planned |
+| BR19 | One search box finds a region by the village, the district, the regency, the province, or the postal code | service, hr-web | planned |
 
 ## Acceptance criteria
 
@@ -150,9 +159,9 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC4 | BR4 | Given the kind "Kebun", when a request sends it, then 422 | - | HTTP test |
 | AC5 | BR5 | Given a latitude without a longitude, when it is sent, then 422 | company | HTTP test |
 | AC6 | BR6 | Given a point, when Sari sends a radius of 49 or 1001, then it is refused; 50, 250, and 1000 are saved | company | HTTP test |
-| AC7 | BR7 | Given the province Bali and no zone, when Sari saves, then the zone is WITA; without a province, or with an unknown one, 422 | company | HTTP test |
+| AC7 | BR7 | Given the district Kuta in Bali and no zone, when Sari saves, then the zone is WITA; without a district, or with an unknown one, 422 | company | HTTP test |
 | AC8 | BR7 | Given each of the 38 provinces, then its zone is the one of `data.md` → Provinces | - | migration test |
-| AC9 | BR8 | Given the province Bali and the zone WIB, when Sari saves, then WIB is saved, also with a point in Denpasar; the zone `Asia/Pontianak` is 422 | company | HTTP test |
+| AC9 | BR8 | Given a district in Bali and the zone WIB, when Sari saves, then WIB is saved, also with a point in Denpasar; the zone `Asia/Pontianak` is 422 | company | HTTP test |
 | AC10 | BR9 | Given the point 1.35, 103.82 (Singapore), when Sari saves, then it is refused | company | HTTP test |
 | AC11 | BR10 | Given an active Location, when Sari deactivates it, then the list shows it as Nonaktif and a change of its fields is 409; after the activation a change works | company | HTTP test |
 | AC12 | BR11 | Given an unused Location, when Sari deletes it with the delete right, then it is gone; without that right 403 | company | HTTP test |
@@ -161,6 +170,9 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC15 | BR14 | Given a map, then "© OpenStreetMap" is visible | both | UAT |
 | AC16 | BR15 | Given PT A with an active Location and PT B with an inactive one only, when Rina opens the start page, then the step "Lokasi" names PT B; after PT B gets an active one, the step is done | group | HTTP test |
 | AC17 | BR16 | Given a phone number of 31 characters, when Sari saves, then it is refused; an empty one is saved as none | company | HTTP test |
+| AC18 | BR17 | Given the district Gedongtengen, when Sari saves the village Sosromenduran, then it is saved; a village of another district is 422; no village is saved as none | company | HTTP test |
+| AC19 | BR18 | Given the village Sosromenduran and no postal code, when Sari saves, then it is 55271; a sent 55166 is saved as it is; `5527` is 422 | company | HTTP test |
+| AC20 | BR19 | Given "55271", then Sosromenduran is in the results; given "sukamaju bandung", then each result holds a word that starts with "sukamaju" and one that starts with "bandung"; given "gedongtengen", then the district itself is a result too | company | HTTP test |
 
 ## Abuse cases
 
@@ -179,7 +191,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 |---|---|---|
 | D10, FD04 | The list is `infinite`, 50 rows per page; the API stays keyset | user |
 | D11 | Hard delete of an unused row, else inactive | user, BR11 |
-| D18 | The zone is stored on each Location; its default comes from `provinces` | user; ADR 0014 |
+| D18 | The zone is stored on each Location; its default comes from the province of the district | user; ADR 0014 |
 | S11 | No `Idempotency-Key` | nothing is sent or posted; the unique code refuses a repeated add |
 | S14 | Delete has its own key but no reason; a deactivation needs neither | user accepted it. Only a row that nothing uses can go, as for an unused Division in `organization`. No access, money, or record of a person changes |
 | S21 | The address of the search is a checked setting | ADR 0029 |
@@ -227,9 +239,13 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - Q: a phone number of the workplace → A: yes, optional (user). It adds BR16 and AC17
 - Q: the UI word of the kind `store` → A: "Outlet" (user). The stored value stays `store`
 - Q: how does the list load → A: infinite scroll, in the look of the shared table of `feature/data-table` (user). This replaces `paged`
+- Q: only the province, or also the levels below it and the postal code → A: one search box fills all of them (user). The district is required, the
+  village is optional (user). The postal code fills itself, and HR can change it (user). It changes BR7 and adds BR17 to BR19, AC18 to AC20
+- ASSUMPTION: the postal code is optional, because a district alone has no single one
+- ASSUMPTION: the region never comes from a result of the map → the finding above
 - ASSUMPTION: the newer provinces have the zone of the province that they came from → the decree of 1987 does not name them
 - ASSUMPTION: a list of Locations has no CSV and no print → nobody asked for them
-- ASSUMPTION: a changed province fills the zone again, also over a correction → the form shows it before the save
+- ASSUMPTION: another region fills the zone and the postal code again, also over a correction → the form shows it before the save
 - Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
   when their Location becomes inactive
 
@@ -240,7 +256,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user; non-goals |
-| CV4 | Rules and examples | Clear | BR1 to BR16, AC1 to AC17 |
+| CV4 | Rules and examples | Clear | BR1 to BR19, AC1 to AC20 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
 | CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
 | CV7 | UX flow and list mode | Clear | The list is `infinite` (user) |
@@ -254,4 +270,4 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 ## Ready
 
 Ready: 2027-01-02, user — the Definition of Ready holds (`feature-discovery` step 7). The user accepted the ASSUMPTION rows.
-The later answers of the same day change BR4, BR7, and BR8, and add BR16. The user approves them with the changed plan.
+The later answers of the same day change BR4, BR7, and BR8, and add BR16 to BR19. The user approves them with the changed plan.

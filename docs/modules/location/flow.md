@@ -36,12 +36,12 @@ sequenceDiagram
     P->>W: save
     W->>A: POST or PUT with the point
     A->>A: check that the point is in Indonesia
-    A->>A: one transaction, zone of the province when none is sent, row, audit
+    A->>A: one transaction, zone and postal code of the region when none is sent, row, audit
     A-->>P: Location with its zone
 ```
 
 - The point is checked in memory with `geozone`, before the transaction (D03). It needs no network, so a save never depends on a service (BR13).
-- The zone of the province is read in the transaction, and only when the request has no zone (BR7).
+- The zone and the postal code of the region are read in the transaction, and only when the request has none (BR7, BR18).
 - The browser loads map tiles from the tile service itself. The API takes no part in it ([ADR 0029](../../architecture/0029-map-and-address-search.md)).
 - Two people add the last free Location: the advisory lock orders them, and the second gets `limit_reached`.
 - Two people add one code: the unique constraint refuses the second.
@@ -58,7 +58,7 @@ Each entry holds ids, field names, and status names, never a value (S28). Its Co
 | `location.deactivated`, `location.activated` | the status changes |
 | `location.deleted` | delete |
 
-A search and a read of the provinces change nothing, so they write no entry.
+A search of an address or a region changes nothing, so it writes no entry.
 
 ## Cross-module calls
 
