@@ -38,7 +38,8 @@ const securityHeaders = createMiddleware().server(({ next }) => {
                 "frame-ancestors 'none'",
             ].join("; "),
             "Cross-Origin-Opener-Policy": "same-origin",
-            "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
+            // The app reads the position of the own device for a Location (BR29). No other origin may.
+            "Permissions-Policy": "camera=(), geolocation=(self), microphone=()",
             "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff",
             [BUILD_HEADER]: appBuild(),

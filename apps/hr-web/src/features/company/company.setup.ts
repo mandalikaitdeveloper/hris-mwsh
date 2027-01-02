@@ -25,8 +25,9 @@ function perCompany(companies: number, left: GroupSetup["without_people"]): Pick
     };
 }
 
-/** The four steps of `docs/modules/company/ui.md` → Group start. The API decides what is left; this only words it. */
-export function stepsOf({ group_name, active_companies, without_structure, without_people }: GroupSetup): Step[] {
+/** The five steps of `docs/modules/company/ui.md` and `location/ui.md` → Group start. The API decides what is left. */
+export function stepsOf(setup: GroupSetup): Step[] {
+    const { group_name, active_companies, without_structure, without_people, without_locations } = setup;
     const named = !!group_name;
     const some = active_companies > 0;
     return [
@@ -45,5 +46,12 @@ export function stepsOf({ group_name, active_companies, without_structure, witho
             company: without_structure[0]?.id,
         },
         { title: "Pengguna", ...perCompany(active_companies, without_people), screen: "accounts" },
+        {
+            title: "Lokasi",
+            ...perCompany(active_companies, without_locations),
+            screen: "locations",
+            needs: "GET /hr/group/companies/{company_id}/locations",
+            company: without_locations[0]?.id,
+        },
     ];
 }

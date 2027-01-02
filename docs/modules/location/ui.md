@@ -65,7 +65,7 @@ The Group list shows no row before a Company is chosen. "Tambah Lokasi" hides un
 
 ### New Location, and Location
 
-Status of this layout, of the search box, and of "Lokasi Saat Ini": planned (`docs/plans/2027-01-02-work-location.md`). User, 2027-01-02.
+Status of this layout, of the search box, and of "Lokasi Saat Ini": implemented. User, 2027-01-02.
 
 Object page with four cards. From `xl`, "Identitas", "Alamat dan Wilayah", and "Kontak" stand at the left. "Titik di Peta" stands at the right, and its map takes
 the free height, at least 320 px. Below `xl` there is one column: Identitas, Alamat dan Wilayah, Titik di Peta, Kontak. The footer stays visible at each width (DS-B02).

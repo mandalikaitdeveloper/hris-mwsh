@@ -14,7 +14,7 @@ Each row exists twice, with one service. Company mode: base `/hr/locations`, key
 | POST | `/{location_id}/deactivate`, `/{location_id}/activate` | Change the status; `version` in the body | write | 200 | 400, 401, 403, 404, 409, 422, 504 |
 | DELETE | `/{location_id}` | Delete an unused Location; `version` as a query parameter | delete | 204 | 401, 403, 404, 409, 422, 504 |
 | GET | `/places` | Search an address, at most 5 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
-| GET | `/places/at` | The address and the region at `latitude` and `longitude` (BR30). planned (`docs/plans/2027-01-02-work-location.md`) | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
+| GET | `/places/at` | The address and the region at `latitude` and `longitude` (BR30). | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
 | GET | `/regions` | Search a district or a village, at most 20 results | write | 200 | 401, 403, 404, 422, 429, 503, 504 |
 
 A Company that the actor may not use, an unknown one, and an inactive one in the Group mode answer 404, as in `organization`.
