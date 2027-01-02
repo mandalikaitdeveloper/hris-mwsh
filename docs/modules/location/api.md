@@ -84,7 +84,7 @@ An options endpoint for Locations comes with its first consumer, the employee mo
 
 ## Import
 
-Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base `/hr/locations/imports`, key `location:import`. Group mode: base `/hr/group/locations/imports`, key
+Status: implemented. Company mode: base `/hr/locations/imports`, key `location:import`. Group mode: base `/hr/group/locations/imports`, key
 `location_setup:import`; its setup reason is that one file prepares several Companies. Each key requires the read key of its mode.
 
 | Method | Path below the base | Purpose | Success | Errors |

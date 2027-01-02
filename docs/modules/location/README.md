@@ -113,8 +113,8 @@ A master of the places where Employees work. The employee record and attendance 
 | Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|
 | Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | implemented |
-| Group admin | hr-web | group: one file prepares several Companies | Import | `location_setup:import` | each active Company | planned (`docs/plans/2027-01-02-location-import.md`) |
-| Company admin | hr-web | company | Import | `location:import` | the active Company | planned (`docs/plans/2027-01-02-location-import.md`) |
+| Group admin | hr-web | group: one file prepares several Companies | Import | `location_setup:import` | each active Company | implemented |
+| Company admin | hr-web | company | Import | `location:import` | the active Company | implemented |
 | Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | implemented |
 
 ## Personal data
@@ -153,18 +153,18 @@ text and the address of the server.
 | BR17 | A village (kelurahan or desa) is optional and belongs to the district of the Location | service, DB constraint | implemented |
 | BR18 | A postal code is optional and has 5 digits. Without a sent one, the server takes the one of the village. HR can correct it | service, DB constraint | implemented |
 | BR19 | One search box finds a region by the village, the district, the regency, the province, or the postal code | service, hr-web | implemented |
-| BR20 | HR can add and change Locations from a CSV file. The Company mode takes rows of the own Company only. The Group mode takes rows of several Companies | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR21 | Each mode has its own template. Only the one of the Group mode has the column "Kode Perusahaan", and there it is required. A file of the other mode is refused | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR22 | In a file, the postal code and the name of the district are required. Together they name the region. The name of the village is optional | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR23 | A row matches a stored Location by its code. HR chooses to skip or to update the matches | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR24 | An update keeps the stored value of an empty optional cell. With another district, an empty village means none, and an empty zone means the one of the province | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR25 | One wrong row refuses the whole file, in the Group mode for every Company of the file. Nobody can start it: the button is locked and the server refuses too. Each wrong row has a reason. A warning locks nothing | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR26 | A row of an inactive Location is wrong when HR chooses to update (BR10). With "skip" the row changes nothing, so it is right. The same holds for each other reason that comes from a stored Location of the same code | service | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR27 | A file has at most 1 MB and 500 rows, in both modes | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR20 | HR can add and change Locations from a CSV file. The Company mode takes rows of the own Company only. The Group mode takes rows of several Companies | service | implemented |
+| BR21 | Each mode has its own template. Only the one of the Group mode has the column "Kode Perusahaan", and there it is required. A file of the other mode is refused | service | implemented |
+| BR22 | In a file, the postal code and the name of the district are required. Together they name the region. The name of the village is optional | service | implemented |
+| BR23 | A row matches a stored Location by its code. HR chooses to skip or to update the matches | service | implemented |
+| BR24 | An update keeps the stored value of an empty optional cell. With another district, an empty village means none, and an empty zone means the one of the province | service | implemented |
+| BR25 | One wrong row refuses the whole file, in the Group mode for every Company of the file. Nobody can start it: the button is locked and the server refuses too. Each wrong row has a reason. A warning locks nothing | service | implemented |
+| BR26 | A row of an inactive Location is wrong when HR chooses to update (BR10). With "skip" the row changes nothing, so it is right. The same holds for each other reason that comes from a stored Location of the same code | service | implemented |
+| BR27 | A file has at most 1 MB and 500 rows, in both modes | service | implemented |
 | BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | implemented |
 | BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | implemented |
-| BR28 | A preview that nobody starts goes away after 1 day, or at once when the same person uploads another file in the same mode. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
-| BR31 | The worker checks each row again. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR28 | A preview that nobody starts goes away after 1 day, or at once when the same person uploads another file in the same mode. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | implemented |
+| BR31 | The worker checks each row again. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons | service, job | implemented |
 
 ## Acceptance criteria
 
@@ -216,12 +216,12 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | implemented |
 | AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | implemented |
 | AB12 | False address | The address service names a region that does not exist, or a text with control characters | No region, or no address; only a region of the own data is offered | S23 | implemented |
-| AB7 | Other Company | Sari opens the run of PT B by its id, or writes the code of PT B into a file | 404; the column is refused | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
-| AB8 | Unknown Company | A Group file names a Company that is inactive or does not exist | The same reason for both | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
-| AB9 | Double start | Two people start one run, or River runs the job twice | One run, one change per row | J03, D12 | planned (`docs/plans/2027-01-02-location-import.md`) |
-| AB10 | Lost right | The starter loses the key before the job runs | The run fails and writes nothing | S01 | planned (`docs/plans/2027-01-02-location-import.md`) |
-| AB11 | Hostile file | A zip, an image, a huge line, a formula in a cell | Refused, or stored as text; the download escapes it | S18, S19 | planned (`docs/plans/2027-01-02-location-import.md`) |
-| AB13 | Full disk or database | A person with the right sends many files | No part of a file stays on the disk. A new file replaces the unstarted previews of the same person | S15, S19 | planned (`docs/plans/2027-01-02-location-import.md`) |
+| AB7 | Other Company | Sari opens the run of PT B by its id, or writes the code of PT B into a file | 404; the column is refused | S09 | implemented |
+| AB8 | Unknown Company | A Group file names a Company that is inactive or does not exist | The same reason for both | S09 | implemented |
+| AB9 | Double start | Two people start one run, or River runs the job twice | One run, one change per row | J03, D12 | implemented |
+| AB10 | Lost right | The starter loses the key before the job runs | The run fails and writes nothing | S01 | implemented |
+| AB11 | Hostile file | A zip, an image, a huge line, a formula in a cell | Refused, or stored as text; the download escapes it | S18, S19 | implemented |
+| AB13 | Full disk or database | A person with the right sends many files | No part of a file stays on the disk. A new file replaces the unstarted previews of the same person | S15, S19 | implemented |
 
 ## SOP decisions
 

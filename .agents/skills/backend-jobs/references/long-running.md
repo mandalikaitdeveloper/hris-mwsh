@@ -2,11 +2,14 @@
 
 The state that a person sees lives in a table (J10). This page owns the table, the worker rules, and the clean-up. The routes,
 limits, and CSV
-rules of an import are in `import-pipeline`; an export is in `export-csv`. The SQL below is a pattern; it was not run as a module yet.
+rules of an import are in `import-pipeline`; an export is in `export-csv`. 
+
+**Built:** `apps/api/internal/platform/imports/` with the tables `import_runs` and `import_batches` (ADR 0030). A new import uses this package and adds no table. It
+writes each Company in one transaction, without chunks. The table and the chunk rules below are the pattern for a run that needs chunks or is no import.
 
 ## Run table
 
-One table per kind of run and module, or one shared `imports` table with `module`. Decide it in the first import.
+All imports share one table with the column `module`. Another kind of run gets its own table.
 
 ```sql
 -- Delete strategy: never for the row (history of the run). The clean-up removes the file.
@@ -35,10 +38,7 @@ CREATE UNIQUE INDEX imports_one_running_uq ON imports (company_id, module) WHERE
 ```
 
 - The unique index replaces a lock. A second start violates it → 409 `invalid_state`.
-- The file goes into a table of its own (`bytea`, same policy), because object storage is an open decision (`import-pipeline`).
-- **A Group import** covers several Companies. Its run row has no single Company, and each Company needs its own counts. Use a
-  parent run
-  without `company_id` and one child row per Company; the design of the first Group import confirms it (ADR 0008).
+- **A Group import** covers several Companies. A batch without `company_id` is the parent, and each Company has its own run with its counts (ADR 0008).
 
 ## Start
 
@@ -74,7 +74,7 @@ River can run the job twice at the same time after a rescue. The lock makes the 
 | Schedule | Every | Work |
 |---|---|---|
 | stale runs (J11) | 5 minutes | `pending` or `running` with `updated_at` older than 15 minutes → `failed`, code `stopped` |
-| files | night | delete the file after the period that the owner sets |
+| clean-up | each full hour | delete the unstarted previews and the rows whose period ended |
 
 `pending` can wait long behind other runs. So measure the limit from the last change, and keep the queue free. A stopped run keeps the
 rows that it stored. The person uploads the file again, and the mode `skip` passes over them.

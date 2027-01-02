@@ -8,7 +8,7 @@ description: 'Upload, show, and delete files end to end, API and web apps: body 
 Files live in private storage. The database holds the metadata and a random key. The browser reads a file through a short-lived
 signed URL. Rules: S05, S06, S09, S11, S19, S22, C01, C04, D11, DS-N03.
 
-**State on 2026-12-31:** the logo of a Company is built (ADR 0024). **Open decision:** any use of photo or biometrics
+**State on 2027-01-02:** the logo of a Company (ADR 0024) and the CSV upload of the Locations are built. **Open decision:** any use of photo or biometrics
 in `employee-web` (`AGENTS.md` → Open decisions). Ask the user before a design depends on it. Do not store files on the local disk of
 a server or in a public bucket as a way around it.
 

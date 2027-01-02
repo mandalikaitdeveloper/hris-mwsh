@@ -1,6 +1,6 @@
 # Location — UI
 
-Status: implemented, except each part that says `planned`. Design rules: `docs/DESIGN.md`. Feature code: the feature `location` of `apps/hr-web`.
+Status: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `location` of `apps/hr-web`.
 
 One set of components serves both modes. The Group mode adds the choice of a Company.
 
@@ -228,7 +228,7 @@ region fails, a new Location cannot be saved, and an existing one keeps its regi
 
 ## Import
 
-Status: planned (`docs/plans/2027-01-02-location-import.md`). One wizard serves both modes. The step comes from the status of the import, so a reload goes on at the same place.
+Status: implemented. One wizard serves both modes. The step comes from the status of the import, so a reload goes on at the same place.
 
 ```mermaid
 flowchart LR

@@ -72,7 +72,7 @@ Direction: `auth` → `location` → `company`. No job.
 
 ## Import
 
-Status: planned (`docs/plans/2027-01-02-location-import.md`).
+Status: implemented.
 
 ```mermaid
 stateDiagram-v2

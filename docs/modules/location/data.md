@@ -133,7 +133,7 @@ A new province is a new migration. The app never changes this table.
 
 ## Import tables
 
-Status: planned (`docs/plans/2027-01-02-location-import.md`). Owner: `internal/platform/imports` ([ADR 0030](../../architecture/0030-csv-imports.md)). Used by this module.
+Status: implemented. Owner: `internal/platform/imports` ([ADR 0030](../../architecture/0030-csv-imports.md)). Used by this module.
 
 ```mermaid
 erDiagram

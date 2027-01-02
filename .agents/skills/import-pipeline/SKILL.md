@@ -9,8 +9,16 @@ Every bulk import uses one pipeline: **template → preview → execute → resu
 limits, and the worker writes the rows. A request never writes them: it would hit the timeout, a retry would write twice, and
 the user would see no progress. Rules: S01, S05, S06, S09, S18, S19, D09, D13, J02–J04, J11, S27.
 
-**State on 2026-12-30:** planned, no import exists. The first import builds this pattern and becomes the example. Fix this
-skill when the code differs. `employee-web` has no import.
+**State on 2027-01-02:** built for the Locations (ADR 0030). `employee-web` has no import. Copy this example:
+
+| Part | Place |
+|---|---|
+| Runs, batches, states, clean-up | `apps/api/internal/platform/imports/` |
+| Read and write a CSV | `apps/api/internal/platform/csvfile/` |
+| Columns, check, start, write | `service_import_*.go`, `import_handlers.go`, and `jobs.go` of `apps/api/internal/modules/location/` |
+| Wizard | `apps/hr-web/src/features/location/import/` |
+
+An import of at most 500 rows is one transaction per Company. Chunks are not built. Build them only for a larger limit.
 
 | Reference | Read when |
 |---|---|
@@ -34,27 +42,28 @@ Decide first (ADR 0008). Ask the user when the PRD does not say it.
 
 ## Limits
 
-These are proposed defaults. The owner confirms them in the discovery of the first import.
+The owner confirmed the values of the Locations (2027-01-02). Ask again for a module with more rows or personal data.
 
-| Limit | Default |
+| Limit | Locations |
 |---|---|
-| File | 5 MB, 10 000 rows, CSV only |
+| File | 1 MB, 500 rows, CSV only |
 | Running imports per Company (or in the Group mode) | 1 per module |
-| Checks at the same time per API process | 2; a third one waits, then gets 429 |
-| Rows per transaction | 500 |
-| Life of the file and of the wrong-rows file | **open**: personal data, so the owner decides (`docs/conventions/privacy.md`) |
+| Checks at the same time per API process | no limit; the small file bounds the cost. Set one for a larger file |
+| Rows per transaction | all rows of one Company |
+| Life of a preview that nobody started | 1 day, or until the same person uploads another file in the same mode |
+| Life of the rows after the run | none; 7 days after the failure `rows_changed`. For personal data the owner decides (`docs/conventions/privacy.md`) |
 
-**Where the file lives.** Object storage is an open decision, so the default is a `bytea` column in a table of its own, beside
-the import row, with the same policy (ADR 0009). A file of 5 MB with a short life needs no storage service. Never use the
-local disk: the worker can run on another machine.
+**Where the rows live.** The original file is not kept. The checked rows lie in the `bytea` column `rows` of `import_runs`, under the
+policy of the Company (ADR 0009). Never use the local disk: the worker can run on another machine, and a part of an upload can stay there
+(`file-upload/references/backend.md`).
 
 ## Flow
 
 ```
 template  → GET  <base>/imports/template      → CSV with the header row, from the column list
-upload    → POST <base>/imports               → check EVERY row, store the file, write no business row → 201 previewed
+upload    → POST <base>/imports               → check EVERY row, store the rows, write no business row → 201 previewed
 confirm   → POST <base>/imports/{id}/start    → previewed → pending, and InsertTx of the job, one transaction → 202
-worker    → 500 rows per transaction, counters after each
+worker    → check again, write, count, and end the run in one transaction per Company
 follow    → GET  <base>/imports/{id}          → status and counters; the client polls (`live-updates`)
 correct   → GET  <base>/imports/{id}/rows     → CSV of all rows, with a reason column filled for the wrong ones
 ```
@@ -90,7 +99,8 @@ stateDiagram-v2
 | Database checks | in batches with `= ANY(@keys)`: existing natural keys, and the ids behind names. Never per row (D09) |
 | Duplicates inside the file | the first row wins; each later one is a wrong row that names the first |
 | Start | conditional `UPDATE … WHERE status = 'previewed'`; a partial unique index refuses a second running import |
-| Worker | loads the file by id, checks the rights of the starter again, and checks the rows again: the data can be old |
+| New upload | replaces the unstarted previews of the same person in the same mode, under an advisory lock (`replace.go`). Two uploads at once leave one preview |
+| Worker | loads the rows by id, checks the rights of the starter again, and checks the rows again: the data can be old |
 | Write | one `INSERT … SELECT FROM unnest(…) … ON CONFLICT` per chunk, with the Company of the import row, and the counters in the same transaction |
 | Audit | one entry for the start and one for the end, with counts, never with row data (S02, S28) |
 

@@ -23,8 +23,8 @@ server code calls the API: `apps/hr-web` for HR management and `apps/employee-we
 attendance first; native Android, then iOS, come later) (ADR 0005). The contract flows one way:
 Go DTO → `apps/api/openapi.json` → `packages/api-client` (generated TS) → the web apps.
 
-**State on 2027-01-01.** Built: `apps/api` with the platform and the modules `auth`, `company`, and `organization` (`docs/modules/`), the shared packages, and both
-web apps with their frame and the feature `session`; `hr-web` also has `company`, `organization`, and `account`. For a layer that no feature shows yet, copy the pattern of the skill. `scripts/planned-paths.json` lists planned paths.
+**State on 2027-01-02.** Built: `apps/api` with the platform and the modules `auth`, `company`, `organization`, and `location` (`docs/modules/`), the shared packages, and both
+web apps with their frame and the feature `session`; `hr-web` also has `company`, `organization`, `location`, and `account`. For a layer that no feature shows yet, copy the pattern of the skill. `scripts/planned-paths.json` lists planned paths.
 
 ## Communication rules
 

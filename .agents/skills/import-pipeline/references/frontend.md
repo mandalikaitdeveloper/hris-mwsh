@@ -1,7 +1,7 @@
 # Import: hr-web
 
 A wizard on its own route: `/c/$companyId/<feature>/import` or `/group/<feature>/import`. The import id is in the URL, and the step
-comes from the stored status. So a reload, a second tab, or a colleague continues at the right step. All parts are planned.
+comes from the stored status. So a reload, a second tab, or a colleague continues at the right step. Built example: `apps/hr-web/src/features/location/import/`.
 
 ## Steps
 

@@ -1,7 +1,6 @@
 # CSV in and out
 
-One package, `internal/platform/csvfile` (planned), serves import and export. The code was compiled and tested on 2026-12-30
-with Go 1.27, also with random input.
+One package, `apps/api/internal/platform/csvfile/`, serves import and export. It knows no module and no column.
 
 ## 1. Files that HRIS writes
 
@@ -14,93 +13,21 @@ The template is the header row only, without an example row: users import it by 
 
 ## 2. Code
 
-```go
-// Package csvfile reads and writes the CSV files of imports and exports.
-package csvfile
+| Need | Use |
+|---|---|
+| Read a file | `csvfile.Open(raw, columns)`, then `Next()` until `io.EOF`. Stop at the limit of the module |
+| A row with too many or too few cells | compare `Row.Width` with `Reader.Width()` |
+| Columns that the file has in addition | `Reader.Unknown()` |
+| Why a file is refused | `*csvfile.Error` with its `Kind`; the module maps each one to a detail code |
+| Write a file | `csvfile.Encode(rows)`; the first row is the header. It escapes every cell |
 
-import (
-	"bytes"
-	"encoding/csv"
-	"fmt"
-	"io"
-	"strings"
-	"unicode/utf8"
-
-	"golang.org/x/text/encoding/charmap"
-)
-
-// Decode returns UTF-8 text. Input is UTF-8 with or without a BOM, else Windows-1252, the encoding of an older
-// spreadsheet export.
-func Decode(raw []byte) (string, error) {
-	raw = bytes.TrimPrefix(raw, []byte("\xEF\xBB\xBF"))
-	if utf8.Valid(raw) {
-		return string(raw), nil
-	}
-	text, err := charmap.Windows1252.NewDecoder().Bytes(raw)
-	if err != nil {
-		return "", fmt.Errorf("csvfile: decode: %w", err)
-	}
-	return string(text), nil
-}
-
-// Separator returns the character that splits the header into more columns.
-func Separator(text string) rune {
-	head, _, _ := strings.Cut(text, "\n")
-	if strings.Count(head, ";") > strings.Count(head, ",") {
-		return ';'
-	}
-	return ','
-}
-
-// NewReader returns a reader that accepts rows with a different number of cells. The caller reports them.
-func NewReader(text string) *csv.Reader {
-	r := csv.NewReader(strings.NewReader(text))
-	r.Comma = Separator(text)
-	r.FieldsPerRecord = -1
-	return r
-}
-
-func risky(text string) bool {
-	rest := strings.TrimLeft(text, "'")
-	return rest != "" && strings.ContainsRune("=+-@\t\r", rune(rest[0]))
-}
-
-// EscapeCell adds one ' to a text cell that a spreadsheet could run as a formula.
-func EscapeCell(text string) string {
-	if risky(text) {
-		return "'" + text
-	}
-	return text
-}
-
-// UnescapeCell takes exactly that one ' off again.
-func UnescapeCell(text string) string {
-	if rest, ok := strings.CutPrefix(text, "'"); ok && risky(rest) {
-		return rest
-	}
-	return text
-}
-
-// NewWriter writes the BOM and returns a writer with ; and CRLF, which a spreadsheet with Indonesian settings opens
-// in columns.
-func NewWriter(w io.Writer) (*csv.Writer, error) {
-	if _, err := io.WriteString(w, "\uFEFF"); err != nil {
-		return nil, fmt.Errorf("csvfile: write BOM: %w", err)
-	}
-	out := csv.NewWriter(w)
-	out.Comma = ';'
-	out.UseCRLF = true
-	return out, nil
-}
-```
-
-- Decode first. Windows-1252 accepts almost every byte, so refuse other files before it: a NUL byte, or the first bytes of a
+- `Open` decodes first. Windows-1252 accepts almost every byte, so refuse other files before it: a NUL byte, or the first bytes of a
   zip or an image. An `.xlsx` file is a zip: say "Simpan sebagai CSV dulu."
-- Skip a first line `sep=;` or `sep=,` before `NewReader`; some tools write it.
-- `FieldPos(0)` of the reader gives the line of a row, also after a cell with a line break. Show that number.
+- `Open` skips a first line `sep=;` or `sep=,`; some tools write it.
+- `Row.Line` is the line of the file, also after a cell with a line break. Show that number.
 - The Go reader turns CRLF inside a quoted cell into LF. That is fine for text.
-- A broken quote stops the reader with a `*csv.ParseError`. Refuse the whole file and name the line.
-- Write in a loop, then check `Flush` and `Error`. A failed write must not look like a short file.
+- A broken quote gives an `*Error` with its line. Refuse the whole file and name the line.
+- `Encode` returns the error of a failed write, so a short file never looks complete.
 
 ## 3. Header
 

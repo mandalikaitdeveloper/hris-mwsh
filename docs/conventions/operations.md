@@ -71,6 +71,7 @@ The order holds from the first deployment. Before it, the development database m
 - One line per request with the route pattern, status, time, request id, Account id, and Company id. No name, email, identity
   number, token, or
   body (S03).
+- The proxy logs the path of a request without its query. A query can hold the position of a person's device or a search text (S03).
 - Logs leave the server to a store that the server can only append to.
 - **Open:** how long request logs and audit rows are kept (`privacy.md` → Retention).
 

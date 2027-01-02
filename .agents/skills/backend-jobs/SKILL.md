@@ -5,7 +5,7 @@ description: 'Background jobs with River on PostgreSQL: worker program, jobs.go,
 
 # Background Jobs (River)
 
-River stores jobs in PostgreSQL, and `cmd/worker` runs them (ADR 0003, planned). Rules: J01–J12
+River stores jobs in PostgreSQL, and `cmd/worker` runs them (ADR 0003). Rules: J01–J12
 (`../backend-dev-flow/references/rules/jobs.md`). The code of the references was compiled and tested on 2026-12-30 with River 0.51.3.
 
 | Reference | Read when |

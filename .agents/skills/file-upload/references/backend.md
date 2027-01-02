@@ -1,8 +1,8 @@
 # File upload: API
 
 The Huma behavior was checked on 2026-12-30 with Go 1.27 and Huma 2.41. The snippets are parts of a module, not a
-full file. The multipart paths are planned. The built
-example of a direct transfer is `apps/api/internal/platform/filestore/` with `service_logo.go` and `logo_image.go` of the module `company`.
+full file. The built
+example of a multipart upload is `import_handlers.go` of the module `location`. The built example of a direct transfer is `apps/api/internal/platform/filestore/` with `service_logo.go` and `logo_image.go` of the module `company`.
 
 ## Multipart operation
 
@@ -31,7 +31,6 @@ func (h *handlers) importFile(ctx context.Context, in *importInput) (*importOutp
 	if err := actor.From(ctx).Require(permission.EmployeeImport); err != nil {
 		return nil, err
 	}
-	defer in.RawBody.Form.RemoveAll() //nolint:errcheck // best effort: a part above 8 KB lies in a temporary file
 	file := in.RawBody.Data().File
 	data, err := io.ReadAll(io.LimitReader(file, maxFile+1))
 	if err != nil {
@@ -52,8 +51,8 @@ Facts of Huma 2.41 that decide this shape:
   phone with a slow network.
 - Huma compares `contentType` with the type that the client declares. Browsers declare a CSV in different ways, and a client can
   lie. So accept `application/octet-stream`, which passes each type, and check the bytes yourself.
-- A part above 8 KB goes to a temporary file on the server. `RemoveAll` deletes it. Without the call it can stay, when a
-  middleware replaced the request.
+- Huma writes a part above its memory limit to a temporary file. A middleware copies the request, so nobody removes that file. `internal/app`
+  sets `humago.MultipartMaxMemory` to `httpserver.MaxBodyBytes`, so no part reaches the disk (lesson L012). Keep that line.
 - In the example, `huma.NewError` stands for the error mapping of the module (`toAPIError`).
 
 ## Kind and photo
