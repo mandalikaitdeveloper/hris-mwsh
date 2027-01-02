@@ -1,0 +1,214 @@
+# Location
+
+Status: ready
+Apps: hr-web · Modes in hr-web: company, and group (one place prepares the Locations of every Company)
+
+## Purpose
+
+A master of the places where Employees work. The employee record and attendance use it later.
+
+## Problem and impact
+
+- **Problem:** an Employee works at a fixed place, but the system knows no place. The employee record cannot name one, and no
+  rule about a day has a time zone (ADR 0014).
+- **Who has it:** HR management of the Group and of each Company.
+- **Outcome:** each Company has its list of work locations before the first Employee is entered.
+- **Success signal:** an admin enters the Locations of two Companies in the HR app, also while the map service is down. Each
+  active Location has a code, an address, and a time zone.
+- **Non-goals (proposed):** attendance, the check of the position of a phone, schedules, holidays, minimum wages, and the
+  assignment of an Employee to a Location. The last one belongs to the employee module, which has no operations yet.
+- **Affected:** the employee module (later), attendance (later), ADR 0014, the setup steps of the Group mode.
+
+## Codebase findings
+
+- Not found: a table, an operation, or a screen for a work location; `platform/localtime` (named by D18, not built).
+- Exists: `companies` has one free-text `address` and no time zone (`docs/modules/company/data.md`).
+- Exists: `employees` has no location, and `hris_app` may only read it
+  (`apps/api/migrations/20261231040000_create_companies_employees.sql`).
+- Exists: both web apps refuse the position of the device with `Permissions-Policy: geolocation=()`
+  (`apps/hr-web/src/start.ts:35`, `apps/employee-web/src/start.ts:31`). The content policy also allows no outside map.
+- Reuse: the pair of a Company key and a `_setup` key, as in `company` and `organization`
+  (`apps/api/internal/platform/permission/registry.go`); `db.InCompany` and the policy of ADR 0009.
+- Constraint: ADR 0014 proposes one time zone per work location. The owner has not decided it.
+- Constraint: an assignment with a date needs rows with `valid_from` and `valid_to` (D19).
+- Practice: a written work agreement names the place of work, "tempat pekerjaan" (UU 27/2026 Pasal 77 ayat (1),
+  <https://jdih.kemnaker.go.id/peraturan/baca_digital/3126>, read 2027-01-02). The JDIH lists UU 13/2003 as revoked by this law
+  (<https://jdih.kemnaker.go.id/peraturan/detail/3126/undang-undang-nomor-27-tahun-2026>). The closing articles were not
+  readable. [Likely]
+- Practice: the manpower report applies to each branch or independent part of a company (UU 7/1981 Pasal 4 ayat (2),
+  <https://id.wikisource.org/wiki/Undang-Undang_Republik_Indonesia_Nomor_7_Tahun_1981>, read 2027-01-02; a transcription). Not
+  checked: whether UU 27/2026 changes it. [Likely]
+- Not found: an article that names the place of work as the base of the regional minimum wage. Payroll checks it again.
+- Practice: Odoo 18 gives a work location a Company, a name, an active flag, a required address, and a type: home, office, or other
+  (<https://sources.debian.org/src/odoo/18.0.0%2Bdfsg-2/addons/hr/models/hr_work_location.py>, search extract, 2027-01-02).
+- Practice: in SAP SuccessFactors the location holds the address and by default the time zone of the Employee
+  (<https://learning.sap.com/courses/sap-successfactors-employee-central-core-administration/introducing-foundation-objects>,
+  search extract, 2027-01-02).
+- Practice: Mekari Talenta keeps the branch of an Employee apart from the attendance locations. One Employee can have up to 30
+  attendance locations. The radius is 50 to 1000 m, 80 m by default. Outside it, a superior approves
+  (<https://help-center.talenta.co/hc/en-us/articles/56260970474777>,
+  <https://help-center.talenta.co/hc/en-us/articles/9288650157465>, search extracts, 2027-01-02; the pages refused a direct read).
+  [Likely]
+- Practice: Android asks for a radius of at least 100 to 150 m for good results
+  (<https://developer.android.com/develop/sensors-and-location/location/geofencing>, read 2027-01-02). It is written for
+  background geofences, so it is a hint for one clock-in, not a limit.
+- Practice: Google lets a customer keep the coordinates of a place for at most 30 days in a row, and only a `place_id` forever. Its
+  results must not go on a map of somebody else
+  (<https://developers.google.com/maps/documentation/places/web-service/policies>,
+  <https://cloud.google.com/maps-platform/terms/maps-service-terms>, read 2027-01-02). The terms do not say whether a pin that HR
+  moves by hand falls under it.
+- Practice: Mapbox lets a customer keep a result forever with `permanent=true`, for 5 USD per 1 000 requests, without a free tier.
+  Each keystroke of a search counts as one request. Map loads are free up to 50 000 per month
+  (<https://docs.mapbox.com/api/search/geocoding/>, <https://www.mapbox.com/pricing>, read 2027-01-02). The page also names a
+  Commercial Application License for some business software; not checked for this product.
+- Practice: the public OpenStreetMap search forbids autocomplete and allows at most 1 request per second. Its map tiles have no
+  guarantee (<https://operations.osmfoundation.org/policies/nominatim/>, <https://operations.osmfoundation.org/policies/tiles/>,
+  read 2027-01-02).
+- Practice: that public search does allow a search that a user starts, with a moderate number of users, at most 1 request per second
+  for the whole application, an identifying User-Agent, and a way to switch it off. It advises a proxy with a cache (same policy page).
+- Practice: results of OpenStreetMap may be stored forever beside own data, without share-alike, with a credit to OpenStreetMap
+  (<https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline>, read 2027-01-02).
+- Practice: OpenFreeMap gives map tiles free, also for commercial use, without a key, a limit, or cookies. It has no SLA and can stop
+  without notice. It can run on an own server (<https://openfreemap.org/>, <https://openfreemap.org/tos/>,
+  <https://openfreemap.org/privacy/>, read 2027-01-02).
+- Practice: one PMTiles file on S3-compatible storage can hold an own map, cut to one region
+  (<https://docs.protomaps.com/pmtiles/cloud-storage>, <https://docs.protomaps.com/pmtiles/cli>, read 2027-01-02). The size for
+  Indonesia was not found.
+- Practice: MapLibre GL JS 6 draws such a map. It needs `worker-src 'self'` and `img-src data: blob: 'self'` in the content policy
+  (<https://maplibre.org/maplibre-gl-js/docs/>, read 2027-01-02).
+- Recommendation for the map: MapLibre with OpenFreeMap tiles. The API sends the search to Nominatim, behind a button, with a cache and
+  one shared limit of 1 request per second. Both addresses are settings, so an own server can replace them without a new screen.
+- Practice: the Go library `tzf` finds the zone of a coordinate without a network. Its default borders are right to about 111 m. It
+  keeps about 13 MiB of memory; the code is MIT, the data ODbL (<https://github.com/ringsaturn/tzf>, read 2027-01-02).
+- Practice: Keppres 41/1987 sets the three zones of Indonesia (<https://www.bmkg.go.id/tanda-waktu>, search extract, 2027-01-02).
+- Recommendation: compute the zone from the point on the own server with `tzf`, not with a paid API. So the zone needs no map
+  provider, and a failure of the provider never blocks a save.
+
+## Weak points of the request
+
+1. "Location" can mean three things: the home place of an Employee, the area where a clock-in is valid, and a branch in a report.
+   One master can serve all three, but the link to the Employee differs.
+2. "An Employee works only at the fixed place" fails for a person who covers another place, travels, or works in the field.
+3. A place without an Employee proves little. The assignment waits for the employee module.
+4. A radius check is weak evidence: the phone sends a claim, which a person can fake (`docs/conventions/privacy.md` section 5).
+
+5. An automatic zone needs a point, but the point is optional. A Location without a point needs a zone from HR.
+
+## Actors and permissions
+
+| Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
+|---|---|---|---|---|---|---|
+| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | proposed |
+| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | proposed |
+
+## Personal data
+
+None. The address and the point are of a workplace, not of a person. The browser of an HR person loads map images from
+OpenFreeMap, so that service and its network provider receive the IP address. The search goes through the API, so Nominatim receives only the
+text and the address of the server.
+
+## Business rules
+
+"Source" is the user unless the row says ASSUMPTION; those rows are in Clarifications.
+
+| ID | Rule | Enforced in | Status |
+|---|---|---|---|
+| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | proposed |
+| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | proposed |
+| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | proposed |
+| BR4 | A Location has one kind: Kantor, Toko, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | proposed |
+| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | proposed |
+| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | proposed |
+| BR7 | With a point, the server computes the zone, and nobody can choose another one | service | proposed |
+| BR8 | Without a point, HR chooses WIB, WITA, or WIT | service | proposed |
+| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | proposed |
+| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | proposed |
+| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | proposed |
+| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | proposed |
+| BR13 | A failure of the map or the search never blocks a save | hr-web, service | proposed |
+| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | proposed |
+
+## Acceptance criteria
+
+PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the admin of PT A.
+
+| ID | Rule | Given / when / then | Screen | Covered by |
+|---|---|---|---|---|
+| AC1 | BR1 | Given a Location of PT B, when Sari opens its id, then 404 | - | HTTP test |
+| AC2 | BR2 | Given `JKT-01` in PT A, when Sari adds `jkt-01`, then the code is taken; Rina can add `JKT-01` in PT B | both | HTTP test |
+| AC3 | BR3 | Given a form without an address, when Sari saves, then the field says that it is required | company | HTTP test |
+| AC4 | BR4 | Given the kind "Kebun", when a request sends it, then 422 | - | HTTP test |
+| AC5 | BR5 | Given a latitude without a longitude, when it is sent, then 422 | company | HTTP test |
+| AC6 | BR6 | Given a point, when Sari sends a radius of 49 or 1001, then it is refused; 50, 250, and 1000 are saved | company | HTTP test |
+| AC7 | BR7 | Given the point -8.65, 115.22 (Denpasar), when Sari saves, then the zone is WITA; a request with that point and WIB is 422 | company | HTTP test |
+| AC8 | BR7 | Given the point -0.03, 109.34 (Pontianak), when Sari saves, then the zone is WIB | company | service test |
+| AC9 | BR8 | Given no point and no zone, when Sari saves, then the zone is required; with WIT it is saved | company | HTTP test |
+| AC10 | BR9 | Given the point 1.35, 103.82 (Singapore), when Sari saves, then it is refused | company | HTTP test |
+| AC11 | BR10 | Given an active Location, when Sari deactivates it, then the choice list leaves it out and the list still shows it | company | HTTP test |
+| AC12 | BR11 | Given an unused Location, when Sari deletes it with the delete right, then it is gone; without that right 403 | company | HTTP test |
+| AC13 | BR12 | Given Sari types an address, when she has not pressed "Cari", then no search request leaves the browser | company | component test |
+| AC14 | BR13 | Given the search service is down, when Sari types the address and the point by hand, then the Location is saved | company | service test, UAT |
+| AC15 | BR14 | Given a map, then "© OpenStreetMap" is visible | both | UAT |
+
+## Abuse cases
+
+| ID | Case | Attack | Expected result | Rule | Status |
+|---|---|---|---|---|---|
+| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | proposed |
+| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | proposed |
+| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S22 | proposed |
+| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | proposed |
+
+## Clarifications
+
+### Session 2027-01-02
+
+- Q: which module comes before the employee module → A: Location, because an Employee works at a fixed place (user)
+- Q: who owns a place that two Companies use → A: each Company has its own list; such a place is entered twice (user)
+- Q: in how many Locations may an Employee work → A: one main Location, and additional ones (user). The employee module builds it
+- Q: is there, or will there be, a workplace outside WIB → A: yes or maybe, so the zone belongs to the Location (user). This answers
+  question 1 of ADR 0014; its other questions stay open
+- Q: how is the zone chosen → A: automatically from the place, because the form will probably use an external API (user). The
+  provider and a correction by hand: see below
+- Q: does a Location hold a point and a radius → A: yes, both optional (user). Their use for a clock-in stays an open decision
+- Q: may HR change the zone that the point gave → A: no, it follows the point. Without a point, HR chooses it (user)
+- Q: who manages the list → A: the Group mode for every Company, and each Company for itself (user)
+- Q: has a Location a kind → A: yes, a fixed list (user). The values are a proposal: Kantor, Toko, Gudang, Pabrik, Lainnya
+- Q: which map → A: the owner asked for a free and open-source one. Proposal: see Recommendation for the map; question round 3
+- Q: which map → A: now the public services, for the development; later probably an own server, because the owner depends on this data
+  (user). Before the first deploy the owner decides: own server or public services
+- Q: what happens when a Location closes → A: it becomes inactive; an unused one can be deleted with an own right (user)
+- Q: which radius → A: 50 to 1000 m, 100 m at first, and HR chooses it freely (user). Reading: freely inside this range
+- Q: has a Location a code → A: yes, required and unique in the Company (user)
+- Finding: the zone data names `Asia/Pontianak` for West Kalimantan. It has the same clock as `Asia/Jakarta`, so the server stores
+  `Asia/Jakarta` and keeps the closed list of ADR 0014. The plan proves it with the installed version
+- ASSUMPTION: the address is required and the name is unique (BR3) → a written agreement names the place of work
+- ASSUMPTION: a point outside Indonesia is refused (BR9) → ADR 0014 has three zones only
+- ASSUMPTION: a deactivation needs no reason and belongs to "Kelola" → it stops no person, unlike a Company
+- ASSUMPTION: at most 500 Locations per Company → no source, a proposal
+- ASSUMPTION: the Group mode opens one Company at a time → row level security has no bypass (ADR 0025)
+- ASSUMPTION: a change of the point or the zone never changes an old record → ADR 0014 stores the zone in each attendance record
+- Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
+  when their Location becomes inactive
+
+## Coverage
+
+| # | Category | Status | Source |
+|---|---|---|---|
+| CV1 | Problem and outcome | Clear | Problem and impact; user |
+| CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
+| CV3 | Scope and non-goals | Clear | user; non-goals |
+| CV4 | Rules and examples | Clear | BR1 to BR14, AC1 to AC15 |
+| CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
+| CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
+| CV7 | UX flow and list mode | Clear | The list is `paged`, the default (ASSUMPTION) |
+| CV8 | Edge, failure, and abuse cases | Clear | BR13, AB1 to AB4 |
+| CV9 | Integrations and background work | Clear | Map and search; their failure: BR13. No job |
+| CV10 | Non-functional, privacy, compliance | Clear | Personal data; no legal rule is enforced here |
+| CV11 | Impact on modules and the contract | Clear | Problem and impact → Affected |
+| CV12 | Terminology | Clear | "Location" (UI "Lokasi"), user; the design adds it to `docs/product-context.md` |
+| CV13 | Completion signal | Clear | Acceptance criteria |
+
+## Ready
+
+Ready: 2027-01-02, user — the Definition of Ready holds (`feature-discovery` step 7). The user accepted the ASSUMPTION rows.
