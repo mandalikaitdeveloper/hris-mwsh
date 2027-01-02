@@ -185,13 +185,13 @@ func registerImports(r actor.Routes, h *handlers, tags []string) {
 	}, h.importColumns)
 	huma.Register(r.HR, huma.Operation{
 		OperationID: "upload-location-import", Method: http.MethodPost, Path: base, Tags: tags,
-		Summary:    "Upload and check a CSV file",
+		Summary:       "Upload and check a CSV file",
 		DefaultStatus: http.StatusCreated,
 		// 1 MB of file and 16 KB for the frame of the form (BR27, S06).
 		MaxBodyBytes: 1<<20 + 16<<10,
 		RequestBody:  sent,
-		Extensions: map[string]any{"x-permission": permission.LocationImport},
-		Errors:     []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
+		Extensions:   map[string]any{"x-permission": permission.LocationImport},
+		Errors:       []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
 	}, h.uploadImport)
 	sent.Required = true
 	huma.Register(r.HR, huma.Operation{
@@ -202,10 +202,10 @@ func registerImports(r actor.Routes, h *handlers, tags []string) {
 	}, h.getImport)
 	huma.Register(r.HR, huma.Operation{
 		OperationID: "start-location-import", Method: http.MethodPost, Path: base + "/{import_id}/start", Tags: tags,
-		Summary:    "Start an import",
+		Summary:       "Start an import",
 		DefaultStatus: http.StatusAccepted,
-		Extensions: map[string]any{"x-permission": permission.LocationImport},
-		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+		Extensions:    map[string]any{"x-permission": permission.LocationImport},
+		Errors:        []int{400, 401, 403, 404, 409, 422, 504},
 	}, h.startImport)
 	huma.Register(r.HR, huma.Operation{
 		OperationID: "get-location-import-rows", Method: http.MethodGet, Path: base + "/{import_id}/rows", Tags: tags,
@@ -236,13 +236,13 @@ func registerGroupImports(r actor.Routes, h *handlers, tags []string) {
 	}, h.importColumnsGroup)
 	huma.Register(r.Group, huma.Operation{
 		OperationID: "upload-group-location-import", Method: http.MethodPost, Path: base, Tags: tags,
-		Summary:    "Upload and check a CSV file for the Group",
+		Summary:       "Upload and check a CSV file for the Group",
 		DefaultStatus: http.StatusCreated,
 		// 1 MB of file and 16 KB for the frame of the form (BR27, S06).
 		MaxBodyBytes: 1<<20 + 16<<10,
 		RequestBody:  sentGroup,
-		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
-		Errors:     []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
+		Extensions:   map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:       []int{400, 401, 403, 409, 413, 422, 429, 503, 504},
 	}, h.uploadImportGroup)
 	sentGroup.Required = true
 	huma.Register(r.Group, huma.Operation{
@@ -253,10 +253,10 @@ func registerGroupImports(r actor.Routes, h *handlers, tags []string) {
 	}, h.getImportGroup)
 	huma.Register(r.Group, huma.Operation{
 		OperationID: "start-group-location-import", Method: http.MethodPost, Path: base + "/{import_id}/start", Tags: tags,
-		Summary:    "Start an import for the Group",
+		Summary:       "Start an import for the Group",
 		DefaultStatus: http.StatusAccepted,
-		Extensions: map[string]any{"x-permission": permission.LocationSetupImport},
-		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
+		Extensions:    map[string]any{"x-permission": permission.LocationSetupImport},
+		Errors:        []int{400, 401, 403, 404, 409, 422, 504},
 	}, h.startImportGroup)
 	huma.Register(r.Group, huma.Operation{
 		OperationID: "get-group-location-import-rows", Method: http.MethodGet, Path: base + "/{import_id}/rows", Tags: tags,
