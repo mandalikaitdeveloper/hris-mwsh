@@ -66,6 +66,9 @@ func TestEachImportOperationIsNotBuiltYet(t *testing.T) {
 		handler := newUploadHandler(t, kit.DB)
 
 		for _, one := range importAccess(m) {
+			if one.path == "/template" || one.path == "/columns" {
+				continue
+			}
 			var res testkit.Response
 			if one.method == http.MethodPost && one.path == "" {
 				res = upload(t, handler, m.importBase, who.Token, ptA.String(), 10)
