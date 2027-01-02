@@ -1,6 +1,6 @@
 # Location — UI
 
-Status of every item: planned. Design rules: `docs/DESIGN.md`. Feature code: the feature `location` of `apps/hr-web`.
+Status of every item: implemented. Design rules: `docs/DESIGN.md`. Feature code: the feature `location` of `apps/hr-web`.
 
 One set of components serves both modes. The Group mode adds the choice of a Company.
 
@@ -113,6 +113,8 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Empty, first use | "Belum ada Lokasi" · "Tambahkan tempat kerja pertama Perusahaan ini." | no record |
 | Empty, filter | "Lokasi tidak ditemukan" · "Ubah pencarian atau filter." | no match |
 | Filter row | "Perusahaan"; "Cari" · "Cari nama atau kode"; "Jenis" · "Semua Jenis"; "Status" · "Semua Status"; "Hapus Filter" | always; the first in the Group mode |
+| Filter "Perusahaan" | "Pilih perusahaan"; "Cari perusahaan"; "Perusahaan tidak ditemukan" | Group: no choice yet; the search box; no match |
+| Columns | "Nama", "Kode", "Jenis", "Alamat", "Kabupaten/Kota", "Zona Waktu", "Status", "Detail" | list |
 | New page, title | "Tambah Lokasi" | new |
 | Fields | "Kode", "Nama", "Jenis", "Alamat", "Wilayah", "Kode Pos", "Zona Waktu", "Telepon (opsional)", "Latitude", "Longitude", "Radius (meter)" | always |
 | Kinds | "Kantor", "Outlet", "Gudang", "Pabrik", "Lainnya" | field and filter |
@@ -143,6 +145,7 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Search busy | "Pencarian sedang ramai. Coba lagi sebentar." | 429 |
 | Search down | "Pencarian alamat sedang tidak tersedia. Klik peta atau isi koordinat." | 503, 504 |
 | Map down | "Peta tidak dapat dimuat. Koordinat tetap dapat diisi." · [Coba Lagi] | the map fails |
+| Names of the map | "Peta", "Pin Lokasi", "Perbesar", "Perkecil", "Sumber Peta"; "© OpenStreetMap" | the name of each control; the credit shows always |
 | Messages of the fields | "Kode wajib diisi.", "Kode maksimal 20 karakter.", "Kode ini sudah dipakai.", "Nama wajib diisi.", "Nama maksimal 200 karakter.", "Nama ini sudah dipakai.", "Pilih jenis.", "Alamat wajib diisi.", "Alamat maksimal 500 karakter.", "Isi latitude dan longitude.", "Koordinat ini di luar Indonesia.", "Radius harus 50 sampai 1.000 meter.", "Pilih wilayah.", "Kode pos harus 5 angka.", "Pilih zona waktu.", "Telepon maksimal 30 karakter." | the field is empty or wrong |
 | Submit | "Tambah" for a new one, "Simpan" for a change | form |
 | Dialog Nonaktifkan | "Nonaktifkan <nama>?" · "Lokasi ini tidak dapat dipilih lagi. Datanya tetap tersimpan." · [Batal] [Nonaktifkan] | before the action |

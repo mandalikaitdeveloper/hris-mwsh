@@ -1,6 +1,6 @@
 # Location — Data
 
-Status of every item: planned. Source of truth after the migration: `apps/api/migrations/`.
+Status of every item: implemented. Source of truth after the migration: `apps/api/migrations/`.
 
 ## Model
 

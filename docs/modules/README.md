@@ -24,4 +24,4 @@ The owner names each module (`docs/prd/README.md`).
 | [auth](auth/README.md) | both | implemented |
 | [company](company/README.md) | hr-web | implemented |
 | [organization](organization/README.md) | hr-web | implemented |
-| [location](location/README.md) | hr-web | planned |
+| [location](location/README.md) | hr-web | implemented |

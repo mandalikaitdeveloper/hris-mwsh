@@ -1,6 +1,6 @@
 # Location — API
 
-Status of every operation: planned. After the contract lock, `apps/api/openapi.json` is the source of truth.
+Status of every operation: implemented. After the contract lock, `apps/api/openapi.json` is the source of truth.
 
 Each row exists twice, with one service. Company mode: base `/hr/locations`, keys `location:*`. Group mode: base
 `/hr/group/companies/{company_id}/locations`, keys `location_setup:*`; its setup reason is that one place prepares the Locations of every Company.

@@ -1,6 +1,6 @@
 # Location
 
-Status: planned
+Status: implemented
 Plans: [2027-01-02-work-location](../../plans/2027-01-02-work-location.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0029](../../architecture/0029-map-and-address-search.md)
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the Locations of every Company)
@@ -112,8 +112,8 @@ A master of the places where Employees work. The employee record and attendance 
 
 | Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|
-| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | planned |
-| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | planned |
+| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | implemented |
+| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | implemented |
 
 ## Personal data
 
@@ -128,25 +128,25 @@ text and the address of the server.
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | planned |
-| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | planned |
-| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | planned |
-| BR4 | A Location has one kind: Kantor, Outlet, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | planned |
-| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | planned |
-| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | planned |
-| BR7 | A Location has a district (kecamatan). Its regency and province follow from it. Without a chosen zone, the server takes the zone of the province | service, DB constraint | planned |
-| BR8 | HR can correct the zone to WIB, WITA, or WIT. The point never changes the zone | service, DB constraint | planned |
-| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | planned |
-| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | planned |
-| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | planned |
-| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | planned |
-| BR13 | A failure of the map or the search never blocks a save | hr-web, service | planned |
-| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | planned |
-| BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | planned |
-| BR16 | A phone number of the workplace is optional, 1 to 30 characters | DB constraint | planned |
-| BR17 | A village (kelurahan or desa) is optional and belongs to the district of the Location | service, DB constraint | planned |
-| BR18 | A postal code is optional and has 5 digits. Without a sent one, the server takes the one of the village. HR can correct it | service, DB constraint | planned |
-| BR19 | One search box finds a region by the village, the district, the regency, the province, or the postal code | service, hr-web | planned |
+| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | implemented |
+| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | implemented |
+| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | implemented |
+| BR4 | A Location has one kind: Kantor, Outlet, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | implemented |
+| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | implemented |
+| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | implemented |
+| BR7 | A Location has a district (kecamatan). Its regency and province follow from it. Without a chosen zone, the server takes the zone of the province | service, DB constraint | implemented |
+| BR8 | HR can correct the zone to WIB, WITA, or WIT. The point never changes the zone | service, DB constraint | implemented |
+| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | implemented |
+| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | implemented |
+| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | implemented |
+| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | implemented |
+| BR13 | A failure of the map or the search never blocks a save | hr-web, service | implemented |
+| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | implemented |
+| BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | implemented |
+| BR16 | A phone number of the workplace is optional, 1 to 30 characters | DB constraint | implemented |
+| BR17 | A village (kelurahan or desa) is optional and belongs to the district of the Location | service, DB constraint | implemented |
+| BR18 | A postal code is optional and has 5 digits. Without a sent one, the server takes the one of the village. HR can correct it | service, DB constraint | implemented |
+| BR19 | One search box finds a region by the village, the district, the regency, the province, or the postal code | service, hr-web | implemented |
 
 ## Acceptance criteria
 
@@ -179,12 +179,12 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 
 | ID | Case | Attack | Expected result | Rule | Status |
 |---|---|---|---|---|---|
-| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | planned |
-| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | planned |
-| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S15 | planned |
-| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | planned |
-| AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | planned |
-| AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | planned |
+| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | implemented |
+| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | implemented |
+| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S15 | implemented |
+| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | implemented |
+| AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | implemented |
+| AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | implemented |
 
 ## SOP decisions
 
