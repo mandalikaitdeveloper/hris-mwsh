@@ -257,6 +257,12 @@ written when it ends.
 | security | be | claude:opus-5-6 | ed75f2b → 37f73cf | the orchestrator session, which wrote none of the code | 0 | no finding; gate closed: `docs/reviews/2027-01-02-work-location-be-security.md` |
 | review-CODE | be | codex:gpt-6-luna | b925f77 → 37f73cf | worker-start, Orca; two slices | r1 APPROVED 37f73cf | `docs/reviews/2027-01-02-work-location-code-be-r1.md` |
 | merge | be | claude:opus-5-6 | 37f73cf → e6edf68 | `git merge --no-ff` | 0 | `apps/api` equals the tested commit |
+| task | T13b, T13c | claude:sonnet | 989333a → 8b1ba29 | worker-start, Orca; lint, type check, tests, build, greps, bundle; Orca browser | 0 | 1,403 `hr-web` and 228 `ui` tests rerun by the orchestrator; one policy report left (N21) |
+| merge | plan branch into fe | claude:opus-5-6 | 8b1ba29 → fad235a | `git merge --no-ff` | 0 | one conflict in `scripts/planned-paths.json`: only the import paths stay |
+| task | T19 | claude:sonnet | 08db754 → 408b78f | worker-start, Orca; `go test -race` of geocode, location, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator without the cache; `openapi.json` only adds |
+| security | T19 | claude:sonnet | 08db754 → 408b78f | the building session; the orchestrator read the code | 0 | one low, three notes: `docs/reviews/2027-01-02-work-location-t19-security.md` |
+| task | T20 | claude:sonnet | fad235a → 5914c60 | worker-start, Orca; tests of the feature; Orca browser | 0 | RED by behavior; `visual:` new, detail, inactive at 1440, 1280, 1024, 390 |
+| task | T21 | claude:sonnet | 5914c60 → 4ddd06c | worker-start, Orca; lint, type check, 1,428 tests, build, greps, bundle; built app | 0 | lint, type check, tests, and greps rerun by the orchestrator; no policy report left (N21) |
 
 ## Record
 
