@@ -54,6 +54,7 @@ Each table with the owner `company` has forced row level security (D16).
 | 1 to 4 weeks from a Monday (BR3) | `work_hours_versions_weeks_ck`, `work_hours_versions_anchor_ck` |
 | Tolerance 0 to 240 minutes (BR7) | `work_hours_versions_tolerance_ck`, `work_shift_versions_tolerance_ck` |
 | A target of 1 minute to 16 hours exists exactly for Bebas (BR5) | `work_hours_versions_target_ck`; the way stands in the version, with a composite foreign key to its parent |
+| A period has at least one day: `valid_to` is null or later than `valid_from` (D19) | `work_hours_versions_period_ck`, `work_shift_versions_period_ck`, `work_hours_defaults_period_ck` |
 | Week 1 to 4, weekday 1 to 7 | `work_hours_days_week_ck`, `work_hours_days_weekday_ck` |
 | Start and end come together; the end is after the start or has "selesai besok"; at most 16 hours | `work_hours_days_hours_ck`, `work_shift_versions_hours_ck`, `schedule_days_hours_ck` |
 | The break is 0 or more and shorter than the work | `work_hours_days_break_ck`, `work_shift_versions_break_ck`, `schedule_days_break_ck` |
