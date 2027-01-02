@@ -42,7 +42,7 @@ Findings, each checked 2027-01-02:
 
 Notes:
 
-- N1, split of the work (T3, T4): the module has its own files for the import, for example `import_columns.go`, `import_check.go`, `import_write.go`. Each file stays below 500 lines.
+- N1, split of the work (T3, T4): the module has its own files for the import, named `service_import_<topic>.go`, because `archtest` lets only such a layer name use `store`. Each file stays below 500 lines.
   Each backend task also runs `bun .agents/skills/backend-verify/scripts/backend-verify.ts --skip test,web`. Its rule scan fails on a longer source file (G16).
 - N2, the check reads in batches: the Companies of the file, the regions by postal code, the stored codes and names of each Company, and the count of its Locations.
   The same function checks at the upload and in the worker, so both have one answer.
@@ -137,6 +137,7 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | merge | plan branch and T10 into fe | claude:opus-5-6 | 0215967 → 473e517 | `git merge --no-ff` | 0 | no conflict |
 | task | T2 | claude:sonnet | bd96874 → f85988c | worker-start, Orca; `go test -race` of migrations, imports, archtest, app; `backend-verify.ts --skip test,web`; up, down, up | 0 | RED by behavior; rerun by the orchestrator, who also read the package |
 | merge | plan branch and T10 into contract | claude:opus-5-6 | f85988c → 2b04515 | `git merge --no-ff`; `go vet`; tests of location, imports, csvfile, app, archtest, migrations | 0 | no conflict |
+| task | T3 | claude:sonnet | 2b04515 → c62be0c | worker-start, Orca; `go test -race` of location, platform, app, archtest; `backend-verify.ts --skip test,web`; `openapi` | 0 | RED by behavior; rerun by the orchestrator, who also read the code; the statement count is equal for 20 and 495 rows, proved by a mutant; `openapi.json` equals de791dc |
 
 ## Record
 

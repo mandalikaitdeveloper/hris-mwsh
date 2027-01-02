@@ -104,7 +104,8 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
   template for `column_missing` and `column_repeated`, the number of the line for `file_broken`, and `file` for the others. A file without any row is `no_rows`. The web app writes the text.
 - The failure of a Company is `rows_changed` (BR31), `right_lost` (the starter has no right or no open Account now), `stopped` (the last attempt failed, or no progress),
   or `busy` (still a preview: another import of Locations runs in that Company). The web app writes the text.
-- Upload: 10 calls per minute per Account (S15).
+- Upload: 10 calls per minute per Account (S15). A running import does not refuse an upload; only the start does.
+- Each holder of the key of the mode can read and start an import, not only the person who uploaded it.
 - A start is 409 `import_has_errors` when a row of the file is wrong for the sent `existing`, in the Group mode also when it belongs to another Company (BR25). This check comes
   first and starts nothing.
 - A reason is `update_only` when it comes from the stored Location of the same code: it is inactive, or its new name belongs to another Location (BR26).
@@ -128,6 +129,11 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 | Telepon | no | as in the form; a number like `6,28E+11` is wrong |
 | Latitude, Longitude | no | both or none; a comma or a point as the decimal sign; in Indonesia |
 | Radius | no | 50 to 1000, only with a point; empty for a new point: 100 |
+
+- The code of a stored Location keeps its capitals; the file does not rename it.
+- A radius needs Latitude and Longitude in the same row, also when the stored Location has a point.
+- A code or a name can occur only once per Company in a file. A new row cannot take a name that another row of the same file would free.
+- A row with more cells than the header is wrong.
 
 "Alasan" is ignored in an upload, so a corrected file goes back in. Another unknown column is a warning: the answers of the upload and of the
 status name it in `ignored_columns`, at most 20 names of at most 60 characters.
