@@ -245,6 +245,68 @@ test("Companies that do not load say so and can be asked again (DS-M08)", async 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
 
+const FAR = "00000000-0000-4000-8000-0000000000f1";
+const FIRST = { id: COMPANY, label: "PT Contoh Satu", hint: "PTA" };
+const notYet = (message = "Nama belum dapat.") => failure({ status: 503, code: "unavailable", message });
+/** The lookup of a name sends `ids`. The first options send none. */
+function companyReads(read: { named: () => Promise<(typeof FIRST)[]>; first: () => Promise<(typeof FIRST)[]> }) {
+    vi.mocked(companyOptionsFn).mockImplementation(async ({ data }) => (data.ids ? read.named() : read.first()));
+}
+
+test("a failed name of a Company beyond the first options says so, and Coba Lagi asks for it again (FU04)", async () => {
+    let fails = true;
+    const first = vi.fn(async () => [FIRST]);
+    companyReads({
+        first,
+        named: async () => {
+            if (fails) throw notYet();
+            return [{ id: FAR, label: "PT Contoh Jauh", hint: "PTJ" }];
+        },
+    });
+    const { user } = await open(group, { company: FAR });
+    expect((await screen.findByRole("alert")).textContent).toContain("Nama belum dapat.");
+    fails = false;
+    first.mockClear();
+    await user.click(await button("Coba Lagi"));
+    await button("Perusahaan: PT Contoh Jauh");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(first).not.toHaveBeenCalled();
+});
+
+test("when both reads of the Companies fail there is one alert, and Coba Lagi asks for both", async () => {
+    let fails = true;
+    companyReads({
+        first: async () => {
+            if (fails) throw notYet("Daftar belum dapat.");
+            return [FIRST];
+        },
+        named: async () => {
+            if (fails) throw notYet();
+            return [{ id: FAR, label: "PT Contoh Jauh", hint: "PTJ" }];
+        },
+    });
+    const { user } = await open(group, { company: FAR });
+    await screen.findByRole("alert");
+    await waitFor(() => expect(companyOptionsFn).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    fails = false;
+    await user.click(await button("Coba Lagi"));
+    await button("Perusahaan: PT Contoh Jauh");
+    expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a failed name of a Company that the first options hold shows no error", async () => {
+    const named = vi.fn(async (): Promise<(typeof FIRST)[]> => {
+        throw notYet();
+    });
+    companyReads({ first: async () => [FIRST], named });
+    await open(group, { company: COMPANY });
+    await button("Perusahaan: PT Contoh Satu");
+    await waitFor(() => expect(named).toHaveBeenCalled());
+    await act(async () => {}); // the rejection reaches the query
+    expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test.each([
     ["company", own, `/c/${COMPANY}/locations`],
     ["group", group, `/group/locations/${OTHER_COMPANY}`],

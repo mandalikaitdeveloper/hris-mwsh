@@ -104,6 +104,21 @@ describe("the head in the Group mode", () => {
         );
     });
 
+    test.each([grouped("new"), grouped(LOCATION)])(
+        "%s says that the name of the Company failed, and Coba Lagi asks again (FU04)",
+        async (path) => {
+            vi.mocked(companyOptionsFn).mockRejectedValue(
+                failure({ status: 503, code: "unavailable", message: "Nama belum dapat." }),
+            );
+            const { user } = await open(path);
+            expect((await screen.findByRole("alert")).textContent).toContain("Nama belum dapat.");
+            vi.mocked(companyOptionsFn).mockResolvedValue([{ id: OTHER_COMPANY, label: "PT Contoh Dua", hint: "PTB" }]);
+            await user.click(await button("Coba Lagi"));
+            await screen.findByText("PT Contoh Dua");
+            expect(screen.queryByRole("alert")).toBeNull();
+        },
+    );
+
     test.each([own("new"), own(LOCATION)])("%s reads no Company option in the Company mode", async (path) => {
         await open(path);
         await screen.findByRole("heading", { level: 1 });

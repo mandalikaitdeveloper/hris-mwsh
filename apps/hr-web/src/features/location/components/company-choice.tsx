@@ -18,6 +18,13 @@ export function CompanyChoice({ value, onChange }: Props) {
     const named = useQuery({ ...organizationQueries.company(value ?? ""), enabled: value !== undefined });
     const chosen = [...(named.data ?? []), ...(first.data ?? [])].find(({ id }) => id === value);
     const choice = useCompanySearch(chosen);
+    // A name that the first options hold needs no lookup, so its failure says nothing.
+    const nameError = chosen ? null : named.error;
+    const error = first.error ?? nameError;
+    const retry = () => {
+        if (first.error) void first.refetch();
+        if (nameError) void named.refetch();
+    };
     return (
         <>
             <SearchChoice
@@ -30,10 +37,10 @@ export function CompanyChoice({ value, onChange }: Props) {
                 onChange={onChange}
                 className="h-9 min-h-9 md:w-64"
             />
-            {first.error && (
+            {error && (
                 <Alert>
-                    {errorText(first.error)}
-                    <Button variant="outline" onClick={() => void first.refetch()}>
+                    {errorText(error)}
+                    <Button variant="outline" onClick={retry}>
                         <RotateCw aria-hidden />
                         Coba Lagi
                     </Button>
