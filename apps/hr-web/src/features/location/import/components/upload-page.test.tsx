@@ -129,6 +129,20 @@ test("a file above 1 MB is refused before any call", async () => {
     expect(check().hasAttribute("disabled")).toBe(true);
 });
 
+test("a refused choice takes the earlier file and the reason of the server away", async () => {
+    server.uploadImportFn.mockRejectedValue(detail("column_missing", "Kecamatan"));
+    const { user } = await open();
+    await choose(user);
+    await user.click(check());
+    await screen.findByRole("alert");
+    const input = screen.getByLabelText("Berkas CSV", { selector: "input" });
+    fireEvent.change(input, { target: { files: [new File(["a".repeat(1024 * 1024 + 1)], "besar.csv")] } });
+    await waitFor(() => expect(screen.queryByText("berkas.csv")).toBeNull());
+    expect(screen.getByRole("alert").textContent).toBe("Berkas lebih besar dari 1 MB.");
+    expect(check().hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Pilih Berkas" })).toBeDefined();
+});
+
 test("a late answer moves nobody who left the page", async () => {
     let finish!: (value: ReturnType<typeof importOf>) => void;
     server.uploadImportFn.mockReturnValue(new Promise((resolve) => (finish = resolve)));

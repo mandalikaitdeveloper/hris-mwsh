@@ -84,6 +84,17 @@ test("a wrong row locks the button, says why, shows the rows, and offers the fil
     expect(screen.getByText("Berisi semua baris. Kolom Alasan menjelaskan baris yang salah.")).toBeDefined();
 });
 
+test("with no row to import and a wrong row, the locked button has no number", async () => {
+    await open(
+        importOf({
+            wrong: 1,
+            companies: [companyEntry({ new: 0, existing: 0, wrong: 1 })],
+            rejected_rows: [wrongRow(2)],
+        }),
+    );
+    expect((await screen.findByRole("button", { name: "Impor" })).hasAttribute("disabled")).toBe(true);
+});
+
 test("a row that is wrong with update only locks that choice, without a call (BR26)", async () => {
     const data = importOf({
         wrong_on_update: 2,

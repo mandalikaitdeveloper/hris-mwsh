@@ -47,7 +47,8 @@ export function StartButton({ context, companies, rows, locked, busy, onStart }:
         <>
             <Button disabled={locked || busy} onClick={() => (inGroup ? setAsking(true) : onStart())}>
                 {busy ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Upload aria-hidden />}
-                {IMPORT_TEXT.submit(formatNumber(rows))}
+                {/* No row to import: a locked file can have none, and "Impor 0 Baris" says nothing. */}
+                {rows === 0 ? IMPORT_TEXT.confirm : IMPORT_TEXT.submit(formatNumber(rows))}
             </Button>
             {inGroup && (
                 <AlertDialog
