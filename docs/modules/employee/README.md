@@ -94,16 +94,16 @@ All read on 2027-01-02. "Official" is a text on a government site. This is no le
 
 | Rule | Source | Confirmed by the owner |
 |---|---|---|
-| BR14: PKWT at most 2 years, then at most two extensions of at most 1 year each | UU 27/2026 Pasal 82, <https://jdih.kemnaker.go.id/peraturan/baca_digital/3126>, official. The law revokes UU 13/2003 (Pasal 311) | with Ready |
-| BR15: no probation in a PKWT; at most 3 months in a PKWTT | UU 27/2026 Pasal 83 to 86 (PKWT) and 92 to 93 (PKWTT), same page | with Ready |
-| BR14: an internship takes at most 6 months | UU 27/2026 Pasal 36 to 38, same page | with Ready |
-| BR13: registration of a PKWT within 3 working days | UU 27/2026 Pasal 87, same page | with Ready |
-| BR23: reasons of the end | UU 27/2026 Pasal 81, 231, same page | with Ready |
-| BR3, BR8: sex, age, address, position, and workplace in the written agreement | UU 27/2026 Pasal 77, same page | with Ready |
-| BR30: PTKP follows the situation at the start of the year | PMK 168/2023 Pasal 9, <https://peraturan.go.id/files/permenkeu-no-168-tahun-2023.pdf>, official | with Ready |
-| BR29: the THR follows the holiday of the religion | Permenaker 6/2016 Pasal 5, <https://peraturan.go.id/files/bn375-2016.pdf>, official | with Ready |
+| BR14: PKWT at most 2 years, then at most two extensions of at most 1 year each | UU 27/2026 Pasal 82, <https://jdih.kemnaker.go.id/peraturan/baca_digital/3126>, official. The law revokes UU 13/2003 (Pasal 311) | 2027-01-02 |
+| BR15: no probation in a PKWT; at most 3 months in a PKWTT | UU 27/2026 Pasal 83 to 86 (PKWT) and 92 to 93 (PKWTT), same page | 2027-01-02 |
+| BR14: an internship takes at most 6 months | UU 27/2026 Pasal 36 to 38, same page | 2027-01-02 |
+| BR13: registration of a PKWT within 3 working days | UU 27/2026 Pasal 87, same page | 2027-01-02 |
+| BR23: reasons of the end | UU 27/2026 Pasal 81, 231, same page | 2027-01-02 |
+| BR3, BR8: sex, age, address, position, and workplace in the written agreement | UU 27/2026 Pasal 77, same page | 2027-01-02 |
+| BR30: PTKP follows the situation at the start of the year | PMK 168/2023 Pasal 9, <https://peraturan.go.id/files/permenkeu-no-168-tahun-2023.pdf>, official | 2027-01-02 |
+| BR29: the THR follows the holiday of the religion | Permenaker 6/2016 Pasal 5, <https://peraturan.go.id/files/bn375-2016.pdf>, official | 2027-01-02 |
 | BR31: bookkeeping is kept 10 years | UU KUP Pasal 28 ayat (11), <https://www.pajak.go.id/sites/default/files/2021-11/SDSN%20UU%20KUP%20stdtd%20UU%20HPP.pdf>, official. That it covers this record is [Likely] | 2027-01-02 |
-| BR31: erase when the retention ends | UU 27/2022 Pasal 42 to 44, <https://peraturan.bpk.go.id/Download/224884/UU%20Nomor%2027%20Tahun%202022.pdf>, official | with Ready |
+| BR31: erase when the retention ends | UU 27/2022 Pasal 42 to 44, <https://peraturan.bpk.go.id/Download/224884/UU%20Nomor%2027%20Tahun%202022.pdf>, official | 2027-01-02 |
 
 Not clear: how a PKWT from before 2026-10-28 is treated. New implementing rules are due within one year (Pasal 312). So the limits are data
 with a start date, and the system warns only.
@@ -272,4 +272,5 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 
 ## Ready
 
-Open.
+Ready: 2027-01-02, user — the Definition of Ready holds (`feature-discovery` step 7). The user accepted the ASSUMPTION rows and confirmed the legal
+sources.
