@@ -47,3 +47,23 @@ describe("SearchChoice as a form field", () => {
         expect(onBlur).toHaveBeenCalledOnce();
     });
 });
+
+it("names the value of the caller while `value` names no option", () => {
+    render(
+        <SearchChoice
+            label="Wilayah"
+            searchLabel="Cari wilayah"
+            placeholder="Pilih"
+            valueText="Gambir"
+            emptyText="Tidak ada hasil."
+            value=""
+            onChange={() => {}}
+            options={[]}
+            trigger={{}}
+        />,
+    );
+    const shown = screen.getByText("Gambir");
+    expect(shown.closest("button")?.getAttribute("aria-label")).toBe("Wilayah: Gambir");
+    // A value does not look like a hint.
+    expect(shown.className).not.toContain("muted");
+});

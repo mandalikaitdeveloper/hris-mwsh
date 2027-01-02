@@ -23,6 +23,14 @@ export const STATUS_TONE = { active: "success", inactive: "neutral" } as const s
     string
 >;
 
+/** The short name of a region, as the box "Wilayah" shows it. */
+export function regionName({
+    village_name,
+    district_name,
+}: Pick<Schemas["RegionDTO"], "village_name" | "district_name">) {
+    return village_name ? `${village_name}, ${district_name}` : `Kecamatan ${district_name}`;
+}
+
 /** One result of the search of a region. A district has no village and no postal code. */
 export function regionLabel({
     village_name,
@@ -31,8 +39,7 @@ export function regionLabel({
     province_name,
     postal_code,
 }: Pick<Schemas["RegionDTO"], "village_name" | "district_name" | "regency_name" | "province_name" | "postal_code">) {
-    const first = village_name ? `${village_name}, ${district_name}` : `Kecamatan ${district_name}`;
-    const levels = `${first}, ${regency_name}, ${province_name}`;
+    const levels = `${regionName({ village_name, district_name })}, ${regency_name}, ${province_name}`;
     return postal_code ? `${levels} ${postal_code}` : levels;
 }
 

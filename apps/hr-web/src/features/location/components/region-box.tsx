@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { type MouseEvent, type Ref, useEffect, useRef, useState } from "react";
 import type { ChosenRegion } from "../location.form";
-import { LOCATION_TEXT, regionLabel } from "../location.labels";
+import { LOCATION_TEXT, regionLabel, regionName } from "../location.labels";
 import type { Place } from "../location.mode";
 import { locationQueries } from "../location.queries";
 import type { Region } from "../location.server";
@@ -31,7 +31,7 @@ type Props = {
     disabled?: boolean;
 };
 
-/** One box that searches a village or a district (BR19). The box stays empty; the chosen levels stand below it. */
+/** One box that searches a village or a district (BR19). It names the chosen region; the levels stand below it. */
 export function RegionBox({ place, chosen, onChoose, error, inputRef, onBlur, disabled }: Props) {
     const [typed, setTyped] = useState("");
     const [q, setQ] = useState("");
@@ -89,7 +89,9 @@ export function RegionBox({ place, chosen, onChoose, error, inputRef, onBlur, di
                     searchLabel={LOCATION_TEXT.regionPlaceholder}
                     placeholder={LOCATION_TEXT.regionPlaceholder}
                     emptyText={LOCATION_TEXT.noRegion}
+                    // No option is the value, so a choice of the same region reaches the form again.
                     value=""
+                    valueText={chosen ? regionName(chosen) : undefined}
                     onChange={(value) => {
                         const region = results.find((one) => valueOf(one) === value);
                         if (region) onChoose(region);

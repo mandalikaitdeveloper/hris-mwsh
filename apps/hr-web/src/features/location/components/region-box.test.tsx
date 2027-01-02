@@ -28,6 +28,9 @@ beforeEach(() => {
     server.searchRegionsFn.mockResolvedValue([REGION, district]);
 });
 
+/** The trigger, whatever it names. */
+const trigger = () => screen.getByRole("combobox", { name: /^Wilayah:/ });
+
 async function open(chosen = chosenOf(undefined), error?: string) {
     await renderScreen(
         `/c/${COMPANY}`,
@@ -35,7 +38,7 @@ async function open(chosen = chosenOf(undefined), error?: string) {
         [],
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole("combobox", { name: BOX }));
+    await user.click(trigger());
     return user;
 }
 const input = () => screen.getByRole("combobox", { name: "Cari kelurahan, kecamatan, atau kode pos" });
@@ -128,7 +131,7 @@ test("the chosen levels show as text below the box, and the message of the field
     );
     for (const term of ["Kelurahan/Desa", "Kecamatan", "Kabupaten/Kota", "Provinsi"]) screen.getByText(term);
     screen.getByText("DKI Jakarta");
-    const box = screen.getByRole("combobox", { name: BOX });
+    const box = trigger();
     expect(box.getAttribute("aria-invalid")).toBe("true");
     const described = box.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(described)?.textContent).toBe("Pilih wilayah.");
@@ -139,4 +142,33 @@ test("a district without a village shows three levels", async () => {
     await renderScreen(`/c/${COMPANY}`, () => <RegionBox place={own} chosen={chosen} onChoose={onChoose} />, []);
     expect(screen.queryByText("Kelurahan/Desa")).toBeNull();
     screen.getByText("Kabupaten/Kota");
+});
+
+test.each([
+    ["a village", chosenOf(RECORD), "Gambir, Gambir"],
+    ["a district", { ...chosenOf(RECORD), village_name: null } as ReturnType<typeof chosenOf>, "Kecamatan Gambir"],
+])("the box names %s as its value; the search keeps the hint", async (_, chosen, name) => {
+    await open(chosen);
+    // The open list takes the focus, and it hides the page from the queries by role.
+    const shown = screen.getByText(name, { selector: "button span" });
+    expect(shown.closest("button")?.getAttribute("aria-label")).toBe(`Wilayah: ${name}`);
+    // A value does not look like a hint.
+    expect(shown.className).not.toContain("muted");
+    expect(input().getAttribute("placeholder")).toBe("Cari kelurahan, kecamatan, atau kode pos");
+});
+
+test("without a region the box shows the hint", async () => {
+    await renderScreen(`/c/${COMPANY}`, () => <RegionBox place={own} chosen={null} onChoose={onChoose} />, []);
+    expect(trigger().getAttribute("aria-label")).toBe(BOX);
+    expect(screen.getByText("Cari kelurahan, kecamatan, atau kode pos").className).toContain("muted");
+});
+
+test("a choice of the region that is chosen already reaches the form again", async () => {
+    const chosen = chosenOf(RECORD);
+    const same = { ...REGION, ...chosen } as Region;
+    server.searchRegionsFn.mockResolvedValue([same]);
+    const user = await open(chosen);
+    await user.type(input(), "gam");
+    await user.click(await screen.findByRole("option"));
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith(same);
 });
