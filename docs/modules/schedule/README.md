@@ -123,6 +123,7 @@ Pasal 118 ayat (6) says that cuti bersama no longer reduces the yearly leave, an
 | BR33 | Every number of a Jam Kerja is data that HR changes: days, hours, break, tolerance, target, and the repeating weeks. A new form starts with a break of 45 minutes. Examples for an office and a store fill the form, and HR changes them | service, form | planned |
 | BR34 | A Location can have opening hours per weekday. The calendar of a Location warns about opening hours without a planned person. The warning never stops a save | service | planned |
 | BR35 | The person who approves a change of BR19 is not the person who asked. It is somebody with the right for the whole calendar, or a superior with the right for the Location. At most one open proposal exists per Employee and day | service, DB constraint | planned |
+| BR36 | HR and a head can fill the calendar from a CSV file of one Company, with one row per Employee and day. Each row follows the rules of a save by hand. The import cannot start while one row is wrong, and it refuses a day that has begun | service | planned |
 | BR32 | A Jam Kerja or a shift that is in use cannot be deleted. It becomes inactive and stays valid for the days that use it | DB constraint, service | planned |
 
 ## Acceptance criteria
@@ -165,6 +166,7 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | AC32 | BR33, BR3, BR8 | Given the example "Kantor": Monday to Friday 09.00 to 17.45 with 45 minutes of break, and Saturday 09.00 to 13.00 without a break in week 1 and 09.00 to 15.30 with 45 minutes in week 2, then the weeks have 44 hours and 45 hours 45 minutes, and a warning names Pasal 115. HR can change each value | company | service test |
 | AC33 | BR34 | Given JKT-01 is open from 10.00 to 22.00, with Budi 10.00 to 18.00 and nobody later, then the calendar of 2027-01-15 warns about 18.00 to 22.00; with Tono 14.00 to 22.00 no warning | company | service test |
 | AC34 | BR35 | Given an open proposal of Dewi for 2027-01-12, when she sends a second one, then 409; two parallel decisions give one result | company | HTTP test |
+| AC35 | BR36 | Given a file of Dewi with 60 rows for February and one row for Ani, then the preview names that row, a start is refused, and nothing is saved; after the fix 60 days are set. A row for 2027-01-12 is wrong | company | HTTP test, UAT |
 | AC31 | BR32 | Given a shift that a day uses, when Sari deletes it, then 409; inactive, it cannot be chosen and the day keeps it | company | HTTP test |
 
 ## Abuse cases
@@ -188,7 +190,7 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | CV1 | Problem and outcome | Clear | user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user |
-| CV4 | Rules and examples | Clear | BR1 to BR35, AC1 to AC34 |
+| CV4 | Rules and examples | Clear | BR1 to BR36, AC1 to AC35 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR9, BR32 |
 | CV6 | States and transitions | Clear | No state of a roster (BR15); a day of a source waits for a confirmation (BR25); a proposal for the own day (BR19, BR35) |
 | CV7 | UX flow and list mode | Clear | user; the navigation of `employee-web` is a choice of the design |
@@ -232,7 +234,10 @@ The owner confirmed the decisions of an earlier discussion (2026-12-29) as the b
 - Q: which hours has a store → A: open 10.00 to 22.00 every day, without a closed day; the people work in shifts (user)
 - Q: who enters the shifts of a store → A: the head of the store or the team leader (user). Both are a Jabatan with the right for the own Location
 - ASSUMPTION: the rest between two shifts starts with 11 hours, and each Company can change it → no number in the law; one Indonesian product uses it
-- ASSUMPTION: "upload" of a shift schedule means to fill the calendar and copy weeks, not a CSV file → the design asks it
+- Q: how does a head enter the shifts → A: in the calendar, by a copy of weeks, and from a CSV file (user). It adds BR36 and AC35
+- Q: how does the calendar look → A: a row per shift and a column per day, with the names in the cells (user)
+- Q: how does a person move in the employee app → A: the start page has sections with the menus by category (user)
+- ASSUMPTION: an import stops at a wrong row, as the import of Employees → a day that is left out would show a person as absent
 - ASSUMPTION: the employee app shows a mark on a changed day, and sends no push → push notifications are an open decision of `AGENTS.md`
 - ASSUMPTION: this module starts to build after the contract of `employee` is locked → it reads the dated Jabatan and Location
 
