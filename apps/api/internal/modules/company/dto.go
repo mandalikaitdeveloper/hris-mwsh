@@ -136,13 +136,31 @@ type CompanyActivationInput struct {
 type CompanyListInput struct {
 	Q      string `query:"q" minLength:"1" maxLength:"64" doc:"Start of the name or of the code"`
 	Status string `query:"status" enum:"active,inactive"`
-	Sort   string `query:"sort" enum:"name" default:"name"`
-	Cursor string `query:"cursor" maxLength:"2048" doc:"next_cursor of the page before"`
+	Sort   string `query:"sort" enum:"code,-code,name,-name,status,-status" default:"name"`
+	Page   int    `query:"page" minimum:"1" maximum:"1000" default:"1"`
 	Limit  int    `query:"limit" minimum:"1" maximum:"100" default:"20"`
 }
 
 // Resolve trims the search text.
 func (in *CompanyListInput) Resolve(huma.Context) []error { return searchText(&in.Q) }
+
+// CompanyReport is the body of the CSV file and of the print data.
+type CompanyReport struct {
+	Q       string      `json:"q,omitempty" maxLength:"64" doc:"Start of the name or of the code"`
+	Status  string      `json:"status,omitempty" enum:"active,inactive"`
+	Sort    string      `json:"sort,omitempty" enum:"code,-code,name,-name,status,-status" default:"name"`
+	IDs     []uuid.UUID `json:"ids,omitempty" minItems:"1" maxItems:"5000" uniqueItems:"true" doc:"Only these Companies. Without it, every Company of the filter"`
+	Columns []string    `json:"columns,omitempty" minItems:"1" uniqueItems:"true" enum:"code,name,status" doc:"In the order of the report. Without it, every column"`
+}
+
+// Resolve trims the search text.
+func (in *CompanyReport) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
+	in.Q = strings.TrimSpace(in.Q)
+	if unreadable(in.Q) {
+		return []error{invalid(path.With("q"), unreadableText)}
+	}
+	return nil
+}
 
 // CompanyOption is one choice for a form of another module. It never gets a fourth field (S27).
 type CompanyOption struct {
@@ -245,10 +263,14 @@ func isEmail(value string) bool {
 // searchText trims the text of a query. A URL can also hold bytes that are no text.
 func searchText(q *string) []error {
 	*q = strings.TrimSpace(*q)
-	if !utf8.ValidString(*q) || strings.ContainsFunc(*q, unicode.IsControl) {
+	if unreadable(*q) {
 		return []error{invalid("query.q", unreadableText)}
 	}
 	return nil
+}
+
+func unreadable(text string) bool {
+	return !utf8.ValidString(text) || strings.ContainsFunc(text, unicode.IsControl)
 }
 
 func invalid(location, message string) error {

@@ -75,7 +75,7 @@ func New(deps Deps) (*App, error) {
 	}
 	reports := report.NewMaker(deps.Pool, limiter)
 	files := filestore.New(filestore.Deps{Pool: deps.Pool, Storage: deps.FileStorage, Jobs: inserter})
-	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files})
+	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files, Reports: reports})
 	organizations := organization.New(organization.Deps{
 		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: auth.HolderNames,
 	})

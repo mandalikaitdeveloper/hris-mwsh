@@ -7,6 +7,7 @@ import (
 
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/permission"
+	"hris/api/internal/platform/report"
 )
 
 // Register adds the operations. Each one declares its access; the route group and the handler check it (S01, H08).
@@ -15,6 +16,7 @@ func Register(r actor.Routes, svc *Service) {
 	tags := []string{"company"}
 	registerGroupProfile(r, h, tags)
 	registerCompanies(r, h, tags)
+	registerReports(r, h, tags)
 	registerStatus(r, h, tags)
 	registerOwnProfile(r, h, tags)
 	registerLogo(r, h, tags)
@@ -68,6 +70,22 @@ func registerCompanies(r actor.Routes, h *handlers, tags []string) {
 		Extensions: map[string]any{"x-permission": permission.CompanySetupWrite},
 		Errors:     []int{400, 401, 403, 404, 409, 422, 504},
 	}, h.change)
+}
+
+// registerReports adds the CSV file and the print data of the Companies (ADR 0028).
+func registerReports(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "export-companies", Method: http.MethodPost, Path: "/companies/export", Tags: tags,
+		Summary:    "Download the Companies as CSV",
+		Extensions: map[string]any{"x-permission": permission.CompanySetupExport}, Responses: report.FileResponses(),
+		Errors: []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.export)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "print-companies", Method: http.MethodPost, Path: "/companies/print", Tags: tags,
+		Summary: "Get the Companies for a print", DefaultStatus: http.StatusOK,
+		Extensions: map[string]any{"x-permission": permission.CompanySetupExport},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.print)
 }
 
 func registerStatus(r actor.Routes, h *handlers, tags []string) {

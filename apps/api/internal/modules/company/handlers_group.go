@@ -14,7 +14,7 @@ type handlers struct {
 }
 
 type listOutput struct {
-	Body pagination.CursorPage[CompanySummaryDTO]
+	Body pagination.NumberedPage[CompanySummaryDTO]
 }
 
 func (h *handlers) groupProfile(ctx context.Context, _ *struct{}) (*groupProfileOutput, error) {
