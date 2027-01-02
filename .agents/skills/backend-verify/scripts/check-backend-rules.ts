@@ -315,7 +315,9 @@ const checkMigration = (file: Sql, hits: Hit[]): string[] => {
         up.split("\n").forEach((line, index) => {
             if (/\bAS ENUM\b/i.test(line)) add("D07", index + 1, "ENUM; use TEXT with a named CHECK, which an index can serve under a policy (D20)");
             if (/\btimestamp\b(?!\s+with\s+time\s+zone)/i.test(line)) add("D07", index + 1, "time without a zone; use TIMESTAMPTZ or DATE");
-            if (/^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT");
+            // A coordinate is a measurement and no amount (data.md, D07).
+            const isCoordinate = /^\s*(?:latitude|longitude)\s+double precision\b/i.test(line);
+            if (!isCoordinate && /^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT");
         });
     }
     for (const { line, text } of statementsOf(up)) {

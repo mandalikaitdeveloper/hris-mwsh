@@ -119,3 +119,5 @@ Each task runs its own `Verification`. At the end of a launch, the worker runs t
 | docs | links resolve; `git diff --check`; `bun run check:refs` |
 
 The full gates (`backend-verify`, `frontend-verify`) run once, by the orchestrator, in O7.
+Before the orchestrator accepts or pushes a backend task, it runs `bun .agents/skills/backend-verify/scripts/backend-verify.ts --skip test,web`: the static
+gate of CI (L006).

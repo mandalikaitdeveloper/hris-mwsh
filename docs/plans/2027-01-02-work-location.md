@@ -72,6 +72,8 @@ Notes:
   adds them to `scripts/planned-paths.json`, and the orchestrator removes each one in the merge that creates it. Only the orchestrator writes that file.
 - N10, D18: `geozone` holds the three zone names of ADR 0014, and the rule scan refused them. The orchestrator gave `check-backend-rules.ts` an exemption for the
   names in this one folder, with a test, and `rules.md` says so. A clock or a fixed offset stays refused there. The CODE review of `be-geo` covers this change.
+- N11, D07: the scan refused the two coordinate columns of T3, which `data.md` of the module has as `DOUBLE PRECISION`. The rule protects amounts. The scan now lets
+  `latitude` and `longitude` pass with that one type, with a test, and the type table of D07 says so. The orchestrator had accepted T3 without this scan.
 
 ## Proof of each rule
 
