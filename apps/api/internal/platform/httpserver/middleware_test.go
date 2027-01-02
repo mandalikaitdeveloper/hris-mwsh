@@ -179,14 +179,17 @@ func TestTheTemporaryFilesOfAnUploadGoAwayWithTheRequest(t *testing.T) {
 	r := request(t, http.MethodPost, "/berkas", &form)
 	r.Header.Set("Content-Type", writer.FormDataContentType())
 	during := 0
+	var parsed, listed error
 
 	serve(t, "POST /berkas", func(_ http.ResponseWriter, r *http.Request) {
-		require.NoError(t, r.ParseMultipartForm(1<<10))
-		found, err := os.ReadDir(dir)
-		require.NoError(t, err)
+		parsed = r.ParseMultipartForm(1 << 10)
+		var found []os.DirEntry
+		found, listed = os.ReadDir(dir)
 		during = len(found)
 	}, r)
 
+	require.NoError(t, parsed)
+	require.NoError(t, listed)
 	require.Equal(t, 1, during, "the file went to the temporary folder")
 	left, err := os.ReadDir(dir)
 	require.NoError(t, err)

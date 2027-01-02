@@ -44,16 +44,16 @@ type sheet struct {
 }
 
 // readSheet checks the kind, the header, and the number of rows. It stops reading above the limit.
-func readSheet(raw []byte, group bool) (sheet, error) {
-	columns := fileColumns(group)
+func readSheet(raw []byte, mode importMode) (sheet, error) {
+	columns := fileColumns(mode)
 	reader, err := csvfile.Open(raw, columns)
 	if err != nil {
-		return sheet{}, refusal(err, group)
+		return sheet{}, refusal(err, mode)
 	}
 	var out sheet
 	for _, name := range reader.Unknown() {
 		switch {
-		case !group && strings.EqualFold(name, colCompany):
+		case mode == companyImport && strings.EqualFold(name, colCompany):
 			return sheet{}, refuseFile(columnForeign, "Berkas ini memakai template mode Grup. Gunakan template Perusahaan.")
 		case !strings.EqualFold(name, colReason):
 			out.ignored = append(out.ignored, name)
@@ -65,7 +65,7 @@ func readSheet(raw []byte, group bool) (sheet, error) {
 			break
 		}
 		if err != nil {
-			return sheet{}, refusal(err, group)
+			return sheet{}, refusal(err, mode)
 		}
 		if len(out.rows) == maxFileRows {
 			return sheet{}, refuseFile(tooManyRows, fmt.Sprintf("Berkas berisi lebih dari %d baris.", maxFileRows))
@@ -84,7 +84,7 @@ func readSheet(raw []byte, group bool) (sheet, error) {
 }
 
 // refusal turns a reason of csvfile into the detail code of the API. Any other error stays as it is.
-func refusal(err error, group bool) error {
+func refusal(err error, mode importMode) error {
 	found, ok := errors.AsType[*csvfile.Error](err)
 	if !ok {
 		return fmt.Errorf("read import file: %w", err)
@@ -98,7 +98,7 @@ func refusal(err error, group bool) error {
 	case csvfile.NoHeader:
 		return refuseFile(noRows, "Berkas tidak berisi baris data.")
 	case csvfile.MissingColumn:
-		if group && found.Column == colCompany {
+		if mode == groupImport && found.Column == colCompany {
 			return refuseFile(columnForeign, "Kolom Kode Perusahaan tidak ada. Gunakan template mode Grup.")
 		}
 		return &fileError{code: columnMissing, path: found.Column, message: "Kolom " + found.Column + " tidak ada."}

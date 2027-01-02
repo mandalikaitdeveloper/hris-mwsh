@@ -20,7 +20,7 @@ func (s *Service) ImportRows(ctx context.Context, caller actor.Actor, id uuid.UU
 	if err != nil {
 		return nil, err
 	}
-	return rowsFile(found.rows, false)
+	return rowsFile(found.rows, companyImport)
 }
 
 // GroupImportRows returns the rows of every run of a batch, and the rows without a known Company, by line.
@@ -30,16 +30,16 @@ func (s *Service) GroupImportRows(ctx context.Context, _ actor.Actor, id uuid.UU
 	if err != nil {
 		return nil, err
 	}
-	return rowsFile(found.rows, true)
+	return rowsFile(found.rows, groupImport)
 }
 
 // rowsFile writes the columns of the template of the mode and "Alasan". csvfile escapes a cell that a spreadsheet could
 // run as a formula (S18). Rows of an ended run are gone; the others that are kept make the file.
-func rowsFile(rows []storedRow, group bool) (*report.File, error) {
+func rowsFile(rows []storedRow, mode importMode) (*report.File, error) {
 	if len(rows) == 0 {
 		return nil, imports.ErrRowsGone
 	}
-	columns := importColumns(group)
+	columns := importColumns(mode)
 	table := report.Table{Rows: make([][]string, len(rows))}
 	for _, column := range columns {
 		table.Columns = append(table.Columns, report.Heading{Key: column.Name, Label: column.Name})

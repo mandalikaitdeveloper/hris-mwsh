@@ -28,8 +28,16 @@ const (
 	templateName = "template-location"
 )
 
+// importMode is one of the two addresses of the import. Only the Group mode names the Company of each row.
+type importMode uint8
+
+const (
+	companyImport importMode = iota
+	groupImport
+)
+
 // importColumns returns the columns of the template of one mode, in their order.
-func importColumns(group bool) []LocationImportColumnDTO {
+func importColumns(mode importMode) []LocationImportColumnDTO {
 	column := func(name string, required bool, example, help string) LocationImportColumnDTO {
 		return LocationImportColumnDTO{Name: name, Required: required, Example: example, Help: help}
 	}
@@ -47,7 +55,7 @@ func importColumns(group bool) []LocationImportColumnDTO {
 		column(colLongitude, false, "110,365", "Isi bersama Latitude."),
 		column(colRadius, false, "100", "50 sampai 1000 meter. Hanya dengan titik. Kosong pada titik baru: 100."),
 	}
-	if !group {
+	if mode == companyImport {
 		return columns
 	}
 	code := column(colCompany, true, "PTA", "Kode Perusahaan yang aktif.")
@@ -55,8 +63,8 @@ func importColumns(group bool) []LocationImportColumnDTO {
 }
 
 // fileColumns is the column list as csvfile reads it.
-func fileColumns(group bool) []csvfile.Column {
-	columns := importColumns(group)
+func fileColumns(mode importMode) []csvfile.Column {
+	columns := importColumns(mode)
 	out := make([]csvfile.Column, len(columns))
 	for i, column := range columns {
 		out[i] = csvfile.Column{Name: column.Name, Required: column.Required}
@@ -65,9 +73,9 @@ func fileColumns(group bool) []csvfile.Column {
 }
 
 // templateFile is the header row of the mode, without an example row: people import it by mistake.
-func templateFile(group bool) (*report.File, error) {
+func templateFile(mode importMode) (*report.File, error) {
 	var table report.Table
-	for _, column := range importColumns(group) {
+	for _, column := range importColumns(mode) {
 		table.Columns = append(table.Columns, report.Heading{Key: column.Name, Label: column.Name})
 	}
 	return report.NewFile(templateName, table)

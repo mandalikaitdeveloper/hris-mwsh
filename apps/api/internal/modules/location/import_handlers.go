@@ -43,14 +43,14 @@ func (h *handlers) importTemplate(ctx context.Context, _ *struct{}) (*report.Fil
 	if err := actor.From(ctx).Require(permission.LocationImport); err != nil {
 		return nil, err
 	}
-	return templateFile(false)
+	return templateFile(companyImport)
 }
 
 func (h *handlers) importColumns(ctx context.Context, _ *struct{}) (*importColumnsOutput, error) {
 	if err := actor.From(ctx).Require(permission.LocationImport); err != nil {
 		return nil, err
 	}
-	return &importColumnsOutput{Body: LocationImportColumnList{Items: importColumns(false)}}, nil
+	return &importColumnsOutput{Body: LocationImportColumnList{Items: importColumns(companyImport)}}, nil
 }
 
 func (h *handlers) uploadImport(ctx context.Context, in *uploadImportInput) (*importOutput, error) {
@@ -92,14 +92,14 @@ func (h *handlers) importTemplateGroup(ctx context.Context, _ *struct{}) (*repor
 	if err := actor.From(ctx).Require(permission.LocationSetupImport); err != nil {
 		return nil, err
 	}
-	return templateFile(true)
+	return templateFile(groupImport)
 }
 
 func (h *handlers) importColumnsGroup(ctx context.Context, _ *struct{}) (*importColumnsOutput, error) {
 	if err := actor.From(ctx).Require(permission.LocationSetupImport); err != nil {
 		return nil, err
 	}
-	return &importColumnsOutput{Body: LocationImportColumnList{Items: importColumns(true)}}, nil
+	return &importColumnsOutput{Body: LocationImportColumnList{Items: importColumns(groupImport)}}, nil
 }
 
 func (h *handlers) uploadImportGroup(ctx context.Context, in *uploadImportInput) (*importOutput, error) {

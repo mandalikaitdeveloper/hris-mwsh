@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"uuid"
 
@@ -150,6 +151,7 @@ func (d importData) status() string {
 			previewed = true
 		case imports.Pending, imports.Running:
 			active = true
+		case imports.Done, imports.Failed:
 		}
 	}
 	switch {
@@ -163,16 +165,16 @@ func (d importData) status() string {
 
 func (d importData) toDTO() LocationImportDTO {
 	out := LocationImportDTO{
-		ID: d.id.String(), Status: d.status(), Wrong: int32(d.wrong), WrongOnUpdate: int32(d.wrongOnUpdate),
+		ID: d.id.String(), Status: d.status(), Wrong: count32(d.wrong), WrongOnUpdate: count32(d.wrongOnUpdate),
 		Companies:    make([]LocationImportCompanyDTO, len(d.runs)),
 		RejectedRows: d.rejected(), IgnoredColumns: append([]string{}, d.ignored...),
 	}
 	for i, run := range d.runs {
 		found := d.companies[run.CompanyID]
-		count := func(name string) int32 { return int32(run.Counts[name]) }
+		count := func(name string) int32 { return count32(run.Counts[name]) }
 		entry := LocationImportCompanyDTO{
 			ID: run.CompanyID.String(), Code: found.Code, Name: found.Name, Status: string(run.Status),
-			New: count("new"), Existing: count("existing"), Wrong: int32(run.Wrong), WrongOnUpdate: int32(run.WrongOnUpdate),
+			New: count("new"), Existing: count("existing"), Wrong: count32(run.Wrong), WrongOnUpdate: count32(run.WrongOnUpdate),
 			Added: count("added"), Updated: count("updated"), Unchanged: count("unchanged"), Skipped: count("skipped"),
 		}
 		if run.Failure != "" {
@@ -181,6 +183,14 @@ func (d importData) toDTO() LocationImportDTO {
 		out.Companies[i] = entry
 	}
 	return out
+}
+
+// count32 fits a number of rows or lines into the contract. A file has at most 500 rows in 1 MB.
+func count32(n int) int32 {
+	if n < 0 || n > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	return int32(n)
 }
 
 // rejected gives the reasons of the first 100 wrong rows, in the order of the line.
@@ -195,7 +205,7 @@ func (d importData) rejected() []LocationImportRowDTO {
 			break
 		}
 		for _, reason := range row.Reasons {
-			entry := LocationImportRowDTO{Line: int32(row.Line), Message: reason.Message, UpdateOnly: reason.UpdateOnly}
+			entry := LocationImportRowDTO{Line: count32(row.Line), Message: reason.Message, UpdateOnly: reason.UpdateOnly}
 			if code := row.Cells[colCompany]; code != "" {
 				entry.CompanyCode = &code
 			}

@@ -1,8 +1,6 @@
 package location
 
 import (
-	"errors"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -10,9 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/danielgtaylor/huma/v2"
-
 	"hris/api/internal/modules/location/internal/store"
+	"hris/api/internal/platform/geozone"
 )
 
 // The rules of one cell (api.md → Columns). Length, range, control characters, and the zones of Indonesia come from the
@@ -54,10 +51,10 @@ func kindOf(text string) (string, bool) {
 }
 
 func zoneOf(text string) (string, bool) {
-	zone, ok := map[string]string{
-		"wib": "Asia/Jakarta", "wita": "Asia/Makassar", "wit": "Asia/Jayapura",
+	zone, ok := map[string]geozone.Zone{
+		"wib": geozone.WIB, "wita": geozone.WITA, "wit": geozone.WIT,
 	}[strings.ToLower(text)]
-	return zone, ok
+	return string(zone), ok
 }
 
 // readCells checks each cell on its own. The names of the region are resolved apart.
@@ -67,7 +64,7 @@ func (s *Service) readCells(row sheetRow) cellRow {
 	if row.Wide {
 		c.wrong("", "Baris ini punya lebih banyak sel daripada judul kolom.")
 	}
-	for _, column := range importColumns(false) {
+	for _, column := range importColumns(companyImport) {
 		if column.Required && cell(column.Name) == "" {
 			c.wrong(column.Name, requiredCell)
 		}
@@ -159,8 +156,8 @@ func formColumns() map[string]string {
 	}
 }
 
-// checkForm applies the rules of the form to the cells that have a value; an empty required cell is named already.
-func (s *Service) checkForm(c *cellRow) {
+// formValue is the cells that have a value, as the body of the form would send them.
+func (c *cellRow) formValue() map[string]any {
 	value := map[string]any{"district_code": "-"}
 	add := func(name, text string) {
 		if text != "" {
@@ -184,28 +181,20 @@ func (s *Service) checkForm(c *cellRow) {
 		}
 		value["point"] = map[string]any{"latitude": *c.lat, "longitude": *c.lon, "radius_m": float64(radius)}
 	}
+	return value
+}
 
-	// The registry is made for each row: Huma keeps no state for a check, and the texts come after apierror.Install.
-	registry := huma.NewMapRegistry("#/components/schemas/", huma.DefaultSchemaNamer)
-	schema := registry.Schema(reflect.TypeFor[LocationInput](), false, "LocationInput")
-	result := &huma.ValidateResult{}
-	huma.Validate(registry, schema, huma.NewPathBuffer([]byte{}, 0), huma.ModeWriteToServer, value, result)
-	input := c.input // Resolve trims and empties; a copy keeps the cells
-	found := append(result.Errors, input.Resolve(nil, huma.NewPathBuffer([]byte{}, 0))...)
-
+// checkForm applies the rules of the form to the cells that have a value; an empty required cell is named already.
+func (s *Service) checkForm(c *cellRow) {
 	pointWrong := false
-	for _, err := range found {
-		detail, ok := errors.AsType[*huma.ErrorDetail](err)
-		if !ok {
-			continue
-		}
-		column, known := formColumns()[detail.Location]
+	for _, found := range formRules(c.formValue(), c.input) {
+		column, known := formColumns()[found.field]
 		// A missing field was named above, or is no field of the file.
-		if !known || strings.HasSuffix(detail.Message, "wajib diisi") {
+		if !known || strings.HasSuffix(found.message, "wajib diisi") {
 			continue
 		}
-		pointWrong = pointWrong || strings.HasPrefix(detail.Location, "point.")
-		c.wrong(column, sentence(detail.Message))
+		pointWrong = pointWrong || strings.HasPrefix(found.field, "point.")
+		c.wrong(column, sentence(found.message))
 	}
 	if c.lat == nil || pointWrong {
 		return

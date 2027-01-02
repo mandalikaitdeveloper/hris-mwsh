@@ -37,7 +37,7 @@ func (s *Service) UploadImport(ctx context.Context, caller actor.Actor, raw []by
 	if err := s.countUpload(ctx, caller); err != nil {
 		return none, err
 	}
-	file, err := readSheet(raw, false) // outside the transaction (D03)
+	file, err := readSheet(raw, companyImport) // outside the transaction (D03)
 	if err != nil {
 		return none, err
 	}
@@ -65,7 +65,7 @@ func (s *Service) UploadGroupImport(ctx context.Context, caller actor.Actor, raw
 	if err := s.countUpload(ctx, caller); err != nil {
 		return none, err
 	}
-	file, err := readSheet(raw, true)
+	file, err := readSheet(raw, groupImport)
 	if err != nil {
 		return none, err
 	}
