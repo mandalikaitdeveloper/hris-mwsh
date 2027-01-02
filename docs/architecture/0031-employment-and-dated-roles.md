@@ -1,6 +1,6 @@
 # 0031 Employment, the dated Jabatan, and the move between Companies
 
-Status: Proposed 2027-01-02. The start bundle of the employee module accepts it. It changes ADR 0015 and ADR 0025.
+Status: Accepted 2027-01-02 (owner, start bundle of the employee module). Not built. It changes ADR 0015 and ADR 0025.
 
 ## Context
 
