@@ -19,7 +19,9 @@
         "SEALED_KEY_CURRENT",
         "RECOVERY_CODE_KEY",
         "RATE_LIMIT_KEY",
-        "WEB_SERVER_SECRET"
+        "WEB_SERVER_SECRET",
+        "HOLIDAY_NATIONAL_URL",
+        "HOLIDAY_CALENDAR_URL"
       ]
     },
     "@hris/hr-web#dev": {
@@ -70,7 +72,9 @@
         "SEALED_KEY_CURRENT",
         "RECOVERY_CODE_KEY",
         "RATE_LIMIT_KEY",
-        "WEB_SERVER_SECRET"
+        "WEB_SERVER_SECRET",
+        "HOLIDAY_NATIONAL_URL",
+        "HOLIDAY_CALENDAR_URL"
       ]
     },
     "check": {

@@ -1,7 +1,9 @@
 package app_test
 
 import (
+	"context"
 	"encoding/base64"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +12,7 @@ import (
 
 	"hris/api/internal/app"
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/holidayfeed"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -39,6 +42,9 @@ func validEnvironment(t *testing.T) {
 		"FILE_STORAGE_BUCKET":     "",
 		"FILE_STORAGE_ACCESS_KEY": "",
 		"FILE_STORAGE_SECRET_KEY": "",
+
+		"HOLIDAY_NATIONAL_URL": "",
+		"HOLIDAY_CALENDAR_URL": "",
 	} {
 		t.Setenv(name, value)
 	}
@@ -196,5 +202,39 @@ func TestTheFileStorageEndpointNeedsHTTPSOutsideThisMachine(t *testing.T) {
 		require.Error(t, err, endpoint)
 		require.Regexp(t, "(?m)^FILE_STORAGE_ENDPOINT ", err.Error())
 		require.NotContains(t, err.Error(), endpoint)
+	}
+}
+
+// BR24: each source of holidays has its own optional address. Without it, that source is off.
+func TestEachHolidaySourceIsOffWithoutItsAddress(t *testing.T) {
+	ended, cancel := context.WithCancel(t.Context())
+	cancel() // a source that is on then sends nothing
+	for _, on := range []string{"", "HOLIDAY_NATIONAL_URL", "HOLIDAY_CALENDAR_URL"} {
+		validEnvironment(t)
+		if on != "" {
+			t.Setenv(on, "https://libur.example/alamat")
+		}
+
+		config, err := app.LoadConfig()
+
+		require.NoError(t, err)
+		_, national := config.Holidays.National(ended, 2027)
+		_, calendar := config.Holidays.Public(ended, 2027)
+		require.Equal(t, on != "HOLIDAY_NATIONAL_URL", errors.Is(national, holidayfeed.ErrOff), on)
+		require.Equal(t, on != "HOLIDAY_CALENDAR_URL", errors.Is(calendar, holidayfeed.ErrOff), on)
+	}
+}
+
+// S21, S04: a wrong address stops the start, and the error names the variable only.
+func TestAWrongAddressOfAHolidaySourceStopsTheStart(t *testing.T) {
+	for _, name := range []string{"HOLIDAY_NATIONAL_URL", "HOLIDAY_CALENDAR_URL"} {
+		validEnvironment(t)
+		t.Setenv(name, "http://libur.example/alamat")
+
+		_, err := app.LoadConfig()
+
+		require.Error(t, err, name)
+		require.Regexp(t, "(?m)^"+name+" ", err.Error())
+		require.NotContains(t, err.Error(), "libur.example")
 	}
 }

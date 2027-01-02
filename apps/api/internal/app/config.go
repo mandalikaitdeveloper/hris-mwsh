@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/holidayfeed"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -36,6 +37,8 @@ type Config struct {
 	RateLimitKey    []byte
 	// FileStorage is nil when no variable of it is set: an upload then answers 503.
 	FileStorage filestore.Storage
+	// Holidays asks the two outside sources of holidays. A source without its address is off.
+	Holidays *holidayfeed.Client
 	// WebServerSecret proves that the web server sends the address of a client.
 	WebServerSecret string
 }
@@ -157,6 +160,17 @@ func safeEndpoint(raw string) bool {
 	return u.Scheme == "https" || u.Scheme == "http" && local
 }
 
+// holidays reads the addresses of both holiday sources. New checks them and names a wrong one.
+func (e *environment) holidays() *holidayfeed.Client {
+	client, err := holidayfeed.New(holidayfeed.Config{
+		NationalURL: os.Getenv("HOLIDAY_NATIONAL_URL"), CalendarURL: os.Getenv("HOLIDAY_CALENDAR_URL"),
+	})
+	if err != nil {
+		e.faults = append(e.faults, err)
+	}
+	return client
+}
+
 // LoadConfig reads the environment and names every missing or bad variable at once.
 func LoadConfig() (Config, error) {
 	var env environment
@@ -172,6 +186,7 @@ func LoadConfig() (Config, error) {
 		RateLimitKey:    env.key("RATE_LIMIT_KEY"),
 		WebServerSecret: env.need("WEB_SERVER_SECRET"),
 		FileStorage:     env.fileStorage(),
+		Holidays:        env.holidays(),
 	}
 	if config.Addr == "" {
 		config.Addr = "127.0.0.1:3200"
