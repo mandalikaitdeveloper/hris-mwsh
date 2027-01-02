@@ -3,7 +3,6 @@
     "apps/hr-web/src/features/location/components",
     "apps/hr-web/src/app/(app)/group/locations",
     "apps/hr-web/src/app/(app)/c/$companyId/locations",
-    "apps/api/internal/platform/csvfile",
     "apps/api/internal/platform/imports",
     "apps/hr-web/src/features/location/import"
   ],
