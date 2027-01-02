@@ -120,6 +120,13 @@ test("AC16: the fifth step names the Company that has no active Location", async
     expect(states().at(-1)).toBe("Lokasi: PT Contoh Dua belum diisi");
 });
 
+test("AC16: the button of the fifth step opens the list of the Company that is left", async () => {
+    await open({ ...DONE, without_locations: [B] });
+    expect(screen.getByRole("link", { name: "Buka Lokasi" }).getAttribute("href")).toBe(
+        `/group/locations?company=${OTHER_COMPANY}`,
+    );
+});
+
 test("AC16: the button of the Locations hides without their right (FS12)", async () => {
     await open({ ...DONE, without_locations: [B] }, ["company_setup:read"]);
     expect(screen.queryByRole("link", { name: "Buka Lokasi" })).toBeNull();
