@@ -56,7 +56,7 @@ const columns = column.columns([
 
 | `meta` | Effect |
 |---|---|
-| `identifier` | exactly one column. It and the columns before it stay at the left and cannot be hidden |
+| `identifier` | exactly one column. It stays in view. The columns before it cannot be moved or hidden, and scroll away below it |
 | `sortable` | the header is a button. The `id` of the column is the sort key of the API |
 | `align: "right"` | a number: right, in the font for digits (DS-T02, ADR 0021) |
 | `narrow` | as wide as its content |

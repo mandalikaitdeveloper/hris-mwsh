@@ -6,7 +6,7 @@ export type ColumnMeta = {
     narrow?: boolean;
     /** The API sorts by this column. Its id is the sort key. */
     sortable?: boolean;
-    /** The link of the record. It stays in view, and so does every column before it in the list of columns. */
+    /** The link of the record. It stays in view. The columns before it keep their place, and scroll away below it. */
     identifier?: boolean;
 };
 

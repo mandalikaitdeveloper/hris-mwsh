@@ -96,7 +96,7 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
     );
 }
 
-/** The identifier and the columns before it stay. The person arranges the others. */
+/** The identifier and the columns before it keep their place. The person arranges the others. */
 function splitColumns<T extends RowData>(columns: Columns<T>) {
     const end = columns.findIndex((column) => column.meta?.identifier) + 1;
     const movable = columns.slice(end);

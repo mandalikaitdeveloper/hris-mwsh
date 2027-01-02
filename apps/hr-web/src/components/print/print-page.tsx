@@ -1,5 +1,6 @@
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
+import { PrintTable } from "@hris/ui/print/print-table";
 import { formatDateTime, formatNumber } from "@hris/web-core/format";
 import { useMutation } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
@@ -90,8 +91,6 @@ export function PrintPage<R>({ title, schema, print }: Props<R>) {
 
 const Message = ({ children }: { children: ReactNode }) => <main className="p-6 text-body">{children}</main>;
 
-const cell = "border border-foreground/50 px-2 py-1.5 text-left align-top wrap-anywhere";
-
 function PrintSheet({ title, report }: { title: string; report: Report }) {
     const session = useSession();
     const { companyId } = useParams({ strict: false }) as { companyId?: string }; // reason: any route of the layout
@@ -114,29 +113,7 @@ function PrintSheet({ title, report }: { title: string; report: Report }) {
                     </Button>
                 </div>
             </header>
-            <table className="w-full border-collapse">
-                <thead>
-                    <tr className="bg-muted">
-                        {columns.map(({ key, label }) => (
-                            <th key={key} scope="col" className={`${cell} font-bold`}>
-                                {label}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row, index) => (
-                        // The rows never change, and a text can repeat.
-                        <tr key={index} className="break-inside-avoid even:bg-muted/50">
-                            {columns.map(({ key }, at) => (
-                                <td key={key} className={cell}>
-                                    {row[at] || "—"}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <PrintTable columns={columns} rows={rows} />
         </main>
     );
 }

@@ -35,7 +35,7 @@ packages/web-core/src/       # API client factory, error mapping, operation guar
 | State | Owner |
 |---|---|
 | Server data | TanStack Query |
-| Filter, sort, tab, cursor, and in `hr-web` the active context | URL |
+| Filter, sort, tab, page, and in `hr-web` the active context | URL |
 | Form values and form errors | React Hook Form with Zod |
 | UI state of one component | `useState` |
 | UI state across components (sidebar, theme) | A React context |

@@ -7,7 +7,7 @@ Status of every operation: implemented. After the contract lock, `apps/api/opena
 | GET | `/hr/group/setup` | group: progress of the setup | State of the four steps; `auth` owns it, because it needs the data of three modules | `company_setup:read` | 200 | 401, 403 |
 | GET | `/hr/group/profile` | group: one name for the deployment | Name of the Group | `company_setup:read` | 200 | 401, 403 |
 | PUT | `/hr/group/profile` | group | Change the name | `company_setup:write` | 200 | 401, 403, 409, 422 |
-| GET | `/hr/group/companies` | group: prepares every Company | List, keyset | `company_setup:read` | 200 | 401, 403, 422, 504 |
+| GET | `/hr/group/companies` | group: prepares every Company | List, numbered | `company_setup:read` | 200 | 401, 403, 422, 504 |
 | POST | `/hr/group/companies` | group | Add | `company_setup:write` | 201 | 401, 403, 409, 422 |
 | GET | `/hr/group/companies/{company_id}` | group | One Company, also an inactive one | `company_setup:read` | 200 | 401, 403, 404 |
 | PATCH | `/hr/group/companies/{company_id}` | group | Change | `company_setup:write` | 200 | 401, 403, 404, 409, 422 |

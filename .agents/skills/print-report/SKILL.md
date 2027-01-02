@@ -9,7 +9,7 @@ A print is a normal page of the web app that the browser prints or saves as PDF.
 PDF. Rules: S01, S02, S09, S18, FS03, FS11, DS-P01, DS-P02.
 
 **State on 2027-01-02:** the table report is built for the people and the Companies. `apps/hr-web/src/components/print/` holds the page, the channel, and the
-buttons; `src/app/(print)/` holds the routes. Copy from there. No document of one record exists yet. Fix this skill when the code differs.
+buttons, `PrintTable` of `packages/ui` the table, and `src/app/(print)/` the routes. Copy from there. No document of one record exists yet. Fix this skill when the code differs.
 
 ## Two shapes
 

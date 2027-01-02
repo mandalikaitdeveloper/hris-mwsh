@@ -160,6 +160,30 @@ func TestAWrongReportOfThePeopleIsRefused(t *testing.T) {
 	testkit.RequireError(t, res, http.StatusNotFound, apierror.CodeNotFound)
 }
 
+// AC15: 5 001 people match, so the answer names the count and the cap, and no report leaves.
+func TestAReportOfTooManyPeopleNamesTheCount(t *testing.T) {
+	parallel(t)
+	a := testkit.NewApp(t)
+	who := reporter(t, a, uuid.Nil())
+	_, err := a.Owner.Exec(t.Context(), `
+		INSERT INTO accounts (id, username, display_name)
+		SELECT uuidv7(), free.username, 'Massal' FROM (
+			SELECT chr(97 + n / 676) || chr(97 + n / 26 % 26) || chr(97 + n % 26) AS username FROM generate_series(0, 17575) AS n
+		) AS free WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.username = free.username) LIMIT 5001`)
+	require.NoError(t, err)
+
+	for _, kind := range []string{"export", "print"} {
+		res := who.report(t, a, kind, fields{"q": "massal"})
+		testkit.RequireError(t, res, http.StatusUnprocessableEntity, apierror.CodeValidationFailed)
+		require.Contains(t, string(res.Body), "Ada 5.001 baris. Batasnya 5.000 baris.")
+	}
+	require.Zero(t, auditCount(t, a, "auth.people_exported")+auditCount(t, a, "auth.people_printed"))
+
+	_, err = a.Owner.Exec(t.Context(), `DELETE FROM accounts WHERE id = (SELECT id FROM accounts WHERE display_name = 'Massal' LIMIT 1)`)
+	require.NoError(t, err)
+	require.Len(t, csvRows(t, who.report(t, a, "export", fields{"q": "massal"})), 5001) // the header and 5 000 people
+}
+
 func manyIDs(n int) []uuid.UUID {
 	ids := make([]uuid.UUID, n)
 	for i := range ids {

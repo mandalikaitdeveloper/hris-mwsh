@@ -165,6 +165,10 @@ func TestAReportLeavesOneEntryWithoutAValue(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, [][]string{{"Budi Santoso"}}, table.Rows)
 
+		var entries int
+		require.NoError(t, kit.Owner.QueryRow(t.Context(),
+			`SELECT count(*) FROM audit_logs WHERE account_id = $1`, run.Actor.AccountID).Scan(&entries))
+		require.Equal(t, 1, entries)
 		var company *uuid.UUID
 		var details map[string]any
 		require.NoError(t, kit.Owner.QueryRow(t.Context(),
