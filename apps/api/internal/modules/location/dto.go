@@ -8,6 +8,7 @@ import (
 
 	"hris/api/internal/modules/location/internal/store"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/geozone"
 )
 
 // LocationDTO is one Location, in the list and alone.
@@ -21,9 +22,27 @@ type LocationDTO struct {
 	ProvinceName string         `json:"province_name"`
 	Phone        *string        `json:"phone" doc:"Phone of the workplace, or null"`
 	Point        *LocationPoint `json:"point" doc:"Null without a point"`
-	TimeZone     string         `json:"time_zone" enum:"Asia/Jakarta,Asia/Makassar,Asia/Jayapura"`
+	TimeZone     string         `json:"time_zone"`
 	Status       string         `json:"status" enum:"active,inactive"`
 	Version      int32          `json:"version" doc:"Send it back with the next change"`
+}
+
+// TransformSchema and the one of LocationInput give time_zone its closed list from geozone, the only place that names
+// a zone (D18).
+func (LocationDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	return listZones(schema)
+}
+
+// TransformSchema also serves LocationChange, which embeds the input.
+func (LocationInput) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	return listZones(schema)
+}
+
+func listZones(schema *huma.Schema) *huma.Schema {
+	zone := schema.Properties["time_zone"]
+	zone.Enum = []any{string(geozone.WIB), string(geozone.WITA), string(geozone.WIT)}
+	zone.PrecomputeMessages()
+	return schema
 }
 
 // LocationPoint is the point of a Location with its radius. All three values exist, or none (BR5, BR6).
@@ -42,7 +61,7 @@ type LocationInput struct {
 	ProvinceCode string         `json:"province_code" minLength:"1" maxLength:"2"`
 	Phone        *string        `json:"phone,omitempty" maxLength:"30" doc:"An empty text or null means no phone"`
 	Point        *LocationPoint `json:"point,omitempty" doc:"null or missing means no point"`
-	TimeZone     *string        `json:"time_zone,omitempty" enum:"Asia/Jakarta,Asia/Makassar,Asia/Jayapura" doc:"null or missing means the zone of the province"`
+	TimeZone     *string        `json:"time_zone,omitempty" doc:"null or missing means the zone of the province"`
 }
 
 // Resolve trims each text and refuses one of spaces only. The tags already reported a missing or an empty one.
