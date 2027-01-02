@@ -360,16 +360,19 @@ with wireframes, and the user decides. The rules below hold for each choice.
 - **DS-G04** The last column of a list of records is "Detail": one arrow button with the name "Buka detail Budi Santoso" (owner, 2027-01-02). It opens the
   page of the record, or a sheet when the record has no page. The actions of the record are on that page. A list without a detail has an action column
   instead. Several actions go into one `DropdownMenu`, the main one first. A row shows at most two buttons. A destructive item is last, after a
-  separator. Hide an action that the user cannot use. Exception: a list that the person puts in order shows "Naik" and "Turun" beside the menu.
+  separator. Hide an action that the user cannot use. Exception: a list that the person puts in order shows "Naik" and "Turun" beside the menu. The columns use "Geser Kiri" and "Geser Kanan" in their header.
 - **DS-G05** MUST NOT disable a row checkbox. Disable a bulk action when no selected row qualifies. A partial run warns
   first with the counts.
 - **DS-G06** Each empty case has its own text: no record yet, no match, load failed, filter needed.
 
 A `paged` list has a total and page numbers (ADR 0028, owner, 2027-01-02). The title of its toolbar holds the total: "Pengguna (45)". Its footer shows
-"1-20 dari 45", the rows per page (10, 20, 50, 100), "1 / 3", and four buttons: first, previous, next, last. Back in the browser returns to the page
+"Menampilkan 1-20 dari 45", the rows per page (10, 20, 50, 100), "1 / 3", and four buttons: first, previous, next, last. Back in the browser returns to the page
 before. An infinite list shows the loaded count only (ADR 0004).
 
-The person chooses the order, the visibility, and the pins of the columns under "Kolom". The checkbox, the identifier, and "Detail" stay in place.
+The person arranges the columns in the header of the table: a drag moves a column, and its pin button offers "Pin Kiri", "Pin Kanan", "Lepas Pin",
+"Geser Kiri", and "Geser Kanan". "Kolom" holds the order and the visibility. The checkbox, the columns up to the identifier, and "Detail" stay in place,
+and a line in `primary` marks the edge of the fixed columns. During the drag the other columns make room.
+A bar in the frame of the table scrolls the columns between the fixed ones, and the mouse can pull their cells. A value stays on one line (owner, 2027-01-02).
 
 ### Forms
 

@@ -137,7 +137,7 @@ at most 100 Companies.
 
 ```wireframe
 Pengguna (45) | 2 terpilih @muted | Muat Ulang @muted | Kolom @muted | CSV (2) @muted | Cetak (2) @muted
-Pilih | Nama Pengguna | Nama | Role Grup | Status Akses | Detail
+Pilih | Nama | Role Grup | Status Akses | Detail
 Table @table
 1-20 dari 45 | Baris 20 | 1 / 3 | Pertama @muted | Sebelumnya @muted | Berikutnya @muted | Terakhir @muted
 ```
@@ -146,13 +146,13 @@ Table @table
 |---|---|
 | Two forms | `list`: every part below. `plain`: header and rows only, for the positions and the check step of the copy |
 | Toolbar | Left: title, total, "n terpilih" with a clear button. Right: reload, "Kolom", "CSV", "Cetak" (DS-B02). "Aksi" shows only when a screen has a bulk action |
-| Header | A sort button with an arrow and `aria-sort`. Each click changes: up, down. A column without a sort has plain text |
-| Column panel | A popover: a checkbox per column, a drag handle, "Naik" and "Turun", a pin choice (left, right, none), and "Reset ke Default". It loads when it opens (FA16) |
-| Fixed parts | The checkbox and the identifier stay left. "Detail" stays right. All three stay in view while the table scrolls sideways. They cannot be hidden or moved |
-| Pins | A pin is refused, with a text, when less than 200 px stay free for the other columns. On a narrow window only the fixed parts stay pinned |
+| Header | A sort button with an arrow and `aria-sort`. Each click changes: up, down. A column without a sort has plain text. A column that can move has a grip and a pin button; a drag moves it, also to the other side (owner, 2027-01-02) |
+| Column panel | A popover: a checkbox per column, a drag handle, and "Reset ke Default". The pin and the move by a button are in the header (owner, 2027-01-02). It loads when it opens (FA16) |
+| Fixed parts | The checkbox and the columns up to the identifier stay left. "Detail" stays right. A line marks the edge. All stay in view while the table scrolls sideways. They cannot be hidden or moved |
+| Pins | A pin is refused, with a text, when the table scrolls sideways and less than 200 px stay free for the other columns. On a narrow window only the checkbox, the identifier, and "Detail" stay pinned. A bar in the frame of the table scrolls the columns between the fixed ones; the mouse can also pull their cells (owner, 2027-01-02) |
 | Saved choice | `localStorage`, key `hris-table:<table>`, with column ids only (FS14). An unknown id is ignored. It is read after the first render, so the server and the browser render the same |
 | Detail | `detail` of the component is a link, or an action for a sheet. The button is an arrow with the name "Buka detail Budi Santoso" and a tooltip |
-| Identifier | The name is a link in `text-primary`, so a person sees that it opens |
+| Identifier | The name is a link in `text-primary`, so a person sees that it opens. In the list of people the username stands below the name; the CSV and the print keep two columns (owner, 2027-01-02) |
 | Pager | Range, total, rows per page (10, 20, 50, 100), page of pages, four icon buttons with names |
 | Row order by drag | `plain` takes an optional row wrapper, so the positions keep their drag, "Naik", and "Turun" |
 | Infinite mode | Not built here. The pager is one replaceable part, so the plan of the work locations adds its own |
@@ -180,10 +180,12 @@ short view would show the same data twice. A record without a page uses the shee
 | Toolbar | "Pengguna (45)", "Muat Ulang", "Kolom" | always |
 | Report buttons | "CSV", "Cetak"; with a selection "CSV (2)", "Cetak (2)" | with the export right |
 | Selection | "2 terpilih", "Batalkan Pilihan", "Pilih semua di halaman ini", "Pilih Budi Santoso" | with the export right |
-| Column panel | "Urutan & Visibilitas", "Pin Kiri", "Pin Kanan", "Lepas Pin", "Naik", "Turun", "Reset ke Default" | the panel is open |
-| Pin refused | "Ruang tabel tidak cukup. Lepas pin lain dahulu." | less than 200 px are free |
+| Column panel | "Urutan & Visibilitas", "Reset ke Default" | the panel is open |
+| Pin menu of a header | "Atur pin: Jabatan", "Pin Kiri", "Pin Kanan", "Lepas Pin", "Geser Kiri", "Geser Kanan" | the column can move |
+| Scroll bar | "Gulir kolom", "Gulir ke kiri", "Gulir ke kanan" | columns are outside the view |
+| Pin refused | "Ruang tabel tidak cukup. Lepas pin lain dahulu." | the table scrolls and less than 200 px are free |
 | Header | "Detail" | always |
-| Pager | "1-20 dari 45", "Baris", "1 / 3", "Halaman pertama", "Halaman sebelumnya", "Halaman berikutnya", "Halaman terakhir" | always |
+| Pager | "Menampilkan 1-20 dari 45", "Baris", "1 / 3", "Halaman pertama", "Halaman sebelumnya", "Halaman berikutnya", "Halaman terakhir" | always |
 | Page after the last one | "Halaman ini tidak ada lagi." · [Ke Halaman Pertama] | `page` is above the last page and `total` is above 0 |
 | Print without its list | "Data cetak tidak tersedia. Buka lagi dari daftar." | no answer in 5 s |
 | Report without rows | "Tidak ada data untuk diunduh.", "Tidak ada data untuk dicetak." | `total` is 0 |
@@ -235,6 +237,7 @@ The track `fe` means the app `hr-web` and the shared package `packages/ui`. `emp
 | T8 | fe | CSV and print | the two feature folders of T7; a new folder `print` in `apps/hr-web/src/components/`; a new route group `(print)` in `apps/hr-web/src/app/`; `report.ts` in `apps/hr-web/src/server/`; `signed-in.tsx` in `apps/hr-web/src/components/layout/`; `apps/hr-web/src/styles.css`; `packages/web-core/src/messages.ts`; `table.tsx` and the `data-table*` files of T5 | `export-csv`, `print-report`, `frontend-api-client`, `frontend-route`, `frontend-testing` | FS01, FS03, FS11, FS12, FD02, FD03, FA04 | `bun run --cwd apps/hr-web test src/features/account src/features/company src/components/print` (fails first); `visual: print of 45 people`, see N6 | T7 |
 | T9 | fe | positions, copy | organization folder in the feature folder; `.agents/skills/frontend-verify/scripts/`; the `data-table*` files of T5; `apps/hr-web/package.json`, `bun.lock` | `frontend-ui`, `frontend-testing` | FU01, FU05 | `bun run --cwd apps/hr-web test src/features/organization`; AC1: `bun .agents/skills/frontend-verify/scripts/verify-greps.ts`, see N8 | T6 |
 | T10 | docs | docs | `docs/`, `AGENTS.md`, `.agents/skills/` without the scripts of T9 | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`, `bun run check:skills`, `bun run check:lessons`; status `implemented` | T8, T9 |
+| T11 | fe | pins and drag in the header, edge line, scroll bar, denser rows, and one column for the name and the username of a person (owner, 2027-01-02) | the files of T5 and T6, new files `data-table-head.tsx`, `data-table-rail.tsx`, `data-table-scroll.ts`, and `table-columns-motion.ts` beside them, `table.tsx`, `people-page.tsx` and `company-list.tsx` of T7, `docs/DESIGN.md`, `docs/modules/organization/ui.md`, `.agents/skills/frontend-ui/references/data-table.md` | `frontend-ui`, `frontend-design`, `frontend-testing` | FU01, FU05, FS14, FA16 | `bun run --cwd packages/ui test test/table-columns.test.tsx test/data-table.test.tsx`, `bun run --cwd apps/hr-web test src/features/account` (fail first); `visual: list of people` | T10 |
 
 Notes:
 
@@ -304,6 +307,7 @@ Notes:
 | build | T9 | claude:claude-opus-5-6 | 4cafdaa → this commit | tests of `hr-web`, `packages/ui`, and the rule script | 0 | The check `6y` failed 3 planted hits first; the run over the apps finds none (AC1). `hr-web` needs no drag library any more |
 | security | be, fe | claude:claude-opus-5-6 | 442c6a3 | `backend-security-review`, `frontend-security-review`; `govulncheck`; `bun audit` | 0 | No finding: `docs/reviews/2027-01-02-data-table-be-security.md`, `…-fe-security.md` |
 | build | T10 | claude:claude-opus-5-6 | 442c6a3 → this commit | `check:refs`, `check:workflow`, `check:skills`, `check:lessons`; the script tests | 0 | 295 script tests pass. The runnable example of `frontend-dev-flow` stays as it is; the skill names the real list instead. Lesson L006 |
+| build | T11 | claude:claude-opus-5-6 | ba007c0 → this commit | tests of `packages/ui` and `hr-web`; eslint; `tsc`; `lint:web` | 0 | 210 tests of the package pass; the new tests failed first. No server code changes, so the security gate stays valid. Incident: the owner found that pins and scroll did not match the wanted table; a read of its requirements line by line found five gaps. Incident: a browser check showed a hidden name during a drag, and a bar 8 px too wide |
 
 ## Record
 

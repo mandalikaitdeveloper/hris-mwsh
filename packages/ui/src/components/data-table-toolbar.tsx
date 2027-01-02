@@ -1,6 +1,7 @@
 import { formatNumber } from "@hris/web-core/format";
 import { RotateCw, X } from "lucide-react";
 import { type ReactNode, useRef } from "react";
+import { cn } from "../cn";
 import { Button } from "./button";
 import type { Selection } from "./data-table-grid";
 import { Tooltip } from "./tooltip";
@@ -18,7 +19,12 @@ export function Toolbar({ label, total, selection, onReload, children }: Props) 
     const title = useRef<HTMLHeadingElement>(null);
     const count = selection?.ids.length ?? 0;
     return (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div
+            className={cn(
+                "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md px-3 py-2",
+                count > 0 && "bg-muted",
+            )}
+        >
             <div className="flex min-h-8 flex-wrap items-center gap-2">
                 <h2 ref={title} tabIndex={-1} className="text-body font-bold outline-hidden">
                     {label}

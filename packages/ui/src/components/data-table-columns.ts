@@ -8,6 +8,8 @@ export type ColumnMeta = {
     sortable?: boolean;
     /** The link of the record. It stays in view. The columns before it keep their place, and scroll away below it. */
     identifier?: boolean;
+    /** The ids in the CSV and the print, for a column that shows more than one value. Without it: its own id. */
+    reports?: string[];
 };
 
 /** No feature for sort, filter, or page is registered: the API does that work (FU06). */

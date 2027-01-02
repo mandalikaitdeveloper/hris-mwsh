@@ -19,7 +19,7 @@ export function ColumnsButton(props: PanelProps) {
                     <ChevronDown aria-hidden />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent aria-label="Urutan & Visibilitas" className="w-88">
+            <PopoverContent aria-label="Urutan & Visibilitas" className="w-64 p-2">
                 <Suspense fallback={<Skeleton className="h-40" />}>
                     <ColumnPanel {...props} />
                 </Suspense>

@@ -54,6 +54,18 @@ export function movedTo(list: string[], id: string, over: string): string[] {
     return next;
 }
 
+/** The layout after `id` went to `side`. With `over` it takes the place of that column. */
+export function placedAt(layout: Layout, ids: string[], id: string, side: Side | undefined, over?: string): Layout {
+    const next = {
+        ...layout,
+        left: layout.left.filter((other) => other !== id),
+        right: layout.right.filter((other) => other !== id),
+    };
+    if (side) next[side] = [...next[side], id];
+    if (over) next.order = movedTo(arrange(ids, layout), id, over);
+    return next;
+}
+
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
     listeners.add(listener);

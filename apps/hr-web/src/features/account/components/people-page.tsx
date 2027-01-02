@@ -43,27 +43,25 @@ type Props = {
 };
 
 const column = columnHelper<PersonRow>();
-/** The ids are the columns of the reports of the API. */
+/** The ids, and those of `reports`, are the columns of the reports of the API. */
 const columnsOf = (context: ActiveContext) =>
     column.columns([
-        column.accessor("username", {
-            header: "Nama Pengguna",
-            meta: { sortable: true },
-            cell: ({ getValue }) => <CodeBadge className="uppercase">{getValue()}</CodeBadge>,
-        }),
         column.accessor("name", {
             header: "Nama",
-            meta: { sortable: true, identifier: true },
+            meta: { sortable: true, identifier: true, reports: ["username", "name"] },
             cell: ({ row: { original }, getValue }) => (
-                <Link
-                    {...personLink(context, original.id)}
-                    className={cn(
-                        "inline-flex min-h-6 items-center rounded-md border border-transparent text-sm font-bold wrap-anywhere text-primary underline-offset-4 hover:underline",
-                        focusRing,
-                    )}
-                >
-                    {getValue()}
-                </Link>
+                <div className="flex flex-col items-start gap-0.5">
+                    <Link
+                        {...personLink(context, original.id)}
+                        className={cn(
+                            "inline-flex min-h-6 items-center rounded-md border border-transparent text-xs font-bold wrap-anywhere text-primary underline-offset-4 hover:underline",
+                            focusRing,
+                        )}
+                    >
+                        {getValue()}
+                    </Link>
+                    <CodeBadge className="uppercase">{original.username}</CodeBadge>
+                </div>
             ),
         }),
         column.accessor("role_name", {

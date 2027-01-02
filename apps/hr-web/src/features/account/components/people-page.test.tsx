@@ -69,21 +69,20 @@ async function choose(user: User, name: RegExp, option: string) {
 const FIRST = { page: 1, limit: 20, sort: "name" } as const;
 const ownSearches = () => server.searchPeopleFn.mock.calls.map(([{ data }]) => data.search);
 
-test("a row of a Company shows the name as a link, the username, the Jabatan, and the access (DS-G02)", async () => {
+test("a row of a Company shows the name as a link with the username below it, the Jabatan, and the access (DS-G02)", async () => {
     await open();
     const link = await screen.findByRole("link", { name: "Budi Santoso" });
     expect(link.getAttribute("href")).toBe(`/c/${COMPANY}/accounts/${PERSON}`);
     screen.getByRole("heading", { level: 1, name: "Pengguna" });
     screen.getByText("Orang yang dapat memakai aplikasi HR.");
     expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-        "Nama Pengguna",
         "Nama",
         "Jabatan",
         "Status Akses",
         "Detail",
     ]);
     screen.getByRole("heading", { level: 2, name: "Pengguna (45)" });
-    screen.getByRole("cell", { name: "bud" });
+    expect(link.closest("td")?.textContent).toBe("Budi Santosobud");
     screen.getByRole("cell", { name: "HR · Manager" });
     screen.getByRole("cell", { name: "Aktif" });
     expect(screen.queryByRole("button", { name: /^Perusahaan/ })).toBeNull();
@@ -182,7 +181,8 @@ test("a reader has no Tambah Pengguna (FS12)", async () => {
 
 test("the sort and the row count go to page 1, and the pager writes its page (AC6, AC8, AC10)", async () => {
     const { user, onSearch } = await open(own, ["read"], { page: 3 });
-    await screen.findByText("41-45 dari 45");
+    const pager = await screen.findByRole("navigation", { name: "Halaman Pengguna" });
+    expect(pager.textContent).toContain("Menampilkan 41-45 dari 45");
     screen.getByText("3 / 3");
     await user.click(await button("Halaman sebelumnya"));
     expect(onSearch).toHaveBeenLastCalledWith({ page: 2 });

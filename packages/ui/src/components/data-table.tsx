@@ -1,17 +1,19 @@
 import { UI_TEXT } from "@hris/web-core/messages";
 import type { RowData } from "@tanstack/react-table";
 import { RotateCw } from "lucide-react";
-import { type ComponentProps, type ReactNode, useMemo, useRef } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useRef, useState } from "react";
 import { cn } from "../cn";
 import { Alert } from "./alert";
 import { Button } from "./button";
 import { columnId, type Columns } from "./data-table-columns";
 import { ListGrid, type ListGridProps, PlainGrid } from "./data-table-grid";
+import type { MoveColumn } from "./data-table-head";
 import { type Pager, PagerBar } from "./data-table-pager";
 import { Toolbar } from "./data-table-toolbar";
 import { Skeleton } from "./skeleton";
-import { arrange, useLayout } from "./table-columns";
+import { arrange, type Layout, placedAt, sideOf, useLayout } from "./table-columns";
 import { ColumnsButton } from "./table-columns-button";
+import { useColumnSlide } from "./table-columns-motion";
 import { fitsPin } from "./table-columns-pins";
 
 export { columnHelper, type Columns } from "./data-table-columns";
@@ -58,6 +60,17 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
         const byId = new Map(movable.map((column) => [columnId(column), column]));
         return [...fixed, ...arrange(ids, layout, true).flatMap((id) => byId.get(id) ?? [])];
     }, [fixed, movable, ids, layout]);
+    const slide = useColumnSlide(tableRef);
+    const [refused, setRefused] = useState(false);
+    const change = (next: Layout | undefined) => {
+        setRefused(false);
+        slide.change(() => save(next));
+    };
+    const move: MoveColumn = (id, side, over) => {
+        // A change of the side needs no more room.
+        if (side && !sideOf(layout, id) && !fitsPin(tableRef.current, layout, id)) return setRefused(true);
+        change(placedAt(layout, ids, id, side, over));
+    };
     return (
         <div className="flex min-w-0 flex-col gap-3">
             <Toolbar label={label} total={total} selection={selection} onReload={onReload}>
@@ -65,11 +78,14 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
                     fixed={fixed.map(named)}
                     columns={movable.map(named)}
                     layout={layout}
-                    onChange={save}
-                    fits={(id) => fitsPin(tableRef.current, layout, id)}
+                    onChange={change}
+                    move={move}
                 />
-                {reports?.(arranged.map(columnId))}
+                {reports?.(arranged.flatMap((column) => column.meta?.reports ?? columnId(column)))}
             </Toolbar>
+            <p role="status" className={cn("text-help text-warning", !refused && "sr-only")}>
+                {refused && UI_TEXT.pinRefused}
+            </p>
             {error && (
                 <Alert>
                     {error.text}
@@ -83,7 +99,15 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
             {rows && (
                 <div aria-busy={busy} className={cn(busy && "opacity-60")}>
                     {rows.length > 0 ? (
-                        <ListGrid {...props} columns={arranged} rows={rows} tableRef={tableRef} layout={layout} />
+                        <ListGrid
+                            {...props}
+                            columns={arranged}
+                            rows={rows}
+                            tableRef={tableRef}
+                            layout={layout}
+                            move={move}
+                            slide={slide}
+                        />
                     ) : (
                         <div className="rounded-md border border-border bg-card p-8 text-center text-body">
                             {total ? <PageGone onFirst={() => pager.onPage(1)} /> : empty}

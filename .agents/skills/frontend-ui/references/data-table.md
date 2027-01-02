@@ -56,10 +56,11 @@ const columns = column.columns([
 
 | `meta` | Effect |
 |---|---|
-| `identifier` | exactly one column. It stays in view. The columns before it cannot be moved or hidden, and scroll away below it |
+| `identifier` | exactly one column. It stays in view. It and the columns before it cannot be moved, hidden, or pinned |
 | `sortable` | the header is a button. The `id` of the column is the sort key of the API |
 | `align: "right"` | a number: right, in the font for digits (DS-T02, ADR 0021) |
 | `narrow` | as wide as its content |
+| `reports` | the ids in the CSV and the print, for a column that shows more than one value, for example the name with the username below it |
 
 - Do not annotate the array: `helper.columns` keeps the type of each value.
 - The `id` is also the key of the column in the CSV and the print. Keep the three equal.
@@ -71,6 +72,15 @@ const columns = column.columns([
 
 ## Fixed parts
 
+- The header of each other column has a grip, its name with the sort, and a pin button (`data-table-head.tsx`). "Kolom" holds the order and the
+  visibility only.
+- A pin is refused only when the table scrolls sideways and less than 200 px stay free. A narrow window drops the pins first, then the columns before
+  the identifier (`table-columns-pins.ts`).
+- A value stays on one line, so the table grows and scrolls. Only a value wider than `max-w-80` breaks.
+- `data-table-rail.tsx` is the bar inside the frame, below the columns that scroll. It shows only when columns are outside the view. It takes the pointer,
+  the wheel, and the keyboard. The mouse can also pull the cells that are not fixed (`data-table-scroll.ts`).
+- During the drag of a header, the other columns of that side make room (`table-columns-motion.ts`). Only the content of a header slides, so the drop
+  targets stay.
 - The header, the pinned columns, and "Detail" are `sticky` with a `z-index`. The scroll box is `isolate`, so they never cover a popover (L006).
 - A fixed cell needs an opaque background, also on hover and when selected. Borders are separate: a collapsed border does not move with the cell.
 

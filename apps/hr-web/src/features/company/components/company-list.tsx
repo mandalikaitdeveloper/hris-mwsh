@@ -50,7 +50,7 @@ const columns = column.columns([
                 to="/group/companies/$companyId"
                 params={{ companyId: original.id }}
                 className={cn(
-                    "inline-flex min-h-6 items-center gap-3 rounded-md border border-transparent text-sm font-bold text-primary underline-offset-4 hover:underline",
+                    "inline-flex min-h-6 items-center gap-3 rounded-md border border-transparent text-xs font-bold text-primary underline-offset-4 hover:underline",
                     focusRing,
                 )}
             >

@@ -31,7 +31,11 @@ export function PagerBar({ label, total, pager }: { label: string; total: number
     return (
         <nav aria-label={`Halaman ${label}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p className="text-help text-muted-foreground tabular-nums">
-                {formatNumber(first)}-{formatNumber(Math.min(total, page * limit))} dari {formatNumber(total)}
+                Menampilkan{" "}
+                <strong className="text-foreground">
+                    {formatNumber(first)}-{formatNumber(Math.min(total, page * limit))}
+                </strong>{" "}
+                dari <strong className="text-foreground">{formatNumber(total)}</strong>
             </p>
             <div className="flex flex-wrap items-center gap-2">
                 <span aria-hidden className="text-help text-muted-foreground">
@@ -44,7 +48,7 @@ export function PagerBar({ label, total, pager }: { label: string; total: number
                     options={limits.map((value) => ({ value: String(value), label: String(value) }))}
                     className="h-8 w-20"
                 />
-                <p className="px-2 text-help font-bold tabular-nums">
+                <p className="flex h-8 items-center rounded-md bg-muted px-3 text-help font-bold tabular-nums">
                     {formatNumber(page)} / {formatNumber(last)}
                 </p>
                 {steps.map(({ name, icon: Icon, to }) => {

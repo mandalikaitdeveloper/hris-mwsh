@@ -110,7 +110,7 @@ describe("sort (AC6, FU06)", () => {
         expect(head("Nama").getAttribute("aria-sort")).toBe("ascending");
         expect(head("Kode").getAttribute("aria-sort")).toBe("none");
         expect(head("Orang").hasAttribute("aria-sort")).toBe(false);
-        expect(within(head("Orang")).queryByRole("button")).toBeNull();
+        expect(within(head("Orang")).queryByRole("button", { name: "Orang" })).toBeNull();
 
         await userEvent.click(button("Nama"));
         expect(onSort).toHaveBeenLastCalledWith("-name");
@@ -195,7 +195,7 @@ describe("pager (AC8, AC9, AC10)", () => {
     it("says the range and the page, and goes to each place", async () => {
         const pager = at(2);
         show({ pager });
-        expect(nav().textContent).toContain("21-40 dari 45");
+        expect(nav().textContent).toContain("Menampilkan 21-40 dari 45");
         expect(nav().textContent).toContain("2 / 3");
         for (const [name, page] of [
             ["Halaman pertama", 1],
