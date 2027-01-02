@@ -67,17 +67,17 @@ func TestTheChecksOfAnImportRun(t *testing.T) {
 	}
 
 	accepted := map[string]func(*importRun){
-		"a preview":                     func(*importRun) {},
-		"a busy preview":                func(r *importRun) { r.failure = "busy" },
-		"pending":                       func(r *importRun) { r.status = "pending" },
-		"running":                       func(r *importRun) { r.status = "running" },
-		"done":                          ended("done", nil, ""),
-		"a failed run":                  ended("failed", "stopped", ""),
-		"a run with rows that changed":  ended("failed", "rows_changed", "isi"),
-		"a changed run without rows":    ended("failed", "rows_changed", ""),
-		"update":                        func(r *importRun) { r.existing = "update" },
-		"wrong rows":                    func(r *importRun) { r.wrong, r.wrongOnUpdate = 2, 1 },
-		"counts":                        func(r *importRun) { r.counts = `{"new": 3}` },
+		"a preview":                    func(*importRun) {},
+		"a busy preview":               func(r *importRun) { r.failure = "busy" },
+		"pending":                      func(r *importRun) { r.status = "pending" },
+		"running":                      func(r *importRun) { r.status = "running" },
+		"done":                         ended("done", nil, ""),
+		"a failed run":                 ended("failed", "stopped", ""),
+		"a run with rows that changed": ended("failed", "rows_changed", "isi"),
+		"a changed run without rows":   ended("failed", "rows_changed", ""),
+		"update":                       func(r *importRun) { r.existing = "update" },
+		"wrong rows":                   func(r *importRun) { r.wrong, r.wrongOnUpdate = 2, 1 },
+		"counts":                       func(r *importRun) { r.counts = `{"new": 3}` },
 	}
 	for name, change := range accepted {
 		t.Run(name, func(t *testing.T) {
