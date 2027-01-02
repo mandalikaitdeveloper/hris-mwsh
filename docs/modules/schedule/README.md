@@ -1,6 +1,7 @@
 # Schedule
 
 Status: planned
+Plans: [2027-01-02-work-schedule](../../plans/2027-01-02-work-schedule.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0032](../../architecture/0032-shared-work-hours.md)
 Apps: hr-web and employee-web · Modes in hr-web: company, and group (setup: shared Jam Kerja and the holiday list for every Company)
 
@@ -39,7 +40,9 @@ overtime, and payroll read the answer.
 - Measured 2027-01-02, against the joint decree for 2027 with 18 holidays and 8 days of cuti bersama: Nager.Date has all 18 holidays and no other day, and no cuti bersama
   (<https://date.nager.at/api/v3/PublicHolidays/2027/ID>, MIT, no key). A free Indonesian list misses 28 March and 26 December, holds all 8 days of cuti bersama, and names
   18 May wrongly (<https://github.com/guangrei/APIHariLibur_V2>, GPL-3.0). Two other free services have no data for 2027.
-- Open, to measure in the design: the public Indonesian holiday calendar of Google as the source of cuti bersama, its terms, and its names.
+- Measured 2027-01-02: the public Indonesian holiday calendar of Google (iCal, no key, 63 KB) lists 24 public holidays for 2027. Without the 18 days of Nager.Date, exactly the 8 official days of
+  cuti bersama are left. The same rule gives 8 days for 2026. Two of the eight names of 2027 do not say "Cuti Bersama". The terms of Google for this use were not read: the owner checks them
+  before the first deploy.
 
 ## Weak points of the request
 

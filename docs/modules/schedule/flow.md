@@ -60,16 +60,19 @@ sequenceDiagram
     participant G as public holiday calendar
     participant D as PostgreSQL
     T->>J: job per source
-    J->>N: holidays of this and the next year
-    J->>G: cuti bersama of the same years
+    J->>N: national holidays of this and the next year
+    J->>G: public holidays of the same years
+    J->>J: cuti bersama is a public holiday that is no national one
     J->>J: check size, dates, year, count
     J->>D: add new days
     J->>D: a moved or missing day waits
     J->>D: outcome of the run
 ```
 
-- National holidays come from Nager.Date only. Cuti bersama comes from the public calendar only: each entry whose name starts with "Cuti Bersama".
-- A source answer is refused as a whole when it has more than 40 days, a day of another year, two days with one key, or more than 512 KB (S23). Then the stored list stays.
+- National holidays come from Nager.Date only. Cuti bersama comes from the public Indonesian holiday calendar of Google: each
+  entry with the description "Hari libur nasional" whose date is no national holiday of the same year. The name is no rule: two of eight have another name in 2027.
+- So the cuti bersama of a year needs the national holidays of that year. When Nager.Date fails, the second step does not run.
+- A source answer is refused as a whole when it has more than 40 days, a day of another year, two days with one key, or more than 512 KB (S23). Entries of other years in the calendar of Google are left out before this check. Then the stored list stays.
 - The key of a day is its kind, its year, and its normalized name with a number for a second one, because Isra Mikraj and Idulfitri can come twice in one year.
 - Both addresses are settings with a checked host. The client follows no redirect and refuses an internal address (S21), as `platform/geocode` does. Without a setting the source is off.
 - A day that a person changed has `edited_at`. The sync never changes it, and shows a difference as a waiting change.
