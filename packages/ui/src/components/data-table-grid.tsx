@@ -29,7 +29,9 @@ type PlainProps<T extends RowData> = {
     Row?: ComponentType<{ row: T; children: ReactNode }>;
 };
 
-const align = (meta?: ColumnMeta) => (meta?.align === "right" ? "text-right font-mono tabular-nums" : undefined);
+const look = (meta?: ColumnMeta) =>
+    cn(meta?.align === "right" && "text-right", meta?.narrow && "w-px whitespace-nowrap");
+const cellLook = (meta?: ColumnMeta) => cn(look(meta), meta?.align === "right" && "font-mono tabular-nums");
 
 /** The header and the rows only. */
 export function PlainGrid<T extends RowData>({ label, columns, rows, getRowId, Row }: PlainProps<T>) {
@@ -40,7 +42,7 @@ export function PlainGrid<T extends RowData>({ label, columns, rows, getRowId, R
                 {table.getHeaderGroups().map((group) => (
                     <TableRow key={group.id}>
                         {group.headers.map((header) => (
-                            <TableHead key={header.id} className={align(header.column.columnDef.meta)}>
+                            <TableHead key={header.id} className={look(header.column.columnDef.meta)}>
                                 <table.FlexRender header={header} />
                             </TableHead>
                         ))}
@@ -50,7 +52,7 @@ export function PlainGrid<T extends RowData>({ label, columns, rows, getRowId, R
             <TableBody>
                 {table.getRowModel().rows.map((row) => {
                     const cells = row.getAllCells().map((cell) => (
-                        <TableCell key={cell.id} className={align(cell.column.columnDef.meta)}>
+                        <TableCell key={cell.id} className={cellLook(cell.column.columnDef.meta)}>
                             <table.FlexRender cell={cell} />
                         </TableCell>
                     ));
@@ -135,7 +137,7 @@ export function ListGrid<T extends RowData>(props: GridProps<T>) {
                                     aria-sort={meta?.sortable ? orderOf(sort, header.column.id) : undefined}
                                     className={cn(
                                         "z-20 whitespace-nowrap",
-                                        align(meta),
+                                        look(meta),
                                         fixed && [fixedHead, fixed.className],
                                     )}
                                 >
@@ -174,7 +176,7 @@ export function ListGrid<T extends RowData>(props: GridProps<T>) {
                                 <TableCell
                                     key={cell.id}
                                     style={fixed?.style}
-                                    className={cn(cellBorder, align(meta), fixed && [fixedCell, fixed.className])}
+                                    className={cn(cellBorder, cellLook(meta), fixed && [fixedCell, fixed.className])}
                                 >
                                     <table.FlexRender cell={cell} />
                                 </TableCell>
@@ -218,15 +220,15 @@ function SortButton({ id, sort, onSort, children }: SortProps) {
 
 function DetailButton<T>({ row, name, detail }: { row: T; name: string; detail: Detail<T> }) {
     const icon = <ChevronRight aria-hidden />;
-    const look = { variant: "outline", size: "icon", "aria-label": `Buka detail ${name}` } as const;
+    const button = { variant: "outline", size: "icon", "aria-label": `Buka detail ${name}` } as const;
     return (
         <Tooltip label="Buka detail" side="left">
             {detail.link ? (
-                <Button asChild {...look}>
+                <Button asChild {...button}>
                     {detail.link(row, icon)}
                 </Button>
             ) : (
-                <Button {...look} onClick={() => detail.onOpen(row)}>
+                <Button {...button} onClick={() => detail.onOpen(row)}>
                     {icon}
                 </Button>
             )}

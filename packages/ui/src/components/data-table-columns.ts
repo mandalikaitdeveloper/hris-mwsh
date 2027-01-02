@@ -2,6 +2,8 @@ import { type ColumnDef, createColumnHelper, metaHelper, type RowData, tableFeat
 
 export type ColumnMeta = {
     align?: "right";
+    /** As wide as its content, so the other columns get the room. */
+    narrow?: boolean;
     /** The API sorts by this column. Its id is the sort key. */
     sortable?: boolean;
     /** The link of the record. It stays in view, and so does every column before it in the list of columns. */
