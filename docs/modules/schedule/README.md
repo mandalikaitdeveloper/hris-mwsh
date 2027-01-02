@@ -1,6 +1,7 @@
 # Schedule
 
 Status: planned
+Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0032](../../architecture/0032-shared-work-hours.md)
 Apps: hr-web and employee-web · Modes in hr-web: company, and group (setup: shared Jam Kerja and the holiday list for every Company)
 
 ## Purpose
@@ -50,7 +51,7 @@ overtime, and payroll read the answer.
 
 ## Actors and permissions
 
-The keys are a proposal; `feature-design` fixes them with `rbac`.
+The matrix is in [ui.md](ui.md#permission-matrix), and the rule for the two keys of a head in [api.md](api.md#rights).
 
 | Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|
@@ -182,6 +183,22 @@ Ani at the outlet MKS-01 in Makassar. 2027-01-04 is a Monday. Today is 2027-01-1
 | AB7 | Sync flood | A person presses "Perbarui Sekarang" many times | 429 after the limit | S15 | planned |
 | AB8 | Redirect | A source answers with a redirect to an internal address | No second request | S21 | planned |
 | AB9 | Move of scope | An Employee moves away from JKT-01 on 2027-02-01 | Dewi changes the days before it, and gets 404 for the days from it | BR21 | planned |
+
+## SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| S01, H08 | A calendar operation accepts one of two keys: for every Location, or for the own one | two roles do the same task with another scope; two sets of operations would be equal |
+| S09, D16 | Five tables can have no Company | ADR 0032 |
+| S05 | The own begun day needs a second person | user, BR19 |
+| S11 | No `Idempotency-Key` for a save, a swap, a copy, or a decision | the version of each day, the fingerprint, and the status refuse a repeat |
+| S14 | A reason for a begun day, a rejection, and nothing else | the change before the day is planning |
+| D18, D19 | Versions and levels have a start date. A begun day keeps its hours | BR9 |
+| D10, FD04 | The calendar is complete for one Location and week; the history is keyset | a grid needs all rows |
+| D21 | `schedule_day_changes`: about 1 row per change, kept with the Employee record | `data.md` → Limits |
+| S18 | The import has no own key | it does the same as a save by hand, with the same checks and scope; the file adds no person and no right |
+| J02 | The sync is a job, also from the button | two outside services |
+| S21, S23 | Both sources: checked host, no redirect, and a refused answer as a whole | `flow.md` → Holiday sync |
 
 ## Coverage
 
