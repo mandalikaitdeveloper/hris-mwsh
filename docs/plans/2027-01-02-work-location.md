@@ -223,6 +223,14 @@ written when it ends.
 | task | fixes of the security gate | claude:sonnet | a0e121a → d3348d6 | worker-start, Orca; `go test -race` of location, company, apierror, migrations, archtest; `backend-verify.ts --skip test,web` | 0 | RED by behavior for SR1, SR2, SR4; both rerun by the orchestrator; gate closed |
 | task | fixes of CODE round 1 | claude:sonnet | 14b2eda → a424111 | worker-start, Orca; `go test -race` of location, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator |
 | review-CODE | contract | codex:gpt-6-luna | b62e0eb → ac7b785 | worker-start, Orca; seven slices, then one delta round | r1–r2 APPROVED ac7b785 | `docs/reviews/2027-01-02-work-location-code-contract-r{1..2}.md` |
+| task | T9, T10 | claude:sonnet | b925f77 → 9b2893d | worker-start, Orca; tests of the map and of `start`; build; `verify-bundle.ts` | 0 | the type check waits for the fix of N5 on `fe` |
+| security | fe-map | claude:sonnet | 9b2893d → 5ecedb6 | worker-start, Orca, fresh session; probe on the built app | 0 | one medium, two low, one note: `docs/reviews/2027-01-02-work-location-fe-map-security.md` |
+| task | fixes of the security gate, fe-map | claude:sonnet | 5ecedb6 → f796bc6 | worker-start, Orca; the same probe again | 0 | another host got 4 requests before and 0 after; lint and 111 tests rerun by the orchestrator; gate closed |
+| task | T11, T16 | claude:sonnet | b925f77 → 5bc0de1 | worker-start, Orca; lint, type check, tests of both | 0 | rerun by the orchestrator |
+| task | T12 | claude:sonnet | 5bc0de1 → 8327d7f | worker-start, Orca; lint, type check, tests, greps, bundle; Orca browser | 0 | RED by behavior; lint, type check, and 348 tests rerun by the orchestrator; `visual:` both modes, next page, failed page at 1440, 1024, and 390 |
+| review-CODE | fe-map | codex:gpt-6-luna | b925f77 → f796bc6 | worker-start, Orca; two slices | r1 APPROVED f796bc6 | `docs/reviews/2027-01-02-work-location-code-fe-map-r1.md` |
+| merge | fe-map | claude:opus-5-6 | f796bc6 → e4fe58b | `git merge --no-ff` | 0 | the type check waits for the merge of `fe` (N5) |
+| task | T13a | claude:sonnet | 5bc0de1 → dcc95ae | worker-start, Orca; lint, type check, tests, greps | 0 | RED by behavior; lint, type check, and 260 tests of `location` rerun by the orchestrator; no browser check: T13b does it |
 
 ## Record
 

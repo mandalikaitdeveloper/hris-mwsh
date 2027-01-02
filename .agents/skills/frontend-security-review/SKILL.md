@@ -61,6 +61,7 @@ grep -rnE 'createServerFn\(|handlers:' apps/<app>/src
 - [ ] Every redirect target passes `safeRedirect`.
 - [ ] The CSP keeps the nonce, has no `unsafe-eval` and no `unsafe-inline` for scripts, and has `frame-ancestors 'none'`. A new
       origin has a reason. `Permissions-Policy` allows only the device features that a decision covers.
+- [ ] A worker file answers with its own CSP. A worker does not take the policy of the page (L011).
 
 **Errors and logs (FS06, FS11)**
 - [ ] The user sees a known text or the generic text. No stack, SQL, or text of the API.
