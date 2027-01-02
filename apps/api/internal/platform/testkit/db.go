@@ -43,7 +43,9 @@ func NewDB(t *testing.T) *DB {
 	template := ensureTemplate(t, ownerURL)
 
 	name := prefix + strings.ReplaceAll(uuid.New().String(), "-", "")
-	exec(t, ownerURL, `CREATE DATABASE `+pgx.Identifier{name}.Sanitize()+` TEMPLATE `+pgx.Identifier{template}.Sanitize())
+	// The template holds all regions, and a file copy is faster than the default WAL copy.
+	exec(t, ownerURL, `CREATE DATABASE `+pgx.Identifier{name}.Sanitize()+` TEMPLATE `+pgx.Identifier{template}.Sanitize()+
+		` STRATEGY FILE_COPY`)
 	t.Cleanup(func() {
 		exec(t, ownerURL, `DROP DATABASE `+pgx.Identifier{name}.Sanitize()+` WITH (FORCE)`)
 	})
