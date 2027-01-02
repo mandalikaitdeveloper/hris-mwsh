@@ -145,6 +145,8 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | task | T4 | claude:sonnet | c62be0c → 514f42e | worker-start, Orca; `go test -race` of location, platform, app, archtest, auth, organization; races ×5; `backend-verify.ts --skip test,web` | 0 | RED by behavior; the row lock proved by a mutant; the orchestrator read the code; one correction follows: `started_by` |
 | task | T5 | claude:sonnet | 514f42e | `turbo openapi`, `turbo check` | 0 | `openapi.json` equals de791dc; the web apps are checked after the merge of both tracks |
 | task | T4, correction | claude:sonnet | 514f42e → 4ef7b5e | worker-start, Orca; `go test -race` of migrations, imports, app, archtest, location; `backend-verify.ts --skip test,web`; down and up | 0 | the run keeps its starter in `started_by`; all rerun by the orchestrator |
+| security | T2, T3, T4, T10 | claude:sonnet | 110f6d9 → cceee9a | worker-start, Orca, a fresh session; the fixes by another session | 0 | F1 must fix and F2 should fix, both fixed test-first; N2 and N5 fixed; N1, N3, N4 accepted; record on the track: location-import-contract-security |
+| task | fixes of the gate | claude:sonnet | 2b98aa1 → cceee9a | `go test -race` of migrations, platform, app, archtest, location, company; `backend-verify.ts --skip test,web` | 0 | rerun by the orchestrator, who read the code; `openapi.json` equals de791dc; lesson L012 |
 
 ## Record
 
