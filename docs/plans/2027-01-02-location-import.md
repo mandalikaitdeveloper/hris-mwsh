@@ -144,6 +144,7 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | review-CODE | fe import | codex:gpt-6-luna | 255fc6c → fb6f3a6 | worker-start, Orca, two slices | r1 APPROVED fb6f3a6 | `docs/reviews/2027-01-02-location-import-code-fe.md`; the merge waits for the track `contract`, because the branch holds T10 |
 | task | T4 | claude:sonnet | c62be0c → 514f42e | worker-start, Orca; `go test -race` of location, platform, app, archtest, auth, organization; races ×5; `backend-verify.ts --skip test,web` | 0 | RED by behavior; the row lock proved by a mutant; the orchestrator read the code; one correction follows: `started_by` |
 | task | T5 | claude:sonnet | 514f42e | `turbo openapi`, `turbo check` | 0 | `openapi.json` equals de791dc; the web apps are checked after the merge of both tracks |
+| task | T4, correction | claude:sonnet | 514f42e → 4ef7b5e | worker-start, Orca; `go test -race` of migrations, imports, app, archtest, location; `backend-verify.ts --skip test,web`; down and up | 0 | the run keeps its starter in `started_by`; all rerun by the orchestrator |
 
 ## Record
 
