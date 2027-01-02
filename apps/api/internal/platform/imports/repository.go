@@ -48,6 +48,19 @@ func insertRun(ctx context.Context, tx pgx.Tx, id, createdBy uuid.UUID, n NewRun
 	return nil
 }
 
+// findStarter reads the Account of the audit entry of the start. audit_logs_entity_idx serves it.
+func findStarter(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, action string, id uuid.UUID) (uuid.UUID, error) {
+	var account uuid.UUID
+	err := tx.QueryRow(ctx, `
+		SELECT account_id FROM audit_logs
+		WHERE entity_id = $1 AND company_id = $2 AND action = $3 AND account_id IS NOT NULL
+		ORDER BY created_at DESC LIMIT 1`, id, companyID, action).Scan(&account)
+	if err != nil {
+		return account, noRows(fmt.Errorf("find starter of an import: %w", err), ErrNotFound)
+	}
+	return account, nil
+}
+
 // whereRef finds the run of a Ref ($1 to $4). A run of a batch that is not ready does not exist yet.
 const whereRef = ` WHERE r.id = $1 AND r.company_id = $2 AND r.module = $3 AND r.batch_id IS NOT DISTINCT FROM $4
 	AND (r.batch_id IS NULL OR EXISTS (SELECT 1 FROM import_batches b WHERE b.id = r.batch_id AND b.ready))`

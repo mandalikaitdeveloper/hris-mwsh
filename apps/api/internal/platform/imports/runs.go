@@ -67,6 +67,13 @@ func FindBatchRun(ctx context.Context, tx pgx.Tx, module string, companyID, batc
 	return findRun(ctx, tx, Ref{Module: module, CompanyID: companyID, ID: id, BatchID: batchID})
 }
 
+// Starter returns the Account that started the run, from the audit entry of the start, which Start writes in the same
+// transaction. It is not always the one that uploaded the file. It runs in db.InCompany with companyID.
+// ErrNotFound means that the run was never started.
+func Starter(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, module string, id uuid.UUID) (uuid.UUID, error) {
+	return findStarter(ctx, tx, companyID, module+"_import.started", id)
+}
+
 // Rows reads the rows of a run as the module stored them, in db.InCompany. ErrRowsGone means that they are gone.
 func Rows(ctx context.Context, tx pgx.Tx, ref Ref) ([]byte, error) {
 	rows, err := readRows(ctx, tx, ref)
