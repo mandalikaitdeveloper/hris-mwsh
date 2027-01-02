@@ -8,7 +8,7 @@ It is the only table of the web apps. An app never imports `@hris/ui/table` (gre
 
 | Form | Use for | Parts |
 |---|---|---|
-| `list` (default) | records: one row opens one record | toolbar, sort, selection, columns, reports, "Detail", pager |
+| `list` (default) | records: one row opens one record | toolbar, sort, selection, columns, reports, "Detail", and one of two paging parts: `pager` or `feed` |
 | `plain` | a small fixed table inside a page or a wizard | header and rows; an optional `Row` wraps the cells, for example for a drag |
 
 ## Version 9 differs from version 8
@@ -34,7 +34,8 @@ Never use `useLegacyTable`. The package ships its own guide: `node_modules/@tans
 | `label` | the title of the toolbar and the accessible name of the table |
 | `columns`, `rows` | stable references: module scope, `useMemo`, or the query result. `rows` is `undefined` until the first answer |
 | `getRowId`, `nameOf` | the id of the record (FT08), and its name for the checkbox and the detail button |
-| `total`, `pager` | from the answer of the API, and `pagerOf(query, onSearch)` |
+| `total`, `pager` | the numbered list: from the answer of the API, and `pagerOf(query, onSearch)` |
+| `feed` | the infinite list, in place of `total` and `pager`: `count`, `hasMore`, `loading`, `failed`, `onMore`, `text`. It has no selection (ADR 0004) |
 | `sort`, `onSort` | the sort key of the API, with "-" for the descending order, from the URL and back into it |
 | `detail` | `{ link }` for a record with a page, `{ onOpen }` for a sheet |
 | `selection`, `reports` | `useSelection(...)` and `useReports(...).buttons`. Give both only with the export right |
@@ -87,7 +88,7 @@ const columns = column.columns([
 ## Not built
 
 - **Bulk actions** ("Aksi"): add them to the toolbar with the first screen that needs them. Never disable a row checkbox (DS-G05).
-- **Infinite modes** (`../../frontend-route/references/list-modes.md`): the pager is one replaceable part.
+- **The mode `infinite-virtual`** (`../../frontend-route/references/list-modes.md`): the body draws each loaded row.
 - **Editing in a cell:** not planned. Ask the user first: it needs its own save, error, and version rules.
 
 ## Tests (FQ02)

@@ -1,6 +1,6 @@
 # Location
 
-Status: planned
+Status: implemented
 Plans: [2027-01-02-work-location](../../plans/2027-01-02-work-location.md)
 Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0029](../../architecture/0029-map-and-address-search.md)
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the Locations of every Company)
@@ -112,12 +112,18 @@ A master of the places where Employees work. The employee record and attendance 
 
 | Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|
-| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | planned |
-| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | planned |
+| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | implemented |
+| Group admin | hr-web | group: one file prepares several Companies | Import | `location_setup:import` | each active Company | planned (`docs/plans/2027-01-02-location-import.md`) |
+| Company admin | hr-web | company | Import | `location:import` | the active Company | planned (`docs/plans/2027-01-02-location-import.md`) |
+| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | implemented |
 
 ## Personal data
 
-None. The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
+| Kind | Purpose | Permission | Retention | Receiver |
+|---|---|---|---|---|
+| Position of the device of an HR person, only after "Lokasi Saat Ini" (BR29) | put the point of a workplace where the person stands | write | not stored; a saved point is the one of the workplace | the location service of the browser; Nominatim gets the coordinates without the person (BR30) |
+
+The address, the phone number, and the point are of a workplace, not of a person. The help text of the phone asks for no private number. The browser of an HR person loads map images from
 OpenFreeMap, so that service and its network provider receive the IP address, the origin of the app, and the
 area of the map on the screen. The search goes through the API, so Nominatim receives only the
 text and the address of the server.
@@ -128,25 +134,36 @@ text and the address of the server.
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | planned |
-| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | planned |
-| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | planned |
-| BR4 | A Location has one kind: Kantor, Outlet, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | planned |
-| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | planned |
-| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | planned |
-| BR7 | A Location has a district (kecamatan). Its regency and province follow from it. Without a chosen zone, the server takes the zone of the province | service, DB constraint | planned |
-| BR8 | HR can correct the zone to WIB, WITA, or WIT. The point never changes the zone | service, DB constraint | planned |
-| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | planned |
-| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | planned |
-| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | planned |
-| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | planned |
-| BR13 | A failure of the map or the search never blocks a save | hr-web, service | planned |
-| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | planned |
-| BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | planned |
-| BR16 | A phone number of the workplace is optional, 1 to 30 characters | DB constraint | planned |
-| BR17 | A village (kelurahan or desa) is optional and belongs to the district of the Location | service, DB constraint | planned |
-| BR18 | A postal code is optional and has 5 digits. Without a sent one, the server takes the one of the village. HR can correct it | service, DB constraint | planned |
-| BR19 | One search box finds a region by the village, the district, the regency, the province, or the postal code | service, hr-web | planned |
+| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | implemented |
+| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | implemented |
+| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | implemented |
+| BR4 | A Location has one kind: Kantor, Outlet, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | implemented |
+| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | implemented |
+| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | implemented |
+| BR7 | A Location has a district (kecamatan). Its regency and province follow from it. Without a chosen zone, the server takes the zone of the province | service, DB constraint | implemented |
+| BR8 | HR can correct the zone to WIB, WITA, or WIT. The point never changes the zone | service, DB constraint | implemented |
+| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | implemented |
+| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | implemented |
+| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | implemented |
+| BR12 | The address search starts only from the button "Cari" or the Enter key in its box, never while a person types. A result sets the point; HR can move the pin | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
+| BR13 | A failure of the map or the search never blocks a save | hr-web, service | implemented |
+| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | implemented |
+| BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | implemented |
+| BR16 | A phone number of the workplace is optional, 1 to 30 characters | DB constraint | implemented |
+| BR17 | A village (kelurahan or desa) is optional and belongs to the district of the Location | service, DB constraint | implemented |
+| BR18 | A postal code is optional and has 5 digits. Without a sent one, the server takes the one of the village. HR can correct it | service, DB constraint | implemented |
+| BR19 | One search box finds a region by the village, the district, the regency, the province, or the postal code | service, hr-web | implemented |
+| BR20 | HR can add and change Locations from a CSV file. The Company mode takes rows of the own Company only. The Group mode takes rows of several Companies | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR21 | Each mode has its own template. Only the one of the Group mode has the column "Kode Perusahaan", and there it is required. A file of the other mode is refused | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR22 | In a file, the postal code and the name of the district are required. Together they name the region. The name of the village is optional | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR23 | A row matches a stored Location by its code. HR chooses to skip or to update the matches | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR24 | An update keeps the stored value of an empty optional cell. With another district, an empty village means none, and an empty zone means the one of the province | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR25 | A wrong row stays out and has a reason. The other rows go in | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR26 | An inactive Location is not updated by a file: its row is wrong (BR10) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR27 | A file has at most 1 MB and 500 rows, and 2 000 rows in the Group mode (ASSUMPTION) | service | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
+| BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | planned (`docs/plans/2027-01-02-work-location.md`) |
+| BR28 | A preview that nobody starts goes away after 1 day, and the wrong rows after 7 days. The checked rows go away when the run ends (ASSUMPTION) | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## Acceptance criteria
 
@@ -167,6 +184,9 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC11 | BR10 | Given an active Location, when Sari deactivates it, then the list shows it as Nonaktif and a change of its fields is 409; after the activation a change works | company | HTTP test |
 | AC12 | BR11 | Given an unused Location, when Sari deletes it with the delete right, then it is gone; without that right 403 | company | HTTP test |
 | AC13 | BR12 | Given Sari types an address, when she has not pressed "Cari", then no search request leaves the browser | company | component test |
+| AC29 | BR29 | Given the form, when Sari has not pressed "Lokasi Saat Ini", then the browser asks for no position; after the press, the pin stands at the position and the accuracy shows | both | component test, UAT |
+| AC30 | BR29, BR13 | Given a refused permission, no position, or a position outside Indonesia, then a text says what to do, and the form still works | both | component test |
+| AC31 | BR30 | Given a position in Suryatmajan, when Sari presses "Pakai Alamat Ini", then Alamat, Wilayah, Kode Pos, and Zona Waktu are filled; without the press, they stay as they were | both | HTTP test, component test, UAT |
 | AC14 | BR13 | Given the search service is down, when Sari types the address and the point by hand, then the Location is saved | company | service test, UAT |
 | AC15 | BR14 | Given a map, then "© OpenStreetMap" is visible | both | UAT |
 | AC16 | BR15 | Given PT A with an active Location and PT B with an inactive one only, when Rina opens the start page, then the step "Lokasi" names PT B; after PT B gets an active one, the step is done | group | HTTP test |
@@ -174,17 +194,31 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC18 | BR17 | Given the district Gedongtengen, when Sari saves the village Sosromenduran, then it is saved; a village of another district is 422; no village is saved as none | company | HTTP test |
 | AC19 | BR18 | Given the village Sosromenduran and no postal code, when Sari saves, then it is 55271; a sent 55166 is saved as it is; `5527` is 422 | company | HTTP test |
 | AC20 | BR19 | Given "55271", then Sosromenduran is in the results; given "sukamaju bandung", then each result holds a word that starts with "sukamaju" and one that starts with "bandung"; given "gedongtengen", then the district itself is a result too | company | HTTP test |
+| AC21 | BR20, BR25 | Given a file with 10 rows and 2 wrong ones, when Sari uploads it, then the preview counts 8 and 2 and nothing is stored; after the start, 8 are stored and the 2 can be downloaded with a reason | company | HTTP test, job test, UAT |
+| AC22 | BR21 | Given the template of the Group mode, when Sari uploads it in the Company mode, then it is refused and the text names the right template; the reverse too | both | HTTP test, UAT |
+| AC23 | BR20 | Given a file with rows of PT A, PT B, and an unknown code, when Rina starts it, then both Companies have their rows and the unknown one is a wrong row | group | HTTP test, job test, UAT |
+| AC24 | BR22 | Given 55271 and "Gedong Tengen", then the region is Gedongtengen and the zone WIB; given 55271 and "Kuta", then the row is wrong and the reason names Gedongtengen | both | HTTP test |
+| AC25 | BR23, BR24 | Given the stored `JKT-01` with a phone number, when a file holds `jkt-01` with another name and no phone, then "skip" changes nothing, and "update" changes the name and keeps the phone | company | job test, UAT |
+| AC26 | BR26 | Given an inactive Location, when a file updates it, then its row is wrong | company | HTTP test, job test |
+| AC27 | BR27 | Given 501 rows, or 498 stored Locations and 5 new rows, then the file is refused, or 3 rows are wrong | company | HTTP test |
+| AC28 | BR28 | Given a preview of 25 hours and a run that ended 8 days ago, when the clean-up runs, then the first is gone and the second has counts only | - | job test |
 
 ## Abuse cases
 
 | ID | Case | Attack | Expected result | Rule | Status |
 |---|---|---|---|---|---|
-| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | planned |
-| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | planned |
-| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S15 | planned |
-| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | planned |
-| AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | planned |
-| AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | planned |
+| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | implemented |
+| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | implemented |
+| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S15 | implemented |
+| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | implemented |
+| AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | implemented |
+| AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | implemented |
+| AB12 | False address | The address service names a region that does not exist, or a text with control characters | No region, or no address; only a region of the own data is offered | S23 | planned (`docs/plans/2027-01-02-work-location.md`) |
+| AB7 | Other Company | Sari opens the run of PT B by its id, or writes the code of PT B into a file | 404; the column is refused | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
+| AB8 | Unknown Company | A Group file names a Company that is inactive or does not exist | The same reason for both | S09 | planned (`docs/plans/2027-01-02-location-import.md`) |
+| AB9 | Double start | Two people start one run, or River runs the job twice | One run, one change per row | J03, D12 | planned (`docs/plans/2027-01-02-location-import.md`) |
+| AB10 | Lost right | The starter loses the key before the job runs | The run fails and writes nothing | S01 | planned (`docs/plans/2027-01-02-location-import.md`) |
+| AB11 | Hostile file | A zip, an image, a huge line, a formula in a cell | Refused, or stored as text; the download escapes it | S18, S19 | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## SOP decisions
 
@@ -199,6 +233,9 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | S21 | The address of the search is a checked setting | ADR 0029 |
 | S27 | `location_setup:read` and `:write` open the choice of a Company | one key finishes the task |
 | H06 | Additive only | `api.md` → Contract changes |
+| S18, J02 | An import has its own key and runs in the worker | user; [ADR 0030](../../architecture/0030-csv-imports.md) |
+| S11 | No `Idempotency-Key` for the upload and the start | an upload writes no Location; the start is one conditional update. Test: two parallel starts |
+| S02 | One audit entry for the start and one for the end of a run, with counts | a file can change 500 rows; the counts show its size |
 | DS-F04 | A page, not a sheet | user; the form holds a map |
 | FA02 | The browser loads map tiles from another host | ADR 0029 |
 
@@ -248,6 +285,21 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - ASSUMPTION: the newer provinces have the zone of the province that they came from → the decree of 1987 does not name them
 - ASSUMPTION: a list of Locations has no CSV and no print → nobody asked for them
 - ASSUMPTION: another region fills the zone and the postal code again, also over a correction → the form shows it before the save
+- Q: a CSV import → A: yes, before the merge, with one template per mode (user). It replaces a part of the ASSUMPTION above: the list still has no CSV export
+- Q: what happens with a code that exists → A: HR chooses skip or update (user)
+- Q: how does a file name the region → A: the district is always required, and the postal code finds it (user)
+- Q: direct write or a job → A: a job, as with a queue (user)
+- Q: an empty optional cell in an update → A: the stored value stays (user)
+- Finding: 11 580 pairs of postal code and district name exist, and each names one district, also without spaces. 15 names of a village occur twice in one
+  district with one postal code. Such a row without a clear village is wrong, and HR leaves the village empty or uses the form
+- ASSUMPTION: the limits of BR27 → a Company has at most 500 Locations
+- ASSUMPTION: the periods of BR28 → the owner confirms them in the start bundle
+- ASSUMPTION: the postal code of a file must belong to its district → the form accepts another one (BR18), a file has nobody who looks at each row
+- Q: what does "Lokasi Saat Ini" fill → A: the point, and a suggested address that HR checks (user, 2027-01-02)
+- Q: the form on a desktop → A: cards at the left, one card of the point at the right, the save buttons always visible (user, 2027-01-02)
+- Finding: 15 public points in 14 cities, asked at Nominatim: the names gave the district for 13 and nothing for 2. Its postal code often
+  differs from the region data, so only names match, and the postal code comes from the own data
+- Finding: a computer without GPS can be wrong by hundreds of meters or more. So the accuracy shows, with a warning above 200 m
 - Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
   when their Location becomes inactive
 
@@ -258,7 +310,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user; non-goals |
-| CV4 | Rules and examples | Clear | BR1 to BR19, AC1 to AC20 |
+| CV4 | Rules and examples | Clear | BR1 to BR30, AC1 to AC31 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
 | CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
 | CV7 | UX flow and list mode | Clear | The list is `infinite` (user) |

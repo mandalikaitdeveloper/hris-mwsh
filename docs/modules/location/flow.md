@@ -1,6 +1,6 @@
 # Location — Flows
 
-Status of every flow: planned.
+Status of every flow: implemented.
 
 ## Status
 
@@ -69,3 +69,56 @@ A search of an address or a region changes nothing, so it writes no entry.
 | `auth` | `location`, count of active Locations in the transaction of each Company | `without_locations` of the setup summary |
 
 Direction: `auth` → `location` → `company`. No job.
+
+## Import
+
+Status: planned (`docs/plans/2027-01-02-location-import.md`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> previewed: upload
+    previewed --> pending: start
+    pending --> running: worker
+    running --> running: next attempt
+    running --> done: rows, counts, and end in one transaction
+    pending --> failed: no progress in 15 minutes
+    running --> failed: lost right, last attempt, or no progress in 15 minutes
+    previewed --> [*]: 1 day without a start
+```
+
+```mermaid
+sequenceDiagram
+    actor P as Admin
+    participant W as hr-web server
+    participant A as apps/api
+    participant D as PostgreSQL
+    participant J as worker
+    P->>W: Unggah
+    W->>A: POST import with the file
+    A->>A: kind, size, header, each cell
+    A->>D: regions, codes, and names in batches
+    A->>D: one run per Company with its checked rows, audit entry
+    A-->>P: counts and wrong rows
+    P->>W: Impor, skip or update
+    W->>A: POST start
+    A->>D: status pending, audit entry, River job, one transaction
+    J->>D: status running
+    J->>D: lock the run, check the right of the starter and each row again
+    J->>D: add and update the rows, counts, audit entry, done
+    P->>A: read the status every 2 seconds until the end
+```
+
+- The worker takes the lock of the Location count first, as an add does, so the limit of 500 holds.
+- A person can change a Location between the preview and the job. The worker then decides by the stored row of that moment. A row that became wrong goes to the wrong rows.
+- An add by the form can take a code or a name in the same moment. The unique constraint stops the transaction, and River tries the whole run again.
+- Group: the runs of one batch are separate jobs on the queue `heavy`. They share no transaction.
+- Schedules: every 5 minutes, a run that is `pending` or `running` without a change for 15 minutes becomes `failed` with the code `stopped`. Every night, the clean-up of BR28.
+
+| Audit action | When |
+|---|---|
+| `location_import.uploaded` with the counts | upload, in the transaction of each run; in the Group mode also one entry of the Group scope for the batch |
+| `location_import.started` with the mode | start |
+| `location_import.finished`, `location_import.failed` with the counts or the code | end |
+
+Cross-module: the worker asks two things. `organization` says whether the starter still holds the key. `auth` owns the status of an Account, and `auth` imports `location`. So
+`internal/app` passes `auth.AccountActive` as a function into `location`, as `HolderNames` does for `organization` (A06). A closed Account or a lost key ends the run as `failed`. Direction: `auth` → `location` → `organization` → `company`.

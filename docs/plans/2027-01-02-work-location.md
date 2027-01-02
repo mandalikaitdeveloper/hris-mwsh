@@ -51,6 +51,10 @@ Findings for the plan, each checked 2027-01-02:
 | T16 | fe | ui, infinite mode of the shared table | `packages/ui/src/components/`, only the files `data-table*` | `frontend-ui`, `frontend-testing` | FU01, FU04, FU05, FA16, FQ04 | the tests of `data-table` (fail first); `visual: infinite list, next page, failed page` | T7, merge of `feature/data-table` into `dev` and of `dev` into this branch |
 | T12 | fe | route, list, menu | `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `apps/hr-web/src/components/layout/`, `apps/hr-web/src/features/location/components/` | `frontend-route`, `frontend-ui`, `frontend-design`, `rbac` | FA01, FD04, FU01, FU04, FU06, FU09 | the tests of the feature and the menu; `visual: list, both modes` | T11, T16 |
 | T13 | fe | form, status, delete | the same feature and route folders as T12 | `frontend-forms`, `frontend-ui`, `frontend-design`, `frontend-testing` | FD10, FD11, FF02, FF06, FU05 | the tests of the feature (fail first); `visual: new, detail, inactive, both modes`; the browser check of N6 on the built app | T10, T12 |
+| T19 | be | operation `places/at`, contract | `apps/api/internal/platform/geocode/`, `apps/api/internal/modules/location/`, `apps/api/openapi.json` | `backend-endpoint`, `backend-testing`, `frontend-api-client` | C04, D03, D09, H01, H06, S01, S03, S09, S15, S21, S23 | `go -C apps/api test -race ./internal/platform/geocode/... ./internal/modules/location/... ./internal/app/...` (fails first); `bun turbo run openapi --filter=@hris/api`, only additions | T8 |
+| T20 | fe | form layout | `apps/hr-web/src/features/location/` | `frontend-design`, `frontend-ui`, `frontend-forms`, `frontend-testing` | FU01, FU02, FU05, FF06, FQ04 | the tests of the feature (fail first); `visual: new, detail, reader, 1440, 1280, 1024, 390` | T13 |
+| T21 | fe | search box, current position, content policy | `apps/hr-web/src/features/location/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/src/router.tsx` | `frontend-ui`, `frontend-auth`, `frontend-testing` | FS08, FS11, FT05, FU05, FQ04 | the tests of the feature and of `start` (fail first); the header on the built app | T20 |
+| T22 | fe | suggested address | `apps/hr-web/src/features/location/`, `apps/hr-web/test/mock-api.ts` | `frontend-api-client`, `frontend-forms`, `frontend-testing` | FA02, FS01, FS12, FF02, FQ04 | the tests of the feature (fail first); `visual: suggestion, no region` | T19, T21 |
 | T14 | docs | docs | `docs/modules/location/`, `docs/modules/company/`, `docs/modules/README.md`, `docs/prd/README.md`, `docs/product-context.md`, `docs/architecture/`, `AGENTS.md`, `docs/uat/` | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`; status `implemented`; runs before the last CODE review | T8, T13 |
 
 Notes:
@@ -105,6 +109,14 @@ Notes:
   route, and takes the map as a slot. T13b runs on `fe` after the merge of `fe-form` and `fe-map`: the routes, the links of the list, the map in its slot, and the visual checks. The security
   gate and the CODE review of `fe` cover both parts.
 
+- N19, third change (user, 2027-01-02): a new layout of the form, the search in the map, and the current position with a suggested address. It adds T19 to T22. The user approved the
+  layout from a mockup, and chose the suggested address in the same dialog. T19 runs on its own branch beside T20 and T21. It merges into the plan branch, and the
+  plan branch merges into `fe` before T22. The security gate and the CODE review of `fe` run after T22.
+- N20, region of a position (T19): one query reads the candidates of the names, and Go chooses by the rule of `api.md`. The tests hold the answers of public places: a clear village,
+  a village and a district with one name, a district with the name of its regency, and no match. No test calls the public service.
+- N21, policy report (T21): the built app reports one blocked `eval` on each page, because a schema is made before `router.tsx` sets `jitless` for Zod. Nothing breaks. The setting
+  moves before the first schema, and a check on the built app shows no report.
+
 ## Proof of each rule
 
 | Rule | Test | Task |
@@ -122,6 +134,8 @@ Notes:
 | BR10, AC11, AB2 | HTTP: status, refused change; two parallel changes with one version | T4, T8 |
 | BR11, AC12 | HTTP: delete with and without the right; delete of a used row | T4 |
 | BR12, AC13 | component: typing sends nothing, the button sends one call | T13 |
+| BR29, AC29, AC30 | component: no call before the press, each failure, a late answer, a press during a save | T21 |
+| BR30, AC31, AB12 | HTTP: N20, 401, 403, 404 of PT B, Singapore is 422 without an outbound call; component: fills after the press only | T19, T22 |
 | BR13, AC14 | HTTP: save with the search off; component: map and search fail, the form saves | T5, T10, T13 |
 | BR14, AC15 | component: credit at the map and the results; UAT | T10, T13 |
 | BR15, AC16 | HTTP: an inactive Location does not count; component: the fifth step | T6, T11 |
@@ -172,7 +186,8 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
   - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.
   - The contract track is done: T15, T4, T5, T6, T17, T18, and T7. `dev` with the shared table is merged (N14), so T16 and T12 wait for nothing else.
-  - Next: T8 on the first machine; T9, T10, T11, T16, T12, and T13 on the second machine. Both start from the Contract SHA.
+  - T8 is done, and the track `be` is merged and closed. The first machine has no open task.
+  - Next: T11, T16, T12, and T13 on the second machine, from the Contract SHA. Then it does T14, the UAT, and the finish.
   - Only the second machine (ARC) changes a migration, a key, a DTO, or `openapi.json`. T8 reports such a need in the issue of `be` and waits.
   - For T8, read "What T8 must do" in `docs/reviews/2027-01-02-work-location-contract-security.md`.
   - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
@@ -231,6 +246,13 @@ written when it ends.
 | review-CODE | fe-map | codex:gpt-6-luna | b925f77 → f796bc6 | worker-start, Orca; two slices | r1 APPROVED f796bc6 | `docs/reviews/2027-01-02-work-location-code-fe-map-r1.md` |
 | merge | fe-map | claude:opus-5-6 | f796bc6 → e4fe58b | `git merge --no-ff` | 0 | the type check waits for the merge of `fe` (N5) |
 | task | T13a | claude:sonnet | 5bc0de1 → dcc95ae | worker-start, Orca; lint, type check, tests, greps | 0 | RED by behavior; lint, type check, and 260 tests of `location` rerun by the orchestrator; no browser check: T13b does it |
+| task | T8, races and repeats | claude:sonnet | b925f77 → 6f8ae42 | worker-start, Orca; `go test -race ./internal/modules/location/...`; the race tests 10 times | 0 | each test failed once on a broken guard; no defect of the module found |
+| task | T8, statement counts and isolation | claude:sonnet | b925f77 → 1255531 | worker-start, Orca; `go test -race ./internal/modules/location/...` | 0 | each test failed once on a broken form of the code |
+| task | T8, seed | claude:sonnet | b925f77 → ba4e3b9 | worker-start, Orca; `go test -race ./cmd/seed/...` | 0 | RED by behavior; five invented Locations in the two active seed Companies |
+| merge | the three parts of T8 | claude:opus-5-6 | b925f77 → ed75f2b | `git merge --no-ff`; `go test -race` of location and cmd/seed; lint, sqlc, vuln, openapi, rule scan | 0 | run by the orchestrator after the merge; `openapi.json` unchanged |
+| security | be | claude:opus-5-6 | ed75f2b → 37f73cf | the orchestrator session, which wrote none of the code | 0 | no finding; gate closed: `docs/reviews/2027-01-02-work-location-be-security.md` |
+| review-CODE | be | codex:gpt-6-luna | b925f77 → 37f73cf | worker-start, Orca; two slices | r1 APPROVED 37f73cf | `docs/reviews/2027-01-02-work-location-code-be-r1.md` |
+| merge | be | claude:opus-5-6 | 37f73cf → e6edf68 | `git merge --no-ff` | 0 | `apps/api` equals the tested commit |
 
 ## Record
 

@@ -1,4 +1,8 @@
 {
-  "paths": [],
+  "paths": [
+    "apps/api/internal/platform/csvfile",
+    "apps/api/internal/platform/imports",
+    "apps/hr-web/src/features/location/import"
+  ],
   "scripts": []
 }

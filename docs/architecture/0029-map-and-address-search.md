@@ -34,12 +34,16 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
   one file of the feature holds it.
 - **Point.** `tzf` finds the zone of a point. A point outside the closed list of ADR 0014 is refused. The found zone is not stored: the zone of a
   Location comes from its province, and HR can correct it (ADR 0014).
+- **Position of the device (owner, 2027-01-02).** `hr-web` sends `Permissions-Policy: geolocation=(self)`; `employee-web` keeps it closed. The page reads the position
+  once after a press, never in the background. The API asks Nominatim for the address of that point (`reverse`), through the same client, limit, and cache.
+  This is the workplace that an HR person sets up. The position of an employee for attendance stays an open decision.
 - **Credit.** Each map and each result list shows "© OpenStreetMap".
 
 ## Consequences
 
 - The tile service and its network provider see the IP address of an HR person. No employee uses this page.
   They also get the origin of `hr-web` and the numbers of the tiles, which show the area around the workplace on the screen. No data of a person goes there.
+- After a press of "Lokasi Saat Ini", the location service of the browser can receive data of the network around the device. Nominatim receives the point, without the person.
 - The map worker takes its policy from its own file, not from the page. So that file has its own header, and the map asks only the host of the style.
 - `tzf` adds about 13 MiB of memory to the API. Its data is under the ODbL, so the licence notice stays with the program.
   The notices of the region data are inside the binary. Those of the Go libraries come with the first deploy (`docs/conventions/operations.md`).
