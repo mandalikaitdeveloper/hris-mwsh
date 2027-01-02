@@ -167,7 +167,10 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
 - Hand-off after T3: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
   - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.
-  - Next: T15 by the contract executor, then T4, T5, T6, and T7. T15 is done since `96b2ced`. No Contract SHA exists, so no frontend task may start.
+  - The contract track is done: T15, T4, T5, T6, T17, T18, and T7. `dev` with the shared table is merged (N14), so T16 and T12 wait for nothing else.
+  - Next: T8 on the first machine; T9, T10, T11, T16, T12, and T13 on the second machine. Both start from the Contract SHA.
+  - Only the second machine (ARC) changes a migration, a key, a DTO, or `openapi.json`. T8 reports such a need in the issue of `be` and waits.
+  - For T8, read "What T8 must do" in `docs/reviews/2027-01-02-work-location-contract-security.md`.
   - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
   - The migration grants `UPDATE` on named columns only, so T4 cannot change `id`, `company_id`, or `created_at`.
 - QA report: `PENDING`
