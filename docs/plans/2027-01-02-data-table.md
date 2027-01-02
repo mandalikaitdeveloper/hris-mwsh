@@ -221,19 +221,19 @@ Each table of `hr-web` uses one complete `DataTable`. The lists of people and Co
 
 ## Tasks
 
-Modules folder means `apps/api/internal/modules/`. Feature folder means `apps/hr-web/src/features/`.
+The track `fe` means the app `hr-web` and the shared package `packages/ui`. `employee-web` gets no change. Modules folder means `apps/api/internal/modules/`. Feature folder means `apps/hr-web/src/features/`.
 
 | # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
 |---|---|---|---|---|---|---|---|
-| T1 | contract | platform: numbered page, report writer, keys | `apps/api/internal/platform/pagination/`, a new folder `report` beside it, `apps/api/internal/platform/permission/` | `backend-database`, `export-csv`, `rbac`, `backend-testing` | D05, D10, S18, S22, G16 | `go -C apps/api test ./internal/platform/pagination/... ./internal/platform/report/... ./internal/platform/permission/...` (new tests fail first), see N1, N2 | – |
+| T1 | contract | platform: numbered page, report writer, keys | `apps/api/internal/platform/pagination/`, a new folder `report` beside it, `apps/api/internal/platform/permission/`, `apps/api/cmd/seed/`, the tests of the organization folder in the modules folder | `backend-database`, `export-csv`, `rbac`, `backend-testing` | D05, D10, S18, S22, G16 | `go -C apps/api test ./internal/platform/pagination/... ./internal/platform/report/... ./internal/platform/permission/... ./cmd/seed/... ./internal/modules/organization/...` (new tests fail first), see N1, N2, N7 | – |
 | T2 | contract | people: list, CSV, print | auth folder in the modules folder; `apps/api/internal/app/` | `backend-endpoint`, `export-csv`, `print-report`, `rbac`, `backend-testing` | D05, D09, S01, S02, S09, S15, S18, S20, S28, H08 | `go -C apps/api test ./internal/modules/auth/... ./internal/app/...` (fails first), see N3 | T1 |
 | T3 | contract | Companies: list, CSV, print | company folder in the modules folder | `backend-endpoint`, `export-csv`, `print-report`, `rbac`, `backend-testing` | D05, S01, S02, S15, S18, S28, H08 | `go -C apps/api test ./internal/modules/company/...` (fails first), see N3 | T1 |
 | T4 | contract | openapi | `apps/api/openapi.json` | `frontend-api-client` | H06, H07 | `bun turbo run openapi --filter=@hris/api` and `bun turbo run build --filter=@hris/api-client`; the check of `hr-web` fails until T7 | T2, T3 |
-| T5 | fe | shared table | `packages/ui/src/components/data-table*.tsx`, a new `popover.tsx` beside it, `packages/ui/test/data-table*.test.tsx`, `packages/ui/package.json`, `bun.lock` | `frontend-ui`, `frontend-design`, `frontend-testing` | FU01, FU05, FU06, FT08, FA08 | `bun run --cwd packages/ui test test/data-table.test.tsx` (fails first), see N4 | T4 |
-| T6 | fe | column settings | new files `table-columns*.tsx` in `packages/ui/src/components/`, a new `table-columns.test.tsx` in `packages/ui/test/` | `frontend-ui`, `frontend-testing` | FU05, FS14, FA16 | `bun run --cwd packages/ui test test/table-columns.test.tsx` (fails first), see N5 | T5 |
-| T7 | fe | lists of people and Companies | account and company folders in the feature folder; `apps/hr-web/src/app/(app)/c/$companyId/accounts/`, `apps/hr-web/src/app/(app)/group/accounts/`, `apps/hr-web/src/app/(app)/group/companies/`, `apps/hr-web/test/mock-api.ts` | `frontend-api-client`, `frontend-route`, `frontend-ui`, `frontend-testing` | FD04, FD05, FA06, FS01, FS11, FS12, FU06 | `bun run --cwd apps/hr-web test src/features/account src/features/company` (fails first); `bun turbo run check --filter=@hris/hr-web` | T6 |
+| T5 | fe | shared table | `packages/ui/src/components/data-table*.tsx`, a new `popover.tsx` beside it, `packages/ui/test/data-table*.test.tsx`, `packages/ui/test/status-stepper-tree.test.tsx`, `packages/ui/package.json`, `bun.lock` | `frontend-ui`, `frontend-design`, `frontend-testing` | FU01, FU05, FU06, FT08, FA08 | `bun run --cwd packages/ui test test/data-table.test.tsx test/status-stepper-tree.test.tsx` (the first one fails first); `bun turbo run check --filter=./apps/*-web`: `employee-web` passes, `hr-web` fails until T7, see N4 | T4 |
+| T6 | fe | column settings | new files `table-columns*.tsx` in `packages/ui/src/components/`, a new `table-columns.test.tsx` in `packages/ui/test/` | `frontend-ui`, `frontend-testing` | FU05, FS14, FA16 | `bun run --cwd packages/ui test test/table-columns.test.tsx` (fails first); the same check of both apps as T5, see N5 | T5 |
+| T7 | fe | lists of people and Companies | account and company folders in the feature folder; `apps/hr-web/src/app/(app)/c/$companyId/accounts/`, `apps/hr-web/src/app/(app)/group/accounts/`, `apps/hr-web/src/app/(app)/group/companies/`, `apps/hr-web/test/mock-api.ts` | `frontend-api-client`, `frontend-route`, `frontend-ui`, `frontend-testing` | FD04, FD05, FA06, FS01, FS11, FS12, FU06 | `bun run --cwd apps/hr-web test src/features/account src/features/company` (fails first); `bun turbo run check --filter=./apps/*-web` passes for both apps | T6 |
 | T8 | fe | CSV and print | the two feature folders of T7; a new folder `print` in `apps/hr-web/src/components/`; a new route group `(print)` in `apps/hr-web/src/app/` | `export-csv`, `print-report`, `frontend-api-client`, `frontend-route`, `frontend-testing` | FS01, FS03, FS11, FS12, FD02, FD03, FA04 | `bun run --cwd apps/hr-web test src/features/account src/features/company src/components/print` (fails first); `visual: print of 45 people`, see N6 | T7 |
-| T9 | fe | positions, copy | organization folder in the feature folder; `.agents/skills/frontend-verify/scripts/` | `frontend-ui`, `frontend-testing` | FU01, FU05 | `bun run --cwd apps/hr-web test src/features/organization`; the grep finds a planted import of `@hris/ui/table` and none in the apps | T6 |
+| T9 | fe | positions, copy | organization folder in the feature folder; `.agents/skills/frontend-verify/scripts/` | `frontend-ui`, `frontend-testing` | FU01, FU05 | `bun run --cwd apps/hr-web test src/features/organization`; AC1: `bun .agents/skills/frontend-verify/scripts/verify-greps.ts`, see N8 | T6 |
 | T10 | docs | docs | `docs/`, `AGENTS.md`, `.agents/skills/` without the scripts of T9 | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`, `bun run check:skills`, `bun run check:lessons`; status `implemented` | T8, T9 |
 
 Notes:
@@ -243,19 +243,23 @@ Notes:
 - N2: `report` holds the CSV writer with the escaped cells, the cap, and the gate of 2 reports at once. It knows no module.
 - N3: one test per row: 401, 403 with the read key only, 403 with the key of the other mode (AB2), 404 for a foreign id (AB1), 409 for a row outside the
   filter, 422 for a sort, a page, or a column outside the list (AC7, AB6, AB7), the cap with no row read (AC15), 429 (AB5), one audit entry without a
-  value (AC14), an escaped name (AB4), 45 rows from two Companies (AC16), and the number of statements (D09).
+  value (AC14), an escaped name (AB4), an employee session (AB3), the order down and up across three pages with equal names (AC6, one test per sort key), 45 rows from two Companies (AC16), and the number of statements (D09).
 - N4: the parts are files of their own: toolbar, header, grid, pager. The form `plain` keeps the drag of the positions. Tests: AC2, AC5, AC8 to AC11, the
   names of the buttons, `aria-sort`, and the arrow keys of the scroll box.
 - N5: the panel loads when it opens. It uses `@dnd-kit`, which `hr-web` already has. Tests: AC3, AC4, "Naik" and "Turun", an unknown id in the browser
   store, a refused pin, and the same first render on the server and in the browser.
 - N6: tests: AC12, AC13, "ready" before the data, no data in 5 s, a wrong message on the channel, and no name in the address.
+- N7: the tests of the seed and of the organization count the keys from the registry. They need no new number. They run here, because a new key changes what
+  the seed gives and what the rights editor lists.
+- N8: the script gets a check "table parts in an app". Its own test plants an import of `@hris/ui/table` in a fixture and expects a hit. The run over the
+  apps expects none.
 
 ## Ownership
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
 | contract | claude:claude-opus-5-6 (this session) | `feature/data-table` | the paths of T1 to T4 | `apps/hr-web/`, `packages/` |
-| fe | claude:claude-opus-5-6 (this session) | `feature/data-table`, after T4 | the paths of T5 to T9 | `apps/api/`, `apps/employee-web/` |
+| fe (`hr-web`) | claude:claude-opus-5-6 (this session) | `feature/data-table`, after T4 | the paths of T5 to T9 | `apps/api/`, `apps/employee-web/` |
 | docs | claude:claude-opus-5-6 (this session) | `feature/data-table`, last | the paths of T10 | `apps/`, `packages/` |
 
 ## Execution Context
