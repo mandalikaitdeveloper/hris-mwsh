@@ -138,6 +138,9 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | task | T2 | claude:sonnet | bd96874 → f85988c | worker-start, Orca; `go test -race` of migrations, imports, archtest, app; `backend-verify.ts --skip test,web`; up, down, up | 0 | RED by behavior; rerun by the orchestrator, who also read the package |
 | merge | plan branch and T10 into contract | claude:opus-5-6 | f85988c → 2b04515 | `git merge --no-ff`; `go vet`; tests of location, imports, csvfile, app, archtest, migrations | 0 | no conflict |
 | task | T3 | claude:sonnet | 2b04515 → c62be0c | worker-start, Orca; `go test -race` of location, platform, app, archtest; `backend-verify.ts --skip test,web`; `openapi` | 0 | RED by behavior; rerun by the orchestrator, who also read the code; the statement count is equal for 20 and 495 rows, proved by a mutant; `openapi.json` equals de791dc |
+| task | T6 | claude:sonnet | 473e517 → 22e5d10 | worker-start, Orca; type check, lint, tests of all packages and web apps | 0 | RED by behavior |
+| task | T7 | claude:sonnet | 22e5d10 → fb6f3a6 | worker-start, Orca, two sessions; type check, lint, tests, build, greps, bundle | 0 | RED by behavior; lint, greps, type check, and tests rerun by the orchestrator, who read the code; `visual:` each step, both modes, a failed Company at 1440 and 390, with a stub of the API |
+| security | T6, T7, T11 | claude:sonnet | 255fc6c → fb6f3a6 | the building session | 0 | one low finding fixed: `docs/reviews/2027-01-02-location-import-fe-security.md` |
 
 ## Record
 
