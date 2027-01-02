@@ -98,7 +98,8 @@ function MapCanvas({ styleUrl, point, radius, readOnly = false, onPointChange, o
     }, [map, latitude, longitude, radius, readOnly]);
 
     return (
-        <div className="relative isolate h-80 overflow-hidden rounded-md border border-border lg:h-96">
+        // `contain-paint`: the attribution is HTML of the style host, and a `fixed` child must stay in this box.
+        <div className="relative isolate h-80 overflow-hidden rounded-md border border-border contain-paint lg:h-96">
             <div ref={box} className="size-full" />
             {!ready && <Skeleton className="absolute inset-0" />}
         </div>
