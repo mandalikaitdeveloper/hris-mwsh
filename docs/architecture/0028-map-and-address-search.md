@@ -20,8 +20,12 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 - **Settings.** `hr-web`: `MAP_STYLE_URL`. `apps/api`: `GEOCODER_URL` and `GEOCODER_USER_AGENT`. Each is optional. Without them, the map or the search
   is off and the form still works. So an own server replaces a public one without new code.
 - **User agent.** The policy of Nominatim asks for a name of the application. The owner fills the setting. The code holds no name, person, or email.
-- **Outbound call.** The host comes from the setting only. The client follows no redirect, stops after 5 seconds, and reads at most 256 KB. It decodes
-  typed fields and checks each coordinate (C04, S21, S23). It sends the search text, never the person or the Company. The text is not logged (S03).
+- **Outbound address (S21).** The API reads `GEOCODER_URL` once at its start and refuses to start with a wrong one. It must be an `https` address, or an
+  `http` address of this machine, as for the file storage. Its host is the whole allowlist: no request, search text, or answer can name another one.
+  The client resolves that host, refuses a private, loopback, link-local, or unspecified address, and connects to the checked address. Only an
+  address of this machine in the setting itself may be loopback. It follows no redirect.
+- **Outbound call.** The client stops after 5 seconds and reads at most 256 KB. It decodes typed fields and checks each coordinate (C04, S23). It sends
+  the search text, never the person or the Company. The text is not logged (S03).
 - **Limit.** One counter in Redis lets one search per second pass for the whole application. A second one answers 429 and is not queued.
 - **Cache.** Each API process keeps at most 200 answers for 24 hours in memory. Redis keeps its role of counters only.
 - **Content policy of `hr-web`.** `connect-src` gets the origin of the style, `img-src` gets `blob:`, and `worker-src` is `'self'`. Without
@@ -40,7 +44,8 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 ## Before the first deploy
 
 The owner decides: own servers for tiles and search, or the public ones. An own search server needs the data of Indonesia, 1.6 GB as a raw file, and
-its own PostgreSQL with PostGIS. An own map needs one tile file in the file storage.
+its own PostgreSQL with PostGIS. On another machine of a private network, its address needs a change of the
+rule above. An own map needs one tile file in the file storage.
 
 ## Revisit when
 

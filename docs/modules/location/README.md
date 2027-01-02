@@ -161,6 +161,8 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | planned |
 | AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S22 | planned |
 | AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | planned |
+| AB5 | Redirect or internal address | The search host answers with a redirect, or its name resolves to an internal address | 503, and no second request or connection | S21 | planned |
+| AB6 | False answer | The search service sends a huge body, or a coordinate outside the range | 503 for the body; the wrong result is left out | S23 | planned |
 
 ## SOP decisions
 
@@ -169,7 +171,8 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | D10, FD04 | The list is `paged` | user |
 | D11 | Hard delete of an unused row, else inactive | user, BR11 |
 | S11 | No `Idempotency-Key` | nothing is sent or posted; the unique code refuses a repeated add |
-| S14 | Delete has its own key; a deactivation needs no reason | user; it ends no access |
+| S14 | Delete has its own key but no reason; a deactivation needs neither | user accepted it. Only a row that nothing uses can go, as for an unused Division in `organization`. No access, money, or record of a person changes |
+| S21 | The address of the search is a checked setting | ADR 0028 |
 | S27 | `location_setup:read` and `:write` open the choice of a Company | one key finishes the task |
 | H06 | Additive only | `api.md` → Contract changes |
 | DS-F04 | A page, not a sheet | user; the form holds a map |
@@ -222,7 +225,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
 | CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
 | CV7 | UX flow and list mode | Clear | The list is `paged`, the default (ASSUMPTION) |
-| CV8 | Edge, failure, and abuse cases | Clear | BR13, AB1 to AB4 |
+| CV8 | Edge, failure, and abuse cases | Clear | BR13, AB1 to AB6 |
 | CV9 | Integrations and background work | Clear | Map and search; their failure: BR13. No job |
 | CV10 | Non-functional, privacy, compliance | Clear | Personal data; no legal rule is enforced here |
 | CV11 | Impact on modules and the contract | Clear | Problem and impact → Affected |
