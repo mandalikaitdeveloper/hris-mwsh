@@ -25,6 +25,7 @@ import (
 	"hris/api/internal/platform/httpserver"
 	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
+	"hris/api/internal/platform/report"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -77,8 +78,9 @@ func New(deps Deps) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	reports := report.NewMaker(deps.Pool, limiter)
 	files := filestore.New(filestore.Deps{Pool: deps.Pool, Storage: deps.FileStorage, Jobs: inserter})
-	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files})
+	companies := company.New(company.Deps{Pool: deps.Pool, Limiter: limiter, Files: files, Reports: reports})
 	organizations := organization.New(organization.Deps{
 		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: auth.HolderNames,
 	})
@@ -98,6 +100,7 @@ func New(deps Deps) (*App, error) {
 	auths := auth.New(auth.Deps{
 		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations, Locations: locations,
 		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,
+		Reports: reports,
 	})
 
 	routes := actor.NewRoutes(api, auths.Authenticate)

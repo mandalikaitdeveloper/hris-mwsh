@@ -1,6 +1,6 @@
 # Table report: shared by CSV and print
 
-One request shape serves the CSV file and the print data. `export-csv` adds the writer. `print-report` adds the layout.
+One request shape serves the CSV file and the print data. Built: `platform/report` in the API and `src/components/print/` in `hr-web`. `export-csv` adds the writer. `print-report` adds the layout.
 
 ## Contract
 
@@ -24,6 +24,8 @@ Request body:
 
 ## API
 
+`report.Maker.Make` counts the call, takes one of the two places, and writes the audit entry. `report.Read` does steps 2 to 5. `report.Fill` picks the columns.
+
 1. `Require` the key, and the key of each sensitive column.
 2. Open one transaction with `db.ListRead`: one snapshot, so count and rows agree.
 3. Count first. Refuse above the cap before you read a row (S18).
@@ -37,25 +39,19 @@ Request body:
 ## hr-web
 
 - "CSV" and "Cetak" sit at the right of the toolbar (DS-B02). With selected rows they read "CSV (12)" and "Cetak (12)".
-- They show only with the right (`rbac`). They are disabled while the file is made.
-- The request comes from the URL state of the list, so the file equals the screen. It drops the cursor.
+- They show only with the right (`rbac`). Without it the checkboxes are absent too. "CSV" is disabled while the file is made.
+- `useReports` gives both buttons and the message. The request comes from the query of the list, so the file equals the screen. It drops the page and
+  sends the visible columns in their order.
 - A filter change clears the selection. A page change keeps it.
-- Zero rows: "Tidak ada data untuk diunduh." Over the cap: say the count and the cap, and ask to filter.
+- Zero rows: "Tidak ada data untuk diunduh." Over the cap: the text of the API holds the count and the cap.
+- The web server takes a body of 64 KB (S06), so about 1 600 selected rows. More answers 413: "Terlalu banyak baris terpilih. Kurangi pilihan, atau pakai
+  filter."
 
 A server function can return a `Response`, and the call gives it to the browser
-(<https://tanstack.com/start/latest/docs/framework/react/guide/server-functions>):
+(<https://tanstack.com/start/latest/docs/framework/react/guide/server-functions>).
 
-```ts
-export async function saveExport(input: EmployeeExportInput) {
-  const response = await exportEmployeesFn({ data: input });
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "karyawan.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-}
-```
+`csvFile` of `src/server/report.ts` makes that `Response`, and `save` of `use-reports.tsx` writes the file. Send bytes (`parseAs: "arrayBuffer"`): a text loses
+the BOM.
 
 - The server function copies the body and only the headers that the browser needs. It maps an API error to `ApiError` before it
   returns a `Response`.

@@ -15,6 +15,26 @@ export const searchGroupPeopleFn = createServerFn({ method: "POST" })
     .validator(groupPersonInput.search)
     .handler(({ data, context }) => everyPerson(context.api).search(data.search));
 
+export const exportPeopleFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/accounts/export")])
+    .validator(personInput.report)
+    .handler(({ data, context }) => ownPeople(context.api, data.context).exportCsv(data.report));
+
+export const exportGroupPeopleFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/group/accounts/export")])
+    .validator(groupPersonInput.report)
+    .handler(({ data, context }) => everyPerson(context.api).exportCsv(data.report));
+
+export const printPeopleFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/accounts/print")])
+    .validator(personInput.report)
+    .handler(({ data, context }) => ownPeople(context.api, data.context).print(data.report));
+
+export const printGroupPeopleFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/group/accounts/print")])
+    .validator(groupPersonInput.report)
+    .handler(({ data, context }) => everyPerson(context.api).print(data.report));
+
 export const getPersonFn = createServerFn()
     .middleware([operation("GET /hr/accounts/{id}")])
     .validator(personInput.one)

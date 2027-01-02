@@ -51,7 +51,7 @@ ID starts with `F`.
 | FD01 | MUST regenerate `packages/api-client` from `openapi.json`. Never edit `schema.d.ts` or `operations.ts` | verify |
 | FD02 | MUST return only the fields that the page uses. The result of a server function and of a loader is visible in the browser. Never a token or a raw API answer | test, review |
 | FD03 | MUST map every API result with `unwrap`, which throws `AppError`. 401 ends the session, 404 of a page record becomes `notFound()`. Never ignore `error`. A route error offers `router.invalidate()` | test, review |
-| FD04 | MUST keep list state in the URL, parsed by a Zod schema in `validateSearch` whose fields fall back with `.catch()`. Mode `paged` keeps the cursor there too; the infinite modes do not | test, review |
+| FD04 | MUST keep list state in the URL, parsed by a Zod schema in `validateSearch` whose fields fall back with `.catch()`. Mode `paged` keeps `page` and `limit` there too; the infinite modes do not | test, review |
 | FD05 | MUST refresh through TanStack Query: after a mutation, invalidate only the related keys. Clear the whole cache on sign-in, sign-out, and session end. A switch of the active context needs no clear, because the key changes. Each feature sets `staleTime` when 30 s does not fit. Use `queryClient.query`; the `ensure*`, `fetch*`, and `prefetch*` methods are deprecated | verify 6d, test, review |
 | FD06 | MUST run independent API calls in parallel. MUST NOT call the API in a loop | test, review |
 | FD07 | MUST treat a loader and `beforeLoad` as code of both sides. A list starts with `startQuery`: the server waits, the browser does not. A page record is awaited. The component reads the query, not the loader data | browser run, review |

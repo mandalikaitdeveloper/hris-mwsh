@@ -13,19 +13,23 @@ import {
     companyRoleOptionsFn,
     endAccessFn,
     endGroupAccessFn,
+    exportGroupPeopleFn,
+    exportPeopleFn,
     getGroupPersonFn,
     getPersonFn,
     giveCompanyRoleFn,
     giveRoleFn,
     issueGroupLinkFn,
     issueLinkFn,
+    printGroupPeopleFn,
+    printPeopleFn,
     roleOptionsFn,
     searchGroupPeopleFn,
     searchPeopleFn,
     takeCompanyRoleFn,
     takeRoleFn,
 } from "./account.functions";
-import type { ChangePersonBody, GiveRoleBody, NewPerson, PeopleQuery, Removal } from "./account.schema";
+import type { ChangePersonBody, GiveRoleBody, NewPerson, PeopleQuery, PeopleReport, Removal } from "./account.schema";
 
 type Operation = Parameters<typeof can>[1];
 type ReadOptions = { signal?: AbortSignal; background?: boolean };
@@ -35,6 +39,7 @@ type InCompany = { company_id: string };
 const OPERATIONS = {
     company: {
         list: "POST /hr/accounts/search",
+        export: "POST /hr/accounts/export",
         read: "GET /hr/accounts/{id}",
         add: "POST /hr/accounts",
         change: "PATCH /hr/accounts/{id}",
@@ -45,6 +50,7 @@ const OPERATIONS = {
     },
     group: {
         list: "POST /hr/group/accounts/search",
+        export: "POST /hr/group/accounts/export",
         read: "GET /hr/group/accounts/{id}",
         add: "POST /hr/group/accounts",
         change: "PATCH /hr/group/accounts/{id}",
@@ -61,6 +67,9 @@ export const peopleLink = (context: ActiveContext) =>
     context.kind === "group"
         ? linkOptions({ to: "/group/accounts" })
         : linkOptions({ to: "/c/$companyId/accounts", params: { companyId: context.companyId } });
+/** A plain address: the click adds the name of the channel (`useReports`). */
+export const peoplePrintPath = (context: ActiveContext) =>
+    context.kind === "group" ? "/group/print/accounts" : `/c/${context.companyId}/print/accounts`;
 export const personLink = (context: ActiveContext, accountId: string) =>
     context.kind === "group"
         ? linkOptions({ to: "/group/accounts/$accountId", params: { accountId } })
@@ -74,6 +83,8 @@ function everyCalls() {
     return {
         search: (search: PeopleQuery, signal?: AbortSignal) =>
             searchGroupPeopleFn({ data: { context, search }, signal }),
+        exportCsv: (report: PeopleReport): Promise<Response> => exportGroupPeopleFn({ data: { context, report } }),
+        print: (report: PeopleReport) => printGroupPeopleFn({ data: { context, report } }),
         read: (id: string, { signal, background }: ReadOptions = {}) =>
             getGroupPersonFn({ data: { context, id, background }, signal }),
         add: (body: NewPerson) => addGroupPersonFn({ data: { context, body } }),
@@ -93,8 +104,9 @@ function everyCalls() {
 function ownCalls(companyId: string): ReturnType<typeof everyCalls> {
     const context = { kind: "company", companyId } as const;
     return {
-        search: ({ q, access, cursor }, signal) =>
-            searchPeopleFn({ data: { context, search: { q, access, cursor } }, signal }),
+        search: ({ company_id: _, ...search }, signal) => searchPeopleFn({ data: { context, search }, signal }),
+        exportCsv: ({ company_id: _, ...report }) => exportPeopleFn({ data: { context, report } }),
+        print: ({ company_id: _, ...report }) => printPeopleFn({ data: { context, report } }),
         read: (id, { signal, background } = {}) => getPersonFn({ data: { context, id, background }, signal }),
         add: ({ name, email, roles }) =>
             addPersonFn({ data: { context, body: { name, email, role_id: roles[0]?.role_id ?? "" } } }),

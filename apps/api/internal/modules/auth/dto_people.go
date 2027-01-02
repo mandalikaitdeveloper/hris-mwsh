@@ -85,16 +85,35 @@ type GroupAccountRowDTO struct {
 	AccessState   string    `json:"access_state" enum:"no_password,active,closed"`
 }
 
-// AccountSearch is the body of the search. The text holds names, so it never travels in a URL (FS11).
-type AccountSearch struct {
+// AccountFilter is what the list and its reports share. The text holds names, so it never travels in a URL (FS11).
+type AccountFilter struct {
 	Q      string `json:"q,omitempty" maxLength:"64" doc:"A part of the name, or the start of the username"`
 	Access string `json:"access,omitempty" enum:"no_password,active,closed"`
-	Cursor string `json:"cursor,omitempty" maxLength:"2048" doc:"next_cursor of the page before. It holds no name"`
-	Limit  int    `json:"limit,omitempty" minimum:"1" maximum:"100" default:"20"`
+	Sort   string `json:"sort,omitempty" enum:"username,-username,name,-name" default:"name"`
+}
+
+// AccountSearch is the body of the search.
+type AccountSearch struct {
+	AccountFilter
+	Page  int `json:"page,omitempty" minimum:"1" maximum:"1000" default:"1"`
+	Limit int `json:"limit,omitempty" minimum:"1" maximum:"100" default:"20"`
+}
+
+// AccountReport is the body of the CSV file and of the print data.
+type AccountReport struct {
+	AccountFilter
+	IDs     []uuid.UUID `json:"ids,omitempty" minItems:"1" maxItems:"5000" uniqueItems:"true" doc:"Only these people. Without it, every person of the filter"`
+	Columns []string    `json:"columns,omitempty" minItems:"1" uniqueItems:"true" enum:"username,name,role,access" doc:"In the order of the report. Without it, every column"`
+}
+
+// GroupAccountReport adds the filter by a Company.
+type GroupAccountReport struct {
+	AccountReport
+	CompanyID *uuid.UUID `json:"company_id,omitempty" doc:"Only people with a Jabatan in this active Company"`
 }
 
 // Resolve trims the search text.
-func (in *AccountSearch) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
+func (in *AccountFilter) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
 	in.Q = strings.TrimSpace(in.Q)
 	return checkLine(path, "q", in.Q)
 }

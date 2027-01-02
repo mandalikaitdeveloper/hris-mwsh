@@ -1,30 +1,10 @@
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import {
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
 import { Alert } from "@hris/ui/alert";
 import { Button } from "@hris/ui/button";
-import { cn } from "@hris/ui/cn";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hris/ui/table";
 import { toast } from "@hris/ui/toaster";
 import { group } from "@hris/web-core/active-context";
 import { can } from "@hris/web-core/rights";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-    ArrowDown,
-    ArrowUp,
-    GripVertical,
-    ListOrdered,
-    LoaderCircle,
-    Pencil,
-    Plus,
-    Save,
-    Trash2,
-    X,
-} from "lucide-react";
+import { ListOrdered, LoaderCircle, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { type MouseEvent, Suspense, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRights } from "#/components/layout/use-rights";
@@ -38,7 +18,8 @@ import { saveErrorText } from "../save-error";
 import { ChangedAlert } from "./changed-alert";
 import { DataStates, EmptyState } from "./data-states";
 import { DeleteDialog, NameSheet } from "./lazy-overlays";
-import { type RowAction, RowMenu } from "./row-menu";
+import type { RowAction } from "./row-menu";
+import { PositionsTable } from "./positions-table";
 import { useDeletedFocus } from "./use-deleted-focus";
 
 type Panel = { kind: "add" } | { kind: "rename"; position: Position } | { kind: "remove"; position: Position };
@@ -159,61 +140,15 @@ export function PositionsTab() {
                             />
                         );
                     return (
-                        <Sortable rows={rows} onMove={(id, over) => change(rows, moveRow(rows, id, over))}>
-                            <Table label={POSITION_TEXT.title}>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-24 text-right">Urutan</TableHead>
-                                        <TableHead>Posisi</TableHead>
-                                        {(mayOrder || mayRemove) && <TableHead>Aksi</TableHead>}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {rows.map((position, index) => (
-                                        <Row
-                                            key={position.id}
-                                            position={position}
-                                            rank={index + 1}
-                                            handle={mayOrder && !save.isPending}
-                                        >
-                                            {(mayOrder || mayRemove) && (
-                                                <TableCell>
-                                                    <div className="flex flex-wrap items-center gap-1">
-                                                        {mayOrder && (
-                                                            <span className="flex gap-1">
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    aria-label={`Naik: ${position.name}`}
-                                                                    disabled={index === 0 || save.isPending}
-                                                                    onClick={move(rows, index, -1)}
-                                                                >
-                                                                    <ArrowUp aria-hidden />
-                                                                    Naik
-                                                                </Button>
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    aria-label={`Turun: ${position.name}`}
-                                                                    disabled={
-                                                                        index === rows.length - 1 || save.isPending
-                                                                    }
-                                                                    onClick={move(rows, index, 1)}
-                                                                >
-                                                                    <ArrowDown aria-hidden />
-                                                                    Turun
-                                                                </Button>
-                                                            </span>
-                                                        )}
-                                                        <RowMenu name={position.name} actions={actionsOf(position)} />
-                                                    </div>
-                                                </TableCell>
-                                            )}
-                                        </Row>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </Sortable>
+                        <PositionsTable
+                            rows={rows}
+                            mayOrder={mayOrder}
+                            mayRemove={mayRemove}
+                            saving={save.isPending}
+                            onDrop={(id, over) => change(rows, moveRow(rows, id, over))}
+                            onStep={(index, step) => move(rows, index, step)}
+                            actionsOf={actionsOf}
+                        />
                     );
                 }}
             </DataStates>
@@ -279,77 +214,5 @@ export function PositionsTab() {
             </Suspense>
             {unsaved.dialog}
         </div>
-    );
-}
-
-type SortableProps = { rows: Position[]; onMove: (id: string, over: string) => void; children: React.ReactNode };
-
-/** The drag of the rows, by pointer and by keyboard. Its texts for a screen reader are Indonesian (DS-W06). */
-function Sortable({ rows, onMove, children }: SortableProps) {
-    const sensors = useSensors(
-        useSensor(PointerSensor),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-    );
-    const nameOf = (id: unknown) => rows.find((row) => row.id === id)?.name ?? "";
-    const rankOf = (id: unknown) => rows.findIndex((row) => row.id === id) + 1;
-    return (
-        <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={({ active, over }) => over && onMove(String(active.id), String(over.id))}
-            accessibility={{
-                screenReaderInstructions: { draggable: POSITION_TEXT.dragHelp },
-                announcements: {
-                    onDragStart: ({ active }) => POSITION_TEXT.lifted(nameOf(active.id)),
-                    onDragOver: ({ active, over }) =>
-                        over ? POSITION_TEXT.movedTo(nameOf(active.id), rankOf(over.id)) : undefined,
-                    onDragEnd: ({ active, over }) =>
-                        over ? POSITION_TEXT.dropped(nameOf(active.id), rankOf(over.id)) : undefined,
-                    onDragCancel: ({ active }) => POSITION_TEXT.cancelled(nameOf(active.id)),
-                },
-            }}
-        >
-            <SortableContext items={rows.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-                {children}
-            </SortableContext>
-        </DndContext>
-    );
-}
-
-type RowProps = { position: Position; rank: number; handle: boolean; children: React.ReactNode };
-
-function Row({ position, rank, handle, children }: RowProps) {
-    const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
-        id: position.id,
-        disabled: !handle,
-    });
-    return (
-        <TableRow
-            ref={setNodeRef}
-            className={cn(isDragging && "bg-muted")}
-            // Only while a drag moves a row, so the server renders no style.
-            style={transform ? { transform: `translate3d(0, ${transform.y}px, 0)`, transition } : undefined}
-        >
-            <TableCell className="text-right font-mono tabular-nums">
-                <span className="flex items-center justify-end gap-2">
-                    {handle && (
-                        <Button
-                            ref={setActivatorNodeRef}
-                            variant="ghost"
-                            size="icon"
-                            className="cursor-grab touch-none"
-                            {...attributes}
-                            {...listeners}
-                            aria-label={POSITION_TEXT.drag(position.name)}
-                        >
-                            <GripVertical aria-hidden />
-                        </Button>
-                    )}
-                    {rank}
-                </span>
-            </TableCell>
-            <TableCell className="text-sm font-bold wrap-anywhere">{position.name}</TableCell>
-            {children}
-        </TableRow>
     );
 }

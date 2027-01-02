@@ -55,7 +55,7 @@ Position, reviewer, modes, severity, and report rules: `references/gate-protocol
 | H02, H04 | Limits on each field; DTOs per area with unique names | A field without a limit; a store row or a shared DTO in an answer |
 | H06 | `/me/*` changes only by addition after the first native release | A removed, renamed, or narrower field |
 | D09, T09 | No query per row, also behind a helper | Present, or no count test for a list |
-| D10, D05 | Keyset, limit 100, sort whitelist | `OFFSET`, no limit, sort from input |
+| D10, D05 | `ReadNumbered` or keyset, limit 100, page 1 000, sort whitelist | `OFFSET` by hand, no limit, sort from input |
 | D11 | Soft delete has partial indexes, archive, job | A part is missing |
 | D15, D17 | The running release works after the migration (from the first release on); lock limit; `CONCURRENTLY` alone | Rename or drop in one step; old rows filled inside the migration |
 | D18, T14 | A day comes from `localtime` and a zone from data; edges of the day tested | `CURRENT_DATE`, a zone in the code, "same date" for a night shift |

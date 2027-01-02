@@ -7,7 +7,7 @@ import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
 import { getCompanyFn } from "./company.functions";
 import { companyQueries } from "./company.queries";
 import { loadCompany } from "./company.route";
-import { companyForm, companySearch, deactivationReason, reasonForm } from "./company.schema";
+import { companyForm, companySearch, deactivationReason, reasonForm, toQuery } from "./company.schema";
 
 vi.mock("./company.functions");
 
@@ -15,11 +15,13 @@ const messages = (value: object) => companyForm.safeParse(value).error?.issues.m
 const valid = { code: "PTA", name: "PT A", address: "", phone: "", email: "" };
 
 test("a bad value in the address falls back and never breaks the page (FD04)", () => {
-    expect(companySearch.parse({ q: "x".repeat(65), status: "gone", cursor: 7 })).toEqual({});
-    expect(companySearch.parse({ q: " pta ", status: "inactive", cursor: "c" })).toEqual({
+    expect(companySearch.parse({ q: "x".repeat(65), status: "gone", page: 1.5, limit: 0, sort: "logo" })).toEqual({});
+    expect(companySearch.parse({ q: " pta ", status: "inactive", page: 2, limit: 10, sort: "-code" })).toEqual({
         q: "pta",
         status: "inactive",
-        cursor: "c",
+        page: 2,
+        limit: 10,
+        sort: "-code",
     });
     expect(companySearch.parse({ q: "  " })).toEqual({});
 });
@@ -48,8 +50,8 @@ test("a status change needs a reason of the fixed list (BR5, S14)", () => {
 });
 
 test("a key holds the context, then every value of its read (FA06)", () => {
-    const list = companyQueries.list(group, { q: "pt" }).queryKey;
-    expect(list).toEqual(["company", group, "list", { q: "pt" }]);
+    const list = companyQueries.list(group, toQuery({ q: "pt", page: 2 })).queryKey;
+    expect(list).toEqual(["company", group, "list", { q: "pt", page: 2, limit: 20, sort: "name" }]);
     expect(companyQueries.detail(group, COMPANY).queryKey).not.toEqual(
         companyQueries.detail(company(COMPANY), COMPANY).queryKey,
     );

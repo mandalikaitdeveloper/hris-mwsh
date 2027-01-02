@@ -17,7 +17,7 @@ real modules; an example is not a design.
 
 | Example | Shows |
 |---|---|
-| `division` | a simple master: CRUD, soft delete with retention, keyset list, `version` |
+| `division` | a simple master: CRUD, soft delete with retention, keyset list, `version`. For a `paged` list of `hr-web` replace the list parts with the numbered shape (D10) |
 | `employee` | Company data with a status: search and filter, call to another module, action with its own key, job, a `/me/*` operation |
 | `balance` (in `../backend-testing/references/integrity.md`) | entries that never change, atomic total, `Idempotency-Key`, reversal |
 

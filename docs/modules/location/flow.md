@@ -41,7 +41,8 @@ sequenceDiagram
 ```
 
 - The point is checked in memory with `geozone`, before the transaction (D03). It needs no network, so a save never depends on a service (BR13).
-- The zone and the postal code of the region are read in the transaction, and only when the request has none (BR7, BR18).
+- The zone and the postal code of the region are read in the transaction, when the request has none or when it names a
+  village (BR7, BR17, BR18).
 - The browser loads map tiles from the tile service itself. The API takes no part in it ([ADR 0029](../../architecture/0029-map-and-address-search.md)).
 - Two people add the last free Location: the advisory lock orders them, and the second gets `limit_reached`.
 - Two people add one code: the unique constraint refuses the second.

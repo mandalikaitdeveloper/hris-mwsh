@@ -7,6 +7,7 @@ const (
 	CompanySetupRead         Key = "company_setup:read"
 	CompanySetupWrite        Key = "company_setup:write"
 	CompanySetupChangeStatus Key = "company_setup:change_status"
+	CompanySetupExport       Key = "company_setup:export"
 )
 
 // The keys of the module location (docs/modules/location/README.md).
@@ -40,10 +41,12 @@ const (
 	AccountRead             Key = "account:read"
 	AccountWrite            Key = "account:write"
 	AccountAccess           Key = "account:access"
+	AccountExport           Key = "account:export"
 	AccountSetupRead        Key = "account_setup:read"
 	AccountSetupWrite       Key = "account_setup:write"
 	AccountSetupAccess      Key = "account_setup:access"
 	AccountSetupResetFactor Key = "account_setup:reset_factor"
+	AccountSetupExport      Key = "account_setup:export"
 )
 
 // The choices that a form of another module needs (docs/modules/organization/api.md → Options endpoints).
@@ -74,8 +77,11 @@ const (
 	labelDelete = "Hapus permanen"
 	labelGrant  = "Atur hak akses"
 	labelAccess = "Tautan akses"
+	labelExport = "Unduh dan cetak"
 
-	helpAccess = "Membuat tautan akses dan mengakhiri semua akses orang lain."
+	helpAccess       = "Membuat tautan akses dan mengakhiri semua akses orang lain."
+	helpExport       = "Mengunduh daftar sebagai CSV dan mencetaknya."
+	helpExportPeople = helpExport + " Berkas berisi data orang."
 )
 
 // entries is the registry in the order of the editor: by module as in the sidebar, the read key first.
@@ -120,6 +126,10 @@ var entries = []Entry{
 		Scope: Company, Module: modulePeople, Level: LevelAction, Label: labelAccess, Requires: []Key{AccountRead},
 		Help: helpAccess,
 	}},
+	{AccountExport, Def{
+		Scope: Company, Module: modulePeople, Level: LevelAction, Label: labelExport, Requires: []Key{AccountRead},
+		Help: helpExportPeople,
+	}},
 
 	{CompanySetupRead, Def{Scope: Group, Module: moduleCompanies, Level: LevelRead, Label: labelRead}},
 	{CompanySetupWrite, Def{
@@ -130,6 +140,10 @@ var entries = []Entry{
 		Scope: Group, Module: moduleCompanies, Level: LevelAction, Label: "Nonaktifkan dan aktifkan",
 		Requires: []Key{CompanySetupRead},
 		Help:     "Menonaktifkan Perusahaan menutup aplikasi untuk semua orang di Perusahaan itu.",
+	}},
+	{CompanySetupExport, Def{
+		Scope: Group, Module: moduleCompanies, Level: LevelAction, Label: labelExport, Requires: []Key{CompanySetupRead},
+		Help: helpExport,
 	}},
 	{OrganizationSetupRead, Def{
 		Scope: Group, Module: moduleOrganization, Level: LevelRead, Label: labelRead, References: []Reference{RefCompany},
@@ -176,6 +190,10 @@ var entries = []Entry{
 	{AccountSetupResetFactor, Def{
 		Scope: Group, Module: modulePeople, Level: LevelAction, Label: "Atur Ulang Verifikasi", Requires: []Key{AccountSetupRead},
 		Help: "Menghapus verifikasi dua langkah orang yang kehilangan ponselnya.",
+	}},
+	{AccountSetupExport, Def{
+		Scope: Group, Module: modulePeople, Level: LevelAction, Label: labelExport, Requires: []Key{AccountSetupRead},
+		Help: helpExportPeople,
 	}},
 	{GroupRoleRead, Def{Scope: Group, Module: moduleGroupRoles, Level: LevelRead, Label: labelRead}},
 	{GroupRoleWrite, Def{

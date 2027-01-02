@@ -81,7 +81,7 @@ export show the masked form, unless their own operation allows more. No web page
 ## Data table
 
 `references/data-table.md`. In short: one shared `DataTable` wraps TanStack Table 9. A feature gives columns, rows, and the
-sort state. The API sorts, filters, and pages (FU06).
+list state. The API sorts, filters, and pages (FU06). An app never uses the `Table` parts (grep 6y).
 
 ## Split a large component (FA08)
 

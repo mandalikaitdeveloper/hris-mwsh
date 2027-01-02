@@ -11,6 +11,7 @@ import (
 	"hris/api/internal/modules/location"
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/ratelimit"
+	"hris/api/internal/platform/report"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -28,6 +29,8 @@ type Deps struct {
 	RecoveryCodeKey []byte
 	// Limiter counts the attempts of a sign-in (S15).
 	Limiter *ratelimit.Limiter
+	// Reports makes the CSV file and the print data of the people.
+	Reports *report.Maker
 }
 
 // Service holds the rules of the module. It asks the owners about a Company, an Employee, and the rights (A02).
@@ -40,6 +43,7 @@ type Service struct {
 	sealed      *sealed.Box
 	recoveryKey []byte
 	limiter     *ratelimit.Limiter
+	reports     *report.Maker
 	passwords   *passwords
 }
 
@@ -48,7 +52,7 @@ func New(deps Deps) *Service {
 	return &Service{
 		pool: deps.Pool, companies: deps.Companies, employees: deps.Employees, rights: deps.Organization,
 		locations: deps.Locations,
-		sealed:    deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter,
+		sealed:    deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter, reports: deps.Reports,
 		passwords: newPasswords(passwordHashSlots),
 	}
 }

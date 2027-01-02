@@ -2,6 +2,7 @@ import type { components } from "@hris/api-client";
 import { z } from "zod";
 import { inCompany, inGroup, version } from "#/features/organization/organization.schema";
 import { changeReason } from "#/features/organization/rights.schema";
+import { addressPlace, queryPlace, toPlace } from "#/lib/list-place";
 import { PEOPLE_TEXT } from "./account.labels";
 
 type Schemas = components["schemas"];
@@ -10,12 +11,16 @@ const accessState = z.enum(["no_password", "active", "closed"]) satisfies z.ZodT
     Schemas["AccountRowDTO"]["access_state"]
 >;
 
+/** The columns that the API sorts. Each one is the id of its column in the table. */
+const sort = z.enum(["username", "-username", "name", "-name"]) satisfies z.ZodType<Schemas["AccountSearch"]["sort"]>;
+
 /** List state in the URL (FD04). The search text holds names, so it is not a part of it (FS11). */
 export const peopleSearch = z.object({
     /** Group mode only: people with a Jabatan in this Company. */
     company: z.uuid().optional().catch(undefined),
     access: accessState.optional().catch(undefined),
-    cursor: z.string().max(2048).optional().catch(undefined),
+    sort: sort.optional().catch(undefined),
+    ...addressPlace,
 });
 export type PeopleSearch = z.infer<typeof peopleSearch>;
 
@@ -81,11 +86,8 @@ export function changedFields(base: Base, { name, email }: PersonForm): ChangePe
 
 /** Inputs of the server functions. Each one carries the active context (ADR 0008). */
 const id = z.uuid();
-const list = {
-    q: z.string().trim().max(64).optional(),
-    access: accessState.optional(),
-    cursor: z.string().max(2048).optional(),
-};
+const filters = { q: z.string().trim().max(64).optional(), access: accessState.optional(), sort };
+const list = { ...filters, ...queryPlace };
 const change = z.object({
     name: profile.name.optional(),
     email: profile.email.optional(),
@@ -96,6 +98,20 @@ export type ChangePersonBody = z.infer<typeof change>;
 const companySearch = z.object(list);
 const groupSearch = z.object({ ...list, company_id: id.optional() });
 export type PeopleQuery = z.infer<typeof groupSearch>;
+
+/** A CSV or a print: every row of the filter, or the selected rows (`ids`). */
+const companyReport = z.object({
+    ...filters,
+    ids: z.array(id).max(5000).optional(),
+    columns: z.array(z.enum(["username", "name", "role", "access"])),
+}) satisfies z.ZodType<Schemas["AccountReport"]>;
+export const peopleReport = companyReport.extend({ company_id: id.optional() }) satisfies z.ZodType<
+    Schemas["GroupAccountReport"]
+>;
+export type PeopleReport = z.infer<typeof peopleReport>;
+/** The report of the list on the screen. `parse` drops its page. */
+export const toReport = (query: PeopleQuery, ids: string[], columns: string[]) =>
+    peopleReport.parse({ ...query, ids: ids.length > 0 ? ids : undefined, columns });
 
 /** Only the API knows whether a role holds a right, so it decides whether the reason is missing (BR18). */
 const givenReason = changeReason.optional();
@@ -112,6 +128,7 @@ const q = z.string().trim().max(64).optional();
 
 export const personInput = {
     search: inCompany.extend({ search: companySearch }),
+    report: inCompany.extend({ report: companyReport }),
     one: inCompany.extend({ id }),
     add: inCompany.extend({ body: newPersonForm }),
     change: inCompany.extend({ id, body: change }),
@@ -121,6 +138,7 @@ export const personInput = {
 };
 export const groupPersonInput = {
     search: inGroup.extend({ search: groupSearch }),
+    report: inGroup.extend({ report: peopleReport }),
     one: inGroup.extend({ id }),
     add: inGroup.extend({ body: newGroupPerson }),
     change: inGroup.extend({ id, body: change }),
@@ -133,11 +151,12 @@ export const groupPersonInput = {
 };
 export type GiveRoleBody = z.infer<typeof groupPersonInput.giveRole>["body"];
 export type GiveGroupRoleBody = z.infer<typeof groupPersonInput.giveGroupRole>["body"];
-/** The query of the list: the address, and the text that stays out of it. */
-export const toQuery = ({ access, company, cursor }: PeopleSearch, q?: string): PeopleQuery => ({
+/** The query of the list: the address with its defaults, and the text that stays out of it. */
+export const toQuery = ({ access, company, sort = "name", ...place }: PeopleSearch, q?: string): PeopleQuery => ({
     q: q || undefined,
     access,
     company_id: company,
-    cursor,
+    sort,
+    ...toPlace(place),
 });
 export type Removal = Pick<z.infer<typeof groupPersonInput.takeRole>, "version" | "reason">;

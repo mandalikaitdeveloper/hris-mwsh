@@ -333,6 +333,12 @@ const CHECKS: Check[] = [
         where: (source) => source.path.endsWith(".tsx") && isScreen(source),
         find: inlineSentence,
     },
+    {
+        id: "6y",
+        rule: "FU01 table parts in an app: use DataTable of @hris/ui, in the form list or plain",
+        where: (source) => source.target.kind === "app" && isScript(source) && !isTest(source),
+        find: /\b(?:from|import)\s*\(?\s*["'](?:@hris\/ui\/table|@tanstack\/react-table)["']/g,
+    },
 ];
 
 function runCheck({ where, find }: Check, sources: Source[]): string[] {
@@ -409,4 +415,4 @@ if (total > 0) {
     console.log(`\nverify-greps: ${total} hit(s) in ${scope}. Each one is a finding with the rule above.`);
     process.exit(1);
 }
-console.log(`verify-greps: no hit (6a–6x) in ${scope}`);
+console.log(`verify-greps: no hit (6a–6y) in ${scope}`);

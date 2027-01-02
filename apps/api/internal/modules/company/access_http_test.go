@@ -29,6 +29,8 @@ func TestEachOperationChecksSessionAudienceAndKey(t *testing.T) {
 		{http.MethodPut, groupProfile, permission.CompanySetupWrite, permission.Group},
 		{http.MethodGet, companies, permission.CompanySetupRead, permission.Group},
 		{http.MethodPost, companies, permission.CompanySetupWrite, permission.Group},
+		{http.MethodPost, companies + "/export", permission.CompanySetupExport, permission.Group},
+		{http.MethodPost, companies + "/print", permission.CompanySetupExport, permission.Group},
 		{http.MethodGet, detail(companyID), permission.CompanySetupRead, permission.Group},
 		{http.MethodPatch, detail(companyID), permission.CompanySetupWrite, permission.Group},
 		{http.MethodPost, detail(companyID) + "/deactivate", permission.CompanySetupChangeStatus, permission.Group},

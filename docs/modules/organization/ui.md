@@ -153,13 +153,19 @@ The positions are the second tab of the structure in the Group mode. "Simpan Uru
 ```wireframe
 Sidebar @sidebar | Pengguna | Tambah Pengguna @primary
 Cari | Perusahaan | Status akses
+Pengguna (45) | Kolom @muted | CSV @muted | Cetak @muted
 Table @table
-Halaman Pertama @muted | Berikutnya @muted
+1-20 dari 45 | Baris 20 | 1 / 3
 ```
 
 | Element | Data shown (names) | Action → endpoint (Group, Company) | Permission | AC |
 |---|---|---|---|---|
 | Row | `name`, `username`, Jabatan (Company) or `group_role_name` (Group), `access_state` | `POST /hr/group/accounts/search`, `POST /hr/accounts/search` | read | AC17 |
+| Toolbar | title with `total`; reload; "Kolom"; "CSV"; "Cetak" | the list; `POST …/export`, `POST …/print` | read; export | AC2, AC3, AC12 of the [plan](../../plans/2027-01-02-data-table.md) |
+| Header | – | a click sorts by the name; the address also takes the username | read | AC6 |
+| Row checkbox, header checkbox | – | selects rows for a report; the header selects the page | export | AC11, AC13 |
+| Detail | – | an arrow button opens the object page | read | AC5 |
+| Pager | `total`, `page`, `limit` | first, previous, next, last, rows per page | read | AC8 to AC10 |
 | Tambah Pengguna | `name`, `email`, one Jabatan (Company) or a list of Company and Jabatan plus a Group role (Group); in the Group mode `reason` when a right is given, preset to "Penyiapan awal" | `POST /hr/group/accounts`, `POST /hr/accounts` | write | AC7, AC16 |
 | Choice of a Jabatan | `id`, `label`, `hint` | `GET …/roles/options` | reference `company_role` | AC7 |
 | Dialog after the save | the link, once, with "Salin Tautan" | the answer of the save | – | AC16 |
@@ -236,7 +242,7 @@ Tautan Akses | Buat Tautan @muted | Akhiri Semua Akses @danger
 | Columns | "Urutan", "Posisi", "Aksi"; "Nama", "Orang", "Hak Akses", "Aksi" | Positions; Group roles |
 | Dialog before rights go away | "Cabut hak akses dari <n> orang?" · "Orang yang memegang <nama> langsung kehilangan hak yang dicabut." · [Batal] [Cabut Hak Akses]. In the Group mode it starts with the scope: the line of DS-HR05, or "Hak akses untuk menyiapkan semua Perusahaan." for a Group role | a save removes a right and somebody holds the role (FF08) |
 | Copy wizard | "Memeriksa..."; "Pilih perusahaan."; "Salin Divisi dan Jabatan ke Perusahaan lain."; "Pilih Perusahaan yang berbeda."; "Tidak ada Divisi atau Jabatan baru untuk disalin."; "Tidak ada yang dilewati."; "Divisi baru", "Jabatan baru", "Dilewati", "Hak akses", "Ikut disalin", "Tidak disalin"; "Periksa Kembali" | wizard |
-| People, list | "Cari" · "Cari nama atau nama pengguna"; "Semua Perusahaan"; "Status Akses" · "Semua Status"; "Belum Aktif", "Aktif", "Ditutup"; columns "Nama", "Nama Pengguna", "Jabatan" or "Role Grup", "Status Akses"; "Belum ada" | list; an empty cell |
+| People, list | "Cari" · "Cari nama atau nama pengguna"; "Semua Perusahaan"; "Status Akses" · "Semua Status"; "Belum Aktif", "Aktif", "Ditutup"; columns "Nama" (the name, with the username below it), "Jabatan" or "Role Grup", "Status Akses"; "Belum ada" | list; an empty cell |
 | People, fields | "Nama", "Email", "Perusahaan", "Jabatan", "Role Grup", "Alasan"; "Pilih jabatan", "Cari jabatan", "Jabatan tidak ditemukan", "Pilih jabatan."; "Tanpa Role Grup", "Pilih role", "Cari role", "Role tidak ditemukan", "Pilih role." | forms |
 | Add in the Group mode | "Pilih minimal satu Perusahaan, atau satu Role Grup." while nothing is chosen; "Tambah perusahaan lain" after the first; "Keluarkan"; "Berlaku untuk <n> Perusahaan: <A>, <B>." | sheet |
 | Person, roles | "Beri Jabatan", "Ubah Jabatan", "Beri Role Grup", "Ubah Role Grup"; "Belum ada Jabatan", "Belum ada Role Grup" | page of a person |
@@ -268,6 +274,8 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | links and sessions of every person (`account_setup:access`) | allow | deny | allow |
 | reset of the second factor (`account_setup:reset_factor`) | allow | deny | allow |
 | links and sessions in the own Company (`account:access`) | deny | allow | deny |
+| CSV and print of every person (`account_setup:export`) | allow | deny | allow |
+| CSV and print of the own people (`account:export`) | deny | allow | deny |
 
 ## List loading mode (user decision, FD04)
 
@@ -285,7 +293,7 @@ The roles are examples. A Group role and a Jabatan can hold any part.
 | `group_role` | the open rights of a Group role | – |
 | `division`, `role`, `of` | the open panel; `of` is its Company while the chart shows every Company, or `group` for the panel of the Group | – |
 | `access` | filter of the people | all |
-| `cursor` | pager of the people | – |
+| `page`, `limit`, `sort` | pager, rows per page, and header of the people | 1, 20, `name` |
 
 The number of Jabatan per Position and the number of Companies per person are not shown: row level security hides them from a list of the Group (ADR 0025). The
 detail of a person shows each Company.

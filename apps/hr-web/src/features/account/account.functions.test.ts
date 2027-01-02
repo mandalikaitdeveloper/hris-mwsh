@@ -18,6 +18,7 @@ import {
     PROFILE,
     TOKEN,
 } from "./fake-people";
+import type { PeopleReport } from "./account.schema";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,8 +26,8 @@ const own = peopleCalls(company(COMPANY));
 const every = peopleCalls(group);
 const inGroup = { context: { kind: "group" } } as const;
 
-const COMPANY_KEYS = ["account:read", "account:write", "account:access"];
-const GROUP_KEYS = ["read", "write", "access", "reset_factor"].map((action) => `account_setup:${action}`);
+const COMPANY_KEYS = ["account:read", "account:write", "account:access", "account:export"];
+const GROUP_KEYS = ["read", "write", "access", "reset_factor", "export"].map((action) => `account_setup:${action}`);
 const REFERENCES = ["company", "company_role", "group_role"];
 const KEYS = {
     companyKeys: COMPANY_KEYS,
@@ -35,7 +36,13 @@ const KEYS = {
     groupReferences: REFERENCES,
 };
 
-const page = { status: 200, body: { items: [], next_cursor: null } };
+const page = { status: 200, body: { items: [], total: 0, page: 1, limit: 20 } };
+const place = { page: 2, limit: 50, sort: "-name" } as const;
+const printed = {
+    status: 200,
+    body: { columns: [{ key: "name", label: "Nama" }], rows: [["Budi"]], total: 1, printed_at: "2027-01-02T01:30:00Z" },
+};
+const report = { q: "bud", sort: "-name", ids: [PERSON], columns: ["username", "name"] } satisfies PeopleReport;
 const options = { status: 200, body: { items: [{ id: HR_STAFF, label: "HR · Staff", hint: "" }] } };
 const added = { status: 201, body: { account: PROFILE, link: LINK_ANSWER } };
 const givenRole = { status: 200, body: { id: HR_STAFF, name: "HR · Staff", version: 6 } };
@@ -53,7 +60,9 @@ type Case = [
 ];
 
 const OWN: Case[] = [
-    ["search", () => own.search({ q: "bud" }), "POST /hr/accounts/search", page, { q: "bud", limit: 20 }],
+    ["search", () => own.search({ q: "bud", ...place }), "POST /hr/accounts/search", page, { q: "bud", ...place }],
+    ["CSV", () => own.exportCsv({ ...report, company_id: COMPANY }), "POST /hr/accounts/export", printed, report],
+    ["print", () => own.print({ ...report, company_id: COMPANY }), "POST /hr/accounts/print", printed, report],
     ["one person", () => own.read(PERSON), `GET /hr/accounts/${PERSON}`, { status: 200, body: ACCOUNT_ANSWER }],
     [
         "add",
@@ -103,11 +112,19 @@ const OWN: Case[] = [
 
 const EVERY: Case[] = [
     [
+        "CSV",
+        () => every.exportCsv({ ...report, company_id: COMPANY }),
+        "POST /hr/group/accounts/export",
+        printed,
+        { ...report, company_id: COMPANY },
+    ],
+    ["print", () => every.print(report), "POST /hr/group/accounts/print", printed, report],
+    [
         "search",
-        () => every.search({ access: "active", company_id: COMPANY, cursor: "c1" }),
+        () => every.search({ access: "active", company_id: COMPANY, ...place }),
         "POST /hr/group/accounts/search",
         page,
-        { access: "active", company_id: COMPANY, cursor: "c1", limit: 20 },
+        { access: "active", company_id: COMPANY, ...place },
     ],
     [
         "one person",
@@ -270,21 +287,75 @@ test("a row has one shape for both modes, with named fields only (FD02)", async 
     answerWith(useMockApi(KEYS), {
         "POST /hr/accounts/search": {
             status: 200,
-            body: { items: [{ ...row, ...secret, role_name: "HR · Manager" }], next_cursor: "c2" },
+            body: { items: [{ ...row, ...secret, role_name: "HR · Manager" }], total: 45, page: 2, limit: 50 },
         },
         "POST /hr/group/accounts/search": {
             status: 200,
-            body: { items: [{ ...row, ...secret, group_role_name: "HR Pusat" }], next_cursor: null },
+            body: { items: [{ ...row, ...secret, group_role_name: "HR Pusat" }], total: 1, page: 2, limit: 50 },
         },
     });
-    expect((await inRequest(() => own.search({}))).value).toEqual({
+    expect((await inRequest(() => own.search(place))).value).toEqual({
         items: [{ ...row, role_name: "HR · Manager" }],
-        next_cursor: "c2",
+        total: 45,
     });
-    expect((await inRequest(() => every.search({}))).value).toEqual({
+    expect((await inRequest(() => every.search(place))).value).toEqual({
         items: [{ ...row, role_name: "HR Pusat" }],
-        next_cursor: null,
+        total: 1,
     });
+});
+
+test("a print has named fields only, and a row without a text stays a row (FD02)", async () => {
+    answerWith(useMockApi(KEYS), {
+        "POST /hr/accounts/print": {
+            status: 200,
+            body: {
+                ...printed.body,
+                columns: [{ key: "name", label: "Nama", secret: 1 }],
+                rows: [["Budi"], null],
+                x: 1,
+            },
+        },
+    });
+    expect((await inRequest(() => own.print(report))).value).toEqual({ ...printed.body, rows: [["Budi"], []] });
+});
+
+test("the CSV reaches the browser byte by byte, with no other header of the API (FD02)", async () => {
+    const file = new TextEncoder().encode("\uFEFFNama;Jabatan\r\nÉlan;HR\r\n");
+    const api = useMockApi(KEYS);
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        if (!request.url.endsWith("/export")) return api.handle(request);
+        return new Response(file, { headers: { "Content-Type": "text/csv; charset=utf-8", "X-Request-Id": "req-1" } });
+    });
+    const { value } = await inRequest(() => own.exportCsv(report));
+    const answer = value as Response; // reason: the type of a server function hides the class
+    expect(new Uint8Array(await answer.arrayBuffer())).toEqual(file);
+    expect(Object.fromEntries(answer.headers)).toEqual({
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": "attachment",
+    });
+});
+
+test("a refused CSV is an error, never a file, and keeps the count over the cap (AC15, FD03)", async () => {
+    const text = "Ada 5.001 baris. Batasnya 5.000 baris. Persempit filter.";
+    const details = [{ path: "rows", code: "invalid" as const, message: text }];
+    answerWith(useMockApi(KEYS), {
+        "POST /hr/accounts/export": { status: 422, body: refusal("validation_failed", details) },
+    });
+    const { value, error } = await inRequest(() => own.exportCsv(report));
+    expect(value).toBeUndefined();
+    expect(error).toMatchObject({ status: 422, details });
+});
+
+test.each<[string, object]>([
+    ["a column outside the list", { columns: ["password_hash"] }],
+    ["a sort outside the list", { sort: "email" }],
+    ["an id that is no id", { ids: ["1 OR 1=1"] }],
+])("AB7: a report with %s never reaches the API (FS09)", async (_name, wrong) => {
+    const { calls } = answerWith(useMockApi(KEYS), {});
+    const { error } = await inRequest(() => own.exportCsv({ ...report, ...wrong }));
+    expect(error).toBeDefined();
+    expect(calls).toHaveLength(0);
 });
 
 test("a person has one shape for both modes, and the Company mode gets nothing of the Group (FD02, BR17)", async () => {
@@ -332,7 +403,7 @@ test("a refused email reaches its field; a text of a defect does not reach the p
 test("a Company of somebody else is 404 from the API (AB1)", async () => {
     useMockApi(KEYS);
     const other = peopleCalls(company(OTHER_COMPANY));
-    expect((await inRequest(() => other.search({}))).error).toMatchObject({ status: 404 });
+    expect((await inRequest(() => other.search(place))).error).toMatchObject({ status: 404 });
 });
 
 test("a value that is no id never reaches the API (FS09, FF05)", async () => {

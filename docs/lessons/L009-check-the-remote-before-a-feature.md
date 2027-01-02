@@ -1,4 +1,4 @@
-# L007 — Two machines designed one feature
+# L009 — Two machines designed one feature
 
 Date: 2027-01-02 · Area: process · Source: user · Status: active
 Keywords: start-feature, branch, remote, fetch, worktree, duplicate, parallel, design

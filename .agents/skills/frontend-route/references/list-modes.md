@@ -1,12 +1,12 @@
 # Infinite list modes
 
-Use only when `ui.md` names the mode. The code passed the type check with TanStack Query 5.109 and TanStack Virtual 3.15. The
-one list operation of the API serves all modes. Company and feature names are examples.
+Use only when `ui.md` names the mode. The code passed the type check with TanStack Query 5.109 and TanStack Virtual 3.15. The list
+operation of an infinite mode answers a `CursorPage` (ADR 0028). Company and feature names are examples.
 
 ## Query options
 
 ```ts
-type Filters = Omit<DivisionSearch, "cursor">;
+type Filters = Omit<DivisionSearch, "page" | "limit">;
 
 feed: (context: ActiveContext, filters: Filters) =>
     infiniteQueryOptions({
@@ -22,7 +22,7 @@ feed: (context: ActiveContext, filters: Filters) =>
 - `undefined` from `getNextPageParam` means the end.
 - A refetch reads every loaded page again. A long feed therefore needs a short page or `maxPages`. `maxPages` drops the first
   pages and needs `getPreviousPageParam`; the API has no cursor back. So leave it out, and record that in `ui.md`.
-- The URL schema of such a screen has no `cursor`.
+- The URL schema of such a screen has no `page`, `limit`, or `cursor`.
 
 ## Component
 
@@ -61,4 +61,5 @@ const virtual = useVirtualizer({
 
 - Only for hundreds of rows on one screen. The browser search (Ctrl+F) no longer finds the hidden rows.
 - Set `aria-rowcount` to `-1` (unknown total), and `aria-rowindex` on each row.
-- The virtual body belongs into the shared `DataTable` of `packages/ui`, not into a feature.
+- The virtual body belongs into the shared `DataTable` of `packages/ui`, not into a feature. Its pager is one replaceable part. Neither infinite mode
+  is built yet.

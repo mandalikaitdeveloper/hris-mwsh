@@ -17,7 +17,7 @@ type searchInput struct {
 }
 
 type accountPageOutput struct {
-	Body pagination.CursorPage[AccountRowDTO]
+	Body pagination.NumberedPage[AccountRowDTO]
 }
 
 func (h *handlers) searchAccounts(ctx context.Context, in *searchInput) (*accountPageOutput, error) {
@@ -37,7 +37,7 @@ type groupSearchInput struct {
 }
 
 type groupAccountPageOutput struct {
-	Body pagination.CursorPage[GroupAccountRowDTO]
+	Body pagination.NumberedPage[GroupAccountRowDTO]
 }
 
 func (h *handlers) searchGroupAccounts(ctx context.Context, in *groupSearchInput) (*groupAccountPageOutput, error) {

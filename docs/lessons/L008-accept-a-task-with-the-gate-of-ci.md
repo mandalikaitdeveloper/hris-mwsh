@@ -1,4 +1,4 @@
-# L006 — A finished task was pushed although the rule scan of CI was red
+# L008 — A finished task was pushed although the rule scan of CI was red
 
 Date: 2027-01-02 · Area: process · Source: incident · Status: active
 Keywords: orchestrator, worker, accept, gate, CI, rule scan, backend-verify, D07, migration, push

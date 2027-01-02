@@ -15,7 +15,7 @@ const STATUS_OPTIONS = [
     ...Object.entries(COMPANY_STATUS).map(([value, label]) => ({ value, label })),
 ];
 const WAIT_MS = 300;
-const addressOf = ({ q, status, cursor }: CompanySearch) => JSON.stringify([q, status, cursor]);
+const addressOf = ({ q, status, page }: CompanySearch) => JSON.stringify([q, status, page]);
 
 /** The filters live in the URL (FD04). Only the text that the person still types lives here. */
 export function CompanyFilters({ search, onSearch }: Props) {
@@ -43,7 +43,7 @@ export function CompanyFilters({ search, onSearch }: Props) {
     };
     const ask = useEffectEvent((wanted: string) => {
         setWaiting(undefined);
-        write({ q: wanted || undefined, cursor: undefined });
+        write({ q: wanted || undefined, page: undefined });
     });
     useEffect(() => {
         if (!waiting) return;
@@ -58,7 +58,7 @@ export function CompanyFilters({ search, onSearch }: Props) {
     const reset = () => {
         setText("");
         setWaiting(undefined);
-        write({ q: undefined, status: undefined, cursor: undefined });
+        write({ q: undefined, status: undefined, page: undefined });
     };
     return (
         <>
@@ -81,7 +81,7 @@ export function CompanyFilters({ search, onSearch }: Props) {
                 value={search.status ?? ALL}
                 onChange={(value) => {
                     // "Semua Status" is no status of the API, so the schema turns it into none.
-                    write({ status: companySearch.parse({ status: value }).status, cursor: undefined });
+                    write({ status: companySearch.parse({ status: value }).status, page: undefined });
                 }}
                 options={STATUS_OPTIONS}
                 className="md:w-44"

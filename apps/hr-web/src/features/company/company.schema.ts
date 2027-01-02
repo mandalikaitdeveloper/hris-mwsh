@@ -1,16 +1,46 @@
 import type { components } from "@hris/api-client";
 import { activeContext } from "@hris/web-core/active-context";
 import { z } from "zod";
+import { addressPlace, queryPlace, toPlace } from "#/lib/list-place";
 
 type Schemas = components["schemas"];
+
+/** The columns that the API sorts. Each one is the id of its column in the table. */
+const sort = z.enum(["code", "-code", "name", "-name", "status", "-status"]) satisfies z.ZodType<
+    Schemas["CompanyReport"]["sort"]
+>;
+const status = z.enum(["active", "inactive"]);
 
 /** List state in the URL. A bad value falls back; it never breaks the page (FD04). A Company is no person (FS11). */
 export const companySearch = z.object({
     q: z.string().trim().min(1).max(64).optional().catch(undefined),
-    status: z.enum(["active", "inactive"]).optional().catch(undefined),
-    cursor: z.string().max(2048).optional().catch(undefined),
+    status: status.optional().catch(undefined),
+    sort: sort.optional().catch(undefined),
+    ...addressPlace,
 });
 export type CompanySearch = z.infer<typeof companySearch>;
+
+const filters = { q: z.string().trim().max(64).optional(), status: status.optional(), sort };
+const companyQuery = z.object({ ...filters, ...queryPlace });
+export type CompanyQuery = z.infer<typeof companyQuery>;
+/** The query of the list: the address with its defaults. */
+export const toQuery = ({ q, status, sort = "name", ...place }: CompanySearch): CompanyQuery => ({
+    q,
+    status,
+    sort,
+    ...toPlace(place),
+});
+
+/** A CSV or a print: every row of the filter, or the selected rows (`ids`). */
+export const companyReport = z.object({
+    ...filters,
+    ids: z.array(z.uuid()).max(5000).optional(),
+    columns: z.array(z.enum(["code", "name", "status"])),
+}) satisfies z.ZodType<Schemas["CompanyReport"]>;
+export type CompanyReport = z.infer<typeof companyReport>;
+/** The report of the list on the screen. `parse` drops its page. */
+export const toReport = (query: CompanyQuery, ids: string[], columns: string[]) =>
+    companyReport.parse({ ...query, ids: ids.length > 0 ? ids : undefined, columns });
 
 const isEmail = (value: string) => z.email().safeParse(value).success;
 
@@ -79,7 +109,8 @@ export const companyInput = {
     groupProfile: z.object({ context: inGroup, background }),
     // The first save sends version 0.
     changeGroupProfile: z.object({ context: inGroup, body: groupNameForm.extend({ version: z.int().nonnegative() }) }),
-    list: z.object({ context, search: companySearch }),
+    list: z.object({ context, search: companyQuery }),
+    report: z.object({ context: inGroup, report: companyReport }),
     detail: z.object({ context, id, background }),
     own: z.object({ context: inCompany, background }),
     add: z.object({ context, body: companyForm }),

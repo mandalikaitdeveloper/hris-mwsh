@@ -7,7 +7,7 @@ Status of every operation: implemented. After the contract lock, `apps/api/opena
 | GET | `/hr/group/setup` | group: progress of the setup | State of the four steps; `auth` owns it, because it needs the data of three modules | `company_setup:read` | 200 | 401, 403 |
 | GET | `/hr/group/profile` | group: one name for the deployment | Name of the Group | `company_setup:read` | 200 | 401, 403 |
 | PUT | `/hr/group/profile` | group | Change the name | `company_setup:write` | 200 | 401, 403, 409, 422 |
-| GET | `/hr/group/companies` | group: prepares every Company | List, keyset | `company_setup:read` | 200 | 401, 403, 422, 504 |
+| GET | `/hr/group/companies` | group: prepares every Company | List, numbered | `company_setup:read` | 200 | 401, 403, 422, 504 |
 | POST | `/hr/group/companies` | group | Add | `company_setup:write` | 201 | 401, 403, 409, 422 |
 | GET | `/hr/group/companies/{company_id}` | group | One Company, also an inactive one | `company_setup:read` | 200 | 401, 403, 404 |
 | PATCH | `/hr/group/companies/{company_id}` | group | Change | `company_setup:write` | 200 | 401, 403, 404, 409, 422 |
@@ -29,6 +29,21 @@ The summary holds counts and names of Companies only, no person. `ui.md` → Gro
 - Before the first save, the name of the Group is null with `version` 0. The first `PUT` sends 0.
 - Each options endpoint takes 120 calls per minute per Account and 600 per client address (S15): one office can share an address.
 
+## Numbered list and reports
+
+Status: implemented ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028](../../architecture/0028-numbered-lists-and-reports.md).
+
+| Method | Path | Mode | Purpose | Permission | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/hr/group/companies` | group | The numbered list: query `page`, `limit`, `sort`; answer `items`, `total`, `page`, `limit` | `company_setup:read` | 200 | 401, 403, 422, 504 |
+| POST | `/hr/group/companies/export` | group: a list of the setup | CSV | `company_setup:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
+| POST | `/hr/group/companies/print` | group: a list of the setup | Columns, rows, count, and time as JSON | `company_setup:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
+
+- `sort`: `code`, `name`, `status`, each also with `-`. Default `name`.
+- Body of a report: `q`, `status`, `sort`, `ids` (unique, at most 5 000), `columns` (unique, from `code`, `name`, `status`, at least one).
+- A report takes 10 calls per minute per Account and 60 per client address (S15). At most 2 reports run at once per API process (S22); the next one is 503.
+- More than 5 000 rows: 422 `validation_failed` with the count and the cap. An unknown id: 404. A selected row outside the filter: 409 `invalid_state`.
+
 ## Error codes
 
 - The 101st Company is 409 `limit_reached`.
@@ -47,11 +62,13 @@ The summary holds counts and names of Companies only, no person. `ui.md` → Gro
 |---|---|---|
 | `q` | 1 to 64 characters, start of the name or the code | – |
 | `status` | `active`, `inactive` | – |
-| `sort` | `name` | `name` |
-| `cursor`, `limit` | opaque cursor; 1 to 100 | –, 20 |
+| `sort` | `code`, `name`, `status`, each also with `-` | `name` |
+| `page` | 1 to 1 000 | 1 |
+| `limit` | 1 to 100 | 20 |
 
 ## Contract changes
 
 | Date | Change | Breaking (H06) |
 |---|---|---|
+| 2027-01-02 | `GET /hr/group/companies`: kept `items`; dropped `cursor`, `next_cursor`; added `page`, `limit`, `total`, `sort` keys. Two new operations | yes; `hr-web` is the only caller and changed too |
 | 2026-12-31 | New operations. `GET /hr/session` also gives `group_name`, and `logo_url` per Company | no |

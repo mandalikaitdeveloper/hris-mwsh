@@ -209,6 +209,9 @@ written when it ends.
 | task | T7, first run | claude:sonnet | 6766805 → 939d17c | worker-start, Orca; `backend-verify.ts --skip test,web`; build of `api-client` | 0 | only additions in `openapi.json`; the type check of `hr-web` fails at one place (N5); T7 runs again after T18 |
 | task | T17 | claude:sonnet | 0d4ddfd → 556976b | worker-start, Orca; `go test -race` of migrations, cmd/migrate, testkit, company | 0 | up, down, up by the worker. Package `company`: 10 s before, 20 s with all regions, 10 s after the file copy of `556976b` |
 | merge | T17 | claude:opus-5-6 | 556976b → 755ccb1 | `git merge --no-ff` | 0 | `go build ./...`; the tests of `location` and `auth` wait for T18 |
+| task | T18 | claude:sonnet | 292bc00 → 1db7bc2 | worker-start, Orca; `go test -race` of location, auth, app, archtest, db, migrations; `backend-verify.ts --skip test,web` | 0 | RED by behavior; both rerun by the orchestrator; search of a region 0.1 to 72 ms |
+| task | T7, second run | claude:sonnet | 1db7bc2 → 8590654 | worker-start, Orca; build of `api-client`; type check of `hr-web` | 0 | the type check fails at one place (N5) |
+| merge | `dev` with `feature/data-table` (N14) | claude:opus-5-6 | b62e0eb → the merge commit | `git merge --no-ff`; `go test -race ./...`; `backend-verify.ts --skip test,web`; the docs checks | 0 | `openapi.json` generated again: 12 new paths, one extended `required`, nothing removed. One sign-in test hit its time limit at load 25 and passed 3 of 3 alone. The lessons of this branch are now L008 and L009 |
 
 ## Record
 

@@ -2,26 +2,49 @@ import { group } from "@hris/web-core/active-context";
 import { expect, test } from "vitest";
 import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
 import { accountQueries } from "./account.queries";
-import { changedFields, newGroupPersonForm, peopleSearch, personForm } from "./account.schema";
+import { changedFields, newGroupPersonForm, peopleSearch, personForm, toQuery, toReport } from "./account.schema";
 import { HR_STAFF } from "./fake-people";
 
 test("the URL holds no search text, and a bad value falls back (FD04, FS11)", () => {
-    expect(peopleSearch.parse({ q: "Budi", access: "active", company: COMPANY, cursor: "c1" })).toEqual({
+    expect(
+        peopleSearch.parse({ q: "Budi", access: "active", company: COMPANY, page: 2, limit: 50, sort: "-name" }),
+    ).toEqual({
         access: "active",
         company: COMPANY,
-        cursor: "c1",
+        page: 2,
+        limit: 50,
+        sort: "-name",
     });
-    expect(peopleSearch.parse({ access: "gone", company: "x", cursor: 3 })).toEqual({});
+    expect(peopleSearch.parse({ access: "gone", company: "x", page: 1001, limit: 101, sort: "email" })).toEqual({});
+    expect(peopleSearch.parse({ page: 0, limit: 0, sort: 1 })).toEqual({});
+});
+
+test("the query fills the first page, 20 rows, and the order by name (ADR 0028)", () => {
+    expect(toQuery({})).toEqual({ page: 1, limit: 20, sort: "name" });
+    expect(toQuery({ page: 3, limit: 50, sort: "-username" }, "bud")).toEqual({
+        q: "bud",
+        page: 3,
+        limit: 50,
+        sort: "-username",
+    });
+});
+
+test("a report takes the filter and the sort of the list, without its page (AC13)", () => {
+    const query = toQuery({ page: 3, limit: 50, sort: "-name", access: "active", company: COMPANY }, "bud");
+    expect(toReport(query, [], ["name"])).toEqual({
+        q: "bud",
+        access: "active",
+        company_id: COMPANY,
+        sort: "-name",
+        columns: ["name"],
+    });
+    expect(toReport(query, [COMPANY], ["name"]).ids).toEqual([COMPANY]);
 });
 
 test("each value of a list is in its key, and the context comes second (FA06)", () => {
-    const { queryKey } = accountQueries.list(group, { q: "bud", access: "active", company_id: COMPANY, cursor: "c1" });
-    expect(queryKey).toEqual([
-        "account",
-        group,
-        "list",
-        { q: "bud", access: "active", company_id: COMPANY, cursor: "c1" },
-    ]);
+    const search = { q: "bud", access: "active", company_id: COMPANY, page: 2, limit: 20, sort: "name" } as const;
+    const { queryKey } = accountQueries.list(group, search);
+    expect(queryKey).toEqual(["account", group, "list", search]);
     expect(accountQueries.roleOptions(group, COMPANY, "st").queryKey).not.toEqual(
         accountQueries.roleOptions(group, OTHER_COMPANY, "st").queryKey,
     );

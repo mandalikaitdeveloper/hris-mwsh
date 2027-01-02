@@ -189,7 +189,7 @@ func TestTheListRunsTheSameStatementsForOneAndTwentyCompanies(t *testing.T) {
 	svc, act := service(kit.App), newActor(t, kit)
 	count := func(rows int) int64 {
 		return testkit.CountStatements(t.Context(), func(ctx context.Context) {
-			page, err := svc.List(ctx, company.CompanyListInput{Limit: 100})
+			page, err := svc.List(ctx, company.CompanyListInput{Page: 1, Limit: 100})
 			require.NoError(t, err)
 			require.Len(t, page.Items, rows)
 		})

@@ -53,6 +53,16 @@ rows, err := tx.Query(ctx, pagination.Finish(sql, args, sort, seek, in.Limit), a
 return pgx.CollectRows(rows, pgx.RowToStructByName[store.Employee])
 ```
 
+A `paged` list of `hr-web` also answers the total (ADR 0028). `ReadNumbered` counts and reads the page:
+
+```go
+rows, total, err := pagination.ReadNumbered[listRow](ctx, tx, sql, args, sort, pagination.Number{Page: in.Page, Limit: in.Limit})
+// …
+return pagination.Numbered(rows, total, at, toDTO), nil
+```
+
+When the list has a CSV or a print, build the query once as a `report.Query` for both (`apps/api/internal/modules/company/repository_list.go`).
+
 - Always `CollectRows` or `CollectOneRow`: they close the rows and check the last error. A forgotten `rows.Err()` turns a broken
   read into
   a short list.

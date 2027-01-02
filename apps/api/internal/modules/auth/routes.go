@@ -7,6 +7,7 @@ import (
 
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/permission"
+	"hris/api/internal/platform/report"
 )
 
 // Register adds the operations of the module. The route group of each one checks the session and its audience.
@@ -18,6 +19,7 @@ func Register(r actor.Routes, svc *Service) {
 	registerGroupAccess(r, h, tags)
 	registerPeople(r, h, tags)
 	registerGroupPeople(r, h, tags)
+	registerPeopleReports(r, h, tags)
 
 	// Setup reason: the start page shows what each Company still lacks (ADR 0008).
 	huma.Register(r.Group, huma.Operation{
@@ -351,4 +353,33 @@ func registerGroupPeople(r actor.Routes, h *handlers, tags []string) {
 		Extensions:    map[string]any{"x-permission": permission.AccountSetupWrite},
 		Errors:        []int{401, 403, 404, 409, 422, 504},
 	}, h.takeAccountGroupRole)
+}
+
+// registerPeopleReports adds the CSV file and the print data of the people, in both modes (ADR 0028). Setup reason of the
+// Group: a check of the access in every Company.
+func registerPeopleReports(r actor.Routes, h *handlers, tags []string) {
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "export-accounts", Method: http.MethodPost, Path: "/accounts/export", Tags: tags,
+		Summary:    "Download the people of the Company as CSV",
+		Extensions: map[string]any{"x-permission": permission.AccountExport}, Responses: report.FileResponses(),
+		Errors: []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.exportAccounts)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "print-accounts", Method: http.MethodPost, Path: "/accounts/print", Tags: tags,
+		Summary: "Get the people of the Company for a print", DefaultStatus: http.StatusOK,
+		Extensions: map[string]any{"x-permission": permission.AccountExport},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.printAccounts)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "export-group-accounts", Method: http.MethodPost, Path: "/accounts/export", Tags: tags,
+		Summary:    "Download the people of every Company as CSV (ADR 0028)",
+		Extensions: map[string]any{"x-permission": permission.AccountSetupExport}, Responses: report.FileResponses(),
+		Errors: []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.exportGroupAccounts)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "print-group-accounts", Method: http.MethodPost, Path: "/accounts/print", Tags: tags,
+		Summary: "Get the people of every Company for a print (ADR 0028)", DefaultStatus: http.StatusOK,
+		Extensions: map[string]any{"x-permission": permission.AccountSetupExport},
+		Errors:     []int{400, 401, 403, 404, 409, 422, 429, 503, 504},
+	}, h.printGroupAccounts)
 }

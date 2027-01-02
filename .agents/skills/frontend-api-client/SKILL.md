@@ -25,7 +25,7 @@ const toRow = ({ id, name, status, version, employee_count }: Division) => ({ id
 
 export async function listDivisions(api: Api, query: DivisionSearch) {
     const page = unwrap(await api.GET("/hr/divisions", { params: { query } }));
-    return { items: page.items.map(toRow), next_cursor: page.next_cursor };
+    return { items: page.items.map(toRow), total: page.total };
 }
 ```
 
