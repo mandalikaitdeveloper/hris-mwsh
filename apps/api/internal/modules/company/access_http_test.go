@@ -82,6 +82,7 @@ func TestTheOptionsOpenForEachTaskThatChoosesACompany(t *testing.T) {
 	for _, key := range []permission.Key{
 		permission.CompanySetupRead, permission.OrganizationSetupRead, permission.OrganizationSetupWrite,
 		permission.AccountSetupRead, permission.AccountSetupWrite,
+		permission.LocationSetupRead, permission.LocationSetupWrite,
 	} {
 		request.Token = app.Group(t, key).Token
 		require.Equal(t, http.StatusOK, app.Do(t, request).Status, key)

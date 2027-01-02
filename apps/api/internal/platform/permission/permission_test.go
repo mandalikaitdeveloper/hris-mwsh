@@ -11,17 +11,19 @@ import (
 
 var scopes = []permission.Scope{permission.Company, permission.Group}
 
-// The keys of the READMEs of auth, company, and organization. A new key is a decision, so this list changes with it.
+// The keys of the READMEs of auth, company, location, and organization. A new key is a decision, so this list changes with it.
 func TestTheRegistryHoldsTheKeysOfTheDesignWithTheirScope(t *testing.T) {
 	require.Equal(t, []permission.Key{
 		"account:access", "account:read", "account:write",
 		"company:read", "company:write",
+		"location:delete", "location:read", "location:write",
 		"organization:delete", "organization:grant", "organization:read", "organization:write",
 	}, permission.All(permission.Company))
 	require.Equal(t, []permission.Key{
 		"account_setup:access", "account_setup:read", "account_setup:reset_factor", "account_setup:write",
 		"company_setup:change_status", "company_setup:read", "company_setup:write",
 		"group_role:delete", "group_role:grant", "group_role:read", "group_role:write",
+		"location_setup:delete", "location_setup:read", "location_setup:write",
 		"organization_setup:delete", "organization_setup:grant", "organization_setup:read", "organization_setup:write",
 	}, permission.All(permission.Group))
 
@@ -109,7 +111,7 @@ func TestTheCatalogShowsEachKeyOfTheScopeOnce(t *testing.T) {
 	for _, module := range permission.Catalog(permission.Group) {
 		labels = append(labels, module.Label)
 	}
-	require.Equal(t, []string{"Perusahaan", "Struktur Organisasi", "Pengguna", "Role Grup"}, labels, "the order of the sidebar")
+	require.Equal(t, []string{"Perusahaan", "Struktur Organisasi", "Lokasi", "Pengguna", "Role Grup"}, labels, "the order of the sidebar")
 }
 
 // S27: the session answer lists the open choices, so the web app shows a form only with its choices.
@@ -154,4 +156,9 @@ func TestAKeyOpensOnlyTheChoicesOfItsTask(t *testing.T) {
 	require.True(t, permission.Opens([]permission.Key{permission.OrganizationSetupRead}, permission.RefCompany))
 	require.True(t, permission.Opens([]permission.Key{permission.CompanySetupRead}, permission.RefCompany))
 	require.False(t, permission.Opens([]permission.Key{permission.GroupRoleRead}, permission.RefCompany))
+	// location: a Group right for the Locations chooses a Company, and a Company right chooses none.
+	require.True(t, permission.Opens([]permission.Key{permission.LocationSetupRead}, permission.RefCompany))
+	require.True(t, permission.Opens([]permission.Key{permission.LocationSetupWrite}, permission.RefCompany))
+	require.False(t, permission.Opens([]permission.Key{permission.LocationSetupDelete}, permission.RefCompany))
+	require.False(t, permission.Opens([]permission.Key{permission.LocationWrite}, permission.RefCompany))
 }

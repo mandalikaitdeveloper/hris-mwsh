@@ -1,0 +1,121 @@
+package location
+
+import (
+	"strings"
+	"uuid"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"hris/api/internal/modules/location/internal/store"
+	"hris/api/internal/platform/apierror"
+)
+
+// LocationDTO is one Location, in the list and alone.
+type LocationDTO struct {
+	ID           uuid.UUID      `json:"id"`
+	Code         string         `json:"code"`
+	Name         string         `json:"name"`
+	Kind         string         `json:"kind" enum:"office,store,warehouse,factory,other"`
+	Address      string         `json:"address"`
+	ProvinceCode string         `json:"province_code"`
+	ProvinceName string         `json:"province_name"`
+	Phone        *string        `json:"phone" doc:"Phone of the workplace, or null"`
+	Point        *LocationPoint `json:"point" doc:"Null without a point"`
+	TimeZone     string         `json:"time_zone" enum:"Asia/Jakarta,Asia/Makassar,Asia/Jayapura"`
+	Status       string         `json:"status" enum:"active,inactive"`
+	Version      int32          `json:"version" doc:"Send it back with the next change"`
+}
+
+// LocationPoint is the point of a Location with its radius. All three values exist, or none (BR5, BR6).
+type LocationPoint struct {
+	Latitude  float64 `json:"latitude" minimum:"-90" maximum:"90"`
+	Longitude float64 `json:"longitude" minimum:"-180" maximum:"180"`
+	RadiusM   int32   `json:"radius_m" minimum:"50" maximum:"1000"`
+}
+
+// LocationInput holds the fields of a Location that a person chooses. It is the body of a new one.
+type LocationInput struct {
+	Code         string         `json:"code" minLength:"1" maxLength:"20" doc:"Unique in the Company, without a difference of capitals"`
+	Name         string         `json:"name" minLength:"1" maxLength:"200" doc:"Unique in the Company, without a difference of capitals"`
+	Kind         string         `json:"kind" enum:"office,store,warehouse,factory,other"`
+	Address      string         `json:"address" minLength:"1" maxLength:"500"`
+	ProvinceCode string         `json:"province_code" minLength:"1" maxLength:"2"`
+	Phone        *string        `json:"phone,omitempty" maxLength:"30" doc:"An empty text or null means no phone"`
+	Point        *LocationPoint `json:"point,omitempty" doc:"null or missing means no point"`
+	TimeZone     *string        `json:"time_zone,omitempty" enum:"Asia/Jakarta,Asia/Makassar,Asia/Jayapura" doc:"null or missing means the zone of the province"`
+}
+
+// Resolve trims each text and refuses one of spaces only. The tags already reported a missing or an empty one.
+func (in *LocationInput) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
+	var errs []error
+	for _, field := range []struct {
+		name  string
+		value *string
+	}{{"code", &in.Code}, {"name", &in.Name}, {"address", &in.Address}} {
+		sent := *field.value
+		*field.value = strings.TrimSpace(sent)
+		if *field.value == "" && sent != "" {
+			errs = append(errs, apierror.Required(path.With(field.name)))
+		}
+	}
+	if in.Phone != nil {
+		in.Phone = optional(strings.TrimSpace(*in.Phone))
+	}
+	return errs
+}
+
+// LocationChange replaces every field, because the province and the zone depend on each other.
+type LocationChange struct {
+	LocationInput
+	Version int32 `json:"version" minimum:"1" doc:"The version that the form read"`
+}
+
+// LocationVersionInput is the body of a change of the status.
+type LocationVersionInput struct {
+	Version int32 `json:"version" minimum:"1" doc:"The version that the page read"`
+}
+
+// ListInput holds the query of the list.
+type ListInput struct {
+	Q      string `query:"q" maxLength:"64" doc:"Start of the name or of the code"`
+	Kind   string `query:"kind" enum:"office,store,warehouse,factory,other"`
+	Status string `query:"status" enum:"active,inactive"`
+	Sort   string `query:"sort" enum:"name,-name" default:"name"`
+	Cursor string `query:"cursor" maxLength:"2048" doc:"next_cursor of the page before"`
+	Limit  int    `query:"limit" minimum:"1" maximum:"100" default:"20"`
+}
+
+// Resolve trims the search text.
+func (in *ListInput) Resolve(huma.Context) []error {
+	in.Q = strings.TrimSpace(in.Q)
+	return nil
+}
+
+func toDTO(row store.GetLocationRow) LocationDTO {
+	out := LocationDTO{
+		ID: row.ID, Code: row.Code, Name: row.Name, Kind: row.Kind, Address: row.Address,
+		ProvinceCode: row.ProvinceCode, ProvinceName: row.ProvinceName, Phone: row.Phone,
+		TimeZone: row.TimeZone, Status: row.Status, Version: row.Version,
+	}
+	// The table holds all three values or none.
+	if row.Latitude != nil && row.Longitude != nil && row.RadiusM != nil {
+		out.Point = &LocationPoint{Latitude: *row.Latitude, Longitude: *row.Longitude, RadiusM: *row.RadiusM}
+	}
+	return out
+}
+
+// optional stores an empty text as NULL.
+func optional(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+// columns splits a point into its three columns.
+func (p *LocationPoint) columns() (latitude, longitude *float64, radius *int32) {
+	if p == nil {
+		return nil, nil, nil
+	}
+	return &p.Latitude, &p.Longitude, &p.RadiusM
+}

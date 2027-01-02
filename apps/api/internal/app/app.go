@@ -15,10 +15,12 @@ import (
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/location"
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/geozone"
 	"hris/api/internal/platform/httpserver"
 	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
@@ -77,6 +79,12 @@ func New(deps Deps) (*App, error) {
 	organizations := organization.New(organization.Deps{
 		Pool: deps.Pool, Companies: companies, Limiter: limiter, HolderNames: auth.HolderNames,
 	})
+	// The border data of the zones is loaded once for the process.
+	zones, err := geozone.NewFinder()
+	if err != nil {
+		return nil, err
+	}
+	locations := location.New(location.Deps{Pool: deps.Pool, Companies: companies, Zones: zones})
 	auths := auth.New(auth.Deps{
 		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations,
 		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,
@@ -85,6 +93,7 @@ func New(deps Deps) (*App, error) {
 	routes := actor.NewRoutes(api, auths.Authenticate)
 	company.Register(routes, companies)
 	organization.Register(routes, organizations)
+	location.Register(routes, locations)
 	auth.Register(routes, auths)
 
 	return &App{

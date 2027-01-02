@@ -9,6 +9,16 @@ const (
 	CompanySetupChangeStatus Key = "company_setup:change_status"
 )
 
+// The keys of the module location (docs/modules/location/README.md).
+const (
+	LocationRead        Key = "location:read"
+	LocationWrite       Key = "location:write"
+	LocationDelete      Key = "location:delete"
+	LocationSetupRead   Key = "location_setup:read"
+	LocationSetupWrite  Key = "location_setup:write"
+	LocationSetupDelete Key = "location_setup:delete"
+)
+
 // The keys of the module organization (docs/modules/organization/README.md).
 const (
 	OrganizationRead        Key = "organization:read"
@@ -55,6 +65,7 @@ const (
 	moduleProfile      = "Profil Perusahaan"
 	moduleCompanies    = "Perusahaan"
 	moduleOrganization = "Struktur Organisasi"
+	moduleLocation     = "Lokasi"
 	modulePeople       = "Pengguna"
 	moduleGroupRoles   = "Role Grup"
 
@@ -86,6 +97,15 @@ var entries = []Entry{
 	{OrganizationGrant, Def{
 		Scope: Company, Module: moduleOrganization, Level: LevelAction, Label: labelGrant, Requires: []Key{OrganizationRead},
 		Help: "Hanya dapat memberi dan mencabut hak akses yang juga dimiliki sendiri.",
+	}},
+	{LocationRead, Def{Scope: Company, Module: moduleLocation, Level: LevelRead, Label: labelRead}},
+	{LocationWrite, Def{
+		Scope: Company, Module: moduleLocation, Level: LevelWrite, Label: labelWrite, Requires: []Key{LocationRead},
+		Help: "Menambah, mengubah, menonaktifkan, dan mengaktifkan Lokasi.",
+	}},
+	{LocationDelete, Def{
+		Scope: Company, Module: moduleLocation, Level: LevelAction, Label: labelDelete, Requires: []Key{LocationRead},
+		Help: "Menghapus Lokasi yang tidak dipakai.",
 	}},
 	{AccountRead, Def{
 		Scope: Company, Module: modulePeople, Level: LevelRead, Label: labelRead, References: []Reference{RefCompanyRole},
@@ -127,6 +147,18 @@ var entries = []Entry{
 		Scope: Group, Module: moduleOrganization, Level: LevelAction, Label: "Atur hak akses Perusahaan",
 		Requires: []Key{OrganizationSetupRead},
 		Help:     "Memberi dan mencabut setiap hak akses Jabatan di semua Perusahaan, juga yang tidak dimiliki sendiri.",
+	}},
+	{LocationSetupRead, Def{
+		Scope: Group, Module: moduleLocation, Level: LevelRead, Label: labelRead, References: []Reference{RefCompany},
+	}},
+	{LocationSetupWrite, Def{
+		Scope: Group, Module: moduleLocation, Level: LevelWrite, Label: labelWrite, Requires: []Key{LocationSetupRead},
+		References: []Reference{RefCompany},
+		Help:       "Menambah, mengubah, menonaktifkan, dan mengaktifkan Lokasi setiap Perusahaan.",
+	}},
+	{LocationSetupDelete, Def{
+		Scope: Group, Module: moduleLocation, Level: LevelAction, Label: labelDelete, Requires: []Key{LocationSetupRead},
+		Help: "Menghapus Lokasi yang tidak dipakai.",
 	}},
 	{AccountSetupRead, Def{
 		Scope: Group, Module: modulePeople, Level: LevelRead, Label: labelRead, References: []Reference{RefCompany, RefCompanyRole},
