@@ -142,6 +142,7 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 49ad73d → ab77ae0 | Orca worker, three slices, then deltas | r1–r3 APPROVED ab77ae0 | `docs/reviews/2027-01-02-work-schedule-design-r1.md`, `docs/reviews/2027-01-02-work-schedule-design-r2.md`, `docs/reviews/2027-01-02-work-schedule-design-r3.md` |
+| review-PLAN | – | codex:gpt-6-luna | 3e6d4f3 → 08ccd62 | Orca worker, delta of round 2 | r1–r2 APPROVED 08ccd62 | `docs/reviews/2027-01-02-work-schedule-plan-r1.md`, `docs/reviews/2027-01-02-work-schedule-plan-r2.md` |
 
 ## Record
 
