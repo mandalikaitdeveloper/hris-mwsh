@@ -140,6 +140,7 @@ written when it ends.
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 690e9b7 → 7812049 | worker-start, Orca | r1–r2 APPROVED 7812049 | `docs/reviews/2027-01-02-work-location-design-r{1..2}.md` |
+| review-PLAN | – | codex:gpt-6-luna | 0e9aa34 → 02c6185 | worker-start, Orca | r1–r3 APPROVED 02c6185 | `docs/reviews/2027-01-02-work-location-plan-r{1..3}.md` |
 
 ## Record
 

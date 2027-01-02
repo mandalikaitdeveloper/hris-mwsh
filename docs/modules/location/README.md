@@ -212,6 +212,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - Q: is "Lokasi" a step of the Group start → A: yes, the fifth one (user). It adds BR15 and AC16
 - Finding: no form chooses a Location yet. So AC11 now proves the status and the refused change. The employee module proves that its choice leaves
   an inactive Location out
+- Q: why is the radius no global setting → A: it stays per Location, with 100 m at first (user). This confirms BR6; the sizes of workplaces differ
 - Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
   when their Location becomes inactive
 
