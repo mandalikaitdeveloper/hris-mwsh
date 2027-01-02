@@ -315,9 +315,11 @@ const checkMigration = (file: Sql, hits: Hit[]): string[] => {
         up.split("\n").forEach((line, index) => {
             if (/\bAS ENUM\b/i.test(line)) add("D07", index + 1, "ENUM; use TEXT with a named CHECK, which an index can serve under a policy (D20)");
             if (/\btimestamp\b(?!\s+with\s+time\s+zone)/i.test(line)) add("D07", index + 1, "time without a zone; use TIMESTAMPTZ or DATE");
-            // A coordinate is a measurement and no amount (data.md, D07).
-            const isCoordinate = /^\s*(?:latitude|longitude)\s+double precision\b/i.test(line);
-            if (!isCoordinate && /^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT");
+            // A coordinate is a measurement and no amount (data.md, D07). It needs its own range on the same line.
+            const isCoordinate =
+                /^\s*latitude\s+double precision\b.*\bCHECK \(latitude BETWEEN -90 AND 90\)/i.test(line) ||
+                /^\s*longitude\s+double precision\b.*\bCHECK \(longitude BETWEEN -180 AND 180\)/i.test(line);
+            if (!isCoordinate && /^\s*\w+\s+(?:real|float\d*|double precision|money)\b/i.test(line)) add("D07", index + 1, "inexact type; use BIGINT, or for a coordinate the row of data.md with its range CHECK");
         });
     }
     for (const { line, text } of statementsOf(up)) {

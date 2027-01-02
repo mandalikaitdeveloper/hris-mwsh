@@ -137,9 +137,19 @@ describe("migrations and queries", () => {
 
     test("D07 finds an ENUM, a time without a zone, and a float, but not in the tables of River", () => {
         expect(on("CREATE TYPE s AS ENUM ('a');\nCREATE TABLE t (\n    a TIMESTAMP NOT NULL,\n    b REAL,\n    c TIMESTAMPTZ, -- a timestamp\n    d timestamp with time zone\n);")).toEqual(["D07 m:2", "D07 m:4", "D07 m:5"]);
-        // A coordinate is a measurement, so only these two names and only this type pass.
-        expect(on("CREATE TABLE t (\n    latitude DOUBLE PRECISION,\n    longitude  DOUBLE PRECISION\n);")).toEqual([]);
-        expect(on("CREATE TABLE t (\n    latitude REAL,\n    longitude_fee DOUBLE PRECISION,\n    amount DOUBLE PRECISION\n);")).toEqual(["D07 m:3", "D07 m:4", "D07 m:5"]);
+        // A coordinate is a measurement, so only these two names pass, with this type and their own range.
+        const point = "latitude DOUBLE PRECISION CONSTRAINT a CHECK (latitude BETWEEN -90 AND 90),\n    longitude  DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180)";
+        expect(on(`CREATE TABLE t (\n    ${point}\n);`)).toEqual([]);
+        for (const column of [
+            "latitude DOUBLE PRECISION",
+            "latitude DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180)",
+            "latitude DOUBLE PRECISION CHECK (latitude BETWEEN -180 AND 180)",
+            "latitude REAL CHECK (latitude BETWEEN -90 AND 90)",
+            "longitude_fee DOUBLE PRECISION",
+            "amount DOUBLE PRECISION",
+        ]) {
+            expect(on(`CREATE TABLE t (\n    ${column}\n);`)).toEqual(["D07 m:3"]);
+        }
         expect(on("CREATE TYPE river_job_state AS ENUM ('a');\nCREATE TABLE river_job (\n    id bigint\n);")).toEqual([]);
     });
 

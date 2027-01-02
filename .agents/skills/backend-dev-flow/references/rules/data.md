@@ -73,7 +73,7 @@ changing `ORDER BY` or optional filters. Those stay in `repository.go`, and a te
 | Id | `UUID` | `uuid.UUID` from the standard library, made with `uuid.NewV7()` | Sorted by time |
 | Status, kind | `TEXT` with a named `CHECK (x IN (…))` | `string`; a named type where code branches | An ENUM column gets no index condition and no statistics under a policy (D20). A `CHECK` also changes and loses a value in one transaction |
 | Client address | `inet` | `netip.Addr` | Valid by type |
-| Coordinate of a place | `DOUBLE PRECISION` in the columns `latitude` and `longitude` only, each with a range `CHECK` | `float64` | A measurement, never an amount. The scan refuses every other inexact column |
+| Coordinate of a place | `DOUBLE PRECISION` in the columns `latitude` and `longitude` only, each with its range `CHECK` on the same line | `float64` | A measurement, never an amount. The scan refuses every other inexact column |
 | Data without a fixed shape | `JSONB` | a struct with `json` tags | Never for a field that you filter by |
 
 Each table has `created_at` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`, except an append-only table. Each `UPDATE` sets
