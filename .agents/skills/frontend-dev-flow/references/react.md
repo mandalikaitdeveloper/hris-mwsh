@@ -16,7 +16,7 @@ Rules: FT04–FT08, FA07, FD08. Working code: `../templates/example/apps/hr-web/
 | A value from props or state | a `const` in the render |
 | Open panel, selected tab, chosen row | `useState`; a union such as `{ kind: "form" } \| { kind: "deactivate" }` for panels that exclude each other |
 | Server data | `useQuery` with the options of `<feature>.queries.ts` |
-| Filter, sort, cursor | the URL (`frontend-route`) |
+| Filter, sort, page | the URL (`frontend-route`) |
 | Form values | React Hook Form (`frontend-forms`) |
 | Fresh state for another record | `key={record.id}`, or mount the component when it opens |
 | Reaction to a click | the event handler, not an effect |

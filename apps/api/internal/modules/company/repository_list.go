@@ -8,10 +8,16 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hris/api/internal/platform/pagination"
+	"hris/api/internal/platform/report"
 )
 
-// byName is the only order of the list (docs/modules/company/api.md). companies_name_id_idx serves it.
-var byName = pagination.Sort{Column: pagination.Column{Key: "name", SQL: "name", Kind: pagination.Text}}
+// The sort keys of the list (docs/modules/company/api.md). A Group has at most 100 Companies, so they need no index.
+var (
+	byName      = pagination.Sort{Column: pagination.Column{Key: "name", SQL: "name", Kind: pagination.Text}}
+	companySort = []pagination.Column{
+		byName.Column, {Key: "code", SQL: "code", Kind: pagination.Text}, {Key: "status", SQL: "status", Kind: pagination.Text},
+	}
+)
 
 const (
 	maxOptions = 20
@@ -27,20 +33,37 @@ type listRow struct {
 	LogoKey *string
 }
 
-func position(row listRow) (any, uuid.UUID) { return row.Name, row.ID }
+// listQuery builds the query of the list and of its reports. sqlc cannot check a query with optional filters.
+func listQuery(q, status, sort string) (report.Query, error) {
+	order, err := pagination.ParseSort(sort, companySort, byName)
+	if err != nil {
+		return report.Query{}, err
+	}
+	query := report.Query{
+		Scope: `SELECT id, code, name, status, logo_key FROM companies WHERE true`, Args: pgx.NamedArgs{}, Sort: order,
+	}
+	if status != "" {
+		query.Filter += ` AND status = @status`
+		query.Args["status"] = status
+	}
+	if q != "" {
+		query.Filter += startsWith
+		query.Args["q"] = q
+	}
+	return query, nil
+}
 
-// list uses pgx directly: sqlc cannot check a query with optional filters.
-func list(ctx context.Context, tx pgx.Tx, in CompanyListInput, seek pagination.Seek) ([]listRow, error) {
-	sql, args := `SELECT id, code, name, status, logo_key FROM companies WHERE true`, pgx.NamedArgs{}
-	if in.Status != "" {
-		sql += ` AND status = @status`
-		args["status"] = in.Status
+// list returns one page and the number of all matches.
+func list(ctx context.Context, tx pgx.Tx, in CompanyListInput) ([]listRow, int, error) {
+	query, err := listQuery(in.Q, in.Status, in.Sort)
+	if err != nil {
+		return nil, 0, err
 	}
-	if in.Q != "" {
-		sql += startsWith
-		args["q"] = in.Q
-	}
-	return collect(ctx, tx, pagination.Finish(sql, args, byName, seek, in.Limit), args)
+	return pagination.ReadNumbered[listRow](ctx, tx, query.Scope+query.Filter, query.Args, query.Sort, numberOf(in))
+}
+
+func numberOf(in CompanyListInput) pagination.Number {
+	return pagination.Number{Page: in.Page, Limit: in.Limit}
 }
 
 // listOptions returns active Companies only: nobody can work in another one.

@@ -21,22 +21,23 @@ Working code: `../frontend-dev-flow/templates/example/apps/hr-web/src/` → `app
 - `src/routeTree.gen.ts` is generated. Never edit it.
 - The active context comes only from the URL: `company(companyId)` or `group`. Never copy it into a context or a cookie
   that another tab reads (DS-HR03).
-- A switch of the Company is a navigation to the same list. It drops the object id, filters, and cursor (DS-HR04).
+- A switch of the Company is a navigation to the same list. It drops the object id, filters, sort, and page (DS-HR04).
 
 ## 2. URL state
 
 ```ts
 export const divisionSearch = z.object({
     status: z.enum(["active", "inactive"]).optional().catch(undefined),
-    sort: z.enum(["name", "created_at"]).default("name").catch("name"),
-    dir: z.enum(["asc", "desc"]).default("asc").catch("asc"),
-    cursor: z.string().max(500).optional().catch(undefined),
+    sort: z.enum(["name", "-name"]).optional().catch(undefined),
+    ...addressPlace, // page and limit, from #/lib/list-place
 });
 ```
 
+- `toPlace` fills the defaults, and `pagerOf` joins the place to the pager of the table. Page 1 and a default stay out of the URL.
+
 - Pass the Zod 4 schema directly to `validateSearch`. No adapter package. A bad value falls back; it never breaks the page.
 - Write with `navigate({ search: (prev) => ({ ...prev, ...next }), resetScroll: false })`.
-- A change of filter or sort drops the cursor.
+- A change of search, filter, sort, or rows per page goes to page 1. Each one except the last also clears the selection (`useSelection`).
 - A search text that can hold a name or an identity number stays out of the URL (FS11): `useState`, a delay of 300 ms, and a
   POST server function. It is part of the query key, which stays in memory.
 
@@ -93,12 +94,12 @@ loader: async ({ context, params }) => {
 
 | Mode | URL holds | Query |
 |---|---|---|
-| `paged` (default) | filters, sort, cursor | `useQuery` with `keepPreviousData` |
+| `paged` (default) | filters, sort, page, limit | `useQuery` with `keepPreviousData` |
 | `infinite` | filters, sort | `useInfiniteQuery`, a button "Muat Lagi", an `aria-live` count |
 | `infinite-virtual` | filters, sort | the same, with TanStack Virtual, for long lists that the user scans |
 
 The user picks the mode per screen, and `ui.md` records it. Code for the two infinite modes: `references/list-modes.md`.
-The API pages by cursor. So there is no total and no page number: "Halaman Pertama" and "Berikutnya" (ADR 0004).
+The API answers a `paged` list with `total`, `page`, and `limit` (ADR 0028), and an infinite list with `next_cursor` (ADR 0004).
 
 ## 6. After a mutation
 

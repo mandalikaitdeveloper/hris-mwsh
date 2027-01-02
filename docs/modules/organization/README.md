@@ -36,9 +36,9 @@ The research and its sources are in `../company/README.md` → Codebase findings
 |---|---|---|---|---|---|---|
 | Group admin | hr-web | group: one place prepares the structure of each Company | Read; change with the Positions and the copy; delete; give Company rights | `organization_setup:read`, `:write`, `:delete`, `:grant` | company | implemented |
 | Group admin | hr-web | group: rights of the setup work | Read, change, delete Group roles; give Group rights | `group_role:read`, `:write`, `:delete`, `:grant` | – | implemented |
-| Group admin | hr-web | group: access in several Companies | Read and change people of every Company | `account_setup:read`, `:write` | company, company role, group role | implemented |
+| Group admin | hr-web | group: access in several Companies | Read and change people of every Company | `account_setup:read`, `:write`; download and print the list: `account_setup:export` | company, company role, group role | implemented |
 | Company admin | hr-web | company | Read, change, delete the own structure; give rights | `organization:read`, `:write`, `:delete`, `:grant` | – | implemented |
-| Company admin | hr-web | company | Read and change the people of the own Company | `account:read`, `:write` | company role | implemented |
+| Company admin | hr-web | company | Read and change the people of the own Company | `account:read`, `:write`; download and print the list: `account:export` | company role | implemented |
 
 The row scope is the active Company in the Company mode, and every active Company in the Group mode. In the editor, `read` is "Lihat", `write` is "Kelola", and each other
 key is an own tick. The existing `account:access`, `account_setup:access`, and `account_setup:reset_factor` become ticks of "Pengguna".

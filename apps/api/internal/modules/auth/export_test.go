@@ -19,6 +19,9 @@ var (
 	UseAccessLink = useAccessLink
 	ErrLinkDead   = errLinkDead
 
+	ReportAccounts       = (*Service).reportAccounts
+	ActionPeopleExported = actionPeopleExported
+
 	ErrSystemRoleTaken = errSystemRoleTaken
 	ErrBadHolderName   = errBadHolderName
 	ErrBadHolderEmail  = errBadHolderEmail

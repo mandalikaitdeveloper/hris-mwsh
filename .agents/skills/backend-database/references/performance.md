@@ -109,8 +109,8 @@ Marking an operator as `LEAKPROOF` by hand weakens ADR 0009 for the whole databa
 ## Usual fixes
 
 - A query per row → `= ANY(@ids)` (D09).
-- `OFFSET` → keyset (D10).
-- `count(*)` for each page → no total (ADR 0004).
+- `OFFSET` by hand → `pagination.ReadNumbered` with its bounds, or keyset (D10).
+- A slow `count(*)` of a numbered list → an index that serves the filter, then the mode `infinite` (ADR 0028).
 - A function on an indexed column → an index on the expression, or a normalized column.
 - A large report → a summary table that a job fills.
 

@@ -21,17 +21,18 @@ Rules: DS-G01 to DS-G06, DS-B02, DS-B06. `frontend-ui` owns how the `DataTable` 
 ## Toolbar
 
 - One toolbar directly above the header, with one control height.
-- Left: the table title, then "12 terpilih" with a clear button, then the menu "Aksi" with the bulk actions.
+- Left: the table title with the total, "Pengguna (45)", then "12 terpilih" with a clear button, then the menu "Aksi" with the bulk actions.
 - Right: reload, columns, "CSV", "Cetak", "Lainnya". "Lainnya" holds import and other data actions.
 - With selected rows, the export buttons read "CSV (12)" and "Cetak (12)" and report those rows only.
-- The page has no total count (ADR 0004). Do not invent one from the loaded rows.
+- The total comes from the API (ADR 0028). An infinite list has none: do not invent one from the loaded rows.
 
 ## Row actions
 
 | Scope | Place |
 |---|---|
 | The table or the selected rows | Toolbar |
-| One row | Last column: one `DropdownMenu`, or at most two buttons |
+| One record with a detail | Last column "Detail": one arrow button. Its actions are on the page or in the sheet of the record |
+| One row without a detail | Last column: one `DropdownMenu`, or at most two buttons |
 | One cell | Inside the cell |
 
 - The trigger has the tooltip "Pilih Aksi" and an accessible name with the row: "Aksi untuk Budi Santoso".
@@ -41,6 +42,7 @@ Rules: DS-G01 to DS-G06, DS-B02, DS-B06. `frontend-ui` owns how the `DataTable` 
 
 ## Selection and bulk actions
 
+- Show checkboxes only when the person can use a selection: a bulk action, or the export right.
 - The checkbox column is first. Never disable a checkbox (DS-G05).
 - Before a partial run, warn: "2 dari 5 karyawan tidak dapat diproses. Proses sisanya?"
 - A full success is a toast. A partial result shows the failed rows with their reason.
@@ -66,7 +68,7 @@ The user chooses the mode per screen (`AGENTS.md` → Open decisions). Record it
 
 | Mode | Footer |
 |---|---|
-| `paged` | row count of the page, "Halaman Pertama", "Berikutnya" |
+| `paged` | "1-20 dari 45", rows per page, "1 / 3", four page buttons |
 | `infinite` | loaded count, "Muat Lagi" |
 | `infinite-virtual` | as `infinite`, with rows of one fixed height |
 

@@ -26,6 +26,11 @@ export const PEOPLE_TEXT = {
     noMatch: "Pengguna tidak ditemukan",
     noMatchHint: "Ubah pencarian atau filter.",
     none: "Belum ada",
+    /** The filters of a print, in words. */
+    filter: {
+        access: (state: AccessState) => `Status Akses: ${ACCESS_STATE[state]}`,
+        company: (name: string) => `Perusahaan: ${name}`,
+    },
     notFilled: "Belum diisi",
     needsRole: "Pilih minimal satu Perusahaan, atau satu Role Grup.",
     anotherCompany: "Tambah perusahaan lain",

@@ -1,13 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@hris/ui/button";
 import { CheckboxField } from "@hris/ui/checkbox-field";
+import { columnHelper, DataTable } from "@hris/ui/data-table";
 import { SelectField } from "@hris/ui/select-field";
 import { SubmitButton } from "@hris/ui/submit-button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hris/ui/table";
 import { SUBMIT_TEXT } from "@hris/web-core/messages";
 import { useSubmitState } from "@hris/web-core/submit-state";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { COPY_TEXT } from "../copy.labels";
 import { choiceForm, type CopyChoice } from "../copy.schema";
@@ -121,42 +121,53 @@ function Section({ title, empty, children }: SectionProps) {
 
 type RowsProps = { label: string; divisions: CopyPreview["new_divisions"]; roles: CopyPreview["new_roles"] };
 
+/** A Division, or a Jabatan of one. */
+type CopyRow = {
+    id: string;
+    division: string;
+    parent?: string | null;
+    position?: string;
+    rights: CopyPreview["new_roles"][number]["rights"];
+};
+
+const column = columnHelper<CopyRow>();
+const columns = column.columns([
+    column.accessor("division", {
+        header: "Divisi",
+        cell: ({ row: { original }, getValue }) => (
+            <span className="wrap-anywhere">
+                <span className={original.position ? undefined : "text-sm font-bold"}>{getValue()}</span>
+                {/* Two Divisions may have one name below different parents (BR2). */}
+                {original.parent && <span className="block text-muted-foreground">{original.parent}</span>}
+            </span>
+        ),
+    }),
+    column.accessor("position", {
+        header: "Jabatan",
+        cell: ({ getValue }) =>
+            getValue() ? <span className="text-sm font-bold wrap-anywhere">{getValue()}</span> : "—",
+    }),
+    column.accessor("rights", {
+        header: "Hak Akses",
+        cell: ({ getValue }) =>
+            getValue().length === 0
+                ? "—"
+                : getValue().map(({ module, labels }) => <p key={module}>{`${module}: ${labels.join(", ")}`}</p>),
+    }),
+]);
+
 function RowsTable({ label, divisions, roles }: RowsProps) {
-    return (
-        <Table label={label}>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Divisi</TableHead>
-                    <TableHead>Jabatan</TableHead>
-                    <TableHead>Hak Akses</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {divisions.map(({ id, name, parent_name }) => (
-                    <TableRow key={id}>
-                        <TableCell className="wrap-anywhere">
-                            <span className="text-sm font-bold">{name}</span>
-                            {/* Two Divisions may have one name below different parents (BR2). */}
-                            {parent_name && <span className="block text-muted-foreground">{parent_name}</span>}
-                        </TableCell>
-                        <TableCell>—</TableCell>
-                        <TableCell>—</TableCell>
-                    </TableRow>
-                ))}
-                {roles.map(({ id, division_name, position_name, rights }) => (
-                    <TableRow key={id}>
-                        <TableCell className="wrap-anywhere">{division_name}</TableCell>
-                        <TableCell className="text-sm font-bold wrap-anywhere">{position_name}</TableCell>
-                        <TableCell>
-                            {rights.length === 0
-                                ? "—"
-                                : rights.map(({ module, labels }) => (
-                                      <p key={module}>{`${module}: ${labels.join(", ")}`}</p>
-                                  ))}
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+    const rows = useMemo<CopyRow[]>(
+        () => [
+            ...divisions.map(({ id, name, parent_name }) => ({ id, division: name, parent: parent_name, rights: [] })),
+            ...roles.map(({ id, division_name, position_name, rights }) => ({
+                id,
+                division: division_name,
+                position: position_name,
+                rights,
+            })),
+        ],
+        [divisions, roles],
     );
+    return <DataTable form="plain" label={label} columns={columns} rows={rows} getRowId={(row) => row.id} />;
 }

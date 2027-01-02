@@ -50,6 +50,7 @@ A Fast change skips step 10. It follows the other steps for the part it touches 
 - [ ] The UI text uses the standard verbs (DS-W01 to DS-W10), and the copy table is reviewed.
 - [ ] HR: the active Company or "Grup" is visible; a Group action names its Companies (DS-HR01, DS-HR05).
 - [ ] EMP: touch targets, safe areas, no network, new version (DS-EMP01 to DS-EMP10).
+- [ ] The owner named a model screen: each behavior has a row (place, pointer, wheel, keyboard) and a browser check (L007).
 - [ ] No personal data in a URL (FS11).
 
 ## References

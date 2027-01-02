@@ -105,11 +105,22 @@ export function mockApi(options: Options = {}) {
                 return reply<Schemas["RecoveryCodesDTO"]>({ recovery_codes: CODES });
             case "GET /hr/group/companies": {
                 const { id, code, name, logo_url, status } = RECORD;
-                return reply<Schemas["CursorPageCompanySummaryDTO"]>({
+                return reply<Schemas["NumberedPageCompanySummaryDTO"]>({
                     items: [{ id, code, name, logo_url, status }],
-                    next_cursor: "next",
+                    total: 1,
+                    page: 1,
+                    limit: 20,
                 });
             }
+            case "POST /hr/group/companies/export":
+                return new Response("Kode\r\nPTA\r\n", { headers: { "Content-Type": "text/csv; charset=utf-8" } });
+            case "POST /hr/group/companies/print":
+                return reply<Schemas["Print"]>({
+                    columns: [{ key: "code", label: "Kode" }],
+                    rows: [["PTA"]],
+                    total: 1,
+                    printed_at: "2027-01-02T01:30:00Z",
+                });
             case "GET /hr/group/setup":
                 return reply<Schemas["GroupSetupDTO"]>({
                     group_name: "Grup Contoh",

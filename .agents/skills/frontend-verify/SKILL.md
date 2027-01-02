@@ -81,6 +81,7 @@ TypeScript 7 (`AGENTS.md` → Stack).
 | 6v | English stock text, "OK", "Ya", "tidak valid", "berhasil" in a toast | DS-W01 to DS-W06, FU08 |
 | 6w | `error.message` on the screen | FU12, FS06 |
 | 6x | a sentence or toast text in a component | FU11 |
+| 6y | a part of `@hris/ui/table` in an app | FU01 |
 
 `--root <dir>` scans a scratch folder. A grep cannot see a value built at runtime: that stays a review check. Playwright is not
 part of this gate; it runs in the UAT phase (`docs/testing/browser-ui.md`).
@@ -98,6 +99,7 @@ part of this gate; it runs in the UAT phase (`docs/testing/browser-ui.md`).
 | grep 6j | move the shared part to the feature that both use, or to a package |
 | grep 6o | the router context, a React context, or a value made per request |
 | grep 6x | move the text to `<feature>.labels.ts`; never drop its period to pass |
+| grep 6y | `DataTable`, with `form="plain"` for a small fixed table |
 | `verify-bundle` | load the heavy part later (`performance.md`); remove a server value from browser code |
 | grep 6q | `operation(...)`, `sessionOnly`, or a true `// public: <reason>` |
 | `bun audit` | update the package; when no fix exists, tell the user and record the risk |
@@ -111,7 +113,7 @@ grep (FT01, FQ05).
 Frontend verification (hr-web, employee-web, packages):
 - contract ⏭️ skipped, openapi.json unchanged
 - lint:web ✅   check ✅   test ✅ (<n> server, <n> ui)   build ✅
-- greps 6a–6x ✅ no hit   bundle ✅ <largest route> KB of <budget> KB
+- greps 6a–6y ✅ no hit   bundle ✅ <largest route> KB of <budget> KB
 - bun audit ⏭️ skipped, no dependency change
 ```
 

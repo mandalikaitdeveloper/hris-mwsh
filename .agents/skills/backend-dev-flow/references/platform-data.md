@@ -561,6 +561,9 @@ func invalid(path string) error {
 }
 ```
 
+`pagination/numbered.go` adds the numbered shape (ADR 0028): `Number`, `NumberedPage`, `ReadNumbered`, `Numbered`, `Count`, and `Ordered`. Read the file;
+`auth` and `company` show the use. `platform/report` makes the CSV and the print data of a list (`export-csv`).
+
 The cursor is readable for a curious client. It holds only values that the client has already seen in the list. It is not signed: a
 changed cursor moves the start of the page inside the same Company and nothing more.
 

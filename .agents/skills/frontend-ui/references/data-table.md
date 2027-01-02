@@ -1,8 +1,15 @@
 # Data table: TanStack Table 9, driven by the API
 
 Rules: FU01, FU04, FU06, FT08, DS-G01 to DS-G06, DS-B02, DS-T02. Used in `hr-web`; `employee-web` shows cards or rows.
-Working code: `../../frontend-dev-flow/templates/example/packages/ui/src/components/data-table.tsx` and
-`../../frontend-dev-flow/templates/example/apps/hr-web/src/features/division/components/division-list.tsx`.
+Working code: `packages/ui/src/components/data-table.tsx` and its `data-table-*` and `table-columns*` files. Lists:
+`apps/hr-web/src/features/company/components/company-list.tsx` and `apps/hr-web/src/features/account/components/people-page.tsx`.
+
+It is the only table of the web apps. An app never imports `@hris/ui/table` (grep 6y). When a screen needs a new part, extend `DataTable` for every list.
+
+| Form | Use for | Parts |
+|---|---|---|
+| `list` (default) | records: one row opens one record | toolbar, sort, selection, columns, reports, "Detail", pager |
+| `plain` | a small fixed table inside a page or a wizard | header and rows; an optional `Row` wraps the cells, for example for a drag |
 
 ## Version 9 differs from version 8
 
@@ -19,66 +26,68 @@ Working code: `../../frontend-dev-flow/templates/example/packages/ui/src/compone
 
 Never use `useLegacyTable`. The package ships its own guide: `node_modules/@tanstack/table-core/skills/`.
 
-## Props of `DataTable`
+## Props of the form `list`
 
 | Prop | Meaning |
 |---|---|
-| `label` | the accessible name of the table |
+| `name` | stable and unique. It names the saved choice of the columns: `localStorage`, key `hris-table:<name>`, column ids only (FS14) |
+| `label` | the title of the toolbar and the accessible name of the table |
 | `columns`, `rows` | stable references: module scope, `useMemo`, or the query result. `rows` is `undefined` until the first answer |
-| `getRowId` | the id of the record (FT08) |
-| `sort`, `onSort` | from the URL, and back into it |
-| `busy` | dims the old rows while the next ones load: `query.isPlaceholderData` |
-| `error` | a text and "Coba Lagi". It shows only when there are no rows |
+| `getRowId`, `nameOf` | the id of the record (FT08), and its name for the checkbox and the detail button |
+| `total`, `pager` | from the answer of the API, and `pagerOf(query, onSearch)` |
+| `sort`, `onSort` | the sort key of the API, with "-" for the descending order, from the URL and back into it |
+| `detail` | `{ link }` for a record with a page, `{ onOpen }` for a sheet |
+| `selection`, `reports` | `useSelection(...)` and `useReports(...).buttons`. Give both only with the export right |
+| `onReload`, `busy` | `query.refetch`, and `query.isPlaceholderData`: the old rows stay, dimmed |
+| `error` | a text and "Coba Lagi", above the rows that are still there |
 | `empty` | the text of this empty case (DS-G06) |
 
-`manualSorting: true` and no row model for sort, filter, or page: the table never changes the order itself.
+The table has no row model for sort, filter, or page: the API does that work (FU06).
 
 ## Columns
 
 ```tsx
-const column = columnHelper<DivisionRow>();
-
-const columns = useMemo(
-    () =>
-        column.columns([
-            column.accessor("name", {
-                header: "Nama",
-                cell: ({ getValue }) => <span className="font-bold">{getValue()}</span>,
-            }),
-            column.accessor("employee_count", {
-                header: "Karyawan",
-                enableSorting: false,
-                meta: { align: "right" },
-                cell: ({ getValue }) => formatNumber(getValue()),
-            }),
-        ]),
-    [],
-);
+const column = columnHelper<CompanyRow>();
+const columns = column.columns([
+    column.accessor("name", { header: "Nama", meta: { sortable: true, identifier: true }, cell: … }),
+    column.accessor("employee_count", { header: "Karyawan", meta: { align: "right" }, cell: … }),
+]);
 ```
 
+| `meta` | Effect |
+|---|---|
+| `identifier` | exactly one column. It stays in view. It and the columns before it cannot be moved, hidden, or pinned |
+| `sortable` | the header is a button. The `id` of the column is the sort key of the API |
+| `align: "right"` | a number: right, in the font for digits (DS-T02, ADR 0021) |
+| `narrow` | as wide as its content |
+| `reports` | the ids in the CSV and the print, for a column that shows more than one value, for example the name with the username below it |
+
 - Do not annotate the array: `helper.columns` keeps the type of each value.
-- The `id` of a sortable column is the sort value of the API. Set `enableSorting: false` on every other column.
-- The identifier is first and bold. Numbers are right-aligned with `font-mono tabular-nums` (DS-T02, ADR 0021). The actions are last (DS-G02 to DS-G04).
+- The `id` is also the key of the column in the CSV and the print. Keep the three equal.
+- The component adds the checkbox and "Detail". Never write them as a column.
 - An enum shows through `<feature>.labels.ts` (FU07). An empty value is "—".
 - A list with more than about ten columns moves them to `components/<feature>-columns.tsx`.
+- With a changing value in the cells, for example a drag, keep the columns at module scope and read the value from a context
+  (`positions-table.tsx`). New columns mount each cell again and lose the focus.
 
-## Around the table
+## Fixed parts
 
-| Part | Rule |
-|---|---|
-| Toolbar | title, selection count, and "Aksi" left; reload, columns, "CSV", "Cetak", "Lainnya" right (DS-B02) |
-| Footer of `paged` | the row count of the page, "Halaman Pertama", "Berikutnya". No total and no page number (ADR 0004) |
-| Wide table | scrolls in its own container; the header stays; the first column may stay |
-| First load | a skeleton in the shape of the table |
-| Reload that failed | keep the rows and show an `Alert` above the table |
+- The header of each other column has a grip, its name with the sort, and a pin button (`data-table-head.tsx`). "Kolom" holds the order and the
+  visibility only.
+- A pin is refused only when the table scrolls sideways and less than 200 px stay free. A narrow window drops the pins first, then the columns before
+  the identifier (`table-columns-pins.ts`).
+- A value stays on one line, so the table grows and scrolls. Only a value wider than `max-w-80` breaks.
+- `data-table-rail.tsx` is the bar inside the frame, below the columns that scroll. It shows only when columns are outside the view. It takes the pointer,
+  the wheel, and the keyboard. The mouse can also pull the cells that are not fixed (`data-table-scroll.ts`).
+- During the drag of a header, the other columns of that side make room (`table-columns-motion.ts`). Only the content of a header slides, so the drop
+  targets stay.
+- The header, the pinned columns, and "Detail" are `sticky` with a `z-index`. The scroll box is `isolate`, so they never cover a popover (L006).
+- A fixed cell needs an opaque background, also on hover and when selected. Borders are separate: a collapsed border does not move with the cell.
 
-## Add a part when a screen needs it
+## Not built
 
-- **Selection:** `rowSelectionFeature` with controlled state. The key is the row id. A filter change clears it; a page change
-  keeps it. Never disable a row checkbox (DS-G05).
-- **Column choice and order:** `columnVisibilityFeature`, `columnOrderingFeature`. The choice may go into `localStorage` below
-  a stable table name. It holds column ids only.
-- **Many rows:** the mode `infinite-virtual` (`../../frontend-route/references/list-modes.md`).
+- **Bulk actions** ("Aksi"): add them to the toolbar with the first screen that needs them. Never disable a row checkbox (DS-G05).
+- **Infinite modes** (`../../frontend-route/references/list-modes.md`): the pager is one replaceable part.
 - **Editing in a cell:** not planned. Ask the user first: it needs its own save, error, and version rules.
 
 ## Tests (FQ02)

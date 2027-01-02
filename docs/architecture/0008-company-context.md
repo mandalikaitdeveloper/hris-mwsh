@@ -32,4 +32,5 @@ Technical part:
 
 ## Revisit when
 
-- The owner asks for a report across Companies. That needs its own decision.
+- The owner asks for a report across Companies. That needs its own decision. [ADR 0028](0028-numbered-lists-and-reports.md) decides it for Accounts and
+  Companies only.

@@ -77,6 +77,7 @@ Group mode of the HR app.
 | Group admin | hr-web | group: one place prepares every Company | List and read each Company, the name of the Group | `company_setup:read` | – | every Company | implemented |
 | Group admin | hr-web | group | Add and change a Company, its logo, the name of the Group | `company_setup:write` | – | every Company | implemented |
 | Group admin | hr-web | group | Deactivate and activate a Company | `company_setup:change_status` | – | every Company | implemented |
+| Group admin | hr-web | group | Download and print the list of the Companies (ADR 0028) | `company_setup:export` | – | every Company | implemented |
 | Company admin | hr-web | company | Read the profile | `company:read` | – | the active Company | implemented |
 | Company admin | hr-web | company | Change the profile and the logo, not the code | `company:write` | – | the active Company | implemented |
 

@@ -14,13 +14,13 @@ var scopes = []permission.Scope{permission.Company, permission.Group}
 // The keys of the READMEs of auth, company, and organization. A new key is a decision, so this list changes with it.
 func TestTheRegistryHoldsTheKeysOfTheDesignWithTheirScope(t *testing.T) {
 	require.Equal(t, []permission.Key{
-		"account:access", "account:read", "account:write",
+		"account:access", "account:export", "account:read", "account:write",
 		"company:read", "company:write",
 		"organization:delete", "organization:grant", "organization:read", "organization:write",
 	}, permission.All(permission.Company))
 	require.Equal(t, []permission.Key{
-		"account_setup:access", "account_setup:read", "account_setup:reset_factor", "account_setup:write",
-		"company_setup:change_status", "company_setup:read", "company_setup:write",
+		"account_setup:access", "account_setup:export", "account_setup:read", "account_setup:reset_factor", "account_setup:write",
+		"company_setup:change_status", "company_setup:export", "company_setup:read", "company_setup:write",
 		"group_role:delete", "group_role:grant", "group_role:read", "group_role:write",
 		"organization_setup:delete", "organization_setup:grant", "organization_setup:read", "organization_setup:write",
 	}, permission.All(permission.Group))

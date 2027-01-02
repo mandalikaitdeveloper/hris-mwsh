@@ -11,16 +11,19 @@ import {
     completeLogoFn,
     completeOwnLogoFn,
     deactivateCompanyFn,
+    exportCompaniesFn,
     getCompanyFn,
     getGroupProfileFn,
     getGroupSetupFn,
     getOwnCompanyFn,
     listCompaniesFn,
+    printCompaniesFn,
     removeLogoFn,
     removeOwnLogoFn,
     startLogoFn,
     startOwnLogoFn,
 } from "./company.functions";
+import type { CompanyReport } from "./company.schema";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -34,12 +37,20 @@ const form = { ...profile, code: "PTA" };
 const file = { content_type: "image/png" as const, size: 3 };
 const upload_id = UPLOAD.id;
 
-const list = (context: ActiveContext = group) => listCompaniesFn({ data: { context, search: {} } });
+const list = (context: ActiveContext = group) =>
+    listCompaniesFn({ data: { context, search: { page: 1, limit: 20, sort: "name" } } });
 const add = (context: ActiveContext = group) => addCompanyFn({ data: { context, body: form } });
+
+const report = { sort: "code", status: "active", ids: [id], columns: ["code", "name"] } satisfies CompanyReport;
+type GroupCall = (context?: ActiveContext) => Promise<unknown>;
+const csv: GroupCall = (context = group) => exportCompaniesFn({ data: { context: context as Group, report } }); // reason: a caller can send any context
+const print: GroupCall = (context = group) => printCompaniesFn({ data: { context: context as Group, report } }); // reason: the same
 
 /** Each function with the operation that it calls, and with the context that it refuses. */
 const EVERY_FUNCTION = [
     ["list", "GET /hr/group/companies", list, own],
+    ["CSV", "POST /hr/group/companies/export", csv, own],
+    ["print", "POST /hr/group/companies/print", print, own],
     [
         "detail",
         "GET /hr/group/companies/{company_id}",
@@ -137,7 +148,7 @@ const EVERY_FUNCTION = [
 
 /** All rights of both modes. */
 const ALL = {
-    groupKeys: ["company_setup:read", "company_setup:write", "company_setup:change_status"],
+    groupKeys: ["company_setup:read", "company_setup:write", "company_setup:change_status", "company_setup:export"],
     companyKeys: ["company:read", "company:write"],
 };
 
@@ -174,17 +185,30 @@ describe.each(EVERY_FUNCTION)("%s", (_name, operation, call, foreign) => {
 
 test("the list sends its URL state and returns the named fields (FD02, FU06)", async () => {
     const api = useMockApi(ALL);
-    const search = { q: "pt", status: "active", cursor: "c1" } as const;
+    const search = { q: "pt", status: "active", page: 2, limit: 50, sort: "-code" } as const;
     const { value } = await inRequest(() => listCompaniesFn({ data: { context: group, search } }));
     expect(value).toEqual({
         items: [{ id, code: "PTA", name: "PT Contoh Satu", logo_url: null, status: "active" }],
-        next_cursor: "next",
+        total: 1,
     });
     expect(Object.fromEntries(new URLSearchParams(api.calls()[0]?.search))).toEqual({
         q: "pt",
         status: "active",
-        cursor: "c1",
-        limit: "20",
+        page: "2",
+        limit: "50",
+        sort: "-code",
+    });
+});
+
+test("a report sends its filter, its ids, and its columns (AC13, FD02)", async () => {
+    const api = useMockApi(ALL);
+    const { value } = await inRequest(() => print());
+    expect(api.calls()[0]?.body).toEqual(report);
+    expect(value).toEqual({
+        columns: [{ key: "code", label: "Kode" }],
+        rows: [["PTA"]],
+        total: 1,
+        printed_at: "2027-01-02T01:30:00Z",
     });
 });
 

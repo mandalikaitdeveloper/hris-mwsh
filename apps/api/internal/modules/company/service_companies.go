@@ -28,29 +28,25 @@ var optionsLimit = callLimit{operation: "company-options", perAccount: 120, perC
 // maxCompanies counts the inactive ones too. The session and the setup summary read every Company (S22).
 const maxCompanies = 100
 
-// List returns one page of all Companies, sorted by name. Errors: validation_failed for a bad cursor.
-func (s *Service) List(ctx context.Context, in CompanyListInput) (pagination.CursorPage[CompanySummaryDTO], error) {
-	var none pagination.CursorPage[CompanySummaryDTO]
-	seek, err := pagination.ParseCursor(in.Cursor, byName)
-	if err != nil {
-		return none, err
-	}
+// List returns one page of all Companies.
+func (s *Service) List(ctx context.Context, in CompanyListInput) (pagination.NumberedPage[CompanySummaryDTO], error) {
 	var rows []listRow
-	err = db.ListRead(ctx, s.pool, uuid.Nil(), func(ctx context.Context, tx pgx.Tx) (err error) {
-		rows, err = list(ctx, tx, in, seek)
+	var total int
+	err := db.ListRead(ctx, s.pool, uuid.Nil(), func(ctx context.Context, tx pgx.Tx) (err error) {
+		rows, total, err = list(ctx, tx, in)
 		return err
 	})
 	if err != nil {
-		return none, err
+		return pagination.NumberedPage[CompanySummaryDTO]{}, err
 	}
 	keys := make(map[uuid.UUID]string, len(rows))
 	for _, row := range rows {
 		keys[row.ID] = text(row.LogoKey)
 	}
 	logos := s.signLogos(ctx, keys)
-	return pagination.Page(rows, in.Limit, byName, position, func(row listRow) CompanySummaryDTO {
+	return pagination.Numbered(rows, total, numberOf(in), func(row listRow) CompanySummaryDTO {
 		return toSummary(row, optional(logos[row.ID]))
-	})
+	}), nil
 }
 
 // Options returns at most 20 active Companies for a form of another module.

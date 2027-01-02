@@ -292,10 +292,6 @@ ON CONFLICT (username) DO NOTHING;
 SELECT id, username, email, display_name, status, (password_hash IS NOT NULL)::boolean AS has_password, version
 FROM accounts WHERE id = @id;
 
--- name: GetAccountPlace :one
--- The sort value of the list, for a cursor that holds the id only.
-SELECT lower(display_name)::text AS place FROM accounts WHERE id = @id;
-
 -- name: ListAccountNames :many
 SELECT id, username, display_name FROM accounts WHERE id = ANY(@ids::uuid[]);
 

@@ -8,6 +8,23 @@ Most operations have two addresses with one service behind them:
 - Group mode: `/hr/group/companies/{company_id}/organization/…`, keys `organization_setup:*`. Setup reason: one place prepares the structure of
   each Company. The service checks that the Company exists and is active, else 404.
 
+
+## People: numbered list and reports
+
+Status: implemented ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028](../../architecture/0028-numbered-lists-and-reports.md). The code is in the module `auth`.
+
+| Method | Path | Mode | Purpose | Permission | Success | Errors |
+|---|---|---|---|---|---|---|
+| POST | `/hr/accounts/search` | company | The numbered list: body `page`, `limit`, `sort`; answer `items`, `total`, `page`, `limit` | `account:read` | 200 | 401, 403, 404, 422, 504 |
+| POST | `/hr/group/accounts/search` | group: access in several Companies | The same | `account_setup:read` | 200 | 401, 403, 404, 422, 504 |
+| POST | `/hr/accounts/export`, `/hr/accounts/print` | company | CSV, or JSON for the print page | `account:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
+| POST | `/hr/group/accounts/export`, `/hr/group/accounts/print` | group: a check of the access in every Company | The same; `company_id` is optional | `account_setup:export` | 200 | 401, 403, 404, 409, 422, 429, 503, 504 |
+
+- `sort`: `username`, `name`, each also with `-`. Default `name`. The role is no sort key: it joins after the page is read.
+- Body of a report: the filters of the list, `sort`, `ids` (unique, at most 5 000), `columns` (unique, at least one) from `username`, `name`, `role`, `access`.
+- The email is in no report. The limits, the cap, and the refusals equal those of the [Companies](../company/api.md).
+- Contract change (H06): kept `items`; dropped `cursor` and `next_cursor`; added `page`, `limit`, `total`, `sort`. `hr-web` is the only caller and changed too.
+
 ## Structure, in both modes
 
 | Method | Path below the base | Purpose | Permission | Success | Errors |
@@ -43,7 +60,7 @@ Most operations have two addresses with one service behind them:
 
 | Method | Path, Company and Group | Purpose | Permission | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/hr/accounts/search`, `/hr/group/accounts/search` | List, keyset. A POST, because the text holds names | `account:read`, `account_setup:read` | 200 | 401, 403, 404, 422, 504 |
+| POST | `/hr/accounts/search`, `/hr/group/accounts/search` | List, numbered. A POST, because the text holds names | `account:read`, `account_setup:read` | 200 | 401, 403, 404, 422, 504 |
 | POST | `/hr/accounts`, `/hr/group/accounts` | Add a person; the answer holds the link token once | `account:write`, `account_setup:write` | 201 | 401, 403, 404, 409, 422, 429, 503 |
 | GET | `/hr/accounts/{id}`, `/hr/group/accounts/{id}` | One person | read | 200 | 401, 403, 404 |
 | PATCH | the same | Change name and email. A sent email counts in the limit of adding | write | 200 | 401, 403, 404, 409, 422, 429, 503 |
@@ -68,7 +85,6 @@ A change that gives or takes rights in the Group mode needs a reason code (BR18)
 - A new person in the Group mode needs a Jabatan or a Group role, else 422 at `roles`. The same Company twice is 422 too.
 - `name_from_employee` says that the name comes from the Employee, so it cannot change here. In the Company mode it speaks of an Employee of this Company only (BR17).
 - In the Company mode, an Employee of another Company counts as access beyond this Company: 403 for each change, link, and end of sessions (AB6).
-- The cursor of the list holds the id of the last Account and no name (FS11).
 - The detail in the Group mode shows active Companies. A Jabatan in an inactive one stays stored.
 
 The operations for links, sessions, and the second factor exist (`../auth/api.md`).

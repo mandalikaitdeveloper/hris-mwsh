@@ -2,6 +2,7 @@ import type { components } from "@hris/api-client";
 import { type Api, unwrap } from "@hris/web-core/server";
 import type { CompanyContext } from "#/features/organization/organization.schema";
 import { env } from "#/server/env";
+import { csvFile, toPrint } from "#/server/report";
 import type {
     ChangePersonBody,
     GiveGroupRoleBody,
@@ -9,12 +10,11 @@ import type {
     NewPerson,
     NewPersonForm,
     PeopleQuery,
+    PeopleReport,
     Removal,
 } from "./account.schema";
 
 type Schemas = components["schemas"];
-
-const PAGE_SIZE = 20;
 
 /** Only the fields that the screens use reach the browser (FD02). `role_name` is the Jabatan, or the Group role. */
 type AnyRow = Omit<Schemas["AccountRowDTO"], "role_name">;
@@ -64,11 +64,16 @@ export function ownPeople(api: Api, { companyId }: CompanyContext) {
     const header = { "X-Company-Id": companyId };
     const at = (id: string) => ({ header, path: { id } });
     return {
-        search: async (search: Omit<PeopleQuery, "company_id">) => {
-            const body = { ...search, limit: PAGE_SIZE };
+        search: async (body: Omit<PeopleQuery, "company_id">) => {
             const page = unwrap(await api.POST("/hr/accounts/search", { params: { header }, body }));
-            return { items: page.items.map((row) => toRow(row, row.role_name)), next_cursor: page.next_cursor };
+            return { items: page.items.map((row) => toRow(row, row.role_name)), total: page.total };
         },
+        exportCsv: async (body: Omit<PeopleReport, "company_id">) => {
+            const file = await api.POST("/hr/accounts/export", { params: { header }, body, parseAs: "arrayBuffer" });
+            return csvFile(unwrap(file));
+        },
+        print: async (body: Omit<PeopleReport, "company_id">) =>
+            toPrint(unwrap(await api.POST("/hr/accounts/print", { params: { header }, body }))),
         read: async (id: string): Promise<Person> => {
             const answer = unwrap(await api.GET("/hr/accounts/{id}", { params: at(id) }));
             // The contract does not say it in the type: an Employee without a Jabatan has none.
@@ -104,11 +109,13 @@ export function everyPerson(api: Api) {
     const at = (id: string) => ({ path: { id } });
     const inCompany = (id: string, company_id: string) => ({ path: { id, company_id } });
     return {
-        search: async (search: PeopleQuery) => {
-            const body = { ...search, limit: PAGE_SIZE };
+        search: async (body: PeopleQuery) => {
             const page = unwrap(await api.POST("/hr/group/accounts/search", { body }));
-            return { items: page.items.map((row) => toRow(row, row.group_role_name)), next_cursor: page.next_cursor };
+            return { items: page.items.map((row) => toRow(row, row.group_role_name)), total: page.total };
         },
+        exportCsv: async (body: PeopleReport) =>
+            csvFile(unwrap(await api.POST("/hr/group/accounts/export", { body, parseAs: "arrayBuffer" }))),
+        print: async (body: PeopleReport) => toPrint(unwrap(await api.POST("/hr/group/accounts/print", { body }))),
         read: async (id: string): Promise<Person> => {
             const answer = unwrap(await api.GET("/hr/group/accounts/{id}", { params: at(id) }));
             // The contract does not say it in the type: most people have no Group role.

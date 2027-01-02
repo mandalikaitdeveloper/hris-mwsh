@@ -1,4 +1,4 @@
-// Package pagination builds keyset pages over (sort column, id) (D05, D10).
+// Package pagination builds keyset pages and numbered pages over (sort column, id) (D05, D10).
 package pagination
 
 import (
@@ -112,9 +112,9 @@ func decode(raw string, kind Kind) (any, error) {
 // Finish adds the cursor condition, the order, and the limit to a query that ends in a WHERE clause.
 // It reads one row more than the page to know whether a next page exists.
 func Finish(sql string, args pgx.NamedArgs, sort Sort, seek Seek, limit int) string {
-	compare, direction := ">", "ASC"
+	compare := ">"
 	if sort.Desc {
-		compare, direction = "<", "DESC"
+		compare = "<"
 	}
 	var b strings.Builder
 	b.WriteString(sql)
@@ -123,12 +123,11 @@ func Finish(sql string, args pgx.NamedArgs, sort Sort, seek Seek, limit int) str
 		b.WriteString(" AND (" + sort.Column.SQL + ", id) " + compare + " (@seek_value, @seek_id)")
 		args["seek_value"], args["seek_id"] = seek.value, seek.id
 	}
-	b.WriteString(" ORDER BY " + sort.Column.SQL + " " + direction + ", id " + direction + " LIMIT @limit")
 	args["limit"] = limit + 1
-	return b.String()
+	return Ordered(b.String(), sort) + " LIMIT @limit"
 }
 
-// CursorPage is the body of every list answer.
+// CursorPage is the body of a list without a total. NumberedPage serves a list with page numbers (ADR 0028).
 type CursorPage[T any] struct {
 	Items      []T     `json:"items" nullable:"false"`
 	NextCursor *string `json:"next_cursor" doc:"Opaque. Null on the last page"`

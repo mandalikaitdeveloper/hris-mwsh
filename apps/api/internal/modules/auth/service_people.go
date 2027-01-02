@@ -32,69 +32,86 @@ func HolderNames(ctx context.Context, tx pgx.Tx, accountIDs []uuid.UUID) (map[uu
 	return names, nil
 }
 
-// SearchAccounts returns one page of the people with a Jabatan in the Company of the caller (BR17). Errors: errBadCursor.
-func (s *Service) SearchAccounts(ctx context.Context, caller actor.Actor, in AccountSearch) (pagination.CursorPage[AccountRowDTO], error) {
+// SearchAccounts returns one page of the people with a Jabatan in the Company of the caller (BR17).
+func (s *Service) SearchAccounts(ctx context.Context, caller actor.Actor, in AccountSearch) (pagination.NumberedPage[AccountRowDTO], error) {
 	var rows []personRow
+	var total int
 	var roles map[uuid.UUID]organization.HeldRole
 	err := db.ListRead(ctx, s.pool, caller.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
-		ids, err := s.rights.AccountsWithRole(ctx, tx, caller.CompanyID)
+		scope, err := s.companyScope(ctx, tx, caller.CompanyID)
 		if err != nil {
 			return err
 		}
-		if rows, err = listPeople(ctx, tx, in, peopleFilter{limited: true, ids: ids}); err != nil {
+		if rows, total, err = listPeople(ctx, tx, scope, in); err != nil {
 			return err
 		}
 		roles, err = s.rights.CompanyRolesOf(ctx, tx, caller.CompanyID, idsOf(rows))
 		return err
 	})
 	if err != nil {
-		return pagination.CursorPage[AccountRowDTO]{}, err
+		return pagination.NumberedPage[AccountRowDTO]{}, err
 	}
-	return pagination.Page(rows, in.Limit, byDisplayName, cursorOf, func(row personRow) AccountRowDTO {
+	return pagination.Numbered(rows, total, numberOf(in), func(row personRow) AccountRowDTO {
 		out := AccountRowDTO{ID: row.ID, Name: row.DisplayName, Username: row.Username, AccessState: stateOf(row.Status, row.HasPassword)}
 		if role, held := roles[row.ID]; held {
 			out.RoleName = &role.Name
 		}
 		return out
-	})
+	}), nil
 }
 
 // SearchGroupAccounts returns one page of all people, or of the ones with a Jabatan in one active Company. Errors:
-// errBadCursor, organization.ErrCompanyNotFound.
-func (s *Service) SearchGroupAccounts(ctx context.Context, in GroupAccountSearch) (pagination.CursorPage[GroupAccountRowDTO], error) {
-	shown := uuid.Nil()
-	if in.CompanyID != nil {
-		shown = *in.CompanyID
-	}
+// organization.ErrCompanyNotFound.
+func (s *Service) SearchGroupAccounts(ctx context.Context, in GroupAccountSearch) (pagination.NumberedPage[GroupAccountRowDTO], error) {
 	var rows []personRow
+	var total int
 	var roles map[uuid.UUID]organization.HeldGroupRole
-	err := db.ListRead(ctx, s.pool, shown, func(ctx context.Context, tx pgx.Tx) (err error) {
-		var filter peopleFilter
-		if in.CompanyID != nil {
-			if err := s.requireActiveCompany(ctx, tx, shown); err != nil {
-				return err
-			}
-			filter.limited = true
-			if filter.ids, err = s.rights.AccountsWithRole(ctx, tx, shown); err != nil {
-				return err
-			}
+	err := db.ListRead(ctx, s.pool, shownCompany(in.CompanyID), func(ctx context.Context, tx pgx.Tx) error {
+		scope, err := s.groupScope(ctx, tx, in.CompanyID)
+		if err != nil {
+			return err
 		}
-		if rows, err = listPeople(ctx, tx, in.AccountSearch, filter); err != nil {
+		if rows, total, err = listPeople(ctx, tx, scope, in.AccountSearch); err != nil {
 			return err
 		}
 		roles, err = s.rights.GroupRolesOf(ctx, tx, idsOf(rows))
 		return err
 	})
 	if err != nil {
-		return pagination.CursorPage[GroupAccountRowDTO]{}, err
+		return pagination.NumberedPage[GroupAccountRowDTO]{}, err
 	}
-	return pagination.Page(rows, in.Limit, byDisplayName, cursorOf, func(row personRow) GroupAccountRowDTO {
+	return pagination.Numbered(rows, total, numberOf(in.AccountSearch), func(row personRow) GroupAccountRowDTO {
 		out := GroupAccountRowDTO{ID: row.ID, Name: row.DisplayName, Username: row.Username, AccessState: stateOf(row.Status, row.HasPassword)}
 		if role, held := roles[row.ID]; held {
 			out.GroupRoleName = &role.Name
 		}
 		return out
-	})
+	}), nil
+}
+
+// companyScope holds the people with a Jabatan in the Company. The transaction shows that Company.
+func (s *Service) companyScope(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (peopleScope, error) {
+	ids, err := s.rights.AccountsWithRole(ctx, tx, companyID)
+	return peopleScope{limited: true, ids: ids}, err
+}
+
+// groupScope holds everybody, or the people of one active Company. The transaction shows shownCompany.
+// Errors: organization.ErrCompanyNotFound.
+func (s *Service) groupScope(ctx context.Context, tx pgx.Tx, companyID *uuid.UUID) (peopleScope, error) {
+	if companyID == nil {
+		return peopleScope{}, nil
+	}
+	if err := s.requireActiveCompany(ctx, tx, *companyID); err != nil {
+		return peopleScope{}, err
+	}
+	return s.companyScope(ctx, tx, *companyID)
+}
+
+func shownCompany(companyID *uuid.UUID) uuid.UUID {
+	if companyID == nil {
+		return uuid.Nil()
+	}
+	return *companyID
 }
 
 func (s *Service) requireActiveCompany(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
