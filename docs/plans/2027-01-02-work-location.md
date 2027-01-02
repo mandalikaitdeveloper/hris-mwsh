@@ -130,7 +130,7 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
 ## Execution Context
 
 - Execution mode: 1 (full execution). Design and plan approved by the user on 2027-01-02, with every ASSUMPTION row. Changed design and plan
-  (T15, T16, T4, T5, T12, T13): `PENDING`
+  (T15, T16, T4, T5, T12, T13): approved by the user on 2027-01-02, after a summary of the changes ("Kerjakan hingga ARC roles")
 - Push: the plan branch after each finished stage (user), so that another machine can continue
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5-6
 - Transport: orca
@@ -146,7 +146,8 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
 - UAT: runs (live Orca browser, Claude Haiku, effort high, desktop)
 - Team mode: solo
 - Positions: the owner holds each one. The first machine stopped after T1, T2, and T3. A second machine does the
-  change of the design, T15, and T4 to T7 with their gates, then stops (user, 2027-01-02)
+  change of the design, T15, and T4 to T7 with their gates, and pushes the Contract SHA. After it, the
+  first machine does T8 (`be`), and the second machine does `fe-map` and `fe` (T9 to T13, T16) (user, 2027-01-02)
 - Hand-off after T3: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
   - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.

@@ -124,6 +124,9 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Help of Telepon | "Nomor tempat kerja, bukan nomor pribadi." | always |
 | Provinces not loaded | "Daftar provinsi tidak dapat dimuat." · [Coba Lagi] | the read failed |
 | Loaded rows | "50 Lokasi dimuat" | below the table |
+| First load | no visible text: the skeleton of the shared table with the name "Memuat data"; the filter row stays usable | before the first answer |
+| First load failed | the general text of the error (`errorText`) · [Coba Lagi], above the table | the first read or a new filter failed |
+| No read right | "Anda tidak memiliki akses ke halaman ini" and the general text of the error: the page of `RouteError`, without "Coba Lagi" | 403; the menu also hides "Lokasi" |
 | Next page | "Memuat..."; "Muat Lagi" | while it loads; the button: on keyboard focus |
 | Next page failed | "Lokasi berikutnya tidak dapat dimuat." · [Coba Lagi] | the loaded rows stay |
 | Search button | "Cari di Peta"; while it runs "Mencari..." | with an address |
