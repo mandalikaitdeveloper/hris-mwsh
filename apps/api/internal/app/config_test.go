@@ -34,6 +34,10 @@ func validEnvironment(t *testing.T) {
 		"RATE_LIMIT_KEY":     keyOf(48, 'l'),
 		"WEB_SERVER_SECRET":  strings.Repeat("w", 32),
 
+		"EMPLOYEE_SEALED_KEYS":        "3:" + keyOf(32, 'c') + ",4:" + keyOf(32, 'd'),
+		"EMPLOYEE_SEALED_KEY_CURRENT": "4",
+		"EMPLOYEE_DIGEST_KEY":         keyOf(32, 'e'),
+
 		"FILE_STORAGE_ENDPOINT":   "",
 		"FILE_STORAGE_REGION":     "",
 		"FILE_STORAGE_BUCKET":     "",
@@ -61,6 +65,50 @@ func TestAValidEnvironmentGivesTheDefaultsAndTheKeys(t *testing.T) {
 	at := sealed.Place{Table: "t", Column: "c", ID: "i"}
 	value := config.Sealed.Seal([]byte("rahasia"), at)
 	require.Equal(t, byte(2), value[0], "the current key number seals")
+
+	value = config.EmployeeSealed.Seal([]byte("rahasia"), at)
+	require.Equal(t, byte(4), value[0], "the box of the employee data has its own keys")
+	_, err = config.Sealed.Open(value, at)
+	require.ErrorIs(t, err, sealed.ErrNotOpened)
+
+	want, err := sealed.NewDigester([]byte(strings.Repeat("e", 32)))
+	require.NoError(t, err)
+	number := sealed.Number{Kind: "nik", Value: "0000000000000001"}
+	require.Equal(t, want.Digest(number), config.EmployeeDigester.Digest(number))
+}
+
+// One leaked key must not open the data of another purpose.
+func TestAKeyOfTheEmployeeDataIsNotUsedTwice(t *testing.T) {
+	const box, digest = "EMPLOYEE_SEALED_KEYS", "EMPLOYEE_DIGEST_KEY"
+	for _, test := range []struct {
+		name, variable, value, other string
+	}{
+		{"the box repeats the current key of the other box", box, "4:" + keyOf(32, 'b'), "SEALED_KEYS"},
+		{"the box repeats an old key of the other box", box, "3:" + keyOf(32, 'a') + ",4:" + keyOf(32, 'd'), "SEALED_KEYS"},
+		{"the box repeats the recovery key", box, "4:" + keyOf(32, 'r'), "RECOVERY_CODE_KEY"},
+		{"the box repeats the digest key", box, "4:" + keyOf(32, 'e'), digest},
+		{"the digest repeats a key of the other box", digest, keyOf(32, 'a'), "SEALED_KEYS"},
+		{"the digest repeats the recovery key", digest, keyOf(32, 'r'), "RECOVERY_CODE_KEY"},
+		{"the digest repeats the rate limit key", digest, keyOf(48, 'l'), "RATE_LIMIT_KEY"},
+		{"the digest repeats a key of its box", digest, keyOf(32, 'c'), box},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			validEnvironment(t)
+			t.Setenv(test.variable, test.value)
+
+			_, err := app.LoadConfig()
+
+			require.Error(t, err)
+			require.Regexp(t, "(?m)^"+test.variable+" repeats a key of "+test.other+"$", err.Error())
+			for entry := range strings.SplitSeq(test.value, ",") {
+				_, key, numbered := strings.Cut(entry, ":")
+				if !numbered {
+					key = entry
+				}
+				require.NotContains(t, err.Error(), key)
+			}
+		})
+	}
 }
 
 func TestOptionalVariablesOverrideTheDefaults(t *testing.T) {
@@ -102,6 +150,15 @@ func TestAMissingOrBadVariableStopsTheStartAndNamesItOnly(t *testing.T) {
 		{"a recovery key that is not base64", "RECOVERY_CODE_KEY", "bukan-base64!!"},
 		{"no rate limit key", "RATE_LIMIT_KEY", ""},
 		{"a short rate limit key", "RATE_LIMIT_KEY", short},
+		{"no employee keys", "EMPLOYEE_SEALED_KEYS", ""},
+		{"a short employee key", "EMPLOYEE_SEALED_KEYS", "4:" + short},
+		{"an employee key without a number", "EMPLOYEE_SEALED_KEYS", keyOf(32, 'z')},
+		{"no current employee key number", "EMPLOYEE_SEALED_KEY_CURRENT", ""},
+		{"a current employee key number that is no number", "EMPLOYEE_SEALED_KEY_CURRENT", "dua-puluh"},
+		{"a current employee key number without a key", "EMPLOYEE_SEALED_KEY_CURRENT", "77"},
+		{"no digest key", "EMPLOYEE_DIGEST_KEY", ""},
+		{"a short digest key", "EMPLOYEE_DIGEST_KEY", short},
+		{"a digest key that is not base64", "EMPLOYEE_DIGEST_KEY", "bukan-base64!!"},
 		{"no web server secret", "WEB_SERVER_SECRET", ""},
 		{"a short web server secret", "WEB_SERVER_SECRET", strings.Repeat("q", 31)},
 		{"a pool size of zero", "DB_MAX_CONNS", "0"},
@@ -129,6 +186,7 @@ func TestEveryMissingVariableIsNamedAtOnce(t *testing.T) {
 	validEnvironment(t)
 	names := []string{
 		"DATABASE_URL", "REDIS_URL", "SEALED_KEYS", "SEALED_KEY_CURRENT", "RECOVERY_CODE_KEY", "RATE_LIMIT_KEY", "WEB_SERVER_SECRET",
+		"EMPLOYEE_SEALED_KEYS", "EMPLOYEE_SEALED_KEY_CURRENT", "EMPLOYEE_DIGEST_KEY",
 	}
 	for _, name := range names {
 		t.Setenv(name, "")
