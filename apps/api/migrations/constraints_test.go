@@ -189,7 +189,6 @@ func TestStatusesAndEmployeeData(t *testing.T) {
 		requireViolation(t, phone("bad", bad), "employees_phone_ck")
 	}
 	requireViolation(t, phone("0007", nil), "employees_company_id_number_uq")
-	requireViolation(t, run(t, kit, `UPDATE employees SET status = 'gone'`), "employees_status_ck")
 	requireViolation(t, run(t, kit, `UPDATE companies SET status = 'gone'`), "companies_status_ck")
 	newAccount(t, kit, "sri")
 	requireViolation(t, run(t, kit, `UPDATE accounts SET status = 'gone'`), "accounts_status_ck")

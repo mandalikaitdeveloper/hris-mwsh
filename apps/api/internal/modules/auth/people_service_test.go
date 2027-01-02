@@ -28,7 +28,7 @@ import (
 func peopleService(pool *pgxpool.Pool) *auth.Service {
 	companies := company.New(company.Deps{Pool: pool})
 	return auth.New(auth.Deps{
-		Pool: pool, Companies: companies, Employees: employee.New(),
+		Pool: pool, Companies: companies, EmployeeFacts: employee.FactsOf,
 		Organization: organization.New(organization.Deps{Pool: pool, Companies: companies}),
 		Locations:    location.New(location.Deps{}),
 	})
@@ -211,7 +211,7 @@ func TestTheStatementsOfAReportOfPeopleDoNotGrowWithTheRows(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, cache.Close()) })
 	companies := company.New(company.Deps{Pool: a.App})
 	svc := auth.New(auth.Deps{
-		Pool: a.App, Companies: companies, Employees: employee.New(),
+		Pool: a.App, Companies: companies, EmployeeFacts: employee.FactsOf,
 		Organization: organization.New(organization.Deps{Pool: a.App, Companies: companies}),
 		Reports:      report.NewMaker(a.App, ratelimit.New(cache, []byte(uuid.NewV7().String()))),
 	})

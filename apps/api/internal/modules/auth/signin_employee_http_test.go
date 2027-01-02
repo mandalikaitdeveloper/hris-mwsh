@@ -73,7 +73,7 @@ func TestEveryRefusalHasTheSameAnswer(t *testing.T) {
 	noPassword := newPerson(t, a)
 	run(t, a.DB, `UPDATE accounts SET password_hash = NULL WHERE id = $1`, noPassword.accountID)
 	leftEmployee := newPerson(t, a)
-	run(t, a.DB, `UPDATE employees SET status = 'inactive' WHERE id = $1`, leftEmployee.employeeID)
+	a.EndEmployment(t, leftEmployee.employeeID)
 	closedCompany := newPerson(t, a)
 	run(t, a.DB, `UPDATE companies SET status = 'inactive' WHERE id = $1`, closedCompany.companyID)
 	// An HR Account without an Employee (AC15).

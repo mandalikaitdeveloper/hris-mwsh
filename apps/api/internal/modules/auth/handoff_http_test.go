@@ -141,11 +141,12 @@ func TestAKeyDiesWithItsSessionAndWithTheRightToTheOtherApp(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
 	for name, change := range map[string]string{
-		"signed out":        `UPDATE sessions SET revoked_at = now() WHERE account_id = $1`,
-		"idle too long":     `UPDATE sessions SET last_seen_at = now() - interval '31 minutes' WHERE account_id = $1`,
-		"past its end":      `UPDATE sessions SET expires_at = created_at + interval '1 microsecond' WHERE account_id = $1`,
-		"account closed":    `UPDATE accounts SET status = 'closed' WHERE id = $1`,
-		"employee inactive": `UPDATE employees SET status = 'inactive' WHERE id = (SELECT employee_id FROM account_employees WHERE account_id = $1)`,
+		"signed out":     `UPDATE sessions SET revoked_at = now() WHERE account_id = $1`,
+		"idle too long":  `UPDATE sessions SET last_seen_at = now() - interval '31 minutes' WHERE account_id = $1`,
+		"past its end":   `UPDATE sessions SET expires_at = created_at + interval '1 microsecond' WHERE account_id = $1`,
+		"account closed": `UPDATE accounts SET status = 'closed' WHERE id = $1`,
+		"employee inactive": `UPDATE employee_periods SET last_day = '2020-01-31', end_reason = 'resigned', ends_at = now()
+			WHERE employee_id = (SELECT employee_id FROM account_employees WHERE account_id = $1)`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := newHRPerson(t, a)
@@ -328,7 +329,7 @@ func TestAnAccountWithoutTheOtherAppGetsNoKey(t *testing.T) {
 
 	inactive := newHRPerson(t, a)
 	session := enroll(t, a, inactive).session.Token
-	run(t, a.DB, `UPDATE employees SET status = 'inactive' WHERE id = $1`, inactive.employeeID)
+	a.EndEmployment(t, inactive.employeeID)
 	testkit.RequireError(t, askKey(t, a, hrHandoffPath, session), http.StatusForbidden, apierror.CodePermissionDenied)
 
 	require.Zero(t, a.Count(t, `SELECT count(*) FROM handoff_keys`))

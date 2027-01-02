@@ -11,40 +11,31 @@ import (
 	"uuid"
 )
 
-const getEmployee = `-- name: GetEmployee :one
-SELECT id, name, status FROM employees WHERE company_id = $1 AND id = $2
+const getEmployeeFacts = `-- name: GetEmployeeFacts :one
+SELECT e.name, e.phone, EXISTS (
+    SELECT 1 FROM employee_periods p
+    WHERE p.company_id = e.company_id AND p.employee_id = e.id
+        AND p.starts_at <= statement_timestamp() AND (p.ends_at IS NULL OR p.ends_at > statement_timestamp())
+) AS works_now
+FROM employees e
+WHERE e.company_id = $1 AND e.id = $2
 `
 
-type GetEmployeeParams struct {
+type GetEmployeeFactsParams struct {
 	CompanyID uuid.UUID
 	ID        uuid.UUID
 }
 
-type GetEmployeeRow struct {
-	ID     uuid.UUID
-	Name   string
-	Status string
+type GetEmployeeFactsRow struct {
+	Name     string
+	Phone    *string
+	WorksNow bool
 }
 
-func (q *Queries) GetEmployee(ctx context.Context, arg GetEmployeeParams) (GetEmployeeRow, error) {
-	row := q.db.QueryRow(ctx, getEmployee, arg.CompanyID, arg.ID)
-	var i GetEmployeeRow
-	err := row.Scan(&i.ID, &i.Name, &i.Status)
+// The instants decide, so no request looks for a zone (ADR 0031).
+func (q *Queries) GetEmployeeFacts(ctx context.Context, arg GetEmployeeFactsParams) (GetEmployeeFactsRow, error) {
+	row := q.db.QueryRow(ctx, getEmployeeFacts, arg.CompanyID, arg.ID)
+	var i GetEmployeeFactsRow
+	err := row.Scan(&i.Name, &i.Phone, &i.WorksNow)
 	return i, err
-}
-
-const getEmployeePhone = `-- name: GetEmployeePhone :one
-SELECT phone FROM employees WHERE company_id = $1 AND id = $2
-`
-
-type GetEmployeePhoneParams struct {
-	CompanyID uuid.UUID
-	ID        uuid.UUID
-}
-
-func (q *Queries) GetEmployeePhone(ctx context.Context, arg GetEmployeePhoneParams) (*string, error) {
-	row := q.db.QueryRow(ctx, getEmployeePhone, arg.CompanyID, arg.ID)
-	var phone *string
-	err := row.Scan(&phone)
-	return phone, err
 }

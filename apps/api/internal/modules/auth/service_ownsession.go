@@ -114,7 +114,7 @@ func (s *Service) nameToShow(ctx context.Context, own ownAccount) (string, error
 	if own.bound != nil {
 		var name string
 		err := db.InCompany(ctx, s.pool, own.bound.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
-			person, err := s.employees.Get(ctx, tx, own.bound.CompanyID, own.bound.EmployeeID)
+			person, err := s.employeeFacts(ctx, tx, own.bound.CompanyID, own.bound.EmployeeID)
 			name = person.Name
 			return err
 		})

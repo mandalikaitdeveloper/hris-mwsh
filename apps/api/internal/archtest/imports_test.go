@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -37,6 +38,9 @@ func TestImportsFollowTheLayers(t *testing.T) {
 			}
 			if reason := forbidden(filepath.ToSlash(path), target); reason != "" {
 				found = append(found, path+" imports "+target+": "+reason)
+			}
+			if to := wrongDirection(filepath.ToSlash(path), target); to != "" {
+				found = append(found, path+" imports the module "+to+" against the direction")
 			}
 		}
 		return nil
@@ -71,6 +75,40 @@ func forbidden(path, target string) string {
 		}
 	}
 	return ""
+}
+
+// allowedModules is the direction of the modules: each one imports only these (ADR 0031). employee stands on top, and auth
+// never imports it back: internal/app passes one function.
+var allowedModules = map[string][]string{
+	"company":      {},
+	"location":     {"company"},
+	"organization": {"company"},
+	"auth":         {"company", "location", "organization"},
+	"employee":     {"auth", "company", "location", "organization"},
+}
+
+// wrongDirection names the module that the file must not import, or "".
+func wrongDirection(path, target string) string {
+	file, inModules := strings.CutPrefix(path, "../modules/")
+	module, isModule := strings.CutPrefix(target, modules)
+	if !inModules || !isModule {
+		return ""
+	}
+	from, _, _ := strings.Cut(file, "/")
+	to, _, _ := strings.Cut(module, "/")
+	if to == from || slices.Contains(allowedModules[from], to) {
+		return ""
+	}
+	return to
+}
+
+func TestTheModulesDependInOneDirection(t *testing.T) {
+	require.Equal(t, "employee", wrongDirection("../modules/auth/service.go", modules+"employee"))
+	require.Equal(t, "auth", wrongDirection("../modules/organization/service.go", modules+"auth"))
+	require.Equal(t, "company", wrongDirection("../modules/new/service.go", modules+"company"), "a new module takes its place in the map first")
+	require.Empty(t, wrongDirection("../modules/employee/module.go", modules+"auth"))
+	require.Empty(t, wrongDirection("../modules/auth/repository.go", modules+"auth/internal/store"))
+	require.Empty(t, wrongDirection("../app/app.go", modules+"employee"))
 }
 
 func TestThePlatformAndTheModulesKeepTheirDirection(t *testing.T) {

@@ -31,7 +31,8 @@ func (q *Queries) ConfirmFactor(ctx context.Context, arg ConfirmFactorParams) (i
 }
 
 const countActiveAccounts = `-- name: CountActiveAccounts :one
-SELECT count(*) FROM accounts WHERE id = ANY($1::uuid[]) AND status = 'active'
+SELECT count(*) FROM accounts a WHERE a.id = ANY($1::uuid[])
+    AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 `
 
 func (q *Queries) CountActiveAccounts(ctx context.Context, ids []uuid.UUID) (int64, error) {
@@ -58,6 +59,18 @@ func (q *Queries) CountChallengeAttempt(ctx context.Context, arg CountChallengeA
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const countStayingAccounts = `-- name: CountStayingAccounts :one
+SELECT count(*) FROM accounts WHERE id = ANY($1::uuid[]) AND status = 'active' AND closes_at IS NULL
+`
+
+// A planned close counts as gone: later, nobody asks again whether another holder is left (BR28).
+func (q *Queries) CountStayingAccounts(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countStayingAccounts, ids)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const deleteAccountChallenges = `-- name: DeleteAccountChallenges :exec
@@ -258,7 +271,8 @@ func (q *Queries) DeleteTrustedDevice(ctx context.Context, arg DeleteTrustedDevi
 
 const getAccountForHR = `-- name: GetAccountForHR :one
 
-SELECT id, username, email, display_name, status, (password_hash IS NOT NULL)::boolean AS has_password, version
+SELECT id, username, email, display_name, (password_hash IS NOT NULL)::boolean AS has_password, version,
+    (status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))::boolean AS active
 FROM accounts WHERE id = $1
 `
 
@@ -267,9 +281,9 @@ type GetAccountForHRRow struct {
 	Username    string
 	Email       *string
 	DisplayName string
-	Status      string
 	HasPassword bool
 	Version     int32
+	Active      bool
 }
 
 // The people of the HR app
@@ -281,11 +295,27 @@ func (q *Queries) GetAccountForHR(ctx context.Context, id uuid.UUID) (GetAccount
 		&i.Username,
 		&i.Email,
 		&i.DisplayName,
-		&i.Status,
 		&i.HasPassword,
 		&i.Version,
+		&i.Active,
 	)
 	return i, err
+}
+
+const getAccountOfEmployee = `-- name: GetAccountOfEmployee :one
+SELECT account_id FROM account_employees WHERE company_id = $1 AND employee_id = $2
+`
+
+type GetAccountOfEmployeeParams struct {
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+func (q *Queries) GetAccountOfEmployee(ctx context.Context, arg GetAccountOfEmployeeParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getAccountOfEmployee, arg.CompanyID, arg.EmployeeID)
+	var account_id uuid.UUID
+	err := row.Scan(&account_id)
+	return account_id, err
 }
 
 const getAccountProfile = `-- name: GetAccountProfile :one
@@ -364,9 +394,10 @@ func (q *Queries) GetHandoffKey(ctx context.Context, arg GetHandoffKeyParams) (G
 }
 
 const getLiveSession = `-- name: GetLiveSession :one
+
 SELECT s.id, s.account_id
 FROM sessions s
-JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+JOIN accounts a ON a.id = s.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 WHERE s.token_hash = $1
   AND s.audience = $2
   AND s.revoked_at IS NULL
@@ -385,6 +416,8 @@ type GetLiveSessionRow struct {
 	AccountID uuid.UUID
 }
 
+// An Account is open while its status is active and closes_at has not come: the job that closes it may run later
+// (ADR 0031). Each statement that opens something asks for both.
 // A closed Account matches nothing. The database compares both ends; only an employee session has no fixed one (BR7).
 func (q *Queries) GetLiveSession(ctx context.Context, arg GetLiveSessionParams) (GetLiveSessionRow, error) {
 	row := q.db.QueryRow(ctx, getLiveSession, arg.TokenHash, arg.Audience, arg.IdleMinutes)
@@ -426,7 +459,7 @@ const getRedeemableAccessLink = `-- name: GetRedeemableAccessLink :one
 SELECT l.id, l.account_id, l.rights,
     EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
 FROM access_links l
-JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
+JOIN accounts a ON a.id = l.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 WHERE l.token_hash = $1 AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now()
 `
 
@@ -493,7 +526,7 @@ func (q *Queries) GetSessionEnds(ctx context.Context, arg GetSessionEndsParams) 
 const getSessionToSignOut = `-- name: GetSessionToSignOut :one
 SELECT s.id, s.account_id, s.audience
 FROM sessions s
-JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+JOIN accounts a ON a.id = s.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 WHERE s.token_hash = $1
   AND s.revoked_at IS NULL
   AND (s.expires_at IS NULL OR s.expires_at > now())
@@ -522,7 +555,9 @@ func (q *Queries) GetSessionToSignOut(ctx context.Context, arg GetSessionToSignO
 }
 
 const getSignInAccount = `-- name: GetSignInAccount :one
-SELECT id, password_hash, status FROM accounts
+SELECT id, password_hash,
+    (status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))::boolean AS active
+FROM accounts
 WHERE username = $1::text OR email = $2::text
 `
 
@@ -534,14 +569,14 @@ type GetSignInAccountParams struct {
 type GetSignInAccountRow struct {
 	ID           uuid.UUID
 	PasswordHash *string
-	Status       string
+	Active       bool
 }
 
 // A name is one of the two or neither. Neither still runs, so an unknown name costs the same as a known one.
 func (q *Queries) GetSignInAccount(ctx context.Context, arg GetSignInAccountParams) (GetSignInAccountRow, error) {
 	row := q.db.QueryRow(ctx, getSignInAccount, arg.Username, arg.Email)
 	var i GetSignInAccountRow
-	err := row.Scan(&i.ID, &i.PasswordHash, &i.Status)
+	err := row.Scan(&i.ID, &i.PasswordHash, &i.Active)
 	return i, err
 }
 
@@ -593,6 +628,23 @@ func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) er
 		arg.Email,
 		arg.DisplayName,
 	)
+	return err
+}
+
+const insertAccountEmployee = `-- name: InsertAccountEmployee :exec
+
+INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)
+`
+
+type InsertAccountEmployeeParams struct {
+	AccountID  uuid.UUID
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+// The Account of an Employee. Each change runs under the lock of the row.
+func (q *Queries) InsertAccountEmployee(ctx context.Context, arg InsertAccountEmployeeParams) error {
+	_, err := q.db.Exec(ctx, insertAccountEmployee, arg.AccountID, arg.CompanyID, arg.EmployeeID)
 	return err
 }
 
@@ -778,6 +830,52 @@ func (q *Queries) ListAccountNames(ctx context.Context, ids []uuid.UUID) ([]List
 	return items, nil
 }
 
+const listAccountsOfEmployees = `-- name: ListAccountsOfEmployees :many
+SELECT b.employee_id, a.id, a.username, (a.password_hash IS NOT NULL)::boolean AS has_password,
+    (a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp()))::boolean AS active
+FROM account_employees b JOIN accounts a ON a.id = b.account_id
+WHERE b.company_id = $1 AND b.employee_id = ANY($2::uuid[])
+`
+
+type ListAccountsOfEmployeesParams struct {
+	CompanyID   uuid.UUID
+	EmployeeIds []uuid.UUID
+}
+
+type ListAccountsOfEmployeesRow struct {
+	EmployeeID  uuid.UUID
+	ID          uuid.UUID
+	Username    string
+	HasPassword bool
+	Active      bool
+}
+
+func (q *Queries) ListAccountsOfEmployees(ctx context.Context, arg ListAccountsOfEmployeesParams) ([]ListAccountsOfEmployeesRow, error) {
+	rows, err := q.db.Query(ctx, listAccountsOfEmployees, arg.CompanyID, arg.EmployeeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAccountsOfEmployeesRow
+	for rows.Next() {
+		var i ListAccountsOfEmployeesRow
+		if err := rows.Scan(
+			&i.EmployeeID,
+			&i.ID,
+			&i.Username,
+			&i.HasPassword,
+			&i.Active,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrustedDevices = `-- name: ListTrustedDevices :many
 SELECT id, label, created_at, last_used_at, expires_at FROM trusted_devices
 WHERE account_id = $1 AND expires_at > now()
@@ -848,20 +946,30 @@ func (q *Queries) ListUsernames(ctx context.Context) ([]string, error) {
 }
 
 const lockAccount = `-- name: LockAccount :one
-SELECT password_hash, status, version FROM accounts WHERE id = $1 FOR NO KEY UPDATE
+SELECT password_hash, version, (status = 'closed')::boolean AS closed, (closes_at IS NOT NULL)::boolean AS closing,
+    (status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))::boolean AS active
+FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 `
 
 type LockAccountRow struct {
 	PasswordHash *string
-	Status       string
 	Version      int32
+	Closed       bool
+	Closing      bool
+	Active       bool
 }
 
 // The Account row comes before its sessions (N2). A change that ran first is seen here.
 func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (LockAccountRow, error) {
 	row := q.db.QueryRow(ctx, lockAccount, id)
 	var i LockAccountRow
-	err := row.Scan(&i.PasswordHash, &i.Status, &i.Version)
+	err := row.Scan(
+		&i.PasswordHash,
+		&i.Version,
+		&i.Closed,
+		&i.Closing,
+		&i.Active,
+	)
 	return i, err
 }
 
@@ -928,6 +1036,24 @@ func (q *Queries) RaiseAccountVersion(ctx context.Context, arg RaiseAccountVersi
 	var version int32
 	err := row.Scan(&version)
 	return version, err
+}
+
+const renameAccount = `-- name: RenameAccount :execrows
+UPDATE accounts SET display_name = $1, version = version + 1, updated_at = now()
+WHERE id = $2 AND display_name <> $1
+`
+
+type RenameAccountParams struct {
+	DisplayName string
+	ID          uuid.UUID
+}
+
+func (q *Queries) RenameAccount(ctx context.Context, arg RenameAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameAccount, arg.DisplayName, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows
@@ -1006,6 +1132,29 @@ func (q *Queries) SetAccountClosed(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const setAccountClosesAt = `-- name: SetAccountClosesAt :exec
+UPDATE accounts SET closes_at = $1, updated_at = now() WHERE id = $2
+`
+
+type SetAccountClosesAtParams struct {
+	ClosesAt *time.Time
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetAccountClosesAt(ctx context.Context, arg SetAccountClosesAtParams) error {
+	_, err := q.db.Exec(ctx, setAccountClosesAt, arg.ClosesAt, arg.ID)
+	return err
+}
+
+const setAccountReopened = `-- name: SetAccountReopened :exec
+UPDATE accounts SET status = 'active', closes_at = NULL, password_hash = NULL, updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) SetAccountReopened(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setAccountReopened, id)
+	return err
+}
+
 const setPasswordHash = `-- name: SetPasswordHash :exec
 UPDATE accounts SET password_hash = $1, updated_at = now() WHERE id = $2
 `
@@ -1059,7 +1208,7 @@ func (q *Queries) UpdateAccountProfile(ctx context.Context, arg UpdateAccountPro
 const useAccessLink = `-- name: UseAccessLink :execrows
 UPDATE access_links l SET used_at = now(), updated_at = now()
 FROM accounts a
-WHERE l.id = $1 AND a.id = l.account_id AND a.status = 'active'
+WHERE l.id = $1 AND a.id = l.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
   AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now()
 `
 

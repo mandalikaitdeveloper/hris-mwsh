@@ -38,7 +38,7 @@ func peopleColumns(roleLabel string) []report.Column[reportedPerson] {
 		{Key: "name", Label: "Nama", Cell: func(row reportedPerson) string { return row.DisplayName }},
 		{Key: "role", Label: roleLabel, Cell: func(row reportedPerson) string { return row.role }},
 		{Key: "access", Label: "Status Akses", Cell: func(row reportedPerson) string {
-			return accessLabels[stateOf(row.Status, row.HasPassword)]
+			return accessLabels[stateOf(row.Active, row.HasPassword)]
 		}},
 	}
 }

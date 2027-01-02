@@ -302,7 +302,7 @@ func TestAC49TheHRSessionTellsWhetherTheEmployeeAppIsOpen(t *testing.T) {
 					session.AccountID, home, employeeID)
 				switch tc.inactive {
 				case "employees":
-					run(t, a.DB, `UPDATE employees SET status = 'inactive' WHERE id = $1`, employeeID)
+					a.EndEmployment(t, employeeID)
 				case "companies":
 					run(t, a.DB, `UPDATE companies SET status = 'inactive' WHERE id = $1`, home)
 				}
@@ -322,7 +322,7 @@ func TestAC49TheHRSessionTellsWhetherTheEmployeeAppIsOpen(t *testing.T) {
 func TestTheStatementsOfTheHRSessionDoNotGrowWithTheCompanies(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), EmployeeFacts: employee.FactsOf, Organization: organization.New(organization.Deps{})})
 	count := func(companies int) int64 {
 		home := a.NewCompany(t)
 		session := a.HR(t, home, permission.AccountAccess)

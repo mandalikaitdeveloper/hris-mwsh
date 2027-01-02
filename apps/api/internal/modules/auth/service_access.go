@@ -52,17 +52,13 @@ func (s *Service) AccessState(ctx context.Context, caller actor.Actor, targetID 
 }
 
 func accountState(account signInAccount) string {
-	status := stateClosed
-	if account.Active {
-		status = accountActive
-	}
-	return stateOf(status, account.Hash != "")
+	return stateOf(account.Active, account.Hash != "")
 }
 
 // stateOf is the state for a read that leaves the hash in the database.
-func stateOf(status string, hasPassword bool) string {
+func stateOf(active, hasPassword bool) string {
 	switch {
-	case status != accountActive:
+	case !active:
 		return stateClosed
 	case !hasPassword:
 		return stateNoPassword
@@ -97,8 +93,9 @@ func (s *Service) IssueAccessLink(ctx context.Context, caller actor.Actor, targe
 // no phone and a log line, and HR sends the link another way.
 func (s *Service) phoneForLink(ctx context.Context, targetID uuid.UUID, bound store.GetBoundEmployeeRow) *string {
 	var phone *string
-	err := db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) (err error) {
-		phone, err = s.employees.Phone(ctx, tx, bound.CompanyID, bound.EmployeeID)
+	err := db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
+		person, err := s.employeeFacts(ctx, tx, bound.CompanyID, bound.EmployeeID)
+		phone = person.Phone
 		return err
 	})
 	if err != nil {

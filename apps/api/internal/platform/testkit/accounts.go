@@ -34,13 +34,22 @@ func (d *DB) NewCompany(t *testing.T) uuid.UUID {
 	return id
 }
 
-// NewEmployee makes an active Employee of the Company.
+// NewEmployee makes an Employee of the Company who works since a day long ago.
 func (d *DB) NewEmployee(t *testing.T, companyID uuid.UUID) uuid.UUID {
 	t.Helper()
 	id := uuid.NewV7()
 	d.insert(t, `INSERT INTO employees (id, company_id, number, name) VALUES ($1, $2, $3, $4)`,
 		id, companyID, id.String()[24:], "Contoh Satu")
+	d.insert(t, `INSERT INTO employee_periods (id, company_id, employee_id, start_date, starts_at)
+		VALUES ($1, $2, $3, '2020-01-01', '2019-12-31T17:00:00Z')`, uuid.NewV7(), companyID, id)
 	return id
+}
+
+// EndEmployment ends the period of the Employee a minute ago. The Account stays as it is.
+func (d *DB) EndEmployment(t *testing.T, employeeID uuid.UUID) {
+	t.Helper()
+	d.insert(t, `UPDATE employee_periods SET last_day = '2020-01-31', end_reason = 'resigned', ends_at = now() - interval '1 minute'
+		WHERE employee_id = $1`, employeeID)
 }
 
 // NewAccount makes an active Account without a password. The username counts up, so it is unique in the database.

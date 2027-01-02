@@ -326,7 +326,7 @@ func TestTheStatementsOfALinkDoNotGrowWithTheCompanies(t *testing.T) {
 	_, _ = rand.Read(key) // never fails
 	companies := company.New(company.Deps{Pool: a.App})
 	svc := auth.New(auth.Deps{
-		Pool: a.App, Companies: companies, Employees: employee.New(), Limiter: ratelimit.New(cache, key),
+		Pool: a.App, Companies: companies, EmployeeFacts: employee.FactsOf, Limiter: ratelimit.New(cache, key),
 		Organization: organization.New(organization.Deps{Pool: a.App, Companies: companies}),
 	})
 	system, reader := caller{session: a.System(t)}, groupActor(t, a, permission.AccountSetupRead)

@@ -180,6 +180,15 @@ func countActive(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, error)
 	return count, nil
 }
 
+// countStaying returns how many of the Accounts are open and have no planned close.
+func countStaying(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, error) {
+	count, err := store.New(tx).CountStayingAccounts(ctx, ids)
+	if err != nil {
+		return 0, fmt.Errorf("count staying accounts: %w", err)
+	}
+	return count, nil
+}
+
 func setAccountClosed(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	if err := store.New(tx).SetAccountClosed(ctx, id); err != nil {
 		return fmt.Errorf("close account: %w", err)

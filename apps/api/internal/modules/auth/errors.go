@@ -40,6 +40,14 @@ var (
 	errNoUsername       = errors.New("every username is taken")
 )
 
+// The module employee maps these, because only its operations reach them.
+var (
+	ErrAccountBound  = errors.New("the account belongs to another employee")
+	ErrEmployeeBound = errors.New("the employee has an account")
+	// ErrAccessRoleHeld asks the caller to end the Jabatan for access in the Company first.
+	ErrAccessRoleHeld = errors.New("the account holds an access role in the company of the employee")
+)
+
 // passwordError refuses a new password with the reason of BR16.
 type passwordError struct {
 	reason  passwordReason

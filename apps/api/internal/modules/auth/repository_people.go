@@ -20,11 +20,14 @@ var (
 	peopleSorts   = []pagination.Column{byDisplayName.Column, {Key: "username", SQL: "username", Kind: pagination.Text}}
 )
 
+// accountOpen is the same condition as in queries.sql: a planned close that has come closes the Account (ADR 0031).
+const accountOpen = `(status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))`
+
 type personRow struct {
 	ID          uuid.UUID
 	Username    string
 	DisplayName string
-	Status      string
+	Active      bool
 	HasPassword bool
 }
 
@@ -42,8 +45,9 @@ func peopleQuery(scope peopleScope, in AccountFilter) (report.Query, error) {
 		return report.Query{}, err
 	}
 	query := report.Query{
-		Scope: `SELECT id, username, display_name, status, password_hash IS NOT NULL AS has_password FROM accounts WHERE true`,
-		Args:  pgx.NamedArgs{}, Sort: sort,
+		Scope: `SELECT id, username, display_name, ` + accountOpen + ` AS active, password_hash IS NOT NULL AS has_password
+			FROM accounts WHERE true`,
+		Args: pgx.NamedArgs{}, Sort: sort,
 	}
 	if scope.limited {
 		query.Scope += ` AND id = ANY(@ids::uuid[])`
@@ -55,11 +59,11 @@ func peopleQuery(scope peopleScope, in AccountFilter) (report.Query, error) {
 	}
 	switch in.Access {
 	case stateNoPassword:
-		query.Filter += ` AND status = 'active' AND password_hash IS NULL`
+		query.Filter += ` AND ` + accountOpen + ` AND password_hash IS NULL`
 	case stateActive:
-		query.Filter += ` AND status = 'active' AND password_hash IS NOT NULL`
+		query.Filter += ` AND ` + accountOpen + ` AND password_hash IS NOT NULL`
 	case stateClosed:
-		query.Filter += ` AND status = 'closed'`
+		query.Filter += ` AND NOT ` + accountOpen
 	}
 	return query, nil
 }
@@ -85,7 +89,7 @@ func findProfile(ctx context.Context, tx pgx.Tx, id uuid.UUID) (AccountProfile, 
 	}
 	return AccountProfile{
 		ID: row.ID, Name: row.DisplayName, Username: row.Username, Email: row.Email,
-		AccessState: stateOf(row.Status, row.HasPassword), Version: row.Version,
+		AccessState: stateOf(row.Active, row.HasPassword), Version: row.Version,
 	}, nil
 }
 

@@ -98,7 +98,7 @@ func New(deps Deps) (*App, error) {
 		Pool: deps.Pool, Companies: companies, Zones: zones, Geocoder: geocoder, Limiter: limiter,
 	})
 	auths := auth.New(auth.Deps{
-		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations, Locations: locations,
+		Pool: deps.Pool, Companies: companies, EmployeeFacts: employee.FactsOf, Organization: organizations, Locations: locations,
 		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,
 		Reports: reports,
 	})

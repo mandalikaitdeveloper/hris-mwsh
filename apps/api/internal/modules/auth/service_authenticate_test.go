@@ -344,16 +344,17 @@ func TestAMeRequestNeedsAnActiveEmployeeInAnActiveCompany(t *testing.T) {
 	parallel(t)
 	a := newProbes(t)
 	companyID := a.NewCompany(t)
-	worker := a.Employee(t, companyID, a.NewEmployee(t, companyID))
+	employeeID := a.NewEmployee(t, companyID)
+	worker := a.Employee(t, companyID, employeeID)
 	exec := func(sql string) {
 		_, err := a.Owner.Exec(t.Context(), sql)
 		require.NoError(t, err)
 	}
 
 	ok(t, call(t, a, mePath, worker, uuid.Nil()))
-	exec(`UPDATE employees SET status = 'inactive'`)
+	a.EndEmployment(t, employeeID)
 	refused(t, call(t, a, mePath, worker, uuid.Nil()))
-	exec(`UPDATE employees SET status = 'active'`)
+	exec(`UPDATE employee_periods SET last_day = NULL, end_reason = NULL, ends_at = NULL`)
 	exec(`UPDATE companies SET status = 'inactive'`)
 	refused(t, call(t, a, mePath, worker, uuid.Nil()))
 }
@@ -373,7 +374,7 @@ func TestAnEmployeeSessionWithoutAnEmployeeIsRefused(t *testing.T) {
 func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), EmployeeFacts: employee.FactsOf, Organization: organization.New(organization.Deps{})})
 	companyID := a.NewCompany(t)
 	many := make([]permission.Key, 20)
 	for i := range many {
@@ -396,7 +397,7 @@ func TestTheStatementsOfARequestDoNotGrowWithTheRights(t *testing.T) {
 func TestAnUnknownAudienceIsRefused(t *testing.T) {
 	parallel(t)
 	a := testkit.NewApp(t)
-	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), Employees: employee.New(), Organization: organization.New(organization.Deps{})})
+	service := auth.New(auth.Deps{Pool: a.App, Companies: company.New(company.Deps{}), EmployeeFacts: employee.FactsOf, Organization: organization.New(organization.Deps{})})
 	hr := a.HR(t, a.NewCompany(t))
 
 	_, err := service.Authenticate(t.Context(), actor.Credentials{Token: hr.Token, Audience: "other"})

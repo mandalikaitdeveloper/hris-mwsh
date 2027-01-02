@@ -42,7 +42,7 @@ func execute(t *testing.T, kit *testkit.DB, sql string, args ...any) {
 
 var tables = []string{
 	"companies", "employees", "accounts", "account_employees", "divisions", "positions", "company_roles",
-	"company_role_keys", "account_company_roles", "group_roles", "group_role_keys", "account_group_roles", "sessions", "sign_in_challenges", "second_factors", "recovery_codes", "trusted_devices",
+	"company_role_keys", "account_company_roles", "employee_periods", "employee_roles", "group_roles", "group_role_keys", "account_group_roles", "sessions", "sign_in_challenges", "second_factors", "recovery_codes", "trusted_devices",
 	"access_links", "handoff_keys", "locations", "audit_logs",
 }
 
@@ -176,8 +176,8 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 		SELECT concat_ws('|', a.username, a.email, a.display_name,
 			coalesce((SELECT c.code FROM account_employees e JOIN companies c ON c.id = e.company_id
 				WHERE e.account_id = a.id), '-'),
-			coalesce((SELECT string_agg(c.code, ',' ORDER BY c.code) FROM account_company_roles r
-				JOIN companies c ON c.id = r.company_id WHERE r.account_id = a.id), '-'),
+			coalesce((SELECT string_agg(c.code || CASE WHEN r.employee_id IS NULL THEN '' ELSE '*' END, ',' ORDER BY c.code)
+				FROM held_company_roles r JOIN companies c ON c.id = r.company_id WHERE r.account_id = a.id AND r.holds_now), '-'),
 			coalesce((SELECT CASE WHEN ro.is_system THEN 'system' ELSE 'group' END FROM account_group_roles g
 				JOIN group_roles ro ON ro.id = g.role_id WHERE g.account_id = a.id), '-'),
 			CASE WHEN a.status = 'closed' THEN 'closed' WHEN a.password_hash IS NULL THEN 'no password' ELSE 'active' END)
@@ -191,14 +191,14 @@ func TestTheSeedMakesTheInventedPeople(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, []string{
-		"ags|agus@contoh.test|Agus Setiawan|-|SATU|-|active", // rights for people only (AC7 of organization)
-		"bus|budi@contoh.test|Budi Santoso|SATU|SATU|-|active",
+		"ags|agus@contoh.test|Agus Setiawan|-|SATU|-|active",    // rights for people only (AC7 of organization)
+		"bus|budi@contoh.test|Budi Santoso|SATU|SATU*|-|active", // the star is the dated Jabatan of an Employee
 		"dea|dewi@contoh.test|Dewi Anggraini|-|-|group|active",
 		"lim|lina@contoh.test|Lina Marlina|-|SATU|-|closed",
 		"map|maya@contoh.test|Maya Puspita|-|DUA|group|active", // PT Dua sees her, and only the Group changes her
-		"rik|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU|-|active",
+		"rik|rina@contoh.test|Rina Kusuma|SATU|DUA,SATU*|-|active",
 		"ruh|rudi@contoh.test|Rudi Hartono|-|-|system|active",
-		"saw|sari@contoh.test|Sari Wulandari|SATU|SATU|-|active",
+		"saw|sari@contoh.test|Sari Wulandari|SATU|SATU*|-|active",
 		"top|tono@contoh.test|Tono Prasetyo|-|SATU|-|no password",
 		"yuh|yusuf@contoh.test|Yusuf Hidayat|DUA|SATU|-|active", // an Employee elsewhere
 	}, people)
@@ -249,7 +249,7 @@ func TestTheSeedBuildsTheStructureForPeopleThatExist(t *testing.T) {
 	kit := testkit.NewDB(t)
 	mustSeed(t, kit)
 	want := snapshot(t, kit)
-	for _, table := range []string{"account_company_roles", "company_role_keys", "company_roles", "positions"} {
+	for _, table := range []string{"account_company_roles", "employee_roles", "company_role_keys", "company_roles", "positions"} {
 		execute(t, kit, `DELETE FROM `+table)
 	}
 	execute(t, kit, `DELETE FROM divisions WHERE parent_id IS NOT NULL`)
@@ -257,7 +257,8 @@ func TestTheSeedBuildsTheStructureForPeopleThatExist(t *testing.T) {
 
 	mustSeed(t, kit)
 
-	require.Equal(t, 9, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 6, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 3, kit.Count(t, `SELECT count(*) FROM employee_roles`))
 	require.Equal(t, 2*len(keyNames(permission.Company))+2, kit.Count(t, `SELECT count(*) FROM company_role_keys`))
 	require.Equal(t, want["accounts"], snapshot(t, kit)["accounts"])
 
@@ -271,6 +272,31 @@ func TestTheSeedBuildsTheStructureForPeopleThatExist(t *testing.T) {
 	require.Equal(t, changed, snapshot(t, kit))
 }
 
+// The migration of the employment deletes each Jabatan of an Account, and an Employee of an earlier seed has no period. The
+// next run gives both back, and the one after it changes nothing, also not what somebody took away since.
+func TestTheSeedGivesTheEmployeesOfAnEarlierSeedTheirEmployment(t *testing.T) {
+	kit := testkit.NewDB(t)
+	mustSeed(t, kit)
+	want := snapshot(t, kit)
+	for _, table := range []string{"employee_roles", "employee_periods", "account_company_roles"} {
+		execute(t, kit, `DELETE FROM `+table)
+	}
+
+	mustSeed(t, kit)
+
+	require.Equal(t, 4, kit.Count(t, `SELECT count(*) FROM employee_periods WHERE start_date = '2026-01-05' AND last_day IS NULL`))
+	require.Equal(t, 3, kit.Count(t, `SELECT count(*) FROM employee_roles`))
+	require.Equal(t, 6, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	for _, table := range []string{"accounts", "employees", "company_roles", "company_role_keys", "divisions"} {
+		require.Equal(t, want[table], snapshot(t, kit)[table], table)
+	}
+
+	execute(t, kit, `DELETE FROM account_company_roles WHERE company_id = $1`, companyDua.id)
+	changed := snapshot(t, kit)
+	mustSeed(t, kit)
+	require.Equal(t, changed, snapshot(t, kit))
+}
+
 // A database of an earlier seed has fewer people. The next run adds them with their roles and changes no row that exists,
 // also not a Jabatan whose rights somebody changed.
 func TestTheSeedAddsThePeopleThatAnEarlierSeedDidNotKnow(t *testing.T) {
@@ -281,6 +307,7 @@ func TestTheSeedAddsThePeopleThatAnEarlierSeedDidNotKnow(t *testing.T) {
 		execute(t, kit, `DELETE FROM `+table+` WHERE account_id = ANY($1)`, newcomers)
 	}
 	execute(t, kit, `DELETE FROM accounts WHERE id = ANY($1)`, newcomers)
+	execute(t, kit, `DELETE FROM employee_periods WHERE employee_id = $1`, fixedID("ea"))
 	execute(t, kit, `DELETE FROM employees WHERE id = $1`, fixedID("ea"))
 	execute(t, kit, `DELETE FROM company_role_keys WHERE role_id = $1`, hrStaffSatu.id)
 	execute(t, kit, `DELETE FROM company_roles WHERE id = $1`, hrStaffSatu.id)
@@ -300,7 +327,8 @@ func TestTheSeedAddsThePeopleThatAnEarlierSeedDidNotKnow(t *testing.T) {
 		}
 	}
 	require.Equal(t, len(seedPeople), kit.Count(t, `SELECT count(*) FROM accounts`))
-	require.Equal(t, 9, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 6, kit.Count(t, `SELECT count(*) FROM account_company_roles`))
+	require.Equal(t, 3, kit.Count(t, `SELECT count(*) FROM employee_roles`))
 	require.Equal(t, 2, kit.Count(t, `SELECT count(*) FROM company_role_keys WHERE role_id = $1`, hrStaffSatu.id))
 	require.Equal(t, old["divisions"], now["divisions"])
 

@@ -15,12 +15,13 @@ func TestAPhoneThatCannotBeReadKeepsTheIssuedLink(t *testing.T) {
 	hr := companyHR(t, a, p.companyID)
 	group := groupHR(t, a)
 	run(t, a.DB, `UPDATE employees SET phone = '6281234567890' WHERE id = $1`, p.employeeID)
-	// A real fault of the database: only the read of the phone names this column.
-	run(t, a.DB, `ALTER TABLE employees RENAME COLUMN phone TO phone_moved`)
 	logs := captureLog(t)
 
 	for _, c := range []caller{hr, group} {
+		// A real fault of the database, after the commit of the link. The redeem reads the Employee too, so the fault ends before.
+		run(t, a.DB, `ALTER TABLE employees RENAME COLUMN phone TO phone_moved`)
 		link := requireIssued(t, c.issue(t, a, p.accountID))
+		run(t, a.DB, `ALTER TABLE employees RENAME COLUMN phone_moved TO phone`)
 
 		require.Nil(t, link.Phone)
 		require.Equal(t, 1, openLinks(t, a, p.accountID))

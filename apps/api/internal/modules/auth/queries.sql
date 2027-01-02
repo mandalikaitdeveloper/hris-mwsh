@@ -1,8 +1,11 @@
+-- An Account is open while its status is active and closes_at has not come: the job that closes it may run later
+-- (ADR 0031). Each statement that opens something asks for both.
+
 -- name: GetLiveSession :one
 -- A closed Account matches nothing. The database compares both ends; only an employee session has no fixed one (BR7).
 SELECT s.id, s.account_id
 FROM sessions s
-JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+JOIN accounts a ON a.id = s.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 WHERE s.token_hash = @token_hash
   AND s.audience = @audience
   AND s.revoked_at IS NULL
@@ -26,12 +29,16 @@ SELECT company_id, employee_id FROM account_employees WHERE account_id = @accoun
 
 -- name: GetSignInAccount :one
 -- A name is one of the two or neither. Neither still runs, so an unknown name costs the same as a known one.
-SELECT id, password_hash, status FROM accounts
+SELECT id, password_hash,
+    (status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))::boolean AS active
+FROM accounts
 WHERE username = sqlc.narg(username)::text OR email = sqlc.narg(email)::text;
 
 -- name: LockAccount :one
 -- The Account row comes before its sessions (N2). A change that ran first is seen here.
-SELECT password_hash, status, version FROM accounts WHERE id = @id FOR NO KEY UPDATE;
+SELECT password_hash, version, (status = 'closed')::boolean AS closed, (closes_at IS NOT NULL)::boolean AS closing,
+    (status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))::boolean AS active
+FROM accounts WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: SetPasswordHash :exec
 UPDATE accounts SET password_hash = @password_hash, updated_at = now() WHERE id = @id;
@@ -47,7 +54,7 @@ FROM sessions WHERE id = @id;
 -- The same conditions as a live session, for both audiences: a dead token ends nothing.
 SELECT s.id, s.account_id, s.audience
 FROM sessions s
-JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+JOIN accounts a ON a.id = s.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 WHERE s.token_hash = @token_hash
   AND s.revoked_at IS NULL
   AND (s.expires_at IS NULL OR s.expires_at > now())
@@ -123,14 +130,14 @@ WHERE account_id = @account_id AND used_at IS NULL AND voided_at IS NULL AND exp
 SELECT l.id, l.account_id, l.rights,
     EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = l.account_id AND f.confirmed_at IS NOT NULL) AS has_factor
 FROM access_links l
-JOIN accounts a ON a.id = l.account_id AND a.status = 'active'
+JOIN accounts a ON a.id = l.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
 WHERE l.token_hash = @token_hash AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now();
 
 -- name: UseAccessLink :execrows
 -- One winner: a second redeem of the link changes nothing (BR13).
 UPDATE access_links l SET used_at = now(), updated_at = now()
 FROM accounts a
-WHERE l.id = @id AND a.id = l.account_id AND a.status = 'active'
+WHERE l.id = @id AND a.id = l.account_id AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp())
   AND l.used_at IS NULL AND l.voided_at IS NULL AND l.expires_at > now();
 
 -- name: VoidAccessLink :execrows
@@ -265,7 +272,12 @@ WHERE account_id = @account_id AND id <> @keep_id AND revoked_at IS NULL AND (ex
 DELETE FROM second_factors WHERE account_id = @account_id;
 
 -- name: CountActiveAccounts :one
-SELECT count(*) FROM accounts WHERE id = ANY(@ids::uuid[]) AND status = 'active';
+SELECT count(*) FROM accounts a WHERE a.id = ANY(@ids::uuid[])
+    AND a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp());
+
+-- name: CountStayingAccounts :one
+-- A planned close counts as gone: later, nobody asks again whether another holder is left (BR28).
+SELECT count(*) FROM accounts WHERE id = ANY(@ids::uuid[]) AND status = 'active' AND closes_at IS NULL;
 
 -- name: SetAccountClosed :exec
 UPDATE accounts SET status = 'closed', updated_at = now() WHERE id = @id;
@@ -289,7 +301,8 @@ ON CONFLICT (username) DO NOTHING;
 -- The people of the HR app
 
 -- name: GetAccountForHR :one
-SELECT id, username, email, display_name, status, (password_hash IS NOT NULL)::boolean AS has_password, version
+SELECT id, username, email, display_name, (password_hash IS NOT NULL)::boolean AS has_password, version,
+    (status = 'active' AND (closes_at IS NULL OR closes_at > statement_timestamp()))::boolean AS active
 FROM accounts WHERE id = @id;
 
 -- name: ListAccountNames :many
@@ -303,3 +316,27 @@ RETURNING version;
 -- name: RaiseAccountVersion :one
 -- A change of a role is a change of the person, so an open page of the person becomes stale (D12).
 UPDATE accounts SET version = version + 1, updated_at = now() WHERE id = @id AND version = @version RETURNING version;
+
+-- The Account of an Employee. Each change runs under the lock of the row.
+
+-- name: InsertAccountEmployee :exec
+INSERT INTO account_employees (account_id, company_id, employee_id) VALUES (@account_id, @company_id, @employee_id);
+
+-- name: GetAccountOfEmployee :one
+SELECT account_id FROM account_employees WHERE company_id = @company_id AND employee_id = @employee_id;
+
+-- name: ListAccountsOfEmployees :many
+SELECT b.employee_id, a.id, a.username, (a.password_hash IS NOT NULL)::boolean AS has_password,
+    (a.status = 'active' AND (a.closes_at IS NULL OR a.closes_at > statement_timestamp()))::boolean AS active
+FROM account_employees b JOIN accounts a ON a.id = b.account_id
+WHERE b.company_id = @company_id AND b.employee_id = ANY(@employee_ids::uuid[]);
+
+-- name: RenameAccount :execrows
+UPDATE accounts SET display_name = @display_name, version = version + 1, updated_at = now()
+WHERE id = @id AND display_name <> @display_name;
+
+-- name: SetAccountClosesAt :exec
+UPDATE accounts SET closes_at = sqlc.narg(closes_at), updated_at = now() WHERE id = @id;
+
+-- name: SetAccountReopened :exec
+UPDATE accounts SET status = 'active', closes_at = NULL, password_hash = NULL, updated_at = now() WHERE id = @id;

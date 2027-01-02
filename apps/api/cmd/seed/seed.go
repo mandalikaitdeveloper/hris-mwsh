@@ -38,6 +38,11 @@ func seed(ctx context.Context, owner *pgxpool.Pool, resetAccess bool) error {
 		if err != nil {
 			return err
 		}
+		// A database from before the employment periods lost each Jabatan of its people in the migration (ADR 0031).
+		old, err := lacksEmployment(ctx, tx)
+		if err != nil {
+			return err
+		}
 		switch {
 		case !seeded:
 			err = createCompanies(ctx, tx)
@@ -50,7 +55,14 @@ func seed(ctx context.Context, owner *pgxpool.Pool, resetAccess bool) error {
 		if err := addPeople(ctx, tx, missing, hashes); err != nil {
 			return err
 		}
-		if err := addStructure(ctx, tx, missing); err != nil {
+		withoutJabatan := missing
+		if old {
+			withoutJabatan = seedPeople
+			if err := addEmployment(ctx, tx); err != nil {
+				return err
+			}
+		}
+		if err := addStructure(ctx, tx, withoutJabatan); err != nil {
 			return err
 		}
 		if err := addLocations(ctx, tx); err != nil {
@@ -127,6 +139,27 @@ func addPeople(ctx context.Context, tx pgx.Tx, people []seedPerson, hashes map[u
 	return nil
 }
 
+// addEmployment gives each Employee of an earlier seed the period that is missing.
+func addEmployment(ctx context.Context, tx pgx.Tx) error {
+	var employees []uuid.UUID
+	for _, person := range seedPeople {
+		if person.employee == nil {
+			continue
+		}
+		added, err := insertPeriod(ctx, tx, *person.employee)
+		if err != nil {
+			return err
+		}
+		if added {
+			employees = append(employees, person.employee.id)
+		}
+	}
+	if err := setCompany(ctx, tx, uuid.Nil()); err != nil {
+		return err
+	}
+	return record(ctx, tx, "employee.seeded", employees)
+}
+
 // reset removes what a person can set up to sign in, of the seed people only.
 func reset(ctx context.Context, tx pgx.Tx, hashes map[uuid.UUID]string) error {
 	if err := deleteAccess(ctx, tx, accountIDs()); err != nil {
@@ -142,8 +175,8 @@ func reset(ctx context.Context, tx pgx.Tx, hashes map[uuid.UUID]string) error {
 
 // addStructure makes the Positions, the Divisions, and each Jabatan with its holders. A database that an earlier seed
 // filled has none after the migration of ADR 0025, so this runs apart from the people. A structure that exists stays as
-// it is: then only the missing people get their Jabatan.
-func addStructure(ctx context.Context, tx pgx.Tx, missing []seedPerson) error {
+// it is: then only the people who have none get their Jabatan.
+func addStructure(ctx context.Context, tx pgx.Tx, withoutJabatan []seedPerson) error {
 	built, err := hasStructure(ctx, tx)
 	if err != nil {
 		return err
@@ -151,7 +184,7 @@ func addStructure(ctx context.Context, tx pgx.Tx, missing []seedPerson) error {
 	people, roles := seedPeople, companyRoles
 	var made []uuid.UUID
 	if built {
-		people, roles = missing, rolesOf(missing)
+		people, roles = withoutJabatan, rolesOf(withoutJabatan)
 	} else if made, err = addPlaces(ctx, tx); err != nil {
 		return err
 	}
@@ -166,7 +199,7 @@ func addStructure(ctx context.Context, tx pgx.Tx, missing []seedPerson) error {
 	}
 	for _, person := range people {
 		for _, role := range person.roles {
-			if err := giveCompanyRole(ctx, tx, person.accountID, role); err != nil {
+			if err := giveCompanyRole(ctx, tx, person, role); err != nil {
 				return err
 			}
 		}

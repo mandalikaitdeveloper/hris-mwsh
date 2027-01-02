@@ -170,15 +170,60 @@ func insertCompanyRole(ctx context.Context, tx pgx.Tx, r seedCompanyRole) (bool,
 	return true, err
 }
 
-func giveCompanyRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, r seedCompanyRole) error {
+// The seed people work since this day. The instant is its start in Jakarta: each Location of the seed people lies there.
+const (
+	firstDay       = "2026-01-05"
+	firstDayStarts = "2026-01-04T17:00:00Z"
+)
+
+// giveCompanyRole gives the dated Jabatan to an Employee of the Company, and the one for access to anybody else
+// (ADR 0031). A Jabatan that somebody deleted is given to nobody.
+func giveCompanyRole(ctx context.Context, tx pgx.Tx, person seedPerson, r seedCompanyRole) error {
 	companyID := r.division.company.id
 	if err := setCompany(ctx, tx, companyID); err != nil {
 		return err
 	}
-	// A Jabatan that somebody deleted is given to nobody.
+	if person.employee != nil && person.employee.company.id == companyID {
+		return apply(ctx, tx, `
+			INSERT INTO employee_roles (id, company_id, employee_id, role_id, valid_from, starts_at)
+			SELECT $2, company_id, $3, id, $4::text::date, $5::text::timestamptz FROM company_roles WHERE id = $1`,
+			r.id, uuid.NewV7(), person.employee.id, firstDay, firstDayStarts)
+	}
 	return apply(ctx, tx, `
 		INSERT INTO account_company_roles (company_id, account_id, role_id) SELECT company_id, $2, id FROM company_roles WHERE id = $1`,
-		r.id, accountID)
+		r.id, person.accountID)
+}
+
+// lacksEmployment tells whether a stored Employee of the seed has no period.
+func lacksEmployment(ctx context.Context, tx pgx.Tx) (bool, error) {
+	for _, company := range companies {
+		if err := setCompany(ctx, tx, company.id); err != nil {
+			return false, err
+		}
+		found, err := exists(ctx, tx, `
+			SELECT EXISTS (SELECT 1 FROM employees e WHERE e.company_id = $1
+				AND NOT EXISTS (SELECT 1 FROM employee_periods p WHERE p.company_id = e.company_id AND p.employee_id = e.id))`, company.id)
+		if err != nil || found {
+			return found, err
+		}
+	}
+	return false, nil
+}
+
+// insertPeriod returns false for an Employee with a period. The policy shows the Company of the Employee.
+func insertPeriod(ctx context.Context, tx pgx.Tx, e seedEmployee) (bool, error) {
+	if err := setCompany(ctx, tx, e.company.id); err != nil {
+		return false, err
+	}
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO employee_periods (id, company_id, employee_id, start_date, starts_at)
+		SELECT $1, e.company_id, e.id, $3::text::date, $4::text::timestamptz FROM employees e
+		WHERE e.id = $2 AND NOT EXISTS (SELECT 1 FROM employee_periods p WHERE p.company_id = e.company_id AND p.employee_id = e.id)`,
+		uuid.NewV7(), e.id, firstDay, firstDayStarts)
+	if err != nil {
+		return false, fmt.Errorf("seed period: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 // insertCompanyRoleKeys adds the missing keys. A Jabatan that somebody deleted stays deleted.
@@ -257,6 +302,9 @@ func insertEmployee(ctx context.Context, tx pgx.Tx, p seedPerson) error {
 		p.employee.id, companyID, p.employee.number, p.name)
 
 	if err != nil {
+		return err
+	}
+	if _, err := insertPeriod(ctx, tx, *p.employee); err != nil {
 		return err
 	}
 	return apply(ctx, tx, `

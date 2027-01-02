@@ -15,14 +15,16 @@ import (
 // signInAccount is what a password proof reads about an Account. The zero value stands for no Account: it has no
 // hash and is not active.
 type signInAccount struct {
-	ID     uuid.UUID
-	Hash   string
+	ID   uuid.UUID
+	Hash string
+	// Active is false for a closed Account, and from the instant of a planned close on.
 	Active bool
-	// Version is set by lockAccount only.
-	Version int32
-}
 
-const accountActive = "active"
+	// The rest is set by lockAccount only.
+	Version int32
+	Closed  bool // the close itself ran
+	Closing bool // a close is planned, or its instant has come
+}
 
 // findSignInAccount takes a normalized name: with an @ it is an email, with the form of a username it is one, and
 // anything else matches nothing. Errors: errNoAccount.
@@ -41,7 +43,7 @@ func findSignInAccount(ctx context.Context, tx pgx.Tx, name string) (signInAccou
 	if err != nil {
 		return signInAccount{}, fmt.Errorf("find account: %w", err)
 	}
-	return toSignInAccount(row.ID, row.PasswordHash, row.Status), nil
+	return toSignInAccount(row.ID, row.PasswordHash, row.Active), nil
 }
 
 // lockAccount locks the row until the end of the transaction. Errors: errNoAccount.
@@ -53,13 +55,13 @@ func lockAccount(ctx context.Context, tx pgx.Tx, id uuid.UUID) (signInAccount, e
 	if err != nil {
 		return signInAccount{}, fmt.Errorf("lock account: %w", err)
 	}
-	account := toSignInAccount(id, row.PasswordHash, row.Status)
-	account.Version = row.Version
+	account := toSignInAccount(id, row.PasswordHash, row.Active)
+	account.Version, account.Closed, account.Closing = row.Version, row.Closed, row.Closing
 	return account, nil
 }
 
-func toSignInAccount(id uuid.UUID, hash *string, status string) signInAccount {
-	account := signInAccount{ID: id, Active: status == accountActive}
+func toSignInAccount(id uuid.UUID, hash *string, active bool) signInAccount {
+	account := signInAccount{ID: id, Active: active}
 	if hash != nil {
 		account.Hash = *hash
 	}
@@ -82,7 +84,7 @@ func passwordHashOf(ctx context.Context, tx pgx.Tx, id uuid.UUID) (string, error
 	if err != nil {
 		return "", fmt.Errorf("get password hash: %w", err)
 	}
-	return toSignInAccount(id, hash, accountActive).Hash, nil
+	return toSignInAccount(id, hash, true).Hash, nil
 }
 
 func sessionEnds(ctx context.Context, tx pgx.Tx, id uuid.UUID, idle int32) (SessionEnds, error) {

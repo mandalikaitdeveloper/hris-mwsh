@@ -124,7 +124,7 @@ func (s *Service) passwordNames(ctx context.Context, accountID uuid.UUID) ([]str
 	}
 	var name string
 	err = db.InCompany(ctx, s.pool, bound.CompanyID, func(ctx context.Context, tx pgx.Tx) error {
-		person, err := s.employees.Get(ctx, tx, bound.CompanyID, bound.EmployeeID)
+		person, err := s.employeeFacts(ctx, tx, bound.CompanyID, bound.EmployeeID)
 		name = person.Name
 		return err
 	})

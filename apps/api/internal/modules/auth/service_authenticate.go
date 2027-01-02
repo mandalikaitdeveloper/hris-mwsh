@@ -9,7 +9,6 @@ import (
 
 	"hris/api/internal/modules/auth/internal/store"
 	"hris/api/internal/modules/company"
-	"hris/api/internal/modules/employee"
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/db"
@@ -89,7 +88,7 @@ func (s *Service) hrActor(ctx context.Context, caller actor.Actor, claimed *uuid
 	return result, nil
 }
 
-// employeeActor binds the session to the Employee of the Account. The Employee and its Company must be active.
+// employeeActor binds the session to the Employee of the Account. The Employee must work now, and its Company must be active.
 func (s *Service) employeeActor(ctx context.Context, caller actor.Actor) (actor.Actor, error) {
 	var bound store.GetBoundEmployeeRow
 	err := db.InAccount(ctx, s.pool, caller.AccountID, func(ctx context.Context, tx pgx.Tx) (err error) {
@@ -132,12 +131,12 @@ func (s *Service) activeNames(ctx context.Context, tx pgx.Tx, bound store.GetBou
 	if err != nil {
 		return employeeNames{}, err
 	}
-	person, err := s.employees.Get(ctx, tx, bound.CompanyID, bound.EmployeeID)
-	if errors.Is(err, employee.ErrNotFound) || (err == nil && !person.Active) {
-		return employeeNames{}, errNotActive
-	}
+	person, err := s.employeeFacts(ctx, tx, bound.CompanyID, bound.EmployeeID)
 	if err != nil {
 		return employeeNames{}, err
+	}
+	if !person.WorksNow {
+		return employeeNames{}, errNotActive
 	}
 	return employeeNames{Company: owner.Name, Person: person.Name}, nil
 }

@@ -52,7 +52,7 @@ func (s *Service) SearchAccounts(ctx context.Context, caller actor.Actor, in Acc
 		return pagination.NumberedPage[AccountRowDTO]{}, err
 	}
 	return pagination.Numbered(rows, total, numberOf(in), func(row personRow) AccountRowDTO {
-		out := AccountRowDTO{ID: row.ID, Name: row.DisplayName, Username: row.Username, AccessState: stateOf(row.Status, row.HasPassword)}
+		out := AccountRowDTO{ID: row.ID, Name: row.DisplayName, Username: row.Username, AccessState: stateOf(row.Active, row.HasPassword)}
 		if role, held := roles[row.ID]; held {
 			out.RoleName = &role.Name
 		}
@@ -81,7 +81,7 @@ func (s *Service) SearchGroupAccounts(ctx context.Context, in GroupAccountSearch
 		return pagination.NumberedPage[GroupAccountRowDTO]{}, err
 	}
 	return pagination.Numbered(rows, total, numberOf(in.AccountSearch), func(row personRow) GroupAccountRowDTO {
-		out := GroupAccountRowDTO{ID: row.ID, Name: row.DisplayName, Username: row.Username, AccessState: stateOf(row.Status, row.HasPassword)}
+		out := GroupAccountRowDTO{ID: row.ID, Name: row.DisplayName, Username: row.Username, AccessState: stateOf(row.Active, row.HasPassword)}
 		if role, held := roles[row.ID]; held {
 			out.GroupRoleName = &role.Name
 		}
