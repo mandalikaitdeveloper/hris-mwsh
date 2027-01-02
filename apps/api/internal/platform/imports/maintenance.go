@@ -76,7 +76,7 @@ func (s *Store) cleanupBatches(ctx context.Context, result *CleanupResult) error
 	var after uuid.UUID
 	var failures []error
 	for {
-		var page []oldBatch
+		var page []batchCompanies
 		err := db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 			var err error
 			page, err = oldBatches(ctx, tx, after, previewKept, batchPage)
@@ -85,7 +85,7 @@ func (s *Store) cleanupBatches(ctx context.Context, result *CleanupResult) error
 		if err != nil {
 			return errors.Join(append(failures, err)...)
 		}
-		if err := s.cleanupPage(ctx, page, result); err != nil {
+		if err := s.settleBatches(ctx, page, result); err != nil {
 			failures = append(failures, err)
 		}
 		if len(page) < batchPage || ctx.Err() != nil {
@@ -95,19 +95,24 @@ func (s *Store) cleanupBatches(ctx context.Context, result *CleanupResult) error
 	}
 }
 
-// cleanupPage deletes the batches of the page without a run, and empties the ones whose runs keep no rows. A batch of
-// a Company that it cannot read stays as it is.
-func (s *Store) cleanupPage(ctx context.Context, page []oldBatch, result *CleanupResult) error {
+// batchesByCompany says for each Company which of the batches can have a run there.
+func batchesByCompany(batches []batchCompanies) map[uuid.UUID][]uuid.UUID {
 	byCompany := map[uuid.UUID][]uuid.UUID{}
-	for _, batch := range page {
+	for _, batch := range batches {
 		for _, companyID := range batch.CompanyIDs {
 			byCompany[companyID] = append(byCompany[companyID], batch.ID)
 		}
 	}
+	return byCompany
+}
+
+// settleBatches deletes the batches of the page without a run, and empties the ones whose runs keep no rows. A batch
+// of a Company that it cannot read stays as it is. No upload still adds a run to a batch of the page.
+func (s *Store) settleBatches(ctx context.Context, page []batchCompanies, result *CleanupResult) error {
 	live := map[uuid.UUID]bool{} // batch → a run of it is live; a batch without a run has no entry
 	var unread []uuid.UUID
 	var failures []error
-	for companyID, ids := range byCompany {
+	for companyID, ids := range batchesByCompany(page) {
 		var runs []batchRuns
 		err := db.InCompany(ctx, s.pool, companyID, func(ctx context.Context, tx pgx.Tx) error {
 			var err error

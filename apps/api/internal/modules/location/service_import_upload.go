@@ -18,6 +18,7 @@ import (
 )
 
 // The upload checks every row and writes no Location (ADR 0030). It is one call of 10 per minute per Account (S15).
+// A file that is accepted replaces the unstarted previews of the same person in the same mode.
 
 const (
 	// importModule names the runs and the audit actions of this import.
@@ -48,6 +49,9 @@ func (s *Service) UploadImport(ctx context.Context, caller actor.Actor, raw []by
 		if err != nil {
 			return err
 		}
+		if err := imports.ReplacePreviews(ctx, tx, importModule, companyID, caller.AccountID); err != nil {
+			return err
+		}
 		id, err = createRun(ctx, tx, caller, companyID, nil, checked, file.ignored)
 		return err
 	})
@@ -67,6 +71,9 @@ func (s *Service) UploadGroupImport(ctx context.Context, caller actor.Actor, raw
 	}
 	file, err := readSheet(raw, groupImport)
 	if err != nil {
+		return none, err
+	}
+	if err := imports.New(s.pool).ReplaceBatchPreviews(ctx, importModule, caller.AccountID); err != nil {
 		return none, err
 	}
 	active, err := s.companiesOfGroup(ctx, "active")

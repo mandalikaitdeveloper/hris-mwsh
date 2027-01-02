@@ -54,6 +54,7 @@ func TestTheUploadRunsTheSameStatementsForTwentyAndFiveHundredRows(t *testing.T)
 				})
 			}
 
+			count(20) // each measured upload then replaces one preview of the same person
 			twenty := count(20)
 			require.Positive(t, twenty)
 			require.Equal(t, twenty, count(495))

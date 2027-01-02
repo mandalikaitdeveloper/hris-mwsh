@@ -253,13 +253,50 @@ func findBatch(ctx context.Context, tx pgx.Tx, module string, id uuid.UUID) (Bat
 	return batch, nil
 }
 
-type oldBatch struct {
+// deletePreviews takes the previews without a batch. A run that a start holds is checked again after the wait.
+func deletePreviews(ctx context.Context, tx pgx.Tx, module string, companyID, uploader uuid.UUID) error {
+	_, err := tx.Exec(ctx, `
+		DELETE FROM import_runs
+		WHERE company_id = $1 AND module = $2 AND created_by = $3 AND batch_id IS NULL AND status = 'previewed'`,
+		companyID, module, uploader)
+	if err != nil {
+		return fmt.Errorf("delete replaced previews: %w", err)
+	}
+	return nil
+}
+
+func deleteBatchPreviews(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, batchIDs []uuid.UUID) error {
+	_, err := tx.Exec(ctx, `DELETE FROM import_runs WHERE company_id = $1 AND batch_id = ANY($2) AND status = 'previewed'`,
+		companyID, batchIDs)
+	if err != nil {
+		return fmt.Errorf("delete replaced previews of batches: %w", err)
+	}
+	return nil
+}
+
+// readyBatchesOf lists the ready batches of one uploader.
+func readyBatchesOf(ctx context.Context, tx pgx.Tx, module string, uploader uuid.UUID) ([]batchCompanies, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id, company_ids FROM import_batches WHERE created_by = $1 AND module = $2 AND ready ORDER BY id`,
+		uploader, module)
+	if err != nil {
+		return nil, fmt.Errorf("list batches of an uploader: %w", err)
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[batchCompanies])
+	if err != nil {
+		return nil, fmt.Errorf("read batches of an uploader: %w", err)
+	}
+	return found, nil
+}
+
+// batchCompanies is a batch with the Companies whose runs it can have.
+type batchCompanies struct {
 	ID         uuid.UUID
 	CompanyIDs []uuid.UUID
 }
 
 // oldBatches is one page of the batches older than kept, in the order of the id.
-func oldBatches(ctx context.Context, tx pgx.Tx, after uuid.UUID, kept time.Duration, page int) ([]oldBatch, error) {
+func oldBatches(ctx context.Context, tx pgx.Tx, after uuid.UUID, kept time.Duration, page int) ([]batchCompanies, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id, company_ids FROM import_batches
 		WHERE id > $1 AND created_at < now() - make_interval(secs => $2) ORDER BY id LIMIT $3`,
@@ -267,7 +304,7 @@ func oldBatches(ctx context.Context, tx pgx.Tx, after uuid.UUID, kept time.Durat
 	if err != nil {
 		return nil, fmt.Errorf("list old batches: %w", err)
 	}
-	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[oldBatch])
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[batchCompanies])
 	if err != nil {
 		return nil, fmt.Errorf("read old batches: %w", err)
 	}

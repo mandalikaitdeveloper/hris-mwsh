@@ -65,6 +65,13 @@ func twoCompanies(t *testing.T) (importer, uuid.UUID) {
 	return i, ptB
 }
 
+// colleague is another person with the same key. An upload replaces only the previews of its own person.
+func (i importer) colleague(t *testing.T) importer {
+	t.Helper()
+	i.who = i.m.signIn(t, i.kit, i.company, i.m.imports)
+	return i
+}
+
 // oneRun is a preview of one right row, in the mode of the importer.
 func (i importer) oneRun(t *testing.T) location.LocationImportDTO {
 	t.Helper()
@@ -180,7 +187,7 @@ func TestAStartOfAnotherCompanyOrModeIsNotFound(t *testing.T) {
 func TestAStartWhileAnotherImportRunsIsRefusedAndKeptAsBusy(t *testing.T) {
 	i := newImporter(t, companyMode)
 	first := i.preview(t, csvOf(companyHeader, lokasi("A"))).ID
-	second := i.preview(t, csvOf(companyHeader, lokasi("B"))).ID
+	second := i.colleague(t).preview(t, csvOf(companyHeader, lokasi("B"))).ID
 	i.started(t, first, "skip")
 
 	testkit.RequireError(t, i.start(t, second, "skip"), http.StatusConflict, apierror.CodeInvalidState)
@@ -333,7 +340,7 @@ func (i importer) failStartOf(t *testing.T, companyID uuid.UUID) {
 func TestTwoBatchesThatShareACompanyStartedAtOnceGiveItOneImport(t *testing.T) {
 	i, ptB := twoCompanies(t)
 	first := i.preview(t, csvOf(groupHeader, "PTA;"+lokasi("A"), "PTB;"+lokasi("B")))
-	second := i.preview(t, csvOf(groupHeader, "PTB;"+lokasi("C")))
+	second := i.colleague(t).preview(t, csvOf(groupHeader, "PTB;"+lokasi("C")))
 	release := i.holdRuns(t)
 
 	statuses := make([]int, 2)
