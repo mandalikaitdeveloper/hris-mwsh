@@ -1,6 +1,4 @@
 {
-  "paths": [
-    "packages/ui/src/components/print"
-  ],
+  "paths": [],
   "scripts": []
 }
