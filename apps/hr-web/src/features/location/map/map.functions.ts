@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "#/server/env";
+import { sessionOnly } from "#/server/operation";
 
-// public: the address of the map style is no secret: the policy of every page names its host (ADR 0029).
-export const mapStyleFn = createServerFn().handler(() => ({ styleUrl: env.MAP_STYLE_URL ?? null }));
+// The address can hold a key of the tile service, so only a signed-in person reads it (ADR 0029).
+export const mapStyleFn = createServerFn()
+    .middleware([sessionOnly])
+    .handler(() => ({ styleUrl: env.MAP_STYLE_URL ?? null }));

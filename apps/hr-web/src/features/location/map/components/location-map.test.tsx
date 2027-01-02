@@ -1,4 +1,5 @@
 // The map component alone. MapLibre is a fake at its module border; the server function is a fake too.
+import { AppError } from "@hris/web-core/app-error";
 import { createQueryClient } from "@hris/web-core/query-client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -117,8 +118,8 @@ beforeEach(() => {
 afterEach(() => document.head.replaceChildren());
 
 type Props = Parameters<typeof LocationMap>[0];
-function show(props: Partial<Props> = {}) {
-    const client = createQueryClient(() => {});
+function show(props: Partial<Props> = {}, onSessionEnd = () => {}) {
+    const client = createQueryClient(onSessionEnd);
     const onPointChange = vi.fn<Props["onPointChange"]>();
     const element = (next: Partial<Props>) => (
         <QueryClientProvider client={client}>
@@ -159,6 +160,15 @@ test("a setting that cannot be read is the same state", async () => {
     server.mapStyleFn.mockRejectedValue(new Error("lost"));
     show();
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(DOWN), { timeout: 5000 });
+});
+
+test("a session that ended takes the way of every other read (BR25)", async () => {
+    server.mapStyleFn.mockRejectedValue(
+        new AppError({ status: 401, code: "unauthenticated", message: "x", details: [], requestId: "request-1" }),
+    );
+    const ended = vi.fn();
+    show({}, ended);
+    await waitFor(() => expect(ended).toHaveBeenCalledOnce());
 });
 
 test("the map takes the style, the worker of the own origin, and sends no referrer (ADR 0029)", async () => {
