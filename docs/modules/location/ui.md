@@ -224,7 +224,7 @@ The cursor is not in the URL. A change of a param starts the list again.
 | new, change | `code`, `name`, `kind`, `address`, `district_code`, `village_code`, `postal_code`, `time_zone`, `phone`, `point` | 409 `code_taken` → `code`, 409 `name_taken` → `name`, 409 `stale_version` → banner, 409 `invalid_state` and `limit_reached` → message, 422 → fields |
 | status, delete | – | 409 `invalid_state`, `in_use`, `stale_version` → message in the dialog |
 
-The form follows DS-O04 and DS-O05. Another region always fills the zone and the postal code again. When the search of a
+The form follows DS-O04 and DS-O05. Another region always fills the zone and the postal code again. A district alone has no postal code, so the field becomes empty. When the search of a
 region fails, a new Location cannot be saved, and an existing one keeps its region.
 
 ## Import

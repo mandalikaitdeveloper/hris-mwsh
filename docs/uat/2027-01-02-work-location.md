@@ -80,12 +80,25 @@ Findings:
 - X5 (low): the badge keeps the old status while the banner of a change stands → rejected: the page changes nothing by itself while a form has changes
 - X6 (low): the box "Wilayah" shows its hint again after a choice, and the choice stands below it → accepted by the user: the box names the choice ([png](2027-01-02-work-location/X6.png))
 
+## Run 3: the fix of X6
+
+Agent: claude:haiku, effort high, live Orca browser, persona SAW and BUS, build `5c189fe`.
+
+| Case | Result | Screenshot |
+|---|---|---|
+| W1 to W3: the box names the village or the district; the search field opens empty; the same choice fills the postal code again | passed | [png](2027-01-02-work-location/W1.png) |
+| W4, W5: the name holds after a save, a reload, Batal, and "Pakai Alamat Ini" | passed | – |
+| W6: a long name is cut at 390 px, and the page does not scroll sideways | passed | [png](2027-01-02-work-location/W6.png) |
+| W7: a file above 1 MB replaces the chosen one (U1), and a wrong row locks the button | passed | [png](2027-01-02-work-location/W7.png) |
+| W8: a reader sees the region as text | passed | – |
+
 ## Runs
 
 | Run | Commit | Cases | Passed | Failed | Untraced |
 |---|---|---|---|---|---|
 | 1, 7a | 251403f | 52 | 52, with U1 to U3 as findings | 0 | 0 |
 | 2, 7b | 49ee66b | 33 | 26, and 5 in part | 0 | 2 not run |
+| 3, fix of X6 | 5c189fe | 8 | 8 | 0 | 0 |
 
 ## Evidence check
 
