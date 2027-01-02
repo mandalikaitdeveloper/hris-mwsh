@@ -310,6 +310,8 @@ Notes:
 | build | T11 | claude:claude-opus-5-6 | ba007c0 → this commit | tests of `packages/ui` and `hr-web`; eslint; `tsc`; `lint:web` | 0 | 210 tests of the package pass; the new tests failed first. No server code changes, so the security gate stays valid. Incident: the owner found that pins and scroll did not match the wanted table; a read of its requirements line by line found five gaps. Incident: a browser check showed a hidden name during a drag, and a bar 8 px too wide |
 | review-CODE | T1 to T11 | codex:gpt-6-luna | 1d0babb → 98cb4b1 | – | r1 REVISE, r2–r3 APPROVED | `docs/reviews/2027-01-02-data-table-code-branch-r1.md` to `…-r3.md`. Incident: a pipe hid a failed `check:refs` before a commit (L004); fixed in ba007c0 |
 | uat | – | claude:claude-haiku-5-5 | 98cb4b1 | 7a in 3 runs, 7b | 0 | `docs/uat/2027-01-02-data-table.md`. Incident: two reported defects came from a script that is faster than a person (50 ms and below). Measure with a pause before you accept such a defect |
+| review-CODE | T11 | codex:gpt-6-luna | 98cb4b1 → 19fb110 | – | r4 APPROVED 19fb110 | `docs/reviews/2027-01-02-data-table-code-branch-r4.md` |
+| final | – | claude:claude-opus-5-6 | 19fb110 | `backend-verify`, `frontend-verify`, script checks, `bun audit`, `govulncheck` | 0 | Go tests with `-race` in 23 packages; 1039 `hr-web`, 211 ui, 168 web-core, 218 `employee-web`, and 295 script tests pass; no contract drift |
 
 ## Record
 
