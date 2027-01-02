@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"uuid"
 
@@ -18,7 +19,8 @@ import (
 )
 
 const (
-	// KeyExtension names the permission key of an operation in the contract (H08).
+	// KeyExtension names the permission key of an operation in the contract (H08). A []permission.Key means that one
+	// of the keys is enough.
 	KeyExtension = "x-permission"
 	// ReferenceExtension names the reference of an options endpoint (S27).
 	ReferenceExtension = "x-reference"
@@ -157,8 +159,15 @@ func authorize(a Actor, op *huma.Operation, audience Audience, access accessChec
 // accessCheck is the rule of one route group, after the session and its audience passed.
 type accessCheck func(a Actor, op *huma.Operation) error
 
-// declaredAccess checks the key or the reference of an /hr operation.
+// declaredAccess checks the key, the list of keys, or the reference of an /hr operation.
 func declaredAccess(a Actor, op *huma.Operation) error {
+	if keys, ok := op.Extensions[KeyExtension].([]permission.Key); ok {
+		if slices.Contains(keys, sessionAccess) {
+			return apierror.PermissionDenied() // as for the single value below
+		}
+		_, err := a.RequireAny(keys...)
+		return err
+	}
 	switch key := declared(op, KeyExtension); key {
 	case "":
 		if ref := declared(op, ReferenceExtension); ref != "" {

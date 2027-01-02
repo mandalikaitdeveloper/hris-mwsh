@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,6 +34,7 @@ func TestEveryOperationDeclaresItsAccess(t *testing.T) {
 // The app has no operation yet, so the check above proves nothing alone. These operations show that it finds each fault.
 func TestTheContractCheckFindsEachFault(t *testing.T) {
 	key := func(k permission.Key) map[string]any { return map[string]any{actor.KeyExtension: k} }
+	oneOf := func(keys ...permission.Key) map[string]any { return map[string]any{actor.KeyExtension: keys} }
 	access := func(v string) map[string]any { return map[string]any{actor.KeyExtension: v} }
 	multipart := &huma.RequestBody{Content: map[string]*huma.MediaType{"multipart/form-data": {}}}
 
@@ -43,6 +45,12 @@ func TestTheContractCheckFindsEachFault(t *testing.T) {
 	}{
 		{"company key", "/hr/things", huma.Operation{Extensions: key(permission.AccountAccess)}, false},
 		{"group key", "/hr/group/things", huma.Operation{Extensions: key(permission.AccountSetupAccess)}, false},
+		{"one of two company keys", "/hr/things", huma.Operation{
+			Extensions: oneOf(permission.AccountRead, permission.AccountWrite),
+		}, false},
+		{"one of two group keys", "/hr/group/things", huma.Operation{
+			Extensions: oneOf(permission.AccountSetupRead, permission.AccountSetupWrite),
+		}, false},
 		{"reference", "/hr/things/options", huma.Operation{
 			Extensions: map[string]any{actor.ReferenceExtension: permission.Reference("thing.options")},
 		}, false},
@@ -60,6 +68,32 @@ func TestTheContractCheckFindsEachFault(t *testing.T) {
 		{"unknown key", "/hr/things", huma.Operation{Extensions: key("thing:read")}, true},
 		{"group key in a company path", "/hr/things", huma.Operation{Extensions: key(permission.AccountSetupAccess)}, true},
 		{"company key in a group path", "/hr/group/things", huma.Operation{Extensions: key(permission.AccountAccess)}, true},
+		{"empty list", "/hr/things", huma.Operation{Extensions: oneOf()}, true},
+		{"list of one key", "/hr/things", huma.Operation{Extensions: oneOf(permission.AccountRead)}, true},
+		{"list with one key twice", "/hr/things", huma.Operation{
+			Extensions: oneOf(permission.AccountRead, permission.AccountRead),
+		}, true},
+		{"list with an unknown key", "/hr/things", huma.Operation{Extensions: oneOf(permission.AccountRead, "thing:read")}, true},
+		{"list with a group key in a company path", "/hr/things", huma.Operation{
+			Extensions: oneOf(permission.AccountRead, permission.AccountSetupRead),
+		}, true},
+		{"list and a reference", "/hr/things", huma.Operation{Extensions: map[string]any{
+			actor.KeyExtension:       []permission.Key{permission.AccountRead, permission.AccountWrite},
+			actor.ReferenceExtension: permission.Reference("thing.options"),
+		}}, true},
+		{"list of one key and a reference", "/hr/things", huma.Operation{Extensions: map[string]any{
+			actor.KeyExtension:       []permission.Key{permission.AccountRead},
+			actor.ReferenceExtension: permission.Reference("thing.options"),
+		}}, true},
+		{"list of texts", "/hr/things", huma.Operation{Extensions: map[string]any{
+			actor.KeyExtension: []string{"account:read", "account:write"},
+		}}, true},
+		{"own account with a list", "/hr/account/password", huma.Operation{
+			Extensions: oneOf(permission.AccountRead, permission.AccountWrite),
+		}, true},
+		{"own rows with a list", "/me/things", huma.Operation{
+			Extensions: oneOf(permission.AccountRead, permission.AccountWrite),
+		}, true},
 		{"own account with a key", "/hr/account/password", huma.Operation{Extensions: key(permission.AccountAccess)}, true},
 		{"own rows without session", "/me/things", huma.Operation{Extensions: access("public")}, true},
 		{"public without a declaration", "/auth/things", huma.Operation{}, true},
@@ -123,26 +157,48 @@ func accessFault(path string, op *huma.Operation) string {
 }
 
 func hrFault(path string, op *huma.Operation) string {
-	key, isKey := op.Extensions[actor.KeyExtension].(permission.Key)
+	_, hasKey := op.Extensions[actor.KeyExtension]
 	_, isReference := op.Extensions[actor.ReferenceExtension].(permission.Reference)
-	if isKey == isReference {
-		return "needs one key or one reference"
+	if hasKey == isReference {
+		return "needs one key, a list of keys, or one reference"
 	}
-	if !isKey {
+	if !hasKey {
 		return ""
 	}
-	def, known := permission.Lookup(key)
-	if !known {
-		return "names an unknown key"
+	keys := declaredKeys(op)
+	if len(keys) == 0 {
+		return "needs a constant of the registry, or a list of two or more"
 	}
 	want := permission.Company
 	if strings.HasPrefix(path, "/hr/group/") {
 		want = permission.Group
 	}
-	if def.Scope != want {
-		return "names a key of the other scope"
+	for i, key := range keys {
+		def, known := permission.Lookup(key)
+		switch {
+		case !known:
+			return "names an unknown key"
+		case def.Scope != want:
+			return "names a key of the other scope"
+		case slices.Contains(keys[:i], key):
+			return "names a key twice"
+		}
 	}
 	return ""
+}
+
+// declaredKeys reads one key, or a list when one of several keys is enough. It returns nil for anything else, also for a
+// list of one key: one key is no list.
+func declaredKeys(op *huma.Operation) []permission.Key {
+	switch access := op.Extensions[actor.KeyExtension].(type) {
+	case permission.Key:
+		return []permission.Key{access}
+	case []permission.Key:
+		if len(access) > 1 {
+			return access
+		}
+	}
+	return nil
 }
 
 // A null object is not valid OpenAPI, and cmd/openapi writes the document also for a part that stays empty. The

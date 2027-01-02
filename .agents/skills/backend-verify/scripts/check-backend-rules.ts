@@ -26,7 +26,7 @@
 //   H05  an error code as text instead of a constant of apierror/codes.go
 //   H01  an operation outside routes.go, a short form (huma.Get), a missing OperationID or Errors
 //   S01  an /hr operation without x-permission or x-reference
-//   H08  a handler whose Require differs from the documented key; a public operation without "public"
+//   H08  a handler whose Require or RequireAny differs from the documented key or list of keys; a public operation without "public"
 // Migrations are read up to "+goose Down". The tables of River have their own types, so D07 skips their file.
 // Tests (_test.go), internal/platform/testkit, and generated files are not checked, except where a line above says so.
 // Comments and the text of string literals are blanked before a check reads code.
@@ -166,6 +166,12 @@ const handlersOf = (file: Source): Map<string, string> => {
     return bodies;
 };
 
+/** The names of the constants in "permission.A, permission.B", sorted, or null when one part is no constant. */
+const keyNames = (list: string): string | null => {
+    const names = splitArgs(list).map((part) => part.match(/^permission\.(\w+)$/)?.[1]);
+    return names.length === 0 || names.includes(undefined) ? null : names.sort().join(" or ");
+};
+
 /** Group of an operation from the receiver (r.HR) or from its full path. */
 const groupOf = (receiver: string, path: string): "hr" | "account" | "me" | "public" | null => {
     const field = receiver.split(".").pop() ?? "";
@@ -197,22 +203,24 @@ const checkOperations = (file: Source, siblings: Source[], hits: Hit[]): void =>
         if (!field("OperationID")) add("H01", line, "operation without OperationID");
         if (!/\bErrors:/.test(raw)) add("H01", line, `${name} lists no Errors`);
 
-        const access = raw.match(/"x-permission":\s*(?:permission\.(\w+)|"([^"]*)")/);
-        const key = access?.[1] ?? access?.[2];
+        // One key, or a list of which one key is enough. `constants` stays null for a key that is written as text.
+        const access = raw.match(/"x-permission":\s*(?:(permission\.\w+)|"([^"]*)"|\[\]permission\.Key\{([^}]*)\})/);
+        const constants = keyNames(access?.[1] ?? access?.[3] ?? "");
+        const key = constants ?? access?.[2] ?? access?.[3];
         const reference = raw.match(/"x-reference":\s*(?:permission\.(\w+)|"([^"]*)")/);
         const refName = reference?.[1] ?? reference?.[2];
         const group = groupOf(args[0] ?? "", field("Path") ?? "");
         const handler = handlers.get(args[2]?.split(".").pop() ?? "");
-        const required = handler?.match(/\.Require\(\s*permission\.(\w+)\s*\)/)?.[1];
+        const required = keyNames(handler?.match(/\.Require(?:Any)?\(((?:\s*permission\.\w+\s*,?)+\s*)\)/)?.[1] ?? "");
         const requiredRef = handler?.match(/\.RequireReference\(\s*permission\.(\w+)\s*\)/)?.[1];
 
         if (group === null) {
             add("S01", line, `${name} is on an unknown group; use Routes.HR, Group, Account, Me, or Public`);
         } else if (group === "hr") {
             if (!key && !refName) add("S01", line, `${name} declares no x-permission and no x-reference`);
-            else if (key && access?.[1] && handler && required !== key) {
-                add("H08", line, `${name} documents ${key}, but its handler requires ${required ?? "nothing"}`);
-            } else if (key && !access?.[1]) {
+            else if (constants && handler && required !== key) {
+                add("H08", line, `${name} documents ${constants}, but its handler requires ${required ?? "nothing"}`);
+            } else if (key && !constants) {
                 add("H08", line, `${name} names its key as text; use the constant of the registry`);
             } else if (!key && refName && handler && !requiredRef) {
                 add("H08", line, `${name} documents the reference ${refName}, but its handler calls no RequireReference`);

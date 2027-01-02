@@ -51,6 +51,24 @@ func (a Actor) Require(key permission.Key) error {
 	return nil
 }
 
+// RequireAny returns the asked keys that the actor holds, in the asked order, and an error when it holds none. The
+// caller needs them when the keys differ in scope: a wider key reaches more rows.
+func (a Actor) RequireAny(keys ...permission.Key) ([]permission.Key, error) {
+	if a.AccountID == uuid.Nil() {
+		return nil, apierror.Unauthenticated()
+	}
+	var held []permission.Key
+	for _, key := range keys {
+		if slices.Contains(a.keys, key) {
+			held = append(held, key)
+		}
+	}
+	if len(held) == 0 {
+		return nil, apierror.PermissionDenied()
+	}
+	return held, nil
+}
+
 // RequireReference returns an error when no key of the actor opens the choice (S27).
 func (a Actor) RequireReference(ref permission.Reference) error {
 	if a.AccountID == uuid.Nil() {

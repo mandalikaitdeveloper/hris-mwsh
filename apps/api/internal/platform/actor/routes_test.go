@@ -2,6 +2,7 @@ package actor_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -84,6 +85,82 @@ func TestACompanyOperationNeedsACompanyAndTheKey(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, a.status("/hr/accounts", "good", "X-Company-Id: "+company.String()))
 	require.Equal(t, &company, a.seen.CompanyID)
 	require.Equal(t, actor.AudienceHR, a.seen.Audience)
+}
+
+// Two roles do the same task with another scope, so one of the listed keys is enough (S01).
+func TestAnOperationWithSeveralKeysOpensWithOneOfThem(t *testing.T) {
+	list := map[string]any{"x-permission": []permission.Key{permission.AccountSetupRead, permission.AccountSetupWrite}}
+	for _, c := range []struct {
+		name string
+		held []permission.Key
+		want int
+	}{
+		{"the first key", []permission.Key{permission.AccountSetupRead}, http.StatusNoContent},
+		{"the second key", []permission.Key{permission.AccountSetupWrite}, http.StatusNoContent},
+		{"both keys", []permission.Key{permission.AccountSetupRead, permission.AccountSetupWrite}, http.StatusNoContent},
+		{"another key", []permission.Key{permission.AccountSetupAccess}, http.StatusForbidden},
+		{"no key", nil, http.StatusForbidden},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			a := newAPI(t, hrActor(c.held...))
+			add(a.routes.Group, http.MethodGet, "/list", list)
+
+			require.Equal(t, c.want, a.status("/hr/group/list", "good"))
+			require.Equal(t, http.StatusUnauthorized, a.status("/hr/group/list", "bad"))
+		})
+	}
+}
+
+// A list that holds no real key is a mistake of the developer. It opens nothing, also for a stored key with that name.
+func TestAListWithoutARealKeyIsClosed(t *testing.T) {
+	a := newAPI(t, hrActor("session", permission.AccountSetupRead))
+	add(a.routes.Group, http.MethodGet, "/empty", map[string]any{"x-permission": []permission.Key{}})
+	add(a.routes.Group, http.MethodGet, "/session", map[string]any{"x-permission": []permission.Key{"session"}})
+	add(a.routes.Group, http.MethodGet, "/text", map[string]any{"x-permission": []string{"account_setup:read"}})
+	add(a.routes.Account, http.MethodGet, "/account/list", map[string]any{"x-permission": []permission.Key{"session"}})
+
+	for _, path := range []string{"/hr/group/empty", "/hr/group/session", "/hr/group/text", "/hr/account/list"} {
+		require.Equal(t, http.StatusForbidden, a.status(path, "good"), path)
+	}
+}
+
+// The client build reads the document, so one key stays a text and several keys are a list of texts (H08).
+func TestTheDocumentShowsOneKeyAsTextAndSeveralAsAList(t *testing.T) {
+	a := newAPI(t, hrActor())
+	add(a.routes.Group, http.MethodGet, "/one", map[string]any{"x-permission": permission.AccountSetupRead})
+	add(a.routes.Group, http.MethodGet, "/list", map[string]any{
+		"x-permission": []permission.Key{permission.AccountSetupRead, permission.AccountSetupWrite},
+	})
+	raw, err := json.Marshal(a.api.OpenAPI())
+	require.NoError(t, err)
+	var document struct {
+		Paths map[string]map[string]map[string]any
+	}
+	require.NoError(t, json.Unmarshal(raw, &document))
+
+	require.Equal(t, "account_setup:read", document.Paths["/hr/group/one"]["get"]["x-permission"])
+	require.Equal(t, []any{"account_setup:read", "account_setup:write"}, document.Paths["/hr/group/list"]["get"]["x-permission"])
+}
+
+func TestRequireAnySaysWhichKeysTheActorHolds(t *testing.T) {
+	read, write, access := permission.AccountRead, permission.AccountWrite, permission.AccountAccess
+
+	held, err := hrActor(write, access).RequireAny(read, write)
+	require.NoError(t, err)
+	require.Equal(t, []permission.Key{write}, held, "a key that the operation does not ask for stays out")
+
+	held, err = hrActor(write, read).RequireAny(read, write)
+	require.NoError(t, err)
+	require.Equal(t, []permission.Key{read, write}, held, "in the order of the operation")
+
+	for _, asked := range [][]permission.Key{{read, write}, nil} {
+		held, err = hrActor(access).RequireAny(asked...)
+		require.Equal(t, apierror.PermissionDenied(), err)
+		require.Empty(t, held)
+	}
+
+	_, err = actor.Actor{}.WithKeys(read).RequireAny(read, write)
+	require.Equal(t, apierror.Unauthenticated(), err)
 }
 
 func TestAnEmployeeSessionNeverOpensHR(t *testing.T) {
@@ -178,8 +255,10 @@ func TestTheDefaultAuthenticatorClosesEveryGroup(t *testing.T) {
 func TestTheZeroActorAndASystemActorPassNoCheck(t *testing.T) {
 	for _, a := range []actor.Actor{actor.From(t.Context()), actor.System(uuid.NewV7())} {
 		require.Error(t, a.Require(permission.AccountAccess))
+		_, err := a.RequireAny(permission.AccountAccess, permission.AccountRead)
+		require.Error(t, err)
 		require.Error(t, a.RequireReference("nothing"))
-		_, err := a.Self()
+		_, err = a.Self()
 		require.Error(t, err)
 	}
 }
