@@ -63,13 +63,18 @@ func TestEachOperationOpensWithItsKeyOnly(t *testing.T) {
 		for _, key := range permission.All(scope) {
 			token := signIn(key)
 			for _, one := range operations {
-				res := kit.Do(t, testkit.Request{Method: one.method, Path: one.path, Token: token, CompanyID: ptA, Body: one.body})
+				request := testkit.Request{Method: one.method, Path: one.path, Token: token, CompanyID: ptA}
+				// Without the key there is no body: 403 and not 422 shows that the key is checked before the input.
+				if key == one.key {
+					request.Body = one.body
+				}
+				res := kit.Do(t, request)
 				if key == one.key {
 					require.NotContains(t, []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusInternalServerError}, res.Status,
 						"%s %s with %s: %s", one.method, one.path, key, res.Body)
 					continue
 				}
-				require.Equal(t, http.StatusForbidden, res.Status, "%s %s with %s", one.method, one.path, key)
+				testkit.RequireError(t, res, http.StatusForbidden, apierror.CodePermissionDenied)
 			}
 		}
 	}
@@ -78,7 +83,7 @@ func TestEachOperationOpensWithItsKeyOnly(t *testing.T) {
 	// A Company key opens no Group operation, and a Group key opens no Company (ADR 0008).
 	ofCompany, ofGroup := kit.HR(t, ptA, permission.All(permission.Company)...).Token, kit.Group(t, permission.All(permission.Group)...).Token
 	for _, one := range group {
-		res := kit.Do(t, testkit.Request{Method: one.method, Path: one.path, Token: ofCompany, Body: one.body})
+		res := kit.Do(t, testkit.Request{Method: one.method, Path: one.path, Token: ofCompany})
 		testkit.RequireError(t, res, http.StatusForbidden, apierror.CodePermissionDenied)
 	}
 	for _, one := range company {
