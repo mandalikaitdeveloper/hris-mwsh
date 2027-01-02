@@ -56,6 +56,11 @@ export const UI_TEXT = {
     /** For a screen reader, at the handle of a row that can be dragged. */
     dragHint: "Tekan spasi untuk mengangkat baris, pindahkan dengan panah, lalu tekan spasi lagi. Escape membatalkan.",
     greeting: (name: string) => `Selamat datang, ${name}`,
+    /** The texts of `FileDropZone`. A caller can set its own text for each refusal. */
+    fileDrop: "Tarik berkas ke sini atau pilih berkas",
+    fileKind: "Jenis berkas ini tidak didukung.",
+    fileSeveral: "Pilih satu berkas saja.",
+    fileTooLarge: "Berkas terlalu besar.",
 } as const;
 
 /** The texts of `SubmitButton`. An edit form without a change shows no line. */

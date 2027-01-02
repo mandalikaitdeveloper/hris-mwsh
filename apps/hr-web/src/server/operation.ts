@@ -9,7 +9,7 @@ type HrOperation = Extract<Operation, `${string} /hr/${string}`>;
 const session = createServerOnlyFn(() => ({ apiFor, readActor, readToken }));
 
 /** The guards of a server function. */
-export const { operation, sessionOnly } = createGuards<HrOperation>(session);
+export const { operation, sessionOnly, form } = createGuards<HrOperation>(session);
 
 /** The same check for a server route (a stream or a file), which has no function middleware. Call it first (FS01). */
 export const requireOperation = createServerOnlyFn((name: HrOperation, context: ActiveContext) =>

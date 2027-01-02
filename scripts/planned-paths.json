@@ -1,7 +1,6 @@
 {
   "paths": [
-    "apps/api/internal/platform/imports",
-    "apps/hr-web/src/features/location/import"
+    "apps/api/internal/platform/imports"
   ],
   "scripts": []
 }
