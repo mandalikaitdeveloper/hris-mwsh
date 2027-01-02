@@ -28,7 +28,7 @@ type ErrorBody struct {
 // Detail names one wrong field. It never holds the submitted value.
 type Detail struct {
 	Path    string `json:"path" doc:"Field path, for example name or query.limit"`
-	Code    string `json:"code" enum:"required,unknown_field,invalid,taken,too_short,too_long,missing_kind,too_simple,has_name,too_common"`
+	Code    string `json:"code" enum:"required,unknown_field,invalid,taken,too_short,too_long,missing_kind,too_simple,has_name,too_common,file_type,file_broken,column_missing,column_foreign,column_repeated,too_many_rows,no_rows"`
 	Message string `json:"message"`
 }
 

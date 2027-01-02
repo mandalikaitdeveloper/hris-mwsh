@@ -10,6 +10,9 @@ afterEach(() => vi.unstubAllGlobals());
 const id = "7f3a91c2-0000-4000-8000-000000000000";
 
 test("the sign-in errors and the sentences of both apps follow the copy table of ui.md", () => {
+    expect(ERROR_TEXT.import_has_errors).toBe(
+        "Berkas belum bisa diimpor. Perbaiki baris yang salah, lalu unggah lagi.",
+    );
     expect(ERROR_TEXT.invalid_credentials).toBe("Nama pengguna atau kata sandi salah. Coba lagi.");
     expect(ERROR_TEXT.rate_limited).toBe("Terlalu banyak percobaan. Tunggu paling lama 15 menit, lalu coba lagi.");
     expect(UI_TEXT.sessionEnded).toBe("Waktu masuk Anda sudah berakhir. Masuk lagi untuk melanjutkan.");

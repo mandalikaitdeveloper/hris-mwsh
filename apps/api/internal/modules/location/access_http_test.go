@@ -24,7 +24,11 @@ type access struct {
 	body         any
 }
 
-const anID = "019f0000-0000-7000-8000-000000000001"
+const (
+	anID = "019f0000-0000-7000-8000-000000000001"
+	// anImportID differs from anID: an import has no Company in its address, so the Company tests leave it out.
+	anImportID = "019f0000-0000-7000-8000-000000000002"
+)
 
 // moduleAccess are the operations with an address in each mode. The input passes the validation, so only the access can
 // refuse the request.
@@ -43,6 +47,19 @@ func moduleAccess(m mode) []access {
 	}
 }
 
+// importAccess are the operations of the CSV import, below the import address of a mode. An upload needs a multipart
+// body, so the table sends none: the access is refused or passed before the body.
+func importAccess(m mode) []access {
+	return []access{
+		{method: http.MethodGet, path: "/template", key: m.imports},
+		{method: http.MethodGet, path: "/columns", key: m.imports},
+		{method: http.MethodPost, path: "", key: m.imports},
+		{method: http.MethodGet, path: "/" + anImportID, key: m.imports},
+		{method: http.MethodPost, path: "/" + anImportID + "/start", key: m.imports, body: body{"existing": "skip"}},
+		{method: http.MethodGet, path: "/" + anImportID + "/rows", key: m.imports},
+	}
+}
+
 func allAccess(companyID uuid.UUID) (company, group []access) {
 	company, group = moduleAccess(companyMode), moduleAccess(groupMode)
 	for i := range company {
@@ -50,6 +67,14 @@ func allAccess(companyID uuid.UUID) (company, group []access) {
 	}
 	for i := range group {
 		group[i].path = groupMode.base(companyID) + group[i].path
+	}
+	for _, one := range importAccess(companyMode) {
+		one.path = companyMode.importBase + one.path
+		company = append(company, one)
+	}
+	for _, one := range importAccess(groupMode) {
+		one.path = groupMode.importBase + one.path
+		group = append(group, one)
 	}
 	return company, group
 }
@@ -105,6 +130,7 @@ func TestEveryOperationOfTheModuleIsInTheAccessTable(t *testing.T) {
 	var tested []string
 	for _, one := range slices.Concat(company, group) {
 		path, _, _ := strings.Cut(strings.ReplaceAll(one.path, anID, "{location_id}"), "?")
+		path = strings.ReplaceAll(path, anImportID, "{import_id}")
 		tested = append(tested, one.method+" "+strings.ReplaceAll(path, uuid.Nil().String(), "{company_id}"))
 	}
 	wired, err := app.New(app.Deps{})
