@@ -41,9 +41,16 @@ const text = {
     more: "Muat Lagi",
     failed: "Lokasi berikutnya tidak dapat dimuat.",
 };
-type State = { hasMore?: boolean; loading?: boolean; failed?: boolean; busy?: boolean; rows?: Row[] | undefined };
+type State = {
+    hasMore?: boolean;
+    loading?: boolean;
+    failed?: boolean;
+    busy?: boolean;
+    rows?: Row[] | undefined;
+    detail?: boolean;
+};
 const onMore = vi.fn();
-const table = ({ hasMore = true, loading = false, failed = false, busy, rows = two }: State) => (
+const table = ({ hasMore = true, loading = false, failed = false, busy, rows = two, detail = true }: State) => (
     <DataTable
         name="lokasi"
         label="Lokasi"
@@ -56,7 +63,7 @@ const table = ({ hasMore = true, loading = false, failed = false, busy, rows = t
         sort="name"
         onSort={() => {}}
         onReload={() => {}}
-        detail={{ onOpen: () => {} }}
+        detail={detail ? { onOpen: () => {} } : undefined}
         feed={{ count: rows.length, hasMore, loading, failed, onMore, text }}
     />
 );
@@ -136,6 +143,13 @@ describe("DataTable, the infinite form (FD04, ADR 0004)", () => {
         expect(button()).toBeNull();
         expect(watched.size).toBe(0);
         expect(document.activeElement).toBe(screen.getByText("4 Lokasi dimuat"));
+    });
+
+    it("has no Detail column while its records have no page (DS-G04)", () => {
+        render(table({ detail: false }));
+        expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Nama"]);
+        expect(screen.getAllByRole("cell")).toHaveLength(2);
+        expect(screen.queryByRole("button", { name: /^Buka detail/ })).toBeNull();
     });
 
     it("shows the empty text without a count", () => {
