@@ -121,7 +121,10 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 - GitHub tracking: yes (milestone, because the owner may continue the work on another machine)
 - UAT: runs (live Orca browser, Claude Haiku, effort high, desktop)
 - Team mode: solo
-- Positions: n/a
+- Positions: the owner holds each one. This machine does the ARC work up to the contract lock: T1 to T7 with their gates (user, 2027-01-02)
+- Hand-off: after T7 this session pushes the Contract SHA and stops. Another machine of the owner runs T8 (BE), T9 to T13 (FE), UAT, T14, the last review,
+  and the finish. It starts from the pushed branch with `.agents/prompt-execution.md` or `.agents/prompt-pipeline.md` and this plan. One machine at a time
+  writes one track. The executors of the other tracks stay as listed until the owner changes them there
 - QA report: `PENDING`
 - Contract SHA: `PENDING`
 - Fork SHA: be-geo 76cafad; be, fe, and fe-map `PENDING` (the Contract SHA)
