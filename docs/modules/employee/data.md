@@ -34,7 +34,7 @@ Each table with the owner `company` has forced row level security (D16), `UNIQUE
 | Table | Module | Purpose | Owner | Key constraints | Indexes |
 |---|---|---|---|---|---|
 | `employees` | employee | The person in this Company: number, name, phone, `version`, `erased_at`. The column `status` goes away: the period decides | company | `UNIQUE (company_id, upper(number))` | `(company_id, name, id)`; the unique one |
-| `employee_number_formats` | employee | Prefix and number of digits | company | PK `company_id`; prefix 0 to 10 characters; digits 3 to 6 | – |
+| `employee_number_formats` | employee | Prefix and number of digits. Without a row: the code of the Company with "-" and 4 digits; no prefix when that is longer than 10 characters | company | PK `company_id`; prefix 0 to 10 characters; digits 3 to 6 | – |
 | `employee_periods` | employee | One employment: first day, last day, reason of the end, and both instants | company | no overlap per Employee; `last_day >= start_date`; the last day and the reason are both set or both null | `(company_id, ends_at)` for the job |
 | `employee_terms` | employee | Kind, `valid_from` and `valid_to` (the days on which the kind holds), `end_date` (the agreed end), probation, vendor, registration, `extends_id`. The kind goes on after the agreed end until HR ends or extends it | company | no overlap per Employee; FK to the period; vendor exactly for Outsourcing; end date for Kontrak and Magang; probation only for Tetap | `(company_id, end_date)` |
 | `employee_roles` | organization | The Jabatan of an Employee with dates and instants | company | no overlap per Employee; FK `(company_id, role_id)` | `(company_id, role_id)` |
@@ -107,8 +107,8 @@ and the dated work rows stay. An Account that moved to another Company keeps its
 
 | Table | Strategy | Retention | Reason |
 |---|---|---|---|
-| `employees`, `employee_periods`, `employee_terms`, `employee_transfers` | never | the number and the name stay | later records name them (BR33) |
-| `employee_roles`, `employee_locations` | hard, only a row that has not started | – | a passed row is history |
+| `employees`, `employee_periods`, `employee_transfers` | never | the number and the name stay | later records name them (BR33) |
+| `employee_roles`, `employee_locations`, `employee_terms` | hard, only a row that has not started | – | a passed row is history |
 | `employee_personal`, `employee_ptkp`, `employee_identities`, `employee_bank_accounts`, `bank_account_changes` | hard, by the job of BR31 | 10 years after the last day | owner |
 | `banks` | never by the app | – | a migration changes it |
 

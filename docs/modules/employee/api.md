@@ -93,6 +93,9 @@ module `location`. Differences:
 - Each change sends the `version` of the Employee. Each one raises it (D12).
 - `valid_from` of a Jabatan or a Location lies in an employment period, and after the start of the row that it follows. The new row ends the one before.
 - An answer never holds a full number, except the two `reveal` operations. They answer with `Cache-Control: no-store`.
+- Every change of the own record is 403.
+- The filter of a Division includes the Divisions below it. `terms/check` and a new row of terms take an optional `extends_id`.
+- A person is complete with a phone, sex, birth place and date, address, marital status, religion, emergency contact, a PTKP of any year, and a bank account. Outsourcing needs no PTKP and no bank account.
 - `reveal`: 30 per hour per Account, for both operations together (S15). Each call writes one audit entry before the answer.
 - Adding: the same limit as for a person today, 30 per minute per Account.
 - `warnings` has a code, the limit, and the article. A warning never stops a save (BR14).
