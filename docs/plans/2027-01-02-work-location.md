@@ -125,14 +125,13 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 - GitHub tracking: yes (milestone, because the owner may continue the work on another machine)
 - UAT: runs (live Orca browser, Claude Haiku, effort high, desktop)
 - Team mode: solo
-- Positions: the owner holds each one. This machine stopped after T3 (user, 2027-01-02). It changes the earlier stop after T7
+- Positions: the owner holds each one. This machine stopped after T1, T2, and T3 (user, 2027-01-02). It changes the earlier stop after T7
 - Hand-off: another machine of the owner continues from the pushed branch `feature/work-location`, with `.agents/prompt-pipeline.md` or
   `.agents/prompt-execution.md` and this plan. One machine at a time writes one track. State at the stop:
-  - T3 is done and on this branch. Its CODE review runs with the contract track.
-  - T1 and T2 are built on `feature/work-location-be-geo` at 872d73b, security gate closed, tests green. That branch is local to the first machine until the
-    owner allows its push. Its CODE review was started and stopped without a verdict, and it is not merged.
-  - Next: the CODE review of `be-geo` (round 1), its merge, then T4. Without that branch, T1 and T2 start again from the notes N1 and N2.
-  - T4 to T14 are not started. No Contract SHA exists, so no frontend task may start.
+  - T1, T2, and T3 are on this branch, each with an approved CODE review. The track `be-geo` is merged and closed.
+  - Next: T4 by the contract executor, then T5, T6, and T7. No Contract SHA exists, so no frontend task may start.
+  - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
+  - The migration grants `UPDATE` on named columns only, so T4 cannot change `id`, `company_id`, or `created_at`.
 - QA report: `PENDING`
 - Contract SHA: `PENDING`
 - Fork SHA: be-geo 76cafad; be, fe, and fe-map `PENDING` (the Contract SHA)
@@ -157,8 +156,10 @@ written when it ends.
 | review-PLAN | – | codex:gpt-6-luna | 0e9aa34 → 02c6185 | worker-start, Orca | r1–r3 APPROVED 02c6185 | `docs/reviews/2027-01-02-work-location-plan-r{1..3}.md` |
 | readiness | – | claude:sonnet, codex:gpt-6-luna | – | probe in a throwaway worktree | 0 | claude 2.1.358: two commits, PostgreSQL and Redis reachable, `worker_done` arrived; codex 0.180.0: five reviews with a clean worktree |
 | task | T3 | claude:sonnet | 76cafad → 662f9ae | worker-start, Orca; `go test ./migrations/...` | 0 | rerun by the orchestrator: up, down, up on `hris_core_work_location`, and the package tests |
-| task | T1, T2 | claude:sonnet | 76cafad → 872d73b (`feature/work-location-be-geo`) | worker-start, Orca; `go test -race` on both packages | 0 | rerun by the orchestrator; the security evidence file `2027-01-02-work-location-be-geo-security.md` in `docs/reviews/` of that branch, SR1 to SR4 fixed |
-| review-CODE | be-geo | codex:gpt-6-luna | 872d73b | worker-start, Orca, two slices | stopped | no verdict: the user stopped the work |
+| task | T1, T2 | claude:sonnet | 76cafad → aa3da81 | worker-start, Orca; `go test -race` on both packages | 0 | rerun by the orchestrator; security gate closed: `docs/reviews/2027-01-02-work-location-be-geo-security.md` |
+| review-CODE | be-geo | codex:gpt-6-luna | 872d73b → aa3da81 | worker-start, Orca | r1–r2 APPROVED aa3da81 | `docs/reviews/2027-01-02-work-location-code-be-geo-r{1..2}.md` |
+| merge | be-geo | claude:opus-5-6 | aa3da81 → 68cdaaf | `git merge --no-ff` | 0 | build, lint, and the tests of `geocode`, `geozone`, `archtest`, and `migrations` after the merge |
+| review-CODE | T3, rule scan | codex:gpt-6-luna | c5d9dc6 → aa51fc4 | worker-start, Orca | r1–r2 APPROVED aa51fc4 | `docs/reviews/2027-01-02-work-location-code-t3-r{1..2}.md` |
 
 ## Record
 
