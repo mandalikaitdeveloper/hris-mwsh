@@ -1,8 +1,4 @@
 {
-  "paths": [
-    "apps/hr-web/src/features/location/components",
-    "apps/hr-web/src/app/(app)/group/locations",
-    "apps/hr-web/src/app/(app)/c/$companyId/locations"
-  ],
+  "paths": [],
   "scripts": []
 }
