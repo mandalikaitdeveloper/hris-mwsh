@@ -17,6 +17,9 @@ FOR UPDATE OF l;
 -- name: GetProvinceZone :one
 SELECT time_zone FROM provinces WHERE code = @code;
 
+-- name: CountActiveLocations :one
+SELECT count(*) FROM locations WHERE company_id = @company_id AND status = 'active';
+
 -- name: ListProvinces :many
 SELECT code, name, time_zone FROM provinces ORDER BY name;
 

@@ -1,6 +1,6 @@
 // Package auth holds the sign-in, the sessions, and the credentials of an Account.
-// Owns: accounts, sessions, and the other tables of the sign-in. Depends on: company, employee, organization, which
-// owns the rights.
+// Owns: accounts, sessions, and the other tables of the sign-in. Depends on: company, employee, location, and
+// organization, which owns the rights.
 package auth
 
 import (
@@ -8,6 +8,7 @@ import (
 
 	"hris/api/internal/modules/company"
 	"hris/api/internal/modules/employee"
+	"hris/api/internal/modules/location"
 	"hris/api/internal/modules/organization"
 	"hris/api/internal/platform/ratelimit"
 	"hris/api/internal/platform/sealed"
@@ -20,6 +21,8 @@ type Deps struct {
 	Employees *employee.Service
 	// Organization answers what an Account may do.
 	Organization *organization.Service
+	// Locations counts the active Locations of a Company for the setup summary.
+	Locations *location.Service
 	// Sealed encrypts the secret of the second factor.
 	Sealed          *sealed.Box
 	RecoveryCodeKey []byte
@@ -33,6 +36,7 @@ type Service struct {
 	companies   *company.Service
 	employees   *employee.Service
 	rights      *organization.Service
+	locations   *location.Service
 	sealed      *sealed.Box
 	recoveryKey []byte
 	limiter     *ratelimit.Limiter
@@ -43,7 +47,8 @@ type Service struct {
 func New(deps Deps) *Service {
 	return &Service{
 		pool: deps.Pool, companies: deps.Companies, employees: deps.Employees, rights: deps.Organization,
-		sealed: deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter,
+		locations: deps.Locations,
+		sealed:    deps.Sealed, recoveryKey: deps.RecoveryCodeKey, limiter: deps.Limiter,
 		passwords: newPasswords(passwordHashSlots),
 	}
 }

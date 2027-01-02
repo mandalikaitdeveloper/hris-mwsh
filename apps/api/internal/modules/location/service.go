@@ -71,6 +71,12 @@ func (s *Service) List(
 	return pagination.Page(rows, in.Limit, sort, position, toDTO)
 }
 
+// CountActive counts the active Locations of a Company in the transaction of the caller, which is bound to that Company.
+// The setup summary of the Group asks it (BR15).
+func (s *Service) CountActive(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (int64, error) {
+	return countActive(ctx, tx, companyID)
+}
+
 // Get returns one Location, also an inactive one. Errors: ErrCompanyNotFound, ErrNotFound.
 func (s *Service) Get(ctx context.Context, caller actor.Actor, companyID, id uuid.UUID) (LocationDTO, error) {
 	var out LocationDTO

@@ -38,6 +38,17 @@ func (q *Queries) ChangeLocationStatus(ctx context.Context, arg ChangeLocationSt
 	return result.RowsAffected(), nil
 }
 
+const countActiveLocations = `-- name: CountActiveLocations :one
+SELECT count(*) FROM locations WHERE company_id = $1 AND status = 'active'
+`
+
+func (q *Queries) CountActiveLocations(ctx context.Context, companyID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveLocations, companyID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countLocations = `-- name: CountLocations :one
 SELECT count(*) FROM locations WHERE company_id = $1
 `

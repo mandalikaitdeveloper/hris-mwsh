@@ -91,6 +91,14 @@ func provinceZone(ctx context.Context, tx pgx.Tx, code string) (string, error) {
 	return zone, nil
 }
 
+func countActive(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (int64, error) {
+	count, err := store.New(tx).CountActiveLocations(ctx, companyID)
+	if err != nil {
+		return 0, fmt.Errorf("count active locations: %w", err)
+	}
+	return count, nil
+}
+
 func listProvinces(ctx context.Context, tx pgx.Tx) ([]store.Province, error) {
 	rows, err := store.New(tx).ListProvinces(ctx)
 	if err != nil {
