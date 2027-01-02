@@ -42,6 +42,8 @@ type Props = {
     onSearch?: (text: string) => void;
     /** The answer of `onSearch` is on its way. */
     busy?: boolean;
+    /** Stands below the list in place of `emptyText`: loading, a failed read with its retry, or a note on the results. */
+    status?: ReactNode;
     /** A separate entry above the list. The filter keeps it (DS-HR02). */
     pinned?: SearchOption;
     className?: string;
@@ -73,7 +75,7 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 export function SearchChoice(props: Props) {
     const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName, trigger } =
         props;
-    const { placeholder = "", onSearch, busy = false, defaultOpen = false } = props;
+    const { placeholder = "", onSearch, busy = false, defaultOpen = false, status } = props;
     const id = useId();
     const [open, setOpen] = useState(defaultOpen);
     const [query, setQuery] = useState("");
@@ -249,11 +251,12 @@ export function SearchChoice(props: Props) {
                             </button>
                         ))}
                     </div>
-                    {found.length === 0 && !busy && (
-                        <p role="status" className="px-3 py-2 text-body text-muted-foreground">
-                            {emptyText}
-                        </p>
-                    )}
+                    {status ??
+                        (found.length === 0 && !busy && (
+                            <p role="status" className="px-3 py-2 text-body text-muted-foreground">
+                                {emptyText}
+                            </p>
+                        ))}
                 </Popover.Content>
             </Popover.Portal>
         </Popover.Root>
