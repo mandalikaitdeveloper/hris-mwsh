@@ -78,6 +78,25 @@ var wanted = map[string]grants{
 	"trusted_devices":       {table: "SELECT INSERT DELETE", columns: "last_used_at updated_at"},
 	"access_links":          {table: "SELECT INSERT DELETE", columns: "updated_at used_at voided_at"},
 	"handoff_keys":          {table: "SELECT INSERT DELETE", columns: "updated_at used_at"},
+	// No UPDATE of company_id, or a Company could take a shared Jam Kerja over (ADR 0032).
+	"work_hours":          {table: "SELECT INSERT DELETE", columns: "name status updated_at version"},
+	"work_hours_versions": {table: "SELECT INSERT DELETE", columns: "updated_at valid_to"},
+	"work_hours_days":     {table: "SELECT INSERT DELETE", columns: "updated_at"},
+	"work_shifts":         {table: "SELECT INSERT DELETE", columns: "code name status updated_at"},
+	"work_shift_versions": {table: "SELECT INSERT DELETE", columns: "updated_at valid_to"},
+	"work_hours_defaults": {table: "SELECT INSERT DELETE", columns: "updated_at valid_to version work_hours_id"},
+	"schedule_days": {
+		table: "SELECT INSERT DELETE", columns: "break_minutes end_time ends_next_day place shift_id start_time updated_at value version",
+	},
+	"schedule_day_changes":   {table: "SELECT INSERT DELETE"}, // DELETE for the erasure only
+	"schedule_proposals":     {table: "SELECT INSERT DELETE", columns: "decided_at decided_by decision_reason status updated_at"},
+	"schedule_proposal_days": {table: "SELECT INSERT"},
+	"location_opening_hours": {table: "SELECT INSERT DELETE", columns: "closes_at closes_next_day opens_at updated_at version"},
+	"schedule_settings":      {table: "SELECT INSERT", columns: "rest_hours updated_at version"},
+	"holidays":               {table: "SELECT INSERT DELETE", columns: "active edited_at holiday_date name source_date updated_at version"},
+	"holiday_changes":        {table: "SELECT INSERT", columns: "decided_at decided_by new_date status updated_at"},
+	"holiday_syncs":          {table: "SELECT INSERT DELETE", columns: "added_count ended_at failure outcome updated_at waiting_count"},
+	"company_holidays":       {table: "SELECT INSERT DELETE", columns: "decision holiday_date name updated_at version"},
 }
 
 func TestTheApplicationHoldsExactlyTheGrantsOfTheFlows(t *testing.T) {
@@ -169,6 +188,19 @@ func TestEveryCompanyTableHasAForcedPolicy(t *testing.T) {
 		  AND a.attname = 'company_id' AND NOT a.attisdropped
 		  AND NOT (c.relrowsecurity AND c.relforcerowsecurity
 		           AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid))`))
+}
+
+// S09. ADR 0032 names five tables with shared rows, and no other table may follow without an own decision. An audit entry
+// of the Group has no Company.
+func TestOnlyTheSharedTablesCanHaveNoCompany(t *testing.T) {
+	kit := testkit.NewDB(t)
+
+	require.Equal(t, []string{
+		"audit_logs", "work_hours", "work_hours_days", "work_hours_versions", "work_shift_versions", "work_shifts",
+	}, names(t, kit, `
+		SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+		WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+		  AND a.attname = 'company_id' AND NOT a.attisdropped AND NOT a.attnotnull ORDER BY 1`))
 }
 
 // D01: the down parts work, and a second up gives the same tables.
