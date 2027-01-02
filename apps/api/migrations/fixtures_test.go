@@ -14,7 +14,8 @@ import (
 
 // Codes of PostgreSQL for the refusals that have no constraint name.
 const (
-	codeDenied = "42501" // no grant, or a row that the policy refuses
+	codeDenied  = "42501" // no grant, or a row that the policy refuses
+	codeNotNull = "23502"
 )
 
 // must writes a fixture as the owner, which passes the policies.

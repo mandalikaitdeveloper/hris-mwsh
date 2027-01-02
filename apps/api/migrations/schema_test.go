@@ -37,8 +37,9 @@ var wanted = map[string]grants{
 	"positions":         {table: "SELECT INSERT DELETE", columns: "name rank updated_at version"},
 	"locations": {
 		table:   "SELECT INSERT DELETE",
-		columns: "address code kind latitude longitude name radius_m status time_zone updated_at version",
+		columns: "address code kind latitude longitude name phone province_code radius_m status time_zone updated_at version",
 	},
+	"provinces":             {table: "SELECT"},
 	"company_roles":         {table: "SELECT INSERT DELETE", columns: "updated_at version"},
 	"company_role_keys":     {table: "SELECT INSERT DELETE"},
 	"account_company_roles": {table: "SELECT INSERT DELETE", columns: "role_id updated_at"},
