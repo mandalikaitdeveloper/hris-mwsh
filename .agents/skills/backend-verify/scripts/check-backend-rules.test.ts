@@ -238,6 +238,46 @@ describe("operations", () => {
         expect(run(operation("r.HR", key("permission.LeaveWrite")), `\t// ${require("LeaveWrite").trim().replaceAll("\n", " ")}\n`)).toEqual(["H08 modules/leave/routes.go:4"]);
     });
 
+    describe("an operation with several keys", () => {
+        const list = (...names: string[]) => key(`[]permission.Key{${names.map((n) => `permission.${n}`).join(", ")}}`);
+        const requireAny = (...names: string[]) =>
+            `\theld, err := act.RequireAny(${names.map((n) => `permission.${n}`).join(", ")})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n`;
+        const hit = ["H08 modules/leave/routes.go:4"];
+
+        test("passes when the handler asks for the same keys, in any order and over several lines", () => {
+            const both = operation("r.HR", list("LeaveWrite", "LeaveWriteOwn"));
+            expect(run(both, requireAny("LeaveWrite", "LeaveWriteOwn"))).toEqual([]);
+            expect(run(both, requireAny("LeaveWriteOwn", "LeaveWrite"))).toEqual([]);
+            const lines = key("[]permission.Key{\n\t\t\tpermission.LeaveWrite,\n\t\t\tpermission.LeaveWriteOwn,\n\t\t}");
+            expect(run(operation("r.HR", lines), "\theld, err := act.RequireAny(\n\t\tpermission.LeaveWrite,\n\t\tpermission.LeaveWriteOwn,\n\t)\n")).toEqual([]);
+        });
+
+        test("H08 finds a handler with fewer, more, or other keys, or no check", () => {
+            const both = operation("r.HR", list("LeaveWrite", "LeaveWriteOwn"));
+            for (const check of [require("LeaveWrite"), requireAny("LeaveWrite"), requireAny("LeaveWrite", "LeaveRead"), requireAny("LeaveWrite", "LeaveWriteOwn", "LeaveRead"), ""]) {
+                expect(run(both, check)).toEqual(hit);
+            }
+            expect(run(operation("r.HR", key("permission.LeaveWrite")), requireAny("LeaveWrite", "LeaveWriteOwn"))).toEqual(hit);
+        });
+
+        test("H08 reads the first check of the handler", () => {
+            const both = operation("r.HR", list("LeaveWrite", "LeaveWriteOwn"));
+            expect(run(both, require("LeaveRead") + requireAny("LeaveWrite", "LeaveWriteOwn"))).toEqual(hit);
+        });
+
+        test("H08 finds a key as text in the list", () => {
+            expect(run(operation("r.HR", key('[]permission.Key{permission.LeaveWrite, "leave:write_own"}')), requireAny("LeaveWrite", "LeaveWriteOwn"))).toEqual(hit);
+            expect(run(operation("r.HR", key('[]permission.Key{permission.LeaveWrite, "leave:write_own"}')), requireAny("LeaveWrite"))).toEqual(hit);
+        });
+
+        test("is closed in the groups without a key", () => {
+            const both = list("LeaveWrite", "LeaveWriteOwn");
+            for (const group of ["r.Me", "r.Account", "r.Public"]) {
+                expect(run(operation(group, both), requireAny("LeaveWrite", "LeaveWriteOwn"))).toEqual(hit);
+            }
+        });
+    });
+
     test("H08 reads the handler, not another function with its name in the module", () => {
         const route = routes(operation("r.HR", key("permission.LeaveRead")));
         // The order of readdir differs between machines. 20 such files make it unlikely that handlers_hr.go comes last.
