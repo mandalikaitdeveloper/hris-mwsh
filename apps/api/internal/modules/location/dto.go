@@ -116,7 +116,8 @@ type LocationInput struct {
 	TimeZone     *string        `json:"time_zone,omitempty" doc:"null or missing means the zone of the province"`
 }
 
-// Resolve trims each text and refuses one of spaces only. The tags already reported a missing or an empty one.
+// Resolve trims each text, refuses one of spaces only, and refuses a control character. The tags already reported a
+// missing or an empty one.
 func (in *LocationInput) Resolve(_ huma.Context, path *huma.PathBuffer) []error {
 	var errs []error
 	for _, field := range []struct {
@@ -127,10 +128,19 @@ func (in *LocationInput) Resolve(_ huma.Context, path *huma.PathBuffer) []error 
 		*field.value = strings.TrimSpace(sent)
 		if *field.value == "" && sent != "" {
 			errs = append(errs, apierror.Required(path.With(field.name)))
+			continue
 		}
+		line := *field.value
+		// An address has several lines.
+		if field.name == "address" {
+			line = strings.ReplaceAll(line, "\n", " ")
+		}
+		errs = append(errs, apierror.CheckText(path.With(field.name), line)...)
 	}
 	if in.Phone != nil {
-		in.Phone = optional(strings.TrimSpace(*in.Phone))
+		phone := strings.TrimSpace(*in.Phone)
+		errs = append(errs, apierror.CheckText(path.With("phone"), phone)...)
+		in.Phone = optional(phone)
 	}
 	return errs
 }
@@ -156,10 +166,10 @@ type ListInput struct {
 	Limit  int    `query:"limit" minimum:"1" maximum:"100" default:"20"`
 }
 
-// Resolve trims the search text.
+// Resolve trims the search text and checks what is left.
 func (in *ListInput) Resolve(huma.Context) []error {
 	in.Q = strings.TrimSpace(in.Q)
-	return nil
+	return apierror.CheckText("query.q", in.Q)
 }
 
 func toDTO(row store.GetLocationRow) LocationDTO {

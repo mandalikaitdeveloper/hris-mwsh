@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"hris/api/internal/platform/actor"
+	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/httpserver"
 	"hris/api/internal/platform/permission"
 )
@@ -22,14 +23,14 @@ type PlaceQuery struct {
 	Q string `query:"q" required:"true" minLength:"3" maxLength:"200" doc:"Address to search"`
 }
 
-// Resolve trims the text. The tags already reported a missing or a short one.
+// Resolve trims the text and checks what is left. The tags already reported a missing or a short one.
 func (in *PlaceQuery) Resolve(_ huma.Context, _ *huma.PathBuffer) []error {
 	sent := in.Q
 	in.Q = strings.TrimSpace(sent)
 	if utf8.RuneCountInString(sent) >= minPlaceQuery && utf8.RuneCountInString(in.Q) < minPlaceQuery {
 		return []error{&huma.ErrorDetail{Location: "query.q", Message: "expected length >= 3"}}
 	}
-	return nil
+	return apierror.CheckText("query.q", in.Q)
 }
 
 type placesInput struct {
@@ -44,6 +45,11 @@ type groupPlacesInput struct {
 // RegionQuery holds the query of the region search. It is exported, as PlaceQuery is.
 type RegionQuery struct {
 	Q string `query:"q" required:"true" minLength:"3" maxLength:"64" doc:"Start of names or of a postal code"`
+}
+
+// Resolve checks the text. The search drops each sign that is no letter and no digit, so no trim is needed.
+func (in *RegionQuery) Resolve(huma.Context) []error {
+	return apierror.CheckText("query.q", in.Q)
 }
 
 type regionsInput struct {
