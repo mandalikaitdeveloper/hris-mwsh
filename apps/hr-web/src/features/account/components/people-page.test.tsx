@@ -214,6 +214,8 @@ test("without the export right no row can be selected (AC12)", async () => {
     await open();
     await screen.findByRole("link", { name: "Budi Santoso" });
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "CSV" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Cetak" })).toBeNull();
 });
 
 test.each<[string, (user: User) => Promise<void>, boolean]>([
@@ -230,6 +232,29 @@ test.each<[string, (user: User) => Promise<void>, boolean]>([
     await waitFor(() => expect(ownSearches()).toHaveLength(2));
     if (stays) screen.getByText("1 terpilih");
     else await waitFor(() => expect(screen.queryByText("1 terpilih")).toBeNull());
+});
+
+test("AC13: the CSV holds the search, the filter, the sort, and the visible columns in their order", async () => {
+    server.exportPeopleFn.mockResolvedValue(new Response("x") as never); // reason: the type of a server function hides the class
+    const { user } = await open(own, ["read", "export"], { access: "active", sort: "-username", page: 2 });
+    await user.type(await field("Cari"), "bud");
+    await waitFor(() => expect(ownSearches().at(-1)).toMatchObject({ q: "bud" }));
+    expect((screen.getByRole("link", { name: "Cetak" }) as HTMLAnchorElement).pathname).toBe(
+        `/c/${COMPANY}/print/accounts`,
+    );
+    await user.click(await button("CSV"));
+    await waitFor(() => expect(server.exportPeopleFn).toHaveBeenCalledOnce());
+    expect(server.exportPeopleFn.mock.lastCall?.[0]).toEqual({
+        data: {
+            context: own,
+            report: {
+                q: "bud",
+                access: "active",
+                sort: "-username",
+                columns: ["username", "name", "role", "access"],
+            },
+        },
+    });
 });
 
 async function fillOwn() {

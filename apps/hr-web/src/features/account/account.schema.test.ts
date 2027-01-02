@@ -2,7 +2,7 @@ import { group } from "@hris/web-core/active-context";
 import { expect, test } from "vitest";
 import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
 import { accountQueries } from "./account.queries";
-import { changedFields, newGroupPersonForm, peopleSearch, personForm, toQuery } from "./account.schema";
+import { changedFields, newGroupPersonForm, peopleSearch, personForm, toQuery, toReport } from "./account.schema";
 import { HR_STAFF } from "./fake-people";
 
 test("the URL holds no search text, and a bad value falls back (FD04, FS11)", () => {
@@ -27,6 +27,18 @@ test("the query fills the first page, 20 rows, and the order by name (ADR 0028)"
         limit: 50,
         sort: "-username",
     });
+});
+
+test("a report takes the filter and the sort of the list, without its page (AC13)", () => {
+    const query = toQuery({ page: 3, limit: 50, sort: "-name", access: "active", company: COMPANY }, "bud");
+    expect(toReport(query, [], ["name"])).toEqual({
+        q: "bud",
+        access: "active",
+        company_id: COMPANY,
+        sort: "-name",
+        columns: ["name"],
+    });
+    expect(toReport(query, [COMPANY], ["name"]).ids).toEqual([COMPANY]);
 });
 
 test("each value of a list is in its key, and the context comes second (FA06)", () => {

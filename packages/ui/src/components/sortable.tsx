@@ -1,3 +1,4 @@
+import { UI_TEXT } from "@hris/web-core/messages";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import {
     SortableContext,
@@ -32,8 +33,7 @@ export function Sortable({ items, onMove, children }: Props) {
             onDragEnd={({ active, over }) => over && onMove(String(active.id), String(over.id))}
             accessibility={{
                 screenReaderInstructions: {
-                    draggable:
-                        "Tekan spasi untuk mengangkat baris, pindahkan dengan panah, lalu tekan spasi lagi. Escape membatalkan.",
+                    draggable: UI_TEXT.dragHint,
                 },
                 announcements: {
                     onDragStart: ({ active }) => `${nameOf(active.id)} diangkat.`,

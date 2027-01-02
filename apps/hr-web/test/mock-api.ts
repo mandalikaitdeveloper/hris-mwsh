@@ -112,6 +112,15 @@ export function mockApi(options: Options = {}) {
                     limit: 20,
                 });
             }
+            case "POST /hr/group/companies/export":
+                return new Response("Kode\r\nPTA\r\n", { headers: { "Content-Type": "text/csv; charset=utf-8" } });
+            case "POST /hr/group/companies/print":
+                return reply<Schemas["Print"]>({
+                    columns: [{ key: "code", label: "Kode" }],
+                    rows: [["PTA"]],
+                    total: 1,
+                    printed_at: "2027-01-02T01:30:00Z",
+                });
             case "GET /hr/group/setup":
                 return reply<Schemas["GroupSetupDTO"]>({
                     group_name: "Grup Contoh",

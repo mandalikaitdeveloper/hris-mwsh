@@ -115,6 +115,25 @@ test("a selection stays on another page and ends with another filter, also throu
     expect(screen.queryByText("1 terpilih")).toBeNull();
 });
 
+test("CSV and Cetak need the export right, and take the selected rows (AC12, AC13)", async () => {
+    server.exportCompaniesFn.mockResolvedValue(new Response("x") as never); // reason: the type of a server function hides the class
+    const reader = await open();
+    await screen.findByRole("cell", { name: "PTA" });
+    expect(screen.queryByRole("button", { name: "CSV" })).toBeNull();
+    reader.unmount();
+    const { user } = await open({ q: "pt", sort: "-code" }, [...WRITE, "company_setup:export"]);
+    await user.click(await screen.findByRole("checkbox", { name: "Pilih PT Contoh Satu" }));
+    expect(screen.getByRole("link", { name: "Cetak (1)" }).getAttribute("href")).toBe("/group/print/companies");
+    await user.click(await button("CSV (1)"));
+    await waitFor(() => expect(server.exportCompaniesFn).toHaveBeenCalledOnce());
+    expect(server.exportCompaniesFn.mock.lastCall?.[0]).toEqual({
+        data: {
+            context: group,
+            report: { q: "pt", sort: "-code", ids: [COMPANY], columns: ["code", "name", "status"] },
+        },
+    });
+});
+
 /** The list with an address that the test moves, as Back or an own navigation does. */
 async function openAt(search: CompanySearch, groupKeys = WRITE) {
     const onSearch = vi.fn();

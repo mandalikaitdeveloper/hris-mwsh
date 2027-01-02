@@ -2,6 +2,7 @@ import type { components } from "@hris/api-client";
 import { type Api, unwrap } from "@hris/web-core/server";
 import type { CompanyContext } from "#/features/organization/organization.schema";
 import { env } from "#/server/env";
+import { csvFile, toPrint } from "#/server/report";
 import type {
     ChangePersonBody,
     GiveGroupRoleBody,
@@ -9,6 +10,7 @@ import type {
     NewPerson,
     NewPersonForm,
     PeopleQuery,
+    PeopleReport,
     Removal,
 } from "./account.schema";
 
@@ -66,6 +68,12 @@ export function ownPeople(api: Api, { companyId }: CompanyContext) {
             const page = unwrap(await api.POST("/hr/accounts/search", { params: { header }, body }));
             return { items: page.items.map((row) => toRow(row, row.role_name)), total: page.total };
         },
+        exportCsv: async (body: Omit<PeopleReport, "company_id">) => {
+            const file = await api.POST("/hr/accounts/export", { params: { header }, body, parseAs: "arrayBuffer" });
+            return csvFile(unwrap(file));
+        },
+        print: async (body: Omit<PeopleReport, "company_id">) =>
+            toPrint(unwrap(await api.POST("/hr/accounts/print", { params: { header }, body }))),
         read: async (id: string): Promise<Person> => {
             const answer = unwrap(await api.GET("/hr/accounts/{id}", { params: at(id) }));
             // The contract does not say it in the type: an Employee without a Jabatan has none.
@@ -105,6 +113,9 @@ export function everyPerson(api: Api) {
             const page = unwrap(await api.POST("/hr/group/accounts/search", { body }));
             return { items: page.items.map((row) => toRow(row, row.group_role_name)), total: page.total };
         },
+        exportCsv: async (body: PeopleReport) =>
+            csvFile(unwrap(await api.POST("/hr/group/accounts/export", { body, parseAs: "arrayBuffer" }))),
+        print: async (body: PeopleReport) => toPrint(unwrap(await api.POST("/hr/group/accounts/print", { body }))),
         read: async (id: string): Promise<Person> => {
             const answer = unwrap(await api.GET("/hr/group/accounts/{id}", { params: at(id) }));
             // The contract does not say it in the type: most people have no Group role.

@@ -1,7 +1,8 @@
 import type { components } from "@hris/api-client";
 import { type Api, unwrap } from "@hris/web-core/server";
 import type { z } from "zod";
-import type { CompanyContext, CompanyForm, companyInput, CompanyQuery } from "./company.schema";
+import { csvFile, toPrint } from "#/server/report";
+import type { CompanyContext, CompanyForm, companyInput, CompanyQuery, CompanyReport } from "./company.schema";
 
 type Schemas = components["schemas"];
 type Body<K extends "changeGroupProfile" | "change" | "changeOwn" | "deactivate" | "activate" | "startLogo"> = z.infer<
@@ -56,6 +57,12 @@ export async function listCompanies(api: Api, query: CompanyQuery) {
     const page = unwrap(await api.GET("/hr/group/companies", { params: { query } }));
     return { items: page.items.map(toRow), total: page.total };
 }
+
+export const exportCompanies = async (api: Api, body: CompanyReport) =>
+    csvFile(unwrap(await api.POST("/hr/group/companies/export", { body, parseAs: "arrayBuffer" })));
+
+export const printCompanies = async (api: Api, body: CompanyReport) =>
+    toPrint(unwrap(await api.POST("/hr/group/companies/print", { body })));
 
 export const getCompany = async (api: Api, id: string) =>
     toRecord(unwrap(await api.GET("/hr/group/companies/{company_id}", at(id))));

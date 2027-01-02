@@ -50,6 +50,10 @@ export const UI_TEXT = {
     switchFailed: "Aplikasi ini belum dapat dibuka dari sana. Masuk di sini untuk melanjutkan.",
     switching: "Membuka aplikasi...",
     forgotPassword: "Hubungi HR perusahaan Anda. HR akan mengirim tautan lewat WhatsApp untuk membuat kata sandi baru.",
+    listPageGone: "Halaman ini tidak ada lagi.",
+    pinRefused: "Ruang tabel tidak cukup. Lepas pin lain dahulu.",
+    /** For a screen reader, at the handle of a row that can be dragged. */
+    dragHint: "Tekan spasi untuk mengangkat baris, pindahkan dengan panah, lalu tekan spasi lagi. Escape membatalkan.",
     greeting: (name: string) => `Selamat datang, ${name}`,
 } as const;
 

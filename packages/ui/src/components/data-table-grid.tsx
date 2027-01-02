@@ -94,7 +94,8 @@ export function ListGrid<T extends RowData>(props: GridProps<T>) {
     const selected = new Set(selection?.ids);
     const offsets = usePinOffsets(tableRef, layout, columns.map(columnId));
     const place = (id: string, meta?: ColumnMeta) => {
-        if (meta?.identifier) return { className: selection ? "left-12" : "left-0" };
+        // A width of its own, so a name breaks between its words.
+        if (meta?.identifier) return { className: cn("min-w-40", selection ? "left-12" : "left-0") };
         const offset = offsets[id];
         return offset === undefined ? undefined : { style: { [sideOf(layout, id) ?? "left"]: offset } };
     };

@@ -86,12 +86,8 @@ export function changedFields(base: Base, { name, email }: PersonForm): ChangePe
 
 /** Inputs of the server functions. Each one carries the active context (ADR 0008). */
 const id = z.uuid();
-const list = {
-    q: z.string().trim().max(64).optional(),
-    access: accessState.optional(),
-    sort,
-    ...queryPlace,
-};
+const filters = { q: z.string().trim().max(64).optional(), access: accessState.optional(), sort };
+const list = { ...filters, ...queryPlace };
 const change = z.object({
     name: profile.name.optional(),
     email: profile.email.optional(),
@@ -102,6 +98,20 @@ export type ChangePersonBody = z.infer<typeof change>;
 const companySearch = z.object(list);
 const groupSearch = z.object({ ...list, company_id: id.optional() });
 export type PeopleQuery = z.infer<typeof groupSearch>;
+
+/** A CSV or a print: every row of the filter, or the selected rows (`ids`). */
+const companyReport = z.object({
+    ...filters,
+    ids: z.array(id).max(5000).optional(),
+    columns: z.array(z.enum(["username", "name", "role", "access"])),
+}) satisfies z.ZodType<Schemas["AccountReport"]>;
+export const peopleReport = companyReport.extend({ company_id: id.optional() }) satisfies z.ZodType<
+    Schemas["GroupAccountReport"]
+>;
+export type PeopleReport = z.infer<typeof peopleReport>;
+/** The report of the list on the screen. `parse` drops its page. */
+export const toReport = (query: PeopleQuery, ids: string[], columns: string[]) =>
+    peopleReport.parse({ ...query, ids: ids.length > 0 ? ids : undefined, columns });
 
 /** Only the API knows whether a role holds a right, so it decides whether the reason is missing (BR18). */
 const givenReason = changeReason.optional();
@@ -118,6 +128,7 @@ const q = z.string().trim().max(64).optional();
 
 export const personInput = {
     search: inCompany.extend({ search: companySearch }),
+    report: inCompany.extend({ report: companyReport }),
     one: inCompany.extend({ id }),
     add: inCompany.extend({ body: newPersonForm }),
     change: inCompany.extend({ id, body: change }),
@@ -127,6 +138,7 @@ export const personInput = {
 };
 export const groupPersonInput = {
     search: inGroup.extend({ search: groupSearch }),
+    report: inGroup.extend({ report: peopleReport }),
     one: inGroup.extend({ id }),
     add: inGroup.extend({ body: newGroupPerson }),
     change: inGroup.extend({ id, body: change }),

@@ -13,7 +13,8 @@ export function Table({ label, className, ...props }: ComponentProps<"table"> & 
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- reason: a scroll box needs the keyboard
             tabIndex={0}
             className={cn(
-                "max-h-[min(600px,100dvh-14rem)] overflow-auto rounded-md border border-border bg-card",
+                // `isolate`: the fixed cells never lie above a popover of the page.
+                "isolate max-h-[min(600px,100dvh-14rem)] overflow-auto rounded-md border border-border bg-card",
                 focusRing,
             )}
         >

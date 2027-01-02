@@ -52,6 +52,8 @@ export const SETUP_TEXT = {
 
 /** The copy table of `docs/modules/company/ui.md`, word by word (DS-W10). */
 export const COMPANY_TEXT = {
+    /** The filter of a print, in words. */
+    statusFilter: (status: string) => `Status: ${status}`,
     listTitle: "Perusahaan",
     listHint: "Semua Perusahaan dalam Grup.",
     profileTitle: "Profil Perusahaan",

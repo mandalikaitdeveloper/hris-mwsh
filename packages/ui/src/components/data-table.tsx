@@ -1,3 +1,4 @@
+import { UI_TEXT } from "@hris/web-core/messages";
 import type { RowData } from "@tanstack/react-table";
 import { RotateCw } from "lucide-react";
 import { type ComponentProps, type ReactNode, useMemo, useRef } from "react";
@@ -111,7 +112,7 @@ const named = <T extends RowData>(column: Columns<T>[number]) => ({
 function PageGone({ onFirst }: { onFirst: () => void }) {
     return (
         <div className="flex flex-col items-center gap-3">
-            <p className="font-bold">Halaman ini tidak ada lagi.</p>
+            <p className="font-bold">{UI_TEXT.listPageGone}</p>
             <Button variant="outline" onClick={onFirst}>
                 Ke Halaman Pertama
             </Button>

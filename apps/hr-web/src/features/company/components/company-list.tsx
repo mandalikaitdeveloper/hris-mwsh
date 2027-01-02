@@ -14,11 +14,13 @@ import { ContextBadge } from "#/components/layout/context-badge";
 import { ListCard } from "#/components/layout/list-card";
 import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
+import { useReports } from "#/components/print/use-reports";
 import { pagerOf } from "#/lib/list-place";
 import { useSelection } from "#/lib/use-selection";
 import { COMPANY_STATUS, COMPANY_TEXT, STATUS_TONE } from "../company.labels";
+import { exportCompaniesFn } from "../company.functions";
 import { companyQueries } from "../company.queries";
-import { type CompanySearch, companySearch, toQuery } from "../company.schema";
+import { type CompanySearch, companySearch, toQuery, toReport } from "../company.schema";
 import type { CompanyRow } from "../company.server";
 import { CompanyFilters } from "./company-filters";
 import { CompanyLogo } from "./company-logo";
@@ -72,6 +74,14 @@ export function CompanyList({ search, onSearch }: Props) {
     const query = toQuery(search);
     const companies = useQuery({ ...companyQueries.list(group, query), placeholderData: keepPreviousData });
     const selection = useSelection(query.q, query.status, query.sort);
+    const reports = useReports({
+        file: "perusahaan",
+        path: "/group/print/companies",
+        total: companies.data?.total,
+        selected: selection.ids,
+        request: (shown) => toReport(query, selection.ids, shown),
+        makeCsv: (report) => exportCompaniesFn({ data: { context: { kind: "group" }, report } }),
+    });
     const filtered = search.q !== undefined || search.status !== undefined;
     const addButton = (
         <Button onClick={() => setAdding(true)}>
@@ -86,6 +96,7 @@ export function CompanyList({ search, onSearch }: Props) {
                 {mayAdd && addButton}
             </div>
             <ListCard filters={<CompanyFilters search={search} onSearch={onSearch} />}>
+                {reports.problem}
                 <DataTable
                     name="companies"
                     label={COMPANY_TEXT.listTitle}
@@ -105,6 +116,7 @@ export function CompanyList({ search, onSearch }: Props) {
                         ),
                     }}
                     selection={mayExport ? selection : undefined}
+                    reports={mayExport ? reports.buttons : undefined}
                     pager={pagerOf(query, onSearch)}
                     busy={companies.isPlaceholderData}
                     error={

@@ -10,11 +10,13 @@ import {
     completeLogo,
     completeOwnLogo,
     deactivateCompany,
+    exportCompanies,
     getCompany,
     getGroupProfile,
     getGroupSetup,
     getOwnCompany,
     listCompanies,
+    printCompanies,
     removeLogo,
     removeOwnLogo,
     startLogo,
@@ -40,6 +42,16 @@ export const listCompaniesFn = createServerFn()
     .middleware([operation("GET /hr/group/companies")])
     .validator(companyInput.list)
     .handler(({ data, context }) => listCompanies(context.api, data.search));
+
+export const exportCompaniesFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/group/companies/export")])
+    .validator(companyInput.report)
+    .handler(({ data, context }) => exportCompanies(context.api, data.report));
+
+export const printCompaniesFn = createServerFn({ method: "POST" })
+    .middleware([operation("POST /hr/group/companies/print")])
+    .validator(companyInput.report)
+    .handler(({ data, context }) => printCompanies(context.api, data.report));
 
 export const getCompanyFn = createServerFn()
     .middleware([operation("GET /hr/group/companies/{company_id}")])

@@ -1,3 +1,4 @@
+import { UI_TEXT } from "@hris/web-core/messages";
 import { ArrowDown, ArrowUp, PanelLeft, PanelRight, PinOff, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { cn } from "../cn";
@@ -44,7 +45,7 @@ export function ColumnPanel({ fixed, columns, layout, onChange, fits }: PanelPro
         <div className="flex flex-col gap-2">
             <p className="text-label font-bold text-muted-foreground">Urutan &amp; Visibilitas</p>
             <p role="alert" className={cn("text-help text-destructive", !refused && "hidden")}>
-                {refused && "Ruang tabel tidak cukup. Lepas pin lain dahulu."}
+                {refused && UI_TEXT.pinRefused}
             </p>
             <Sortable items={shown.map((id) => ({ id, name: nameOf(id) }))} onMove={move}>
                 <ul aria-label="Kolom" className="flex flex-col">

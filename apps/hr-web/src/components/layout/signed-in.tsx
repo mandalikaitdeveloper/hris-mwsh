@@ -12,10 +12,14 @@ import { SessionWarning } from "./session-warning";
 import { Shell } from "./shell";
 import { useSessionEnd } from "./use-session-end";
 
-type Props = {
+type Actions = { onSignOut: () => void; signingOut: boolean };
+type LifeProps = {
     /** The answer of the guard. It stays in place while the cache is empty on the way out. */
     initial: CurrentSession;
     pageSession: PageSession;
+    children: (session: CurrentSession, actions: Actions) => ReactNode;
+};
+type Props = Omit<LifeProps, "children"> & {
     appName: string;
     environment: string;
     collapsed: boolean;
@@ -24,9 +28,8 @@ type Props = {
 };
 
 /** Everything that lives as long as a signed-in page: the tab channel, the watch of the end, and the sign-out. */
-export function SignedIn({ initial, pageSession, children, ...shell }: Props) {
+export function SessionLife({ initial, pageSession, children }: LifeProps) {
     const queryClient = useQueryClient();
-    const bare = useRouterState({ select: ({ location }) => location.pathname === "/no-access" });
     const { data = initial } = useQuery({ ...currentSessionQueries.current(), initialData: initial });
     const session = data ?? initial;
     const end = useSessionEnd(data, pageSession);
@@ -48,18 +51,30 @@ export function SignedIn({ initial, pageSession, children, ...shell }: Props) {
     if (left) return null;
     return (
         <SessionContext value={session}>
-            {bare ? (
-                <NoAccessCard {...actions} />
-            ) : (
-                <RefreshContext value={pageSession.refresh}>
-                    <LeftContext value={pageSession.hasLeft}>
-                        <Shell session={session} {...shell} {...actions}>
-                            {children}
-                        </Shell>
-                    </LeftContext>
-                </RefreshContext>
-            )}
+            {children(session, actions)}
             <SessionWarning end={end} fixedEnd={session.expires_at} onStay={stay} onSignOut={actions.onSignOut} />
         </SessionContext>
+    );
+}
+
+/** The signed-in layout with the shell. */
+export function SignedIn({ initial, pageSession, children, ...shell }: Props) {
+    const bare = useRouterState({ select: ({ location }) => location.pathname === "/no-access" });
+    return (
+        <SessionLife initial={initial} pageSession={pageSession}>
+            {(session, actions) =>
+                bare ? (
+                    <NoAccessCard {...actions} />
+                ) : (
+                    <RefreshContext value={pageSession.refresh}>
+                        <LeftContext value={pageSession.hasLeft}>
+                            <Shell session={session} {...shell} {...actions}>
+                                {children}
+                            </Shell>
+                        </LeftContext>
+                    </RefreshContext>
+                )
+            }
+        </SessionLife>
     );
 }

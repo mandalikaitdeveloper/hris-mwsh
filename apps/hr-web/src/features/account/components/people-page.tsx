@@ -14,12 +14,13 @@ import { ContextBadge } from "#/components/layout/context-badge";
 import { ListCard } from "#/components/layout/list-card";
 import { PageTitle } from "#/components/layout/page-title";
 import { useRights } from "#/components/layout/use-rights";
+import { useReports } from "#/components/print/use-reports";
 import { pagerOf } from "#/lib/list-place";
 import { useSelection } from "#/lib/use-selection";
 import { ACCESS_STATE, ACCESS_TONE, PEOPLE_TEXT } from "../account.labels";
-import { operationsOf, personLink } from "../account.mode";
+import { operationsOf, peopleCalls, peoplePrintPath, personLink } from "../account.mode";
 import { accountQueries } from "../account.queries";
-import { type PeopleSearch, peopleSearch, toQuery } from "../account.schema";
+import { type PeopleSearch, peopleSearch, toQuery, toReport } from "../account.schema";
 import type { PersonRow } from "../account.server";
 import type { ShownLink } from "./access-link-dialog";
 import { PeopleFilters } from "./people-filters";
@@ -105,6 +106,14 @@ export function PeoplePage({ context, search, onSearch }: Props) {
     const query = toQuery({ ...search, page }, asked.q);
     const people = useQuery({ ...accountQueries.list(context, query), placeholderData: keepPreviousData });
     const selection = useSelection(query.q, query.access, query.company_id, query.sort);
+    const reports = useReports({
+        file: "pengguna",
+        path: peoplePrintPath(context),
+        total: people.data?.total,
+        selected: selection.ids,
+        request: (shown) => toReport(query, selection.ids, shown),
+        makeCsv: peopleCalls(context).exportCsv,
+    });
     const filtered = asked.q !== "" || search.access !== undefined || search.company !== undefined;
     const AddSheet = inGroup ? GroupPersonAddSheet : PersonAddSheet;
     return (
@@ -124,6 +133,7 @@ export function PeoplePage({ context, search, onSearch }: Props) {
                 )}
             </div>
             <ListCard filters={<PeopleFilters inGroup={inGroup} search={search} onSearch={onSearch} onText={ask} />}>
+                {reports.problem}
                 <DataTable
                     name="people"
                     label={PEOPLE_TEXT.title}
@@ -137,6 +147,7 @@ export function PeoplePage({ context, search, onSearch }: Props) {
                     onReload={() => void people.refetch()}
                     detail={{ link: (row, icon) => <Link {...personLink(context, row.id)}>{icon}</Link> }}
                     selection={mayExport ? selection : undefined}
+                    reports={mayExport ? reports.buttons : undefined}
                     pager={pagerOf(query, onSearch)}
                     busy={people.isPlaceholderData}
                     error={
