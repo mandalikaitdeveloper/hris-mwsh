@@ -1,0 +1,47 @@
+# 0028 Map, address search, and the zone of a point
+
+Status: Proposed 2027-01-02. The owner chose open-source services, public ones during the development. The start bundle of the location module
+decides the rest.
+
+## Context
+
+HR puts the point of a workplace on a map, and the system keeps that point for years. Google allows coordinates to be kept for 30 days only. The
+sources are in `docs/modules/location/README.md` → Codebase findings.
+
+## Decision
+
+| Part | Choice | Who calls it |
+|---|---|---|
+| Map in the page | MapLibre GL JS, loaded only on the page of a Location (FA16) | – |
+| Map tiles | OpenFreeMap | the browser |
+| Address search | Nominatim of OpenStreetMap, only after a button | `apps/api` |
+| Zone of a point | `tzf` in the process of the API | – |
+
+- **Settings.** `hr-web`: `MAP_STYLE_URL`. `apps/api`: `GEOCODER_URL` and `GEOCODER_USER_AGENT`. Each is optional. Without them, the map or the search
+  is off and the form still works. So an own server replaces a public one without new code.
+- **User agent.** The policy of Nominatim asks for a name of the application. The owner fills the setting. The code holds no name, person, or email.
+- **Outbound call.** The host comes from the setting only. The client follows no redirect, stops after 5 seconds, and reads at most 256 KB. It decodes
+  typed fields and checks each coordinate (C04, S21, S23). It sends the search text, never the person or the Company. The text is not logged (S03).
+- **Limit.** One counter in Redis lets one search per second pass for the whole application. A second one answers 429 and is not queued.
+- **Cache.** Each API process keeps at most 200 answers for 24 hours in memory. Redis keeps its role of counters only.
+- **Content policy of `hr-web`.** `connect-src` gets the origin of the style, `img-src` gets `blob:`, and `worker-src` is `'self'`. Without
+  `MAP_STYLE_URL` the policy stays as it is today. The browser sends no referrer. This load of tiles is the second exception to FA02, beside ADR 0024:
+  one file of the feature holds it.
+- **Zone.** `tzf` names `Asia/Pontianak` for West Kalimantan. It has the clock of `Asia/Jakarta`, so the server stores `Asia/Jakarta`. Every zone
+  outside the closed list of ADR 0014 is refused.
+- **Credit.** Each map and each result list shows "© OpenStreetMap".
+
+## Consequences
+
+- The tile service and its network provider see the IP address of an HR person. No employee uses this page.
+- `tzf` adds about 13 MiB of memory to the API. Its data is under the ODbL, so the licence notice stays with the program.
+- A public service can stop without notice. Then HR types the coordinates.
+
+## Before the first deploy
+
+The owner decides: own servers for tiles and search, or the public ones. An own search server needs the data of Indonesia, 1.6 GB as a raw file, and
+its own PostgreSQL with PostGIS. An own map needs one tile file in the file storage.
+
+## Revisit when
+
+- `employee-web` shows a map, or HR needs a search while typing. Both need an own server first.

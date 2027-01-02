@@ -1,6 +1,7 @@
 # Location
 
-Status: ready
+Status: designed
+Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0028](../../architecture/0028-map-and-address-search.md)
 Apps: hr-web · Modes in hr-web: company, and group (one place prepares the Locations of every Company)
 
 ## Purpose
@@ -98,8 +99,8 @@ A master of the places where Employees work. The employee record and attendance 
 
 | Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
 |---|---|---|---|---|---|---|
-| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | proposed |
-| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | proposed |
+| Group admin | hr-web | group: one place prepares the Locations of every Company | Read; add, change, deactivate, activate; delete | `location_setup:read`, `:write`, `:delete` | each Company | planned |
+| Company admin | hr-web | company | The same for the own Company | `location:read`, `:write`, `:delete` | the active Company | planned |
 
 ## Personal data
 
@@ -113,20 +114,21 @@ text and the address of the server.
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | proposed |
-| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | proposed |
-| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | proposed |
-| BR4 | A Location has one kind: Kantor, Toko, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | proposed |
-| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | proposed |
-| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | proposed |
-| BR7 | With a point, the server computes the zone, and nobody can choose another one | service | proposed |
-| BR8 | Without a point, HR chooses WIB, WITA, or WIT | service | proposed |
-| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | proposed |
-| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | proposed |
-| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | proposed |
-| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | proposed |
-| BR13 | A failure of the map or the search never blocks a save | hr-web, service | proposed |
-| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | proposed |
+| BR1 | A Location belongs to one Company. A place that two Companies use is entered in each | service, DB constraint | planned |
+| BR2 | A Location has a code of 1 to 20 characters, unique in its Company, without a difference of capitals | DB constraint | planned |
+| BR3 | A Location has a name and an address. The name is unique in its Company, without a difference of capitals (ASSUMPTION) | service, DB constraint | planned |
+| BR4 | A Location has one kind: Kantor, Toko, Gudang, Pabrik, or Lainnya. The kind changes no rule | DB constraint | planned |
+| BR5 | A point (latitude and longitude) is optional. Both values exist, or none | DB constraint | planned |
+| BR6 | With a point, the Location has a radius. HR chooses a whole number from 50 to 1000 m; the form starts with 100 m. Without a point there is no radius | service, DB constraint | planned |
+| BR7 | With a point, the server computes the zone, and nobody can choose another one | service | planned |
+| BR8 | Without a point, HR chooses WIB, WITA, or WIT | service | planned |
+| BR9 | A point outside the three zones of Indonesia is refused (ASSUMPTION) | service | planned |
+| BR10 | An inactive Location cannot be chosen for new work. Its data stays, and it can become active again | service | planned |
+| BR11 | Only a Location that nothing uses can be deleted, with an own right | DB constraint, service | planned |
+| BR12 | The address search starts only from the button "Cari". A search result fills the form; HR can move the pin and change the text | hr-web | planned |
+| BR13 | A failure of the map or the search never blocks a save | hr-web, service | planned |
+| BR14 | The credit of OpenStreetMap is visible on each map and beside the search results | hr-web | planned |
+| BR15 | The setup step "Lokasi" of the Group is done when each active Company has at least one active Location | service | planned |
 
 ## Acceptance criteria
 
@@ -144,20 +146,34 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AC8 | BR7 | Given the point -0.03, 109.34 (Pontianak), when Sari saves, then the zone is WIB | company | service test |
 | AC9 | BR8 | Given no point and no zone, when Sari saves, then the zone is required; with WIT it is saved | company | HTTP test |
 | AC10 | BR9 | Given the point 1.35, 103.82 (Singapore), when Sari saves, then it is refused | company | HTTP test |
-| AC11 | BR10 | Given an active Location, when Sari deactivates it, then the choice list leaves it out and the list still shows it | company | HTTP test |
+| AC11 | BR10 | Given an active Location, when Sari deactivates it, then the list shows it as Nonaktif and a change of its fields is 409; after the activation a change works | company | HTTP test |
 | AC12 | BR11 | Given an unused Location, when Sari deletes it with the delete right, then it is gone; without that right 403 | company | HTTP test |
 | AC13 | BR12 | Given Sari types an address, when she has not pressed "Cari", then no search request leaves the browser | company | component test |
 | AC14 | BR13 | Given the search service is down, when Sari types the address and the point by hand, then the Location is saved | company | service test, UAT |
 | AC15 | BR14 | Given a map, then "© OpenStreetMap" is visible | both | UAT |
+| AC16 | BR15 | Given PT A with an active Location and PT B with an inactive one only, when Rina opens the start page, then the step "Lokasi" names PT B; after PT B gets an active one, the step is done | group | HTTP test |
 
 ## Abuse cases
 
 | ID | Case | Attack | Expected result | Rule | Status |
 |---|---|---|---|---|---|
-| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | proposed |
-| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | proposed |
-| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S22 | proposed |
-| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | proposed |
+| AB1 | Other Company | Sari changes or deletes a Location of PT B by its id | 404 | S09 | planned |
+| AB2 | Race | Two people change one Location at the same version | One is saved, the other is 409 `stale_version` | D12 | planned |
+| AB3 | Search flood | One person sends many searches | The limit of the person answers 429, and the whole application stays at 1 request per second | S22 | planned |
+| AB4 | Search as a proxy | A request tries to send the API to another address through the search text | The address comes from a setting; the text is only a parameter | BR12 | planned |
+
+## SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| D10, FD04 | The list is `paged` | user |
+| D11 | Hard delete of an unused row, else inactive | user, BR11 |
+| S11 | No `Idempotency-Key` | nothing is sent or posted; the unique code refuses a repeated add |
+| S14 | Delete has its own key; a deactivation needs no reason | user; it ends no access |
+| S27 | `location_setup:read` and `:write` open the choice of a Company | one key finishes the task |
+| H06 | Additive only | `api.md` → Contract changes |
+| DS-F04 | A page, not a sheet | user; the form holds a map |
+| FA02 | The browser loads map tiles from another host | ADR 0028 |
 
 ## Clarifications
 
@@ -188,6 +204,10 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 - ASSUMPTION: at most 500 Locations per Company → no source, a proposal
 - ASSUMPTION: the Group mode opens one Company at a time → row level security has no bypass (ADR 0025)
 - ASSUMPTION: a change of the point or the zone never changes an old record → ADR 0014 stores the zone in each attendance record
+- Q: where does the form open → A: on its own page, with the map beside the fields (user)
+- Q: is "Lokasi" a step of the Group start → A: yes, the fifth one (user). It adds BR15 and AC16
+- Finding: no form chooses a Location yet. So AC11 now proves the status and the refused change. The employee module proves that its choice leaves
+  an inactive Location out
 - Deferred to the employee module: the main and the additional Locations of an Employee, with dates (D19), and what happens to them
   when their Location becomes inactive
 
@@ -198,7 +218,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | CV1 | Problem and outcome | Clear | Problem and impact; user |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user; non-goals |
-| CV4 | Rules and examples | Clear | BR1 to BR14, AC1 to AC15 |
+| CV4 | Rules and examples | Clear | BR1 to BR15, AC1 to AC16 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR10, BR11 |
 | CV6 | States and transitions | Clear | active and inactive, both directions (BR10) |
 | CV7 | UX flow and list mode | Clear | The list is `paged`, the default (ASSUMPTION) |
