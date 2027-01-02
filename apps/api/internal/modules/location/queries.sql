@@ -12,17 +12,9 @@ FROM locations l
 WHERE l.company_id = @company_id AND l.id = @id;
 
 -- name: LockLocation :one
--- A change compares the fields under this lock, so the names of its audit entry are true (D14).
-SELECT l.id, l.code, l.name, l.kind, l.address, l.district_code, d.name AS district_name, r.name AS regency_name,
-    p.name AS province_name, p.time_zone AS province_time_zone, l.village_code, v.name AS village_name, l.postal_code, l.phone,
-    l.latitude, l.longitude, l.radius_m, l.time_zone, l.status, l.version
-FROM locations l
-    JOIN districts d ON d.code = l.district_code
-    JOIN regencies r ON r.code = d.regency_code
-    JOIN provinces p ON p.code = r.province_code
-    LEFT JOIN villages v ON v.code = l.village_code
-WHERE l.company_id = @company_id AND l.id = @id
-FOR UPDATE OF l;
+-- The lock takes the row alone. With a join, PostgreSQL gives no row after a committed change of the district. The
+-- caller reads the row and its names with GetLocation, a statement of its own with a new snapshot (D14).
+SELECT id FROM locations WHERE company_id = @company_id AND id = @id FOR UPDATE;
 
 -- name: GetRegion :one
 -- The zone of the province of a district, and the postal code of the village. The code of the village is set only for

@@ -82,15 +82,17 @@ func find(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (store.GetLoc
 	return row, nil
 }
 
+// lock holds the row until the end of the transaction. It then reads the row, so a change compares the values that are
+// true under the lock (D14).
 func lock(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (store.GetLocationRow, error) {
-	row, err := store.New(tx).LockLocation(ctx, store.LockLocationParams{CompanyID: companyID, ID: id})
+	_, err := store.New(tx).LockLocation(ctx, store.LockLocationParams{CompanyID: companyID, ID: id})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return store.GetLocationRow{}, ErrNotFound
 	}
 	if err != nil {
 		return store.GetLocationRow{}, fmt.Errorf("lock location: %w", err)
 	}
-	return store.GetLocationRow(row), nil
+	return find(ctx, tx, companyID, id)
 }
 
 func findRegion(ctx context.Context, tx pgx.Tx, districtCode string, villageCode *string) (store.GetRegionRow, error) {
