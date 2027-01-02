@@ -65,7 +65,7 @@ The Group list shows no row before a Company is chosen. "Tambah Lokasi" hides un
 
 ### New Location, and Location
 
-Status of this layout, of the search box, and of "Lokasi Saat Ini": planned (`docs/plans/2027-01-02-work-location.md`). User, 2027-01-02.
+Status of this layout, of the search box, and of "Lokasi Saat Ini": implemented. User, 2027-01-02.
 
 Object page with four cards. From `xl`, "Identitas", "Alamat dan Wilayah", and "Kontak" stand at the left. "Titik di Peta" stands at the right, and its map takes
 the free height, at least 320 px. Below `xl` there is one column: Identitas, Alamat dan Wilayah, Titik di Peta, Kontak. The footer stays visible at each width (DS-B02).
@@ -141,10 +141,11 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Position not exact | "Akurasi hanya sekitar 1.200 meter. Geser pin ke posisi yang benar." | accuracy above 200 m |
 | Position refused | "Browser tidak memberi izin lokasi. Buka izin lokasi di browser, atau cari tempatnya di peta." | no permission |
 | Position missing | "Lokasi perangkat tidak terdeteksi. Coba lagi, atau cari tempatnya di peta." | no position, or 10 seconds are over |
-| Position abroad | "Lokasi perangkat ini di luar Indonesia. Cari tempatnya di peta." | 422; the point stays as it was |
+| Position abroad | "Lokasi perangkat ini di luar Indonesia. Cari tempatnya di peta." | 422; the coordinates go back to the values from before the press; the radius stays |
 | Suggested address | "Alamat di titik ini: Jalan Malioboro 52-58, Suryatmajan, Danurejan, Kota Yogyakarta." · [Pakai Alamat Ini] | an address or a region was found |
 | Suggestion without a region | "Wilayah tidak dikenali. Pilih sendiri di kotak Wilayah." | an address without a region |
 | No suggestion | "Alamat di titik ini tidak ditemukan. Isi sendiri." | nothing found, or the service failed |
+| Suggestion, search busy | the text of "Search busy" | 429 |
 | Help of Radius | "50 sampai 1.000 meter." | with a point |
 | Help of Zona Waktu | "Terisi dari provinsi. Ubah hanya jika salah." | always |
 | Zone differs | "Zona waktu provinsi ini adalah WITA." | the chosen zone differs from the province |
@@ -261,7 +262,7 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Unduh Template | – | `GET …/template` | import | AC22 |
 | Table of the columns | name, required, example, help | `GET …/columns` | import | AC22 |
 | Drop zone, Periksa Berkas | file name and size | `POST …` | import | AC21, AC22, AC27 |
-| Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update` | `GET …/{import_id}` | import | AC21, AC23 |
+| Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update`, `ignored_columns` | `GET …/{import_id}` | import | AC21, AC23 |
 | Choice skip or update | `existing`; hidden without a match. It changes at once which rows are wrong (BR26) | – | import | AC25 |
 | Table of the wrong rows | line, Company code, column, message; the first 100 | – | import | AC21, AC24 |
 | Impor | the number of rows that change; disabled while the file has a wrong row for the choice, and the alert says why (BR25) | `POST …/{import_id}/start` | import | AC21, AC23 |
@@ -285,13 +286,14 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Locked for update only | "2 baris tidak dapat diperbarui. Perbaiki baris itu, atau pilih Lewati Lokasi yang sudah ada." | wrong with "update" only |
 | Download | "Unduh untuk Diperbaiki" · "Berisi semua baris. Kolom Alasan menjelaskan baris yang salah." | a wrong row |
 | Nothing to do | "Tidak ada yang berubah. Semua Lokasi di berkas ini sudah ada." | no wrong row, and "skip" with matches only |
+| Ignored columns | "Kolom ini tidak dikenal dan diabaikan: Catatan, PIC." | step 2, the file has an unknown column |
 | Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris salah pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
 | Dialog, Group | "Impor ke 2 Perusahaan?" and the names · [Batal] [Impor] | before the start (DS-HR05) |
 | Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending, running |
 | Result | "Impor selesai"; "Ditambahkan", "Diperbarui", "Tidak Berubah", "Dilewati"; "Lihat Lokasi"; "Impor Lagi" | the end |
 | Failed | "Impor gagal. Tidak ada Lokasi yang berubah."; data changed: "Data berubah setelah pemeriksaan, dan 1 baris menjadi salah." with the wrong rows and the download; lost right: "Hak impor sudah dicabut."; stopped: "Impor berhenti. Coba lagi." | a run failed |
 | Busy | "Impor lain sedang berjalan di Perusahaan ini. Coba lagi setelah selesai." | 409, or the failure `busy` |
-| Wrong file | "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8."; "Berkas rusak di baris 7."; "Kolom Kecamatan tidak ada."; "Berkas ini memakai template Grup. Unduh template Perusahaan."; "Berkas ini memakai template Perusahaan. Unduh template Grup."; "Berkas berisi lebih dari 500 baris."; "Berkas lebih besar dari 1 MB."; "Berkas tidak berisi data." | 422, 413 |
+| Wrong file | "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8."; "Berkas rusak di baris 7."; "Kolom Kecamatan tidak ada."; "Kolom Kode ada dua kali."; "Berkas ini memakai template Grup. Unduh template Perusahaan."; "Berkas ini memakai template Perusahaan. Unduh template Grup."; "Berkas berisi lebih dari 500 baris."; "Berkas lebih besar dari 1 MB."; "Berkas tidak berisi data." | 422, 413 |
 | Removed | "Impor ini sudah dihapus." · [Impor Lagi] | 404 |
 
 Reasons of a wrong row use the messages of the fields. New ones: "Kecamatan tidak cocok dengan kode pos. Kecamatan untuk 55271: Gedongtengen.", "Kode pos tidak ditemukan.",

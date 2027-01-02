@@ -42,8 +42,9 @@ sources are in `docs/modules/location/README.md` → Codebase findings.
 ## Consequences
 
 - The tile service and its network provider see the IP address of an HR person. No employee uses this page.
-  They also get the origin of `hr-web` and the numbers of the tiles, which show the area around the workplace on the screen. No data of a person goes there.
+  They also get the origin of `hr-web` and the numbers of the tiles, which show the area around the workplace on the screen. No name and no account of a person goes there.
 - After a press of "Lokasi Saat Ini", the location service of the browser can receive data of the network around the device. Nominatim receives the point, without the person.
+  The map then shows that place, so the tile service receives the tile numbers of the area around the device together with the IP address.
 - The map worker takes its policy from its own file, not from the page. So that file has its own header, and the map asks only the host of the style.
 - `tzf` adds about 13 MiB of memory to the API. Its data is under the ODbL, so the licence notice stays with the program.
   The notices of the region data are inside the binary. Those of the Go libraries come with the first deploy (`docs/conventions/operations.md`).

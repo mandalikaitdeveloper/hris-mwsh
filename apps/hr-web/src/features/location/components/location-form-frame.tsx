@@ -1,5 +1,9 @@
+import { Alert } from "@hris/ui/alert";
+import { Button } from "@hris/ui/button";
 import { StatusBadge } from "@hris/ui/status-badge";
+import { errorText } from "@hris/web-core/app-error";
 import { useQuery } from "@tanstack/react-query";
+import { RotateCw } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
 import { PageTitle } from "#/components/layout/page-title";
@@ -53,6 +57,15 @@ export function LocationFrame({ place, record, back, actions, focusTitle, childr
                     />
                     {actions}
                 </div>
+                {company.error && (
+                    <Alert>
+                        {errorText(company.error)}
+                        <Button variant="outline" onClick={() => void company.refetch()}>
+                            <RotateCw aria-hidden />
+                            Coba Lagi
+                        </Button>
+                    </Alert>
+                )}
             </header>
             {children}
         </div>
