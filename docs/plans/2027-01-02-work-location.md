@@ -6,7 +6,8 @@ Modules: [location](../modules/location/README.md) · Apps: `hr-web`
 ## Change brief
 
 Each Company gets a list of its work locations, in the Company mode and the Group mode of `hr-web`. A Location has a code, a name, a kind, an address, an
-province, an optional phone number, an optional point with a radius, and a time zone. The zone comes from the province, and HR can correct it. The employee module and attendance use the list later.
+district with an optional village and postal code, an optional phone number, an optional point with a radius, and a time zone. The zone comes from the
+province of the district, and HR can correct it. The employee module and attendance use the list later.
 
 - Rules and examples: [README](../modules/location/README.md), BR1 to BR19, AC1 to AC20, AB1 to AB6. Ready: 2027-01-02, user.
 - Screens, operations, tables, flows: [ui.md](../modules/location/ui.md), [api.md](../modules/location/api.md),
@@ -18,7 +19,7 @@ province, an optional phone number, an optional point with a radius, and a time 
 - Non-goals: the assignment of an Employee to a Location, attendance, schedules, an own map server, CSV and print of the list.
 - ASSUMPTION rows that the start bundle shows: the address is required and the name is unique; a point outside Indonesia is refused; a deactivation
   needs no reason; at most 500 Locations per Company; the Group mode shows one Company at a time; a change of a point never changes an old record;
-  a newer province has the zone of its origin; the list has no CSV and no print; a changed province fills the zone again.
+  a newer province has the zone of its origin; the list has no CSV and no print; another region fills the zone and the postal code again; the postal code is optional.
 
 Findings for the plan, each checked 2027-01-02:
 
@@ -38,7 +39,7 @@ Findings for the plan, each checked 2027-01-02:
 | T3 | contract | migration | `apps/api/migrations/`, one new file for `locations`, and its tests there | `backend-database` | D01, D02, D11, D13, D16 | up, down, up on the track database; `go -C apps/api test ./migrations/...` | – |
 | T15 | contract | migration | `apps/api/migrations/`: the migration of T3 and its tests, `schema_test.go` | `backend-database` | D01, D02, D07, D13, D16, D17 | as T3: the tests fail first, then up, down, up on the track database; `go -C apps/api test ./migrations/...` | T3 |
 | T4 | contract | module, operations | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/modules/company/`, `apps/api/internal/app/`, `apps/api/sqlc.yaml` | `backend-module`, `backend-auth`, `rbac`, `backend-testing` | A01, A04, E03, D10, D12, D14, H01, H08, S01, S02, S09, S14, S27 | tests of `location`, `permission`, `company`, and `app` (fail first) | T1, T15 |
-| T5 | contract | operations places and provinces | `apps/api/internal/modules/location/`, `apps/api/internal/app/`, `apps/api/.env.example` | `backend-endpoint`, `backend-testing` | C04, D03, H01, S01, S04, S15, S21 | tests of `location` and `app` (fail first) | T2, T4 |
+| T5 | contract | operation places (and `/provinces`, which T18 replaces) | `apps/api/internal/modules/location/`, `apps/api/internal/app/`, `apps/api/.env.example` | `backend-endpoint`, `backend-testing` | C04, D03, H01, S01, S04, S15, S21 | tests of `location` and `app` (fail first) | T2, T4 |
 | T6 | contract | setup summary | `apps/api/internal/modules/auth/`, `apps/api/internal/modules/location/`, `apps/api/internal/app/` | `backend-endpoint`, `backend-testing` | A02, A03, D09, H06 | `go -C apps/api test ./internal/modules/auth/... ./internal/archtest/...` (fails first) | T4 |
 | T17 | contract | migration, region data | `apps/api/migrations/`, `apps/api/cmd/migrate/`, `apps/api/internal/platform/testkit/` | `backend-database`, `backend-testing` | D01, D02, D07, D13, D15, S23 | the tests fail first; up, down, up on the track database; `go -C apps/api test ./migrations/... ./cmd/migrate/... ./internal/platform/testkit/...`; the time of the package tests before and after | T15 |
 | T18 | contract | operation regions, fields of the region | `apps/api/internal/modules/location/`, `apps/api/internal/modules/auth/` tests that add a Location | `backend-endpoint`, `backend-testing` | A04, D04, D05, H01, H08, S01, S15, S22 | `go -C apps/api test ./internal/modules/location/... ./internal/modules/auth/...` (fails first) | T5, T6, T17 |

@@ -22,7 +22,7 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 
 - `point` is one object with `latitude`, `longitude`, and `radius_m`, or null. All three are required inside it (BR5, BR6).
 - `district_code` is required. An unknown code is 422 at the path `district_code` (BR7).
-- `village_code` is optional. An unknown code, or one of another district, is 422 at the path `village_code` (BR17).
+- `village_code` is optional. Null or missing means no village, for `POST` and for `PUT`. An unknown code, or one of another district, is 422 at the path `village_code` (BR17).
 - `postal_code` is optional, 5 digits. Null or missing means the code of the village, or none without a village. A sent one is stored as it is (BR18).
 - `time_zone` is optional. Null or missing means the zone of the province, for `POST` and for `PUT`. A sent one is stored as it is (BR8). The point never
   changes it.

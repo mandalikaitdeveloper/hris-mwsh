@@ -127,6 +127,7 @@ Company has at least one active Location. "Buka" opens `/group/locations` and hi
 | Wilayah, empty box | "Cari kelurahan, kecamatan, atau kode pos" | always |
 | Wilayah, a result | "Sosromenduran, Gedongtengen, Kota Yogyakarta, DI Yogyakarta 55271"; a district: "Kecamatan Gedongtengen, Kota Yogyakarta, DI Yogyakarta" | results |
 | Wilayah, chosen levels | "Kelurahan/Desa", "Kecamatan", "Kabupaten/Kota", "Provinsi" | a region is chosen |
+| Wilayah, loading | "Mencari..." in the open list, as a polite live region | a search runs |
 | Wilayah, no result | "Wilayah tidak ditemukan. Coba nama kecamatan atau kode pos." | 0 results |
 | Wilayah, more results | "Hanya 20 hasil pertama. Tambahkan nama kota." | 20 results |
 | Wilayah, failed | "Wilayah tidak dapat dimuat." · [Coba Lagi] | the read failed |
