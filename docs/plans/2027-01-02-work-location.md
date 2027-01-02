@@ -124,9 +124,10 @@ branch of `fe` before T13. Each track passes its security gate and its CODE revi
 - Positions: n/a
 - QA report: `PENDING`
 - Contract SHA: `PENDING`
-- Fork SHA (track worktrees start here): `PENDING`
-- Base commit: `PENDING`
-- Environment per track (database, Redis index, API port, web port per app): `PENDING`
+- Fork SHA: be-geo 76cafad; be, fe, and fe-map `PENDING` (the Contract SHA)
+- Base commit: 8fbab261daebb480d5f553789ba1d29fb5814d66 (CI green)
+- Environment per track: contract and be-geo run tests only (`hris_core_test_*`, Redis index 7). The migration check uses the database
+  `hris_core_work_location`. The running servers for the browser checks: `PENDING`
 
 ## GitHub
 
@@ -143,6 +144,8 @@ written when it ends.
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 690e9b7 → 7812049 | worker-start, Orca | r1–r2 APPROVED 7812049 | `docs/reviews/2027-01-02-work-location-design-r{1..2}.md` |
 | review-PLAN | – | codex:gpt-6-luna | 0e9aa34 → 02c6185 | worker-start, Orca | r1–r3 APPROVED 02c6185 | `docs/reviews/2027-01-02-work-location-plan-r{1..3}.md` |
+| readiness | – | claude:sonnet, codex:gpt-6-luna | – | probe in a throwaway worktree | 0 | claude 2.1.358: two commits, PostgreSQL and Redis reachable, `worker_done` arrived; codex 0.180.0: five reviews with a clean worktree |
+| task | T3 | claude:sonnet | 76cafad → 662f9ae | worker-start, Orca; `go test ./migrations/...` | 0 | rerun by the orchestrator: up, down, up on `hris_core_work_location`, and the package tests |
 
 ## Record
 
