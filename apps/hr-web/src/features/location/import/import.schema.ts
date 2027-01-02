@@ -1,5 +1,6 @@
 import type { components } from "@hris/api-client";
-import { webError } from "@hris/web-core/app-error";
+import { AppError, webError } from "@hris/web-core/app-error";
+import { ERROR_TEXT } from "@hris/web-core/messages";
 import { z } from "zod";
 
 type Schemas = components["schemas"];
@@ -36,13 +37,25 @@ export const groupImportInput = {
 
 /**
  * The form of an upload. Only its kind, its size, and the context are read: the bytes go to the API, which reads the rows
- * (ADR 0030). A file above the limit gets the same 413 as the one of the server entry.
+ * (ADR 0030). A file above the limit gets the same 413 as the one of the server entry. Another wrong form is a 422.
  */
 export function uploadForm<Context extends z.ZodType>(context: Context) {
     return (form: FormData) => {
-        const file = z.instanceof(File).parse(form.get("file"));
+        const file = form.get("file");
+        if (!(file instanceof File)) throw refusedForm();
         if (file.size > IMPORT_MAX_BYTES) throw webError(413, "payload_too_large");
-        return { context: context.parse(JSON.parse(String(form.get("context")))) as z.infer<Context>, file };
+        // The guard read the field already, so it is JSON. It can still be the context of the other mode.
+        const sent = context.safeParse(JSON.parse(String(form.get("context"))));
+        if (!sent.success) throw refusedForm();
+        return { context: sent.data as z.infer<Context>, file };
     };
 }
+const refusedForm = () =>
+    new AppError({
+        status: 422,
+        code: "validation_failed",
+        message: ERROR_TEXT.validation_failed,
+        details: [],
+        requestId: "",
+    });
 export const uploadContext = { company: companyContext, group: groupContext };

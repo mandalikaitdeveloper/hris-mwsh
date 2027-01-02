@@ -3,12 +3,12 @@ import { Button } from "@hris/ui/button";
 import type { ActiveContext } from "@hris/web-core/active-context";
 import { Link } from "@tanstack/react-router";
 import { FileUp, List } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { failureText, IMPORT_TEXT } from "../import.labels";
 import { importCalls } from "../import.mode";
 import { isRunning } from "../import.queries";
 import { importLink, listLink } from "../import.route";
-import { checkOf, wrongRowsOfRun } from "../import.rules";
+import { checkOf, rowsOfRun, wrongRowsOfRun } from "../import.rules";
 import type { Import, ImportCompany } from "../import.server";
 import { Counts } from "./counts";
 import { DownloadButton } from "./download-button";
@@ -19,7 +19,7 @@ type Props = Choice & {
     context: ActiveContext;
     data: Import;
     busy: boolean;
-    problem?: string;
+    problem?: ReactNode;
     onStart: () => void;
 };
 
@@ -42,7 +42,7 @@ export function ResultStep({ context, data, ...start }: Props) {
             {changed.length > 0 && (
                 <>
                     <WrongRows
-                        rows={data.rejected_rows}
+                        rows={rowsOfRun(data, changed)}
                         total={changed.reduce((sum, one) => sum + wrongRowsOfRun(data, one), 0)}
                         inGroup={inGroup}
                     />
@@ -95,7 +95,7 @@ function Retry({
     return (
         <div className="flex flex-col gap-3">
             {matches > 0 && <ExistingChoice existing={existing} onExisting={onExisting} />}
-            {problem && <Alert>{problem}</Alert>}
+            {problem}
             {changes > 0 && (
                 <div className="flex justify-end">
                     <StartButton

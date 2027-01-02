@@ -5,6 +5,7 @@ import type { ActiveContext } from "@hris/web-core/active-context";
 import { formatNumber } from "@hris/web-core/format";
 import { Link } from "@tanstack/react-router";
 import { FileUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { IMPORT_TEXT } from "../import.labels";
 import { importCalls } from "../import.mode";
 import { importLink } from "../import.route";
@@ -20,7 +21,7 @@ type Props = Choice & {
     data: Import;
     busy: boolean;
     /** Why the last start did not happen. */
-    problem?: string;
+    problem?: ReactNode;
     onStart: () => void;
 };
 
@@ -52,7 +53,7 @@ export function CheckStep({ context, data, existing, onExisting, busy, problem, 
                         : IMPORT_TEXT.locked(formatNumber(wrong))}
                 </Alert>
             )}
-            {problem && <Alert>{problem}</Alert>}
+            {problem}
             {nothing && <Alert tone="info">{IMPORT_TEXT.nothing}</Alert>}
             <WrongRows rows={reasonsOf(data.rejected_rows, existing)} total={wrong} inGroup={inGroup} />
             <div className="flex flex-wrap items-start justify-between gap-3">

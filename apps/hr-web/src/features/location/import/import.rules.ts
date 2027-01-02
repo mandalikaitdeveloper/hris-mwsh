@@ -28,8 +28,21 @@ export const reasonsOf = (rows: WrongRow[], existing: Existing) =>
 export const stepOf = ({ companies }: Import): "check" | "result" =>
     companies.every(({ status }) => status === "previewed") ? "check" : "result";
 
-/** The rows of the Company of a run that failed. In the Company mode the rows name no Company. */
-export function wrongRowsOfRun({ rejected_rows }: Import, { code, wrong, wrong_on_update }: ImportCompany) {
-    const lines = rejected_rows.filter(({ company_code }) => company_code === null || company_code === code);
-    return new Set(lines.map(({ line }) => line)).size || wrong + wrong_on_update;
+/** The number of rows that the API sends at most (api.md → Import). */
+const SENT = 100;
+
+/** The rows of these Companies. In the Company mode a row names no Company. */
+export function rowsOfRun({ rejected_rows }: Import, companies: ImportCompany[]) {
+    const codes = new Set(companies.map(({ code }) => code));
+    return rejected_rows.filter(({ company_code }) => company_code === null || codes.has(company_code));
+}
+
+/**
+ * The wrong rows of the Company of a run that failed. The rows of the answer tell it, unless the answer can be cut:
+ * then the count of the Company tells what did not arrive.
+ */
+export function wrongRowsOfRun(data: Import, company: ImportCompany) {
+    const lines = new Set(rowsOfRun(data, [company]).map(({ line }) => line)).size;
+    if (lines > 0 && data.rejected_rows.length < SENT) return lines;
+    return Math.max(lines, company.wrong + company.wrong_on_update);
 }

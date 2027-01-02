@@ -38,18 +38,26 @@ export function RunPage({ context, importId }: Props) {
     });
     useStaleLists(read.data);
 
+    /**
+     * Why the last start did not happen. A lost answer is never a failure: the page reads the state again, and says
+     * "uncertain" only while a Company is still a preview (DS-M07).
+     */
+    function startProblem() {
+        const companies = read.data?.companies ?? [];
+        const lost = start.error !== null && isUncertain(start.error);
+        if (start.error && !lost) return <Alert>{importProblem(start.error, context.kind)}</Alert>;
+        if (step === 1 && companies.some(({ failure }) => failure === "busy"))
+            return <Alert>{failureText("busy", 0)}</Alert>;
+        if (lost && companies.some(({ status }) => status === "previewed"))
+            return <Alert tone="info">{IMPORT_TEXT.uncertain}</Alert>;
+    }
+
     const status = read.error instanceof AppError ? read.error.status : undefined;
     if (status === 403) return <RouteError error={read.error} />;
     const removed = status === 404;
     // A removed import has no step of its own: the wizard starts again.
     const step = removed ? 0 : read.data && stepOf(read.data) === "result" ? 2 : 1;
-    // A lost answer is never a failure: the page reads the state again.
-    const problem =
-        start.error && !isUncertain(start.error)
-            ? importProblem(start.error, context.kind)
-            : read.data?.companies.some((one) => one.failure === "busy") && step === 1
-              ? failureText("busy", 0)
-              : undefined;
+    const problem = startProblem();
     const shared = {
         context,
         existing,

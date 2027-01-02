@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileSearch, LoaderCircle, RotateCw } from "lucide-react";
 import { useState } from "react";
 import { useSession } from "#/components/layout/session-context";
-import { IMPORT_TEXT, importProblem, TOO_LARGE } from "../import.labels";
+import { IMPORT_TEXT, importProblem, NOT_CSV, TOO_LARGE } from "../import.labels";
 import { importCalls } from "../import.mode";
 import { importQueries } from "../import.queries";
 import { IMPORT_MAX_BYTES } from "../import.schema";
@@ -60,7 +60,7 @@ function FileForm({ context, onUploaded }: Props) {
                     setFile(next);
                 }}
                 messages={{
-                    kind: "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8.",
+                    kind: NOT_CSV,
                     tooLarge: TOO_LARGE,
                 }}
                 error={upload.error ? importProblem(upload.error, context.kind) : undefined}

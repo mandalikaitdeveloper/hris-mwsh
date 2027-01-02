@@ -14,9 +14,12 @@ const FAILURES = {
 
 export const failureText = (failure: NonNullable<ImportCompany["failure"]>, rows: number) => FAILURES[failure](rows);
 
+/** The drop zone says it for a file of another kind, and the API for a file that is no text. */
+export const NOT_CSV = "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8.";
+
 /** A refused file: the API sends one detail, and its `path` holds the column or the line (api.md → Error codes). */
 const FILE_TEXT: Record<string, (path: string, mode: "company" | "group") => string> = {
-    file_type: () => "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8.",
+    file_type: () => NOT_CSV,
     file_broken: (line) => `Berkas rusak di baris ${line}.`,
     column_missing: (column) => `Kolom ${column} tidak ada.`,
     column_repeated: (column) => `Kolom ${column} ada dua kali.`,
@@ -60,7 +63,6 @@ export const IMPORT_TEXT = {
     no: "Tidak",
     example: "Contoh",
     help: "Keterangan",
-    columnsFailed: "Daftar kolom tidak dapat dimuat.",
     fileLabel: "Berkas CSV",
     check: "Periksa Berkas",
     checking: "Memeriksa berkas...",
@@ -102,5 +104,7 @@ export const IMPORT_TEXT = {
     again: "Impor Lagi",
     failed: "Impor gagal. Tidak ada Lokasi yang berubah.",
     removed: "Impor ini sudah dihapus.",
+    // The sentence of the actions of an Account. A second start is safe: it starts only what is still a preview.
+    uncertain: "Hasilnya belum pasti. Ulangi tindakan ini untuk memastikan.",
     retry: "Coba Lagi",
 } as const;

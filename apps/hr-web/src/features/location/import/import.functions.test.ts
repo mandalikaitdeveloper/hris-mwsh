@@ -213,3 +213,32 @@ test("each upload is a POST, and only their addresses may pass the body limit (S
     expect(refusesBody(post(uploadGroupImportFn.url))).toBe(false);
     expect(refusesBody(post(`${uploadImportFn.url}x`))).toBe(true);
 });
+
+const sentAs = (context: string | null, sent: File | string | null = file()) => {
+    const form = new FormData();
+    if (context !== null) form.set("context", context);
+    if (sent !== null) form.set("file", sent);
+    return form;
+};
+
+describe.each([
+    ["company", uploadImportFn, company(COMPANY), group],
+    ["group", uploadGroupImportFn, group, company(COMPANY)],
+] as const)("%s mode: a refused form of an upload", (_mode, upload, right, wrong) => {
+    const context = JSON.stringify(right);
+    test.each([
+        ["a broken context", sentAs("{"), 422],
+        ["no context", sentAs(null), 422],
+        ["a context of no kind", sentAs('{"kind":"x"}'), 422],
+        // The guard refuses first: the person has no such operation in that context.
+        ["the context of the other mode", sentAs(JSON.stringify(wrong)), 403],
+        ["no file", sentAs(context, null), 422],
+        ["a text in place of the file", sentAs(context, "Kode"), 422],
+        ["no form at all", { context: right } as unknown as FormData, 422],
+    ])("%s is refused, never 500, and reaches no API (FF05)", async (_name, data, status) => {
+        const api = useMockApi(KEYS);
+        const { error } = await inRequest<unknown>(() => upload({ data }));
+        expect(error).toMatchObject({ status });
+        expect(api.calls()).toHaveLength(0);
+    });
+});

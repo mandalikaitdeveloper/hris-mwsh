@@ -302,3 +302,86 @@ test("a status that cannot be read offers Coba Lagi and never says failed", asyn
     await user.click(screen.getByRole("button", { name: "Coba Lagi" }));
     expect(await screen.findByRole("button", { name: "Impor 8 Baris" })).toBeDefined();
 });
+
+const UNCERTAIN = "Hasilnya belum pasti. Ulangi tindakan ini untuk memastikan.";
+
+test("a lost answer on a preview that stays a preview shows as uncertain, until the state moves on (DS-M07)", async () => {
+    server.startImportFn.mockRejectedValue(new TypeError("lost"));
+    const { user } = await open();
+    await user.click(await screen.findByRole("button", { name: "Impor 8 Baris" }));
+    expect(await screen.findByText(UNCERTAIN)).toBeDefined();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(start().hasAttribute("disabled")).toBe(false));
+    server.getImportFn.mockResolvedValue(
+        importOf({ status: "running", companies: [companyEntry({ status: "running" })] }),
+    );
+    await user.click(start());
+    expect(await screen.findByText("Impor sedang berjalan. Anda dapat menutup halaman ini.")).toBeDefined();
+    expect(screen.queryByText(UNCERTAIN)).toBeNull();
+});
+
+test("a lost answer of a second start of a busy Company shows as uncertain", async () => {
+    server.startGroupImportFn.mockRejectedValue(new TypeError("lost"));
+    const data = importOf({
+        status: "running",
+        companies: [companyEntry({ status: "done", added: 8 }), otherEntry({ failure: "busy" })],
+    });
+    const { user } = await open(data, group);
+    await user.click(await screen.findByRole("button", { name: "Impor 2 Baris" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Impor" }));
+    expect(await screen.findByText(UNCERTAIN)).toBeDefined();
+});
+
+const FIRST_ROWS = "Hanya 100 baris salah pertama. Unduh berkas untuk melihat semuanya.";
+const changedText = (rows: number) => `Data berubah setelah pemeriksaan, dan ${rows} baris menjadi salah.`;
+const table = () => screen.getByRole("table", { name: "Baris yang Salah" });
+
+test("the Group mode shows the rows of a failed Company only (BR31)", async () => {
+    const data = importOf({
+        status: "done",
+        companies: [
+            companyEntry({ status: "done", added: 8 }),
+            otherEntry({ status: "failed", failure: "rows_changed", wrong: 1 }),
+        ],
+        rejected_rows: [
+            wrongRow(3, { company_code: "PTA", update_only: true, message: "Baris Perusahaan lain." }),
+            wrongRow(9, { company_code: "PTB" }),
+        ],
+    });
+    await open(data, group);
+    expect(await screen.findByText(changedText(1))).toBeDefined();
+    expect(within(table()).getAllByRole("row")).toHaveLength(2);
+    expect(screen.queryByText("Baris Perusahaan lain.")).toBeNull();
+    expect(screen.queryByText(FIRST_ROWS)).toBeNull();
+});
+
+test("a run with more wrong rows than arrived counts them all, and says that the table is a part", async () => {
+    const rows = Array.from({ length: 100 }, (_, i) => wrongRow(i + 2));
+    await open(
+        importOf({
+            status: "done",
+            companies: [companyEntry({ status: "failed", failure: "rows_changed", wrong: 130 })],
+            rejected_rows: rows,
+        }),
+    );
+    expect(await screen.findByText(changedText(130))).toBeDefined();
+    expect(screen.getByText(FIRST_ROWS)).toBeDefined();
+});
+
+test("a failed Company whose rows did not arrive has its count and the sentence about the download", async () => {
+    const rows = Array.from({ length: 100 }, (_, i) => wrongRow(i + 2, { company_code: "PTA" }));
+    await open(
+        importOf({
+            status: "done",
+            companies: [
+                companyEntry({ status: "done" }),
+                otherEntry({ status: "failed", failure: "rows_changed", wrong: 2 }),
+            ],
+            rejected_rows: rows,
+        }),
+        group,
+    );
+    expect(await screen.findByText(changedText(2))).toBeDefined();
+    expect(screen.queryByRole("table", { name: "Baris yang Salah" })).toBeNull();
+    expect(screen.getByText(FIRST_ROWS)).toBeDefined();
+});
