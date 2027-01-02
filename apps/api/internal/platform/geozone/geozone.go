@@ -1,4 +1,4 @@
-// Package geozone finds the time zone of a point without a network (ADR 0014, ADR 0028).
+// Package geozone finds the time zone of a point without a network (ADR 0014, ADR 0029).
 package geozone
 
 import (

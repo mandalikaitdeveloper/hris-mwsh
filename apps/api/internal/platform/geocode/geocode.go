@@ -1,4 +1,4 @@
-// Package geocode searches an address in Nominatim (ADR 0028). The host of the setting is the whole allowlist of the
+// Package geocode searches an address in Nominatim (ADR 0029). The host of the setting is the whole allowlist of the
 // outbound call. Neither the search text nor the address with it reaches a log line or an error (S03).
 package geocode
 

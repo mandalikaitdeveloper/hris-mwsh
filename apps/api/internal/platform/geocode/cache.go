@@ -16,7 +16,7 @@ type kept struct {
 	at     time.Time
 }
 
-// cache keeps the answers of this process in memory (ADR 0028). The mutex guards the map only, never a call (C02).
+// cache keeps the answers of this process in memory (ADR 0029). The mutex guards the map only, never a call (C02).
 type cache struct {
 	mu      sync.Mutex
 	entries map[string]kept
