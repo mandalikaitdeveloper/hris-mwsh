@@ -56,7 +56,7 @@ upload    → POST <base>/imports               → check EVERY row, store the f
 confirm   → POST <base>/imports/{id}/start    → previewed → pending, and InsertTx of the job, one transaction → 202
 worker    → 500 rows per transaction, counters after each
 follow    → GET  <base>/imports/{id}          → status and counters; the client polls (`live-updates`)
-result    → GET  <base>/imports/{id}/rejected → CSV of the wrong rows with a reason column
+correct   → GET  <base>/imports/{id}/rows     → CSV of all rows, with a reason column filled for the wrong ones
 ```
 
 ```mermaid
@@ -74,8 +74,9 @@ stateDiagram-v2
 - One key for every route above (`rbac`).
 - **One column list** in the backend: name, required, type, length for a code, example, help. The template, the parser, the
   help on the upload page (`GET <base>/imports/columns`), and the export headers read it.
-- Preview answer: import id, counts (`valid`, `rejected`, `existing`), warnings, and the first 100 wrong rows with row number,
+- Preview answer: import id, counts (`new`, `existing`, `wrong`), warnings, and the first 100 wrong rows with row number,
   column, and message.
+- `start` is 409 `import_has_errors` while one row is wrong. In the Group mode this holds for the whole file.
 - `start` takes `existing`: `skip` (default) or `update`. A module that forbids an update offers `skip` only.
 - Errors: 413 for a large file. 422 `validation_failed` with a detail code for a wrong kind of file, a missing column (named),
   or too many rows. 404 for another Company. 409 `invalid_state` for a second start or a running import.
@@ -94,7 +95,11 @@ stateDiagram-v2
 | Audit | one entry for the start and one for the end, with counts, never with row data (S02, S28) |
 
 - The payload of the job holds the import id only (J04).
-- A wrong row is data, not a failed job. The valid rows go in, and the wrong rows go into the result file.
+- **All or nothing** is the default (owner, 2027-01-02). One wrong row locks the file: the button is disabled, and the server refuses the start. A warning locks nothing. A module that wants to store the
+  right rows alone asks the owner first.
+- The worker checks every row again before it writes. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons. River does not try it again.
+- The correction file holds all rows, not the wrong ones only. Nothing was stored, so a file without the right rows would lose them.
+- With chunks, "nothing" needs more than one transaction can give. Check all rows before the first chunk, and decide in the design what a failure after it means.
 - Match a stored record by a unique, not-null column that the user knows, for example the employee number. Never match a
   person by name.
 - A balance or an amount never comes from a file without its own rules (S10, S12).
@@ -104,7 +109,8 @@ stateDiagram-v2
 ## Tests
 
 - [ ] The template with one filled row passes the check. The cases of `references/csv.md` §6.
-- [ ] 100 rows with 3 wrong ones: 97 stored, 3 in the file with a reason.
+- [ ] 100 rows with 3 wrong ones: a direct start is 409, nothing is stored, and the correction file has 100 rows with 3 reasons.
+- [ ] A row that becomes wrong between the preview and the job: nothing is stored, and the run names the row.
 - [ ] One row above the limit, and a file above the size: refused, nothing stored.
 - [ ] Two parallel starts: one import. Another Company can start at the same time.
 - [ ] The job runs twice, or stops after chunk 1 and runs again: no double row, right counters (J03).
