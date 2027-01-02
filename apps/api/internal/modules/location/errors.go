@@ -66,6 +66,13 @@ func toAPIError(err error) error {
 		return apierror.New(http.StatusRequestEntityTooLarge, apierror.CodePayloadTooLarge, "Berkas paling besar 1 MB.")
 	case errors.Is(err, imports.ErrNotFound), errors.Is(err, imports.ErrRowsGone):
 		return apierror.NotFound("Impor tidak ditemukan.")
+	case errors.Is(err, imports.ErrHasErrors):
+		return apierror.New(http.StatusConflict, apierror.CodeImportHasErrors,
+			"Berkas masih memiliki baris yang salah. Perbaiki, lalu unggah lagi.")
+	case errors.Is(err, imports.ErrNotPreview):
+		return apierror.InvalidState("Impor ini sudah diproses.")
+	case errors.Is(err, imports.ErrBusy):
+		return apierror.InvalidState("Impor Lokasi lain sedang berjalan. Coba lagi setelah selesai.")
 	case errors.Is(err, ErrOutsideIndonesia):
 		return wrongField("point", "Koordinat ini di luar Indonesia.")
 	case errors.Is(err, geocode.ErrUnavailable):

@@ -9,7 +9,6 @@ import (
 	"os"
 	"slices"
 	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/redis/go-redis/v9"
@@ -34,25 +33,6 @@ func newUploadHandler(t *testing.T, kit *testkit.DB) http.Handler {
 	wired, err := app.New(app.Deps{Pool: kit.App, Redis: cache, RateLimitKey: key})
 	require.NoError(t, err)
 	return wired.Handler
-}
-
-// The start is not built yet (T4): it answers 503 to a person who holds the key, which the access table checks first.
-func TestTheStartOfAnImportIsNotBuiltYet(t *testing.T) {
-	inBothModes(t, func(t *testing.T, m mode) {
-		kit := testkit.NewApp(t)
-		ptA := kit.NewCompany(t)
-		who := m.signIn(t, kit, ptA, m.imports)
-
-		for _, one := range importAccess(m) {
-			if !strings.HasSuffix(one.path, "/start") {
-				continue
-			}
-			res := kit.Do(t, testkit.Request{
-				Method: one.method, Path: m.importBase + one.path, Token: who.Token, CompanyID: ptA, Body: one.body,
-			})
-			testkit.RequireError(t, res, http.StatusServiceUnavailable, apierror.CodeUnavailable)
-		}
-	})
 }
 
 // S06: the upload has its own body limit.

@@ -10,6 +10,7 @@ import (
 	"hris/api/internal/modules/company"
 	"hris/api/internal/platform/geocode"
 	"hris/api/internal/platform/geozone"
+	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
 )
 
@@ -24,6 +25,8 @@ type Deps struct {
 	Geocoder *geocode.Client
 	// Limiter counts the calls of the searches and of the address of a point (S15).
 	Limiter *ratelimit.Limiter
+	// Jobs inserts the job of an import in the transaction of its start (J02).
+	Jobs *jobs.Client
 }
 
 // Service holds the rules of the module.
@@ -33,11 +36,12 @@ type Service struct {
 	zones     *geozone.Finder
 	geocoder  *geocode.Client
 	limiter   *ratelimit.Limiter
+	jobs      *jobs.Client
 }
 
 // New makes the service.
 func New(deps Deps) *Service {
 	return &Service{
-		pool: deps.Pool, companies: deps.Companies, zones: deps.Zones, geocoder: deps.Geocoder, limiter: deps.Limiter,
+		pool: deps.Pool, companies: deps.Companies, zones: deps.Zones, geocoder: deps.Geocoder, limiter: deps.Limiter, jobs: deps.Jobs,
 	}
 }

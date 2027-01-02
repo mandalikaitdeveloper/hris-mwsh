@@ -11,12 +11,13 @@ import (
 
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/imports"
 	"hris/api/internal/platform/permission"
 	"hris/api/internal/platform/report"
 )
 
 // The operations of the CSV import, in /hr/locations/imports and /hr/group/locations/imports. The contract is locked
-// before the code (docs/plans/2027-01-02-location-import.md, N11): the start answers 503 until it is built.
+// before the code (docs/plans/2027-01-02-location-import.md, N11).
 
 type uploadImportInput struct {
 	RawBody huma.MultipartFormFiles[locationImportForm]
@@ -69,11 +70,12 @@ func (h *handlers) getImport(ctx context.Context, in *importIDInput) (*importOut
 	return answerImport(h.svc.Import(ctx, caller, in.ID))
 }
 
-func (h *handlers) startImport(ctx context.Context, _ *startImportInput) (*importOutput, error) {
-	if err := actor.From(ctx).Require(permission.LocationImport); err != nil {
+func (h *handlers) startImport(ctx context.Context, in *startImportInput) (*importOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	return answerImport(h.svc.StartImport(ctx, caller, in.ID, imports.Existing(in.Body.Existing)))
 }
 
 func (h *handlers) importRows(ctx context.Context, in *importIDInput) (*report.File, error) {
@@ -118,11 +120,12 @@ func (h *handlers) getImportGroup(ctx context.Context, in *importIDInput) (*impo
 	return answerImport(h.svc.GroupImport(ctx, caller, in.ID))
 }
 
-func (h *handlers) startImportGroup(ctx context.Context, _ *startImportInput) (*importOutput, error) {
-	if err := actor.From(ctx).Require(permission.LocationSetupImport); err != nil {
+func (h *handlers) startImportGroup(ctx context.Context, in *startImportInput) (*importOutput, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationSetupImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	return answerImport(h.svc.StartGroupImport(ctx, caller, in.ID, imports.Existing(in.Body.Existing)))
 }
 
 func (h *handlers) importRowsGroup(ctx context.Context, in *importIDInput) (*report.File, error) {
