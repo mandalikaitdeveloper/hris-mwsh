@@ -200,3 +200,76 @@ The cursor is not in the URL. A change of a param starts the list again.
 
 The form follows DS-O04 and DS-O05. Another region always fills the zone and the postal code again. When the search of a
 region fails, a new Location cannot be saved, and an existing one keeps its region.
+
+## Import
+
+Status: planned (`docs/plans/2027-01-02-location-import.md`). One wizard serves both modes. The step comes from the status of the import, so a reload goes on at the same place.
+
+```mermaid
+flowchart LR
+  list["List"] -->|"Impor"| up["Unggah"]
+  up -->|"Periksa Berkas"| check["Periksa"]
+  check -->|"Impor 8 Baris"| run["Hasil"]
+  check -->|"Ganti Berkas"| up
+  run -->|"Unduh Baris yang Salah"| run
+  run -->|"Lihat Lokasi"| list
+```
+
+| Route | Mode | Purpose | Floorplan | Permission | Actions |
+|---|---|---|---|---|---|
+| `/group/locations/import`, `/group/locations/import/$importId` | group: one file prepares several Companies | upload; check and result | wizard | `location_setup:import` | Unduh Template, Periksa Berkas, Impor |
+| `<co>/locations/import`, `<co>/locations/import/$importId` | company | the same for the own Company | wizard | `location:import` | the same |
+
+```wireframe
+Sidebar @sidebar | Kembali @muted | Impor Lokasi
+1 Unggah | 2 Periksa | 3 Hasil
+Baru 8 | Sudah ada 3 | Salah 2
+Lewati yang sudah ada | Perbarui yang sudah ada
+Baris yang salah @table
+Ganti Berkas @muted | Impor 8 Baris @primary
+```
+
+| Element | Data shown (names) | Action → endpoint | Permission | AC |
+|---|---|---|---|---|
+| Button "Impor" of the list | – | opens the wizard; in the Group mode also without a chosen Company | import | AC21 |
+| Unduh Template | – | `GET …/template` | import | AC22 |
+| Table of the columns | name, required, example, help | `GET …/columns` | import | AC22 |
+| Drop zone, Periksa Berkas | file name and size | `POST …` | import | AC21, AC22, AC27 |
+| Counts; Group: one row per Company | `new`, `existing`, `rejected` | `GET …/{import_id}` | import | AC21, AC23 |
+| Choice skip or update | `existing`; hidden without a match | – | import | AC25 |
+| Table of the wrong rows | line, Company code, column, message; the first 100 | – | import | AC21, AC24 |
+| Impor | the number of rows that change | `POST …/{import_id}/start` | import | AC21, AC23 |
+| Hasil | `added`, `updated`, `unchanged`, `skipped`, `rejected`, failure; Group: per Company | `GET …/{import_id}` every 2 s until the end | import | AC21, AC23 |
+| Unduh Baris yang Salah | – | `GET …/{import_id}/rejected` | import | AC21 |
+
+| Place | Text | Shows when |
+|---|---|---|
+| List button, title | "Impor"; "Impor Lokasi" | with the right |
+| Hint | "Tambah atau perbarui banyak Lokasi dari satu berkas CSV." ; Group: "Satu berkas dapat berisi beberapa Perusahaan." | step 1 |
+| Steps | "Unggah", "Periksa", "Hasil" | always |
+| Template | "Unduh Template"; "Template ini untuk Perusahaan <nama>." ; Group: "Template ini untuk mode Grup. Isi Kode Perusahaan di setiap baris." | step 1 |
+| Limits | "CSV, paling besar 1 MB dan 500 baris." ; Group: "2.000 baris." | step 1 |
+| Help for Excel | "Di Excel, pilih Simpan Sebagai, lalu CSV UTF-8." | step 1 |
+| Drop zone | "Tarik berkas ke sini atau pilih berkas"; "Pilih Berkas" | no file |
+| Check | "Periksa Berkas"; "Memeriksa berkas..." | a file is chosen; it runs |
+| Counts | "Baru", "Sudah Ada", "Salah" | step 2 |
+| Choice | "Lewati Lokasi yang sudah ada"; "Perbarui Lokasi yang sudah ada" · "Sel opsional yang kosong tidak menghapus data lama." | matches exist |
+| Main button | "Impor 8 Baris"; "Ganti Berkas" | step 2; the first hides with no row |
+| Nothing to do | "Tidak ada baris yang dapat diimpor. Perbaiki berkas, lalu unggah lagi." | 0 rows |
+| Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
+| Dialog, Group | "Impor ke 2 Perusahaan?" and the names · [Batal] [Impor] | before the start (DS-HR05) |
+| Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending |
+| Result | "Impor selesai"; "Ditambahkan", "Diperbarui", "Tidak Berubah", "Dilewati", "Salah"; "Unduh Baris yang Salah"; "Lihat Lokasi"; "Impor Lagi" | the end |
+| Failed | "Impor gagal. Tidak ada Lokasi yang berubah."; lost right: "Hak impor sudah dicabut."; stopped: "Impor berhenti. Coba lagi." | a run failed |
+| Busy | "Impor lain sedang berjalan di Perusahaan ini. Coba lagi setelah selesai." | 409, or the failure `busy` |
+| Wrong file | "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8."; "Berkas rusak di baris 7."; "Kolom Kecamatan tidak ada."; "Berkas ini memakai template Grup. Unduh template Perusahaan."; "Berkas ini memakai template Perusahaan. Unduh template Grup."; "Berkas berisi lebih dari 500 baris."; "Berkas lebih besar dari 1 MB."; "Berkas tidak berisi data." | 422, 413 |
+| Removed | "Impor ini sudah dihapus." · [Impor Lagi] | 404 |
+
+Reasons of a wrong row use the messages of the fields. New ones: "Kecamatan tidak cocok dengan kode pos. Kecamatan untuk 55271: Gedongtengen.", "Kode pos tidak ditemukan.",
+"Kelurahan tidak ditemukan di kecamatan ini.", "Ada lebih dari satu kelurahan dengan nama ini. Kosongkan kolom Kelurahan.", "Perusahaan tidak ditemukan atau nonaktif.", "Kode ini sudah ada di baris 4.",
+"Nama ini sudah ada di baris 4.", "Lokasi ini nonaktif. Aktifkan dahulu.", "Jumlah Lokasi sudah mencapai batas 500.", "Radius hanya boleh diisi bersama koordinat.".
+
+| Action (permission) | Group admin | Company admin | Other HR person |
+|---|---|---|---|
+| import, several Companies (`location_setup:import`) | allow | deny | deny |
+| import, own Company (`location:import`) | deny | allow | deny |

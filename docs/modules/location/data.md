@@ -130,3 +130,45 @@ A new province is a new migration. The app never changes this table.
 - Grants of `hris_app` on `locations`: `SELECT`, `INSERT`, `DELETE`, and `UPDATE` of its changeable columns only. `company_id` is not one of them.
 - The four region tables have no Company, so they have no policy. `hris_app` has `SELECT` only. D20 does not apply to them.
 - No search text and no search result is stored in the database.
+
+## Import tables
+
+Status: planned (`docs/plans/2027-01-02-location-import.md`). Owner: `internal/platform/imports` ([ADR 0030](../../architecture/0030-csv-imports.md)). Used by this module.
+
+```mermaid
+erDiagram
+    IMPORT_BATCHES |o--o{ IMPORT_RUNS : "holds, Group mode"
+    COMPANIES ||--o{ IMPORT_RUNS : has
+    ACCOUNTS ||--o{ IMPORT_RUNS : creates
+    IMPORT_BATCHES {
+        uuid id PK
+        text module
+        uuid created_by FK
+        uuid_array company_ids
+        jsonb rejected
+        boolean ready
+    }
+    IMPORT_RUNS {
+        uuid id PK
+        uuid company_id FK
+        uuid batch_id FK
+        text module
+        text status
+        text existing
+        bytea rows
+        jsonb rejected
+        jsonb counts
+        text failure
+        uuid created_by FK
+        timestamptz finished_at
+    }
+```
+
+| Table | Scope | Key constraints | Indexes |
+|---|---|---|---|
+| `import_batches` | Group: no Company data, only ids and rows with an unknown Company code | `company_ids` has at most 100 ids | `(created_at)` for the clean-up |
+| `import_runs` | company, forced policy (D16) | `UNIQUE (company_id, id)`; `status` in `previewed`, `pending`, `done`, `failed`; `existing` in `skip`, `update`; rows are empty after the end | partial unique `(company_id, module)` where `status = 'pending'`: one running import; `(batch_id)`; `(company_id, created_at)` |
+
+- Invariant: a run ends once. The worker locks the row with `status = 'pending'` and writes the Locations, the counts, and the end in one transaction (D12, D14).
+- Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts; its wrong rows are emptied after 7 days (BR28).
+- A batch becomes `ready` after all its runs exist. One that is not ready is 404 and goes with the clean-up.

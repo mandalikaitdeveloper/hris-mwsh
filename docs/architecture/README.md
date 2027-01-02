@@ -36,3 +36,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0027](0027-ci.md) | CI on GitHub and the weekly audit |
 | [0028](0028-numbered-lists-and-reports.md) | Lists with a total and page numbers, CSV and print |
 | [0029](0029-map-and-address-search.md) | Proposed: map, address search, and the check of a point |
+| [0030](0030-csv-imports.md) | Proposed: CSV imports with one run per Company, written by the worker |
