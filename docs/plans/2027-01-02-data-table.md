@@ -46,7 +46,7 @@ Modules: [auth](../modules/auth/README.md), [company](../modules/company/README.
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | BR1 | Each table of `hr-web` uses the shared `DataTable` | owner, 2027-01-02 | planned |
-| BR2 | A list shows a toolbar with its title, its total, reload, "Kolom", "CSV", and "Cetak" | owner; DS-B02 | planned |
+| BR2 | A list shows a toolbar with its title, its total, reload, and "Kolom". With the export right it also shows "CSV" and "Cetak" | owner; DS-B02 | planned |
 | BR3 | The person can hide, show, move, and pin a column. The identifier and "Detail" stay visible | owner; DS-G02 | planned |
 | BR4 | The browser keeps the column choice per table. "Reset ke Default" removes it | owner (the reference table) | planned |
 | BR5 | The last column "Detail" holds an arrow button. It opens the detail page, or a sheet when the record has no page | owner; SAP and NN/g above | planned |
@@ -65,7 +65,7 @@ Modules: [auth](../modules/auth/README.md), [company](../modules/company/README.
 | ID | Rule | Given / when / then |
 |---|---|---|
 | AC1 | BR1 | Given the source of `hr-web`, when the rule script runs, then no feature imports the `Table` parts |
-| AC2 | BR2 | Given 45 people, when the list opens, then the toolbar shows "Pengguna (45)" |
+| AC2 | BR2 | Given 45 people, when the list opens, then the toolbar shows "Pengguna (45)", reload, and "Kolom" |
 | AC3 | BR3 | Given the people list, when the person hides "Status Akses", then the column is gone; the checkbox of "Nama" is fixed |
 | AC4 | BR4 | Given a hidden column, when the page reloads, then it stays hidden; after "Reset ke Default" it shows again |
 | AC5 | BR5 | Given the row of Budi Santoso, when the person uses its arrow, then the detail page of Budi Santoso opens |
@@ -166,21 +166,26 @@ short view would show the same data twice. A record without a page uses the shee
 - A new search, filter, sort, or row count goes to page 1. Each of them except the row count clears the selection.
 - The selection holds ids in the memory of the page. It is never in the address or in a browser store.
 - Without the export right, the checkboxes, "CSV", and "Cetak" are absent, because the selection has no other use.
-- "Cetak" opens `/c/$companyId/print/accounts`, `/group/print/accounts`, or `/group/print/companies` in a new tab. The search text and the ids travel over
-  a `BroadcastChannel` with a random name (`print-report`).
+- "Cetak" opens `/c/$companyId/print/accounts`, `/group/print/accounts`, or `/group/print/companies` in a new tab. It is a plain link
+  with `target="_blank"` and `rel="noopener"`, so no pop-up blocker stops it (`print-report`).
+- The hash of the address holds the random name of a `BroadcastChannel`. The print tab opens the channel and sends "ready". Only then the list sends the
+  filters, the search text, the sort, the ids, and the columns. The print tab checks them with a Zod schema, and the API checks them again.
+- Without an answer in 5 s, for example after the list tab closed, the print tab shows a text and asks for no data.
 - The print is A4 landscape, in grayscale, with the Company or the Group, the filter in words, the time, and the person who prints.
 
 ### Copy
 
 | Place | Text | Shows when |
 |---|---|---|
-| Toolbar | "Pengguna (45)", "Muat Ulang", "Kolom", "CSV", "Cetak", "CSV (2)", "Cetak (2)" | always; the counts with a selection |
+| Toolbar | "Pengguna (45)", "Muat Ulang", "Kolom" | always |
+| Report buttons | "CSV", "Cetak"; with a selection "CSV (2)", "Cetak (2)" | with the export right |
 | Selection | "2 terpilih", "Batalkan Pilihan", "Pilih semua di halaman ini", "Pilih Budi Santoso" | with the export right |
 | Column panel | "Urutan & Visibilitas", "Pin Kiri", "Pin Kanan", "Lepas Pin", "Naik", "Turun", "Reset ke Default" | the panel is open |
 | Pin refused | "Ruang tabel tidak cukup. Lepas pin lain dahulu." | less than 200 px are free |
 | Header | "Detail" | always |
 | Pager | "1-20 dari 45", "Baris", "1 / 3", "Halaman pertama", "Halaman sebelumnya", "Halaman berikutnya", "Halaman terakhir" | always |
 | Page after the last one | "Halaman ini tidak ada lagi." · [Ke Halaman Pertama] | `page` is above the last page and `total` is above 0 |
+| Print without its list | "Data cetak tidak tersedia. Buka lagi dari daftar." | no answer in 5 s |
 | Report without rows | "Tidak ada data untuk diunduh.", "Tidak ada data untuk dicetak." | `total` is 0 |
 | Over the cap | "Ada 5.001 baris. Batasnya 5.000 baris. Persempit filter." | 422 with the count |
 | Selection is old | "Sebagian baris terpilih sudah berubah. Pilih ulang barisnya." | 404 or 409 |

@@ -85,7 +85,7 @@ A change that gives or takes rights in the Group mode needs a reason code (BR18)
 - A new person in the Group mode needs a Jabatan or a Group role, else 422 at `roles`. The same Company twice is 422 too.
 - `name_from_employee` says that the name comes from the Employee, so it cannot change here. In the Company mode it speaks of an Employee of this Company only (BR17).
 - In the Company mode, an Employee of another Company counts as access beyond this Company: 403 for each change, link, and end of sessions (AB6).
-- The cursor of the list holds the id of the last Account and no name (FS11).
+- The cursor of the list holds the id of the last Account and no name (FS11). It leaves with the plan of the data table.
 - The detail in the Group mode shows active Companies. A Jabatan in an inactive one stays stored.
 
 The operations for links, sessions, and the second factor exist (`../auth/api.md`).

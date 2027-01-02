@@ -58,12 +58,16 @@ Status: planned ([plan](../../plans/2027-01-02-data-table.md)). Rules: [ADR 0028
 
 ## List query
 
+Implemented today. The plan of the data table replaces `cursor` and the values of `sort`; see "Numbered list and reports".
+
 | Param | Values | Default |
 |---|---|---|
 | `q` | 1 to 64 characters, start of the name or the code | – |
 | `status` | `active`, `inactive` | – |
-| `sort` | `name` | `name` |
-| `cursor`, `limit` | opaque cursor; 1 to 100 | –, 20 |
+| `sort` | `name`; planned: `code`, `name`, `status`, each also with `-` | `name` |
+| `cursor` | opaque cursor; leaves with the plan | – |
+| `page` | planned: 1 to 1 000 | 1 |
+| `limit` | 1 to 100 | 20 |
 
 ## Contract changes
 
