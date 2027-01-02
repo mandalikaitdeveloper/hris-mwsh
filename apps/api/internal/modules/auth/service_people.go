@@ -32,6 +32,14 @@ func HolderNames(ctx context.Context, tx pgx.Tx, accountIDs []uuid.UUID) (map[uu
 	return names, nil
 }
 
+// AccountActive reports that the Account exists and is not closed, in the transaction of the caller. A job of another
+// module asks it for the person who started it. It is no method, because internal/app passes it into location, which
+// auth imports (A06).
+func AccountActive(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (bool, error) {
+	count, err := countActive(ctx, tx, []uuid.UUID{accountID})
+	return count == 1, err
+}
+
 // SearchAccounts returns one page of the people with a Jabatan in the Company of the caller (BR17).
 func (s *Service) SearchAccounts(ctx context.Context, caller actor.Actor, in AccountSearch) (pagination.NumberedPage[AccountRowDTO], error) {
 	var rows []personRow

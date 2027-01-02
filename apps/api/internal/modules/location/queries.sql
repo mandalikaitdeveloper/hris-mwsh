@@ -96,3 +96,33 @@ WHERE company_id = @company_id AND id = @id AND status = @old_status AND version
 
 -- name: DeleteLocation :execrows
 DELETE FROM locations WHERE company_id = @company_id AND id = @id AND version = @version;
+
+-- name: RegionsByPostalCodes :many
+-- Each village of each district that has one of the postal codes, so a file names its region by postal code and district
+-- name in one read (location BR22).
+SELECT p.time_zone, d.code AS district_code, d.name AS district_name, v.code AS village_code, v.name AS village_name,
+    v.postal_code
+FROM villages v
+    JOIN districts d ON d.code = v.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+WHERE v.district_code IN (SELECT found.district_code FROM villages found WHERE found.postal_code = ANY (@codes::text[]))
+ORDER BY d.code, v.code;
+
+-- name: GetLocationsByIDs :many
+SELECT l.id, l.code, l.name, l.kind, l.address, l.district_code, d.name AS district_name, r.name AS regency_name,
+    p.name AS province_name, p.time_zone AS province_time_zone, l.village_code, v.name AS village_name, l.postal_code, l.phone,
+    l.latitude, l.longitude, l.radius_m, l.time_zone, l.status, l.version
+FROM locations l
+    JOIN districts d ON d.code = l.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+    LEFT JOIN villages v ON v.code = l.village_code
+WHERE l.company_id = @company_id AND l.id = ANY (@ids::uuid[]);
+
+-- name: LockLocationsByCodes :many
+-- The stored Locations that the rows of an import can change, locked in the order of the id. The lock takes no join
+-- (see LockLocation).
+SELECT id FROM locations
+WHERE company_id = @company_id AND upper(code) IN (SELECT upper(sent.code) FROM unnest(@codes::text[]) AS sent(code))
+ORDER BY id FOR UPDATE;

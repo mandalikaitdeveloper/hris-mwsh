@@ -210,6 +210,87 @@ func (q *Queries) GetLocation(ctx context.Context, arg GetLocationParams) (GetLo
 	return i, err
 }
 
+const getLocationsByIDs = `-- name: GetLocationsByIDs :many
+SELECT l.id, l.code, l.name, l.kind, l.address, l.district_code, d.name AS district_name, r.name AS regency_name,
+    p.name AS province_name, p.time_zone AS province_time_zone, l.village_code, v.name AS village_name, l.postal_code, l.phone,
+    l.latitude, l.longitude, l.radius_m, l.time_zone, l.status, l.version
+FROM locations l
+    JOIN districts d ON d.code = l.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+    LEFT JOIN villages v ON v.code = l.village_code
+WHERE l.company_id = $1 AND l.id = ANY ($2::uuid[])
+`
+
+type GetLocationsByIDsParams struct {
+	CompanyID uuid.UUID
+	Ids       []uuid.UUID
+}
+
+type GetLocationsByIDsRow struct {
+	ID               uuid.UUID
+	Code             string
+	Name             string
+	Kind             string
+	Address          string
+	DistrictCode     string
+	DistrictName     string
+	RegencyName      string
+	ProvinceName     string
+	ProvinceTimeZone string
+	VillageCode      *string
+	VillageName      *string
+	PostalCode       *string
+	Phone            *string
+	Latitude         *float64
+	Longitude        *float64
+	RadiusM          *int32
+	TimeZone         string
+	Status           string
+	Version          int32
+}
+
+func (q *Queries) GetLocationsByIDs(ctx context.Context, arg GetLocationsByIDsParams) ([]GetLocationsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, getLocationsByIDs, arg.CompanyID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetLocationsByIDsRow
+	for rows.Next() {
+		var i GetLocationsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.Name,
+			&i.Kind,
+			&i.Address,
+			&i.DistrictCode,
+			&i.DistrictName,
+			&i.RegencyName,
+			&i.ProvinceName,
+			&i.ProvinceTimeZone,
+			&i.VillageCode,
+			&i.VillageName,
+			&i.PostalCode,
+			&i.Phone,
+			&i.Latitude,
+			&i.Longitude,
+			&i.RadiusM,
+			&i.TimeZone,
+			&i.Status,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getRegion = `-- name: GetRegion :one
 SELECT p.time_zone, v.postal_code
 FROM districts d
@@ -308,6 +389,88 @@ SELECT pg_advisory_xact_lock(hashtextextended('location.count:' || $1::uuid::tex
 func (q *Queries) LockLocationCount(ctx context.Context, companyID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockLocationCount, companyID)
 	return err
+}
+
+const lockLocationsByCodes = `-- name: LockLocationsByCodes :many
+SELECT id FROM locations
+WHERE company_id = $1 AND upper(code) IN (SELECT upper(sent.code) FROM unnest($2::text[]) AS sent(code))
+ORDER BY id FOR UPDATE
+`
+
+type LockLocationsByCodesParams struct {
+	CompanyID uuid.UUID
+	Codes     []string
+}
+
+// The stored Locations that the rows of an import can change, locked in the order of the id. The lock takes no join
+// (see LockLocation).
+func (q *Queries) LockLocationsByCodes(ctx context.Context, arg LockLocationsByCodesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockLocationsByCodes, arg.CompanyID, arg.Codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const regionsByPostalCodes = `-- name: RegionsByPostalCodes :many
+SELECT p.time_zone, d.code AS district_code, d.name AS district_name, v.code AS village_code, v.name AS village_name,
+    v.postal_code
+FROM villages v
+    JOIN districts d ON d.code = v.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+WHERE v.district_code IN (SELECT found.district_code FROM villages found WHERE found.postal_code = ANY ($1::text[]))
+ORDER BY d.code, v.code
+`
+
+type RegionsByPostalCodesRow struct {
+	TimeZone     string
+	DistrictCode string
+	DistrictName string
+	VillageCode  string
+	VillageName  string
+	PostalCode   string
+}
+
+// Each village of each district that has one of the postal codes, so a file names its region by postal code and district
+// name in one read (location BR22).
+func (q *Queries) RegionsByPostalCodes(ctx context.Context, codes []string) ([]RegionsByPostalCodesRow, error) {
+	rows, err := q.db.Query(ctx, regionsByPostalCodes, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegionsByPostalCodesRow
+	for rows.Next() {
+		var i RegionsByPostalCodesRow
+		if err := rows.Scan(
+			&i.TimeZone,
+			&i.DistrictCode,
+			&i.DistrictName,
+			&i.VillageCode,
+			&i.VillageName,
+			&i.PostalCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const searchRegions = `-- name: SearchRegions :many

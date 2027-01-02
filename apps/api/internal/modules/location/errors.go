@@ -6,6 +6,7 @@ import (
 
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/geocode"
+	"hris/api/internal/platform/imports"
 )
 
 // The business errors of the operations (docs/modules/location/api.md → Error codes).
@@ -28,10 +29,15 @@ var (
 	// ErrUnknownVillage also covers a village of another district (BR17).
 	ErrUnknownVillage   = errors.New("village is not in the district")
 	ErrOutsideIndonesia = errors.New("point is outside Indonesia")
+	// ErrFileTooLarge says that an import file is above 1 MB (BR27).
+	ErrFileTooLarge = errors.New("import file is too large")
 )
 
 // toAPIError is the only place where this module chooses a status and a text (E01).
 func toAPIError(err error) error {
+	if file, ok := errors.AsType[*fileError](err); ok {
+		return apierror.ValidationFailed(apierror.Detail{Path: file.path, Code: file.code, Message: file.message})
+	}
 	switch {
 	case errors.Is(err, ErrCompanyNotFound):
 		return apierror.NotFound("Perusahaan tidak ditemukan.")
@@ -56,6 +62,17 @@ func toAPIError(err error) error {
 		return wrongField("district_code", "Pilih wilayah.")
 	case errors.Is(err, ErrUnknownVillage):
 		return wrongField("village_code", "Pilih wilayah.")
+	case errors.Is(err, ErrFileTooLarge):
+		return apierror.New(http.StatusRequestEntityTooLarge, apierror.CodePayloadTooLarge, "Berkas paling besar 1 MB.")
+	case errors.Is(err, imports.ErrNotFound), errors.Is(err, imports.ErrRowsGone):
+		return apierror.NotFound("Impor tidak ditemukan.")
+	case errors.Is(err, imports.ErrHasErrors):
+		return apierror.New(http.StatusConflict, apierror.CodeImportHasErrors,
+			"Berkas masih memiliki baris yang salah. Perbaiki, lalu unggah lagi.")
+	case errors.Is(err, imports.ErrNotPreview):
+		return apierror.InvalidState("Impor ini sudah diproses.")
+	case errors.Is(err, imports.ErrBusy):
+		return apierror.InvalidState("Impor Lokasi lain sedang berjalan. Coba lagi setelah selesai.")
 	case errors.Is(err, ErrOutsideIndonesia):
 		return wrongField("point", "Koordinat ini di luar Indonesia.")
 	case errors.Is(err, geocode.ErrUnavailable):

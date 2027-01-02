@@ -20,6 +20,8 @@ const (
 
 	// maxLocations counts the inactive ones too (data.md → Limits).
 	maxLocations = 500
+	// defaultRadius is the radius of a new point without one (BR6).
+	defaultRadius = 100
 )
 
 // byName is the only sort column of the list. locations_company_id_name_id_idx serves it.
@@ -227,4 +229,144 @@ func writeError(err error) error {
 		return ErrUnknownVillage
 	}
 	return err
+}
+
+func regionsByPostalCodes(ctx context.Context, tx pgx.Tx, codes []string) ([]store.RegionsByPostalCodesRow, error) {
+	rows, err := store.New(tx).RegionsByPostalCodes(ctx, codes)
+	if err != nil {
+		return nil, fmt.Errorf("list regions of postal codes: %w", err)
+	}
+	return rows, nil
+}
+
+// matchKeys returns, for each row in its order, the code and the name as the unique indexes compare them, and the
+// Location that has each one. sqlc cannot type unnest of two arrays with their order.
+func matchKeys(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, codes, names []string) ([]importKey, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT upper(sent.code), lower(sent.name), by_code.id, by_name.id
+		FROM unnest(@codes::text[], @names::text[]) WITH ORDINALITY AS sent(code, name, ord)
+			LEFT JOIN locations by_code ON by_code.company_id = @company_id AND upper(by_code.code) = upper(sent.code)
+			LEFT JOIN locations by_name ON by_name.company_id = @company_id AND lower(by_name.name) = lower(sent.name)
+		ORDER BY sent.ord`, pgx.NamedArgs{"company_id": companyID, "codes": codes, "names": names})
+	if err != nil {
+		return nil, fmt.Errorf("match import rows: %w", err)
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[importKey])
+	if err != nil {
+		return nil, fmt.Errorf("match import rows: %w", err)
+	}
+	return found, nil
+}
+
+// locationsByIDs reads the Locations that have the code of a row.
+func locationsByIDs(
+	ctx context.Context, tx pgx.Tx, companyID uuid.UUID, keys []importKey,
+) (map[uuid.UUID]store.GetLocationRow, error) {
+	ids := []uuid.UUID{}
+	for _, key := range keys {
+		if key.CodeID != nil {
+			ids = append(ids, *key.CodeID)
+		}
+	}
+	rows, err := store.New(tx).GetLocationsByIDs(ctx, store.GetLocationsByIDsParams{CompanyID: companyID, Ids: ids})
+	if err != nil {
+		return nil, fmt.Errorf("get locations of an import: %w", err)
+	}
+	return byID(rows), nil
+}
+
+// countAll counts the Locations of the Company, also the inactive ones (BR27).
+func countAll(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (int64, error) {
+	count, err := store.New(tx).CountLocations(ctx, companyID)
+	if err != nil {
+		return 0, fmt.Errorf("count locations: %w", err)
+	}
+	return count, nil
+}
+
+// lockCount holds the lock of the Location count until the end of the transaction, as an add does (D14).
+func lockCount(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) error {
+	if err := store.New(tx).LockLocationCount(ctx, companyID); err != nil {
+		return fmt.Errorf("lock location count: %w", err)
+	}
+	return nil
+}
+
+// lockByCodes locks the Locations that have one of the codes, in the order of their ids.
+func lockByCodes(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, codes []string) error {
+	_, err := store.New(tx).LockLocationsByCodes(ctx, store.LockLocationsByCodesParams{CompanyID: companyID, Codes: codes})
+	if err != nil {
+		return fmt.Errorf("lock locations of an import: %w", err)
+	}
+	return nil
+}
+
+// importedColumns are the values of many Locations, one array per column, for one statement.
+type importedColumns struct {
+	ids                                       []uuid.UUID
+	versions                                  []int32
+	codes, names, kinds, addresses, districts []string
+	zones                                     []string
+	villages, postals, phones                 []*string
+	latitudes, longitudes                     []*float64
+	radii                                     []*int32
+}
+
+func (c *importedColumns) add(id uuid.UUID, version int32, in LocationInput) {
+	latitude, longitude, radius := in.Point.columns()
+	c.ids, c.versions = append(c.ids, id), append(c.versions, version)
+	c.codes, c.names, c.kinds = append(c.codes, in.Code), append(c.names, in.Name), append(c.kinds, in.Kind)
+	c.addresses, c.districts = append(c.addresses, in.Address), append(c.districts, in.DistrictCode)
+	c.villages, c.postals, c.phones = append(c.villages, in.VillageCode), append(c.postals, in.PostalCode), append(c.phones, in.Phone)
+	c.latitudes, c.longitudes, c.radii = append(c.latitudes, latitude), append(c.longitudes, longitude), append(c.radii, radius)
+	c.zones = append(c.zones, *in.TimeZone) // the check of a row always sets it
+}
+
+func (c *importedColumns) args(companyID uuid.UUID) pgx.NamedArgs {
+	return pgx.NamedArgs{
+		"company_id": companyID, "ids": c.ids, "versions": c.versions, "codes": c.codes, "names": c.names,
+		"kinds": c.kinds, "addresses": c.addresses, "districts": c.districts, "villages": c.villages,
+		"postals": c.postals, "phones": c.phones, "latitudes": c.latitudes, "longitudes": c.longitudes,
+		"radii": c.radii, "zones": c.zones,
+	}
+}
+
+// importedRows is the unnest of importedColumns. sqlc cannot type an unnest of many arrays.
+const importedRows = ` unnest(@ids::uuid[], @versions::int[], @codes::text[], @names::text[], @kinds::text[],
+	@addresses::text[], @districts::text[], @villages::text[], @postals::text[], @phones::text[], @latitudes::float8[],
+	@longitudes::float8[], @radii::int[], @zones::text[]) AS sent(id, version, code, name, kind, address,
+	district_code, village_code, postal_code, phone, latitude, longitude, radius_m, time_zone)`
+
+// insertImported adds the new Locations of an import with one statement.
+func insertImported(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, columns *importedColumns) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO locations (id, company_id, code, name, kind, address, district_code, village_code, postal_code,
+			phone, latitude, longitude, radius_m, time_zone)
+		SELECT sent.id, @company_id, sent.code, sent.name, sent.kind, sent.address, sent.district_code,
+			sent.village_code, sent.postal_code, sent.phone, sent.latitude, sent.longitude, sent.radius_m, sent.time_zone
+		FROM`+importedRows, columns.args(companyID))
+	if err != nil {
+		return fmt.Errorf("insert imported locations: %w", writeError(err))
+	}
+	return nil
+}
+
+// updateImported writes the changed Locations of an import with one statement. Each row must still have the version
+// that was read (D12); the code stays.
+func updateImported(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, columns *importedColumns) error {
+	tag, err := tx.Exec(ctx, `
+		UPDATE locations SET name = sent.name, kind = sent.kind, address = sent.address,
+			district_code = sent.district_code, village_code = sent.village_code, postal_code = sent.postal_code,
+			phone = sent.phone, latitude = sent.latitude, longitude = sent.longitude, radius_m = sent.radius_m,
+			time_zone = sent.time_zone, version = locations.version + 1, updated_at = now()
+		FROM`+importedRows+`
+		WHERE locations.company_id = @company_id AND locations.id = sent.id AND locations.version = sent.version
+			AND locations.status = 'active'`, columns.args(companyID))
+	if err != nil {
+		return fmt.Errorf("update imported locations: %w", writeError(err))
+	}
+	if tag.RowsAffected() != int64(len(columns.ids)) {
+		return ErrStaleVersion
+	}
+	return nil
 }

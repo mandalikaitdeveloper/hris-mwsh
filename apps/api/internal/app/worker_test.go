@@ -13,6 +13,7 @@ import (
 	"hris/api/internal/app"
 	"hris/api/internal/modules/auth"
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/imports"
 	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/testkit"
 )
@@ -30,7 +31,7 @@ func TestTheWorkerRunsTheCleanupOfTheSignIn(t *testing.T) {
 	wired, err := app.New(app.Deps{Pool: kit.App})
 	require.NoError(t, err)
 	registrations, schedules := wired.Jobs()
-	require.Len(t, schedules, 2)
+	require.Len(t, schedules, 4)
 
 	var log bytes.Buffer // the handler of slog serializes its writes, and the test reads after the worker ended
 	before := slog.Default()
@@ -95,4 +96,45 @@ func TestTheWorkerRunsTheJobsOfTheFileStorage(t *testing.T) {
 	stop()
 	require.NoError(t, <-ended)
 	require.Empty(t, storage.Keys())
+}
+
+// The app registers the jobs of the imports: a run without progress ends, and a preview of a day goes away (J11, BR28).
+func TestTheWorkerRunsTheSchedulesOfTheImports(t *testing.T) {
+	kit := testkit.NewDB(t)
+	company, account := kit.NewCompany(t), kit.NewAccount(t)
+	stale, old := uuid.New(), uuid.New()
+	_, err := kit.Owner.Exec(t.Context(), `
+		INSERT INTO import_runs (id, company_id, module, status, created_by, started_by, updated_at)
+		VALUES ($1, $2, 'location', 'running', $3, $3, now() - interval '16 minutes')`, stale, company, account)
+	require.NoError(t, err)
+	_, err = kit.Owner.Exec(t.Context(), `
+		INSERT INTO import_runs (id, company_id, module, created_by, created_at)
+		VALUES ($1, $2, 'location', $3, now() - interval '25 hours')`, old, company, account)
+	require.NoError(t, err)
+	wired, err := app.New(app.Deps{Pool: kit.App})
+	require.NoError(t, err)
+	registrations, schedules := wired.Jobs()
+
+	inserter, err := jobs.NewInserter(kit.App)
+	require.NoError(t, err)
+	_, err = inserter.Insert(t.Context(), imports.EndStaleArgs{}, nil)
+	require.NoError(t, err)
+	_, err = inserter.Insert(t.Context(), imports.CleanupArgs{}, nil)
+	require.NoError(t, err)
+
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	ended := make(chan error, 1)
+	go func() { ended <- jobs.Work(ctx, kit.App, registrations, schedules, slog.New(slog.DiscardHandler)) }()
+	require.Eventually(t, func() bool {
+		var completed int
+		err := kit.Owner.QueryRow(t.Context(),
+			`SELECT count(*) FROM river_job WHERE state = 'completed' AND kind LIKE 'imports.%'`).Scan(&completed)
+		return err == nil && completed == 2
+	}, 20*time.Second, 50*time.Millisecond)
+	stop()
+	require.NoError(t, <-ended)
+
+	require.Equal(t, 1, kit.Count(t, `SELECT count(*) FROM import_runs WHERE id = $1 AND status = 'failed' AND failure = 'stopped'`, stale))
+	require.Zero(t, kit.Count(t, `SELECT count(*) FROM import_runs WHERE id = $1`, old))
 }
