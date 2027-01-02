@@ -174,8 +174,8 @@ branch of `fe` before T13. T15 comes before T4. T5 and T6 write the same folders
   - For T5, read "For the contract track" in `docs/reviews/2027-01-02-work-location-be-geo-security.md`.
   - The migration grants `UPDATE` on named columns only, so T4 cannot change `id`, `company_id`, or `created_at`.
 - QA report: `PENDING`
-- Contract SHA: `PENDING`
-- Fork SHA: be-geo 76cafad; be, fe, and fe-map `PENDING` (the Contract SHA)
+- Contract SHA: ac7b785077856c3878468d88c8338a97fe263764. Start each track from the next commit of this branch, which only adds the records of the lock
+- Fork SHA: be-geo 76cafad; be, fe, and fe-map the Contract SHA
 - Base commit: 8fbab261daebb480d5f553789ba1d29fb5814d66 (CI green)
 - Environment per track: contract and be-geo run tests only (`hris_core_test_*`, Redis index 7). The migration check uses the database
   `hris_core_work_location`. The running servers for the browser checks: `PENDING`
@@ -217,6 +217,8 @@ written when it ends.
 | merge | `dev` with `feature/data-table` (N14) | claude:opus-5-6 | b62e0eb → 1a0983e | `git merge --no-ff`; `go test -race ./...`; `backend-verify.ts --skip test,web`; the docs checks | 0 | `openapi.json` generated again: 12 new paths, one extended `required`, nothing removed. One sign-in test hit its time limit at load 25 and passed 3 of 3 alone. The lessons of this branch are now L008 and L009 |
 | security | contract | claude:sonnet | 1a0983e → e6b436e | worker-start, Orca, fresh session; scratch tests through an overlay | 0 | one medium, four low: `docs/reviews/2027-01-02-work-location-contract-security.md` |
 | task | fixes of the security gate | claude:sonnet | a0e121a → d3348d6 | worker-start, Orca; `go test -race` of location, company, apierror, migrations, archtest; `backend-verify.ts --skip test,web` | 0 | RED by behavior for SR1, SR2, SR4; both rerun by the orchestrator; gate closed |
+| task | fixes of CODE round 1 | claude:sonnet | 14b2eda → a424111 | worker-start, Orca; `go test -race` of location, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator |
+| review-CODE | contract | codex:gpt-6-luna | b62e0eb → ac7b785 | worker-start, Orca; seven slices, then one delta round | r1–r2 APPROVED ac7b785 | `docs/reviews/2027-01-02-work-location-code-contract-r{1..2}.md` |
 
 ## Record
 
