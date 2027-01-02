@@ -316,4 +316,4 @@ Notes:
 ## Record
 
 UAT: `docs/uat/2027-01-02-data-table.md`, passed
-UAT sign-off: `PENDING`
+UAT sign-off: owner, 2027-01-02

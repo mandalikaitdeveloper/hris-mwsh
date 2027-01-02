@@ -2,7 +2,7 @@
 
 Date: 2027-01-02 · Branch: `feature/data-table` · Plan: [2027-01-02-data-table](../plans/2027-01-02-data-table.md)
 Apps: hr-web
-Result: passed · Sign-off: pending
+Result: passed · Sign-off: Owner, 2027-01-02
 
 ## Environment
 
