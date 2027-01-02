@@ -27,3 +27,17 @@ func TestOnlyThePointOfAnAnswerCanBeNullInTheContract(t *testing.T) {
 		require.Contains(t, point(input), `"$ref":"#/components/schemas/LocationPoint"`, input)
 	}
 }
+
+// The village and the postal code are optional, so an answer can hold null (BR17, BR18).
+func TestTheOptionalRegionFieldsOfAnAnswerCanBeNullInTheContract(t *testing.T) {
+	wired, err := app.New(app.Deps{})
+	require.NoError(t, err)
+	schemas := wired.API.OpenAPI().Components.Schemas.Map()
+	for _, name := range []string{"LocationDTO", "RegionDTO"} {
+		for _, field := range []string{"village_code", "village_name", "postal_code"} {
+			raw, err := json.Marshal(schemas[name].Properties[field])
+			require.NoError(t, err)
+			require.Contains(t, string(raw), `["string","null"]`, "%s.%s", name, field)
+		}
+	}
+}
