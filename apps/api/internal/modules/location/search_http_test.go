@@ -29,7 +29,10 @@ import (
 type searchService struct {
 	mu     sync.Mutex
 	calls  []url.Values
+	paths  []string
 	agents []string
+	// point is the answer for the address of a point.
+	point string
 	// held is the number of database connections in use while each call ran (D03).
 	held   []int32
 	status int
@@ -41,8 +44,12 @@ func (s *searchService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls, s.agents = append(s.calls, r.URL.Query()), append(s.agents, r.UserAgent())
-	s.held = append(s.held, s.kit.App.Stat().AcquiredConns())
+	s.held, s.paths = append(s.held, s.kit.App.Stat().AcquiredConns()), append(s.paths, r.URL.Path)
 	w.WriteHeader(s.status)
+	if r.URL.Path == "/reverse" {
+		_, _ = io.WriteString(w, s.point)
+		return
+	}
 	_, _ = io.WriteString(w, `[{"lat":"-6.2","lon":"106.8","display_name":"Jalan Contoh, Jakarta"}]`)
 }
 
@@ -70,7 +77,7 @@ func newSearchApp(t *testing.T, changes ...func(*app.Deps)) searchApp {
 	require.NoError(t, err)
 	cache := redis.NewClient(options)
 	t.Cleanup(func() { require.NoError(t, cache.Close()) })
-	service := &searchService{status: http.StatusOK, kit: kit}
+	service := &searchService{status: http.StatusOK, kit: kit, point: `{"error":"Unable to geocode"}`}
 	service.server = httptest.NewServer(service)
 	t.Cleanup(service.server.Close)
 	// A key of its own: the counters in the shared Redis live for a minute.

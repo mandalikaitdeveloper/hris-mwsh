@@ -35,14 +35,19 @@ type LocationDTO struct {
 
 // TransformSchema and the one of LocationInput give time_zone its closed list from geozone, the only place that names
 // a zone (D18).
-// The answer also says that point can be null: Huma shows a struct that is a pointer as a plain object.
+// The answer also says that point can be null.
 func (LocationDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
-	point := schema.Properties["point"]
-	schema.Properties["point"] = &huma.Schema{
-		Description: point.Description,
-		AnyOf:       []*huma.Schema{{Ref: point.Ref}, {Type: "null"}},
+	return listZones(orNull(schema, "point"), "time_zone", "province_time_zone")
+}
+
+// orNull says that an object field can be null: Huma shows a struct that is a pointer as a plain object.
+func orNull(schema *huma.Schema, field string) *huma.Schema {
+	object := schema.Properties[field]
+	schema.Properties[field] = &huma.Schema{
+		Description: object.Description,
+		AnyOf:       []*huma.Schema{{Ref: object.Ref}, {Type: "null"}},
 	}
-	return listZones(schema, "time_zone", "province_time_zone")
+	return schema
 }
 
 // TransformSchema also serves LocationChange, which embeds the input. The point takes null by an inline copy of the
@@ -75,6 +80,17 @@ type PlaceDTO struct {
 // PlaceList holds the results of one search.
 type PlaceList struct {
 	Items []PlaceDTO `json:"items" nullable:"false" doc:"At most 5"`
+}
+
+// PlaceAtDTO is what the address service and the own regions say about a point (BR30).
+type PlaceAtDTO struct {
+	Address *string    `json:"address" doc:"Street and house number, or null"`
+	Region  *RegionDTO `json:"region" doc:"Null without one clear district"`
+}
+
+// TransformSchema says that region can be null.
+func (PlaceAtDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	return orNull(schema, "region")
 }
 
 // RegionDTO is one district or village with the levels above it.
