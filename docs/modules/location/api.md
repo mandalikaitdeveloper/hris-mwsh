@@ -78,6 +78,7 @@ A Company that the actor may not use, an unknown one, and an inactive one in the
 |---|---|---|
 | 2027-01-02 | New operations | no |
 | 2027-01-02 | `GET /hr/group/setup` also gives `without_locations`. Every old field stays | no |
+| 2027-01-02 | New operation `GET …/imports/{import_id}/sheet` in both modes | no |
 | 2027-01-02 | `GET /hr/group/companies/options` also opens with `location_setup:read` (S27) | no |
 
 An options endpoint for Locations comes with its first consumer, the employee module.
@@ -93,6 +94,7 @@ Status: implemented. Company mode: base `/hr/locations/imports`, key `location:i
 | GET | `/columns` | Name, required, example, and help of each column | 200 | 401, 403 |
 | POST | – | Upload and check a file; multipart, field `file` | 201 | 400, 401, 403, 409, 413, 422, 429, 503, 504 |
 | GET | `/{import_id}` | Status, counts, and the first 100 wrong rows | 200 | 401, 403, 404, 504 |
+| GET | `/{import_id}/sheet` | All rows of the file as JSON, for the table "Isi Berkas". 404 when the rows are gone. Status: planned (docs/plans/2027-01-02-location-import.md, T12 and T13) | 200 | 401, 403, 404, 504 |
 | POST | `/{import_id}/start` | Start; `existing` is `skip` or `update` | 202 | 400, 401, 403, 404, 409, 422, 504 |
 | GET | `/{import_id}/rows` | CSV of all rows of the file in their order, with the column "Alasan" filled for the wrong ones. 404 when the rows are gone | 200 | 401, 403, 404, 504 |
 
@@ -100,6 +102,8 @@ Status: implemented. Company mode: base `/hr/locations/imports`, key `location:i
 - The answer has `status`, `companies` with one entry per Company, and `rejected_rows` with line, Company code, column, message, and `update_only`. `wrong` and `wrong_on_update` count the wrong rows of the file: the first for each choice, the second more with `update`. A Company entry has its id, code,
   name, status (`previewed`, `pending`, `running`, `done`, `failed`), a failure code, and the counts `new`, `existing`, `wrong`, `wrong_on_update`, `added`, `updated`, `unchanged`, `skipped`.
 - The status of a batch is `previewed`, `running`, or `done`. It is `done` when each of its runs ended, also with a failed one.
+- The sheet has `columns`, the header names of the template of the mode in their order, and `rows` in the order of the file. A row has its `line`, its `cells` in the order of `columns`, `existing` (its code is the one of a stored Location), and every one of its `reasons`
+  with column, message, and `update_only`. A cell holds at most 1 000 characters.
 - A wrong file is 422 with one of the detail codes `file_type`, `file_broken`, `column_missing`, `column_repeated`, `column_foreign`, `too_many_rows`, `no_rows`. There is one detail. Its `path` is the header name of the
   template for `column_missing` and `column_repeated`, the number of the line for `file_broken`, and `file` for the others. A file without any row is `no_rows`. The web app writes the text.
 - The failure of a Company is `rows_changed` (BR31), `right_lost` (the starter has no right or no open Account now), `stopped` (the last attempt failed, or no progress),

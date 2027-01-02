@@ -39,6 +39,9 @@ Findings, each checked 2027-01-02:
 | T6 | fe | server functions, queries | `apps/hr-web/src/features/location/import/`, `apps/hr-web/src/server/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/server.ts`, `packages/web-core/src/` | `frontend-api-client`, `file-upload`, `frontend-testing` | FA02, FA06, FA10, FS01, FS12, FD03, FD10, FS11 | tests of the folder, of `server`, and of `web-core` (fail first); type check of both apps | T5 |
 | T7 | fe | wizard, routes, list button | `apps/hr-web/src/features/location/`, `apps/hr-web/src/app/(app)/group/locations/`, `apps/hr-web/src/app/(app)/c/$companyId/locations/`, `packages/ui/src/components/` | `frontend-design`, `frontend-ui`, `frontend-route`, `live-updates`, `frontend-testing`, `rbac` | FA01, FT05, FD10, FU01, FU05, FS12 | tests of the feature and of `ui` (fail first); `visual: each step, both modes, a failed Company` | T6 |
 | T8 | docs | docs | `docs/modules/location/`, `docs/architecture/`, `docs/prd/README.md`, `AGENTS.md`, `.agents/skills/import-pipeline/`, `.agents/skills/backend-jobs/`, `.agents/skills/file-upload/`, `scripts/planned-paths.json` | `module-documentation` | – | `bun run check:refs`, `bun run check:workflow`, `bun run check:skills`; status `implemented` | T7 |
+| T12 | contract | contract, backend: all rows of a preview | `apps/api/internal/modules/location/`, `apps/api/openapi.json` | `backend-endpoint`, `backend-testing`, `rbac`, `backend-security-review` | A04, D09, H01, H06, H08, S01, S03, S09, G16 | tests of `location` and `app` (fail first): 401, 403, and 404 of the other Company and the other mode; `backend-verify.ts --skip test,web`; `openapi`, only additions | T8 |
+| T13 | fe | table "Isi Berkas" in Periksa | `apps/hr-web/src/features/location/import/` | `frontend-api-client`, `frontend-ui`, `frontend-testing`, `frontend-security-review` | FA02, FD02, FD03, FS01, FT05, FU01 | tests of the folder (fail first); type check, lint, greps; `visual: both modes at 1440 and 390` | T12 |
+| T14 | docs | docs | `docs/modules/location/`, `.agents/skills/import-pipeline/` | `module-documentation` | – | `bun run check:refs`, `bun run check:skills`; status `implemented` | T13 |
 
 Notes:
 
@@ -65,6 +68,9 @@ Notes:
   merges the new one. All of it stays in the one PR of the module.
 - N12, warning (found by T10): the design named a warning for an unknown column and gave it no field. `ignored_columns` now carries it. T10 also adds the codes to `internal/platform/apierror` and their texts to
   `packages/web-core/src/messages.ts`.
+- N13, the table of all rows (user, 2027-01-02): the check showed a line number, a column, and a reason, so HR had to open the file to find the Location. The user approved a table of all rows with their cells,
+  before the merge. One wrong row still locks the whole file (BR25). The rows are stored already; the stored JSON gets one optional field, so there is no migration. One session of `claude:sonnet` builds T12 and T13 in the
+  worktree of `contract`, one commit per task. The result of a failed run keeps its short table.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
 
 ## Proof of each rule
@@ -72,6 +78,7 @@ Notes:
 | Rule | Test | Task |
 |---|---|---|
 | BR20, BR25, AC21 | HTTP: counts, the download with all rows, a direct start is 409 and makes no job; component: the button is locked, and a warning does not lock it; job: all 10 stored | T3, T4, T7 |
+| BR25, BR26, AC33 | HTTP: every row with its cells and all reasons, in both modes; component: status, tint, and tabs follow the choice | T12, T13 |
 | BR31, AC32 | job: a name taken after the preview; nothing stored, no second try, another Company done | T4 |
 | BR21, AC22 | HTTP: each template in the other mode; the template with one filled row passes | T3 |
 | BR20, AC23, AB8 | HTTP and job: two Companies, an unknown and an inactive code with one reason | T3, T4 |
@@ -157,9 +164,11 @@ Format and writer: `docs/ai-development-flow.md` §7.
 | gate | whole branch | claude:opus-5-6 | 49ee66b | `go test -race ./...`, lint, fmt, sqlc, govulncheck, openapi, rule scan; lint, type check, 2,321 web tests, build, greps, bundle, audit; docs checks | 0 | `check:plan-gate` exits 1 for three commits: see Record |
 | task | X6, the box names the region | claude:sonnet | d62a199 → 5c189fe | worker-start, Orca; lint, type check, 246 `ui` and 626 `location` tests, greps | 0 | RED by behavior; the orchestrator read the code |
 | task | exceptions of the plan gate, L013 | claude:opus-5-6 | 135406d | `bun test scripts`; `check:plan-gate`; docs checks | 0 | test first; chosen by the user |
+| review-CODE | final delta of the branch | codex:gpt-6-luna | c82daf5 → 22e5df7 | worker-start, Orca | r1 APPROVED 22e5df7 | no finding; T12 to T14 follow |
 
 ## Record
 
 UAT: passed, `docs/uat/2027-01-02-work-location.md`
-UAT sign-off: UAT ok (user, 2027-01-02)
+UAT sign-off: UAT ok (user, 2027-01-02), for the state before T12 and T13
+Change approved: T12 to T14, the table of all rows in Periksa, before the merge (user, 2027-01-02, two answers in the question tool)
 Plan gate: 76cafad, 08db754, and a066736 came after the consent of the user, but not after its record in a plan. The user chose an exception for each (2027-01-02); lesson L013.

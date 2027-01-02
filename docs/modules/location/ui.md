@@ -253,7 +253,8 @@ Sidebar @sidebar | Kembali @muted | Impor Lokasi
 Baru 8 | Sudah ada 3 | Salah 2
 Lewati yang sudah ada | Perbarui yang sudah ada
 Berkas belum bisa diimpor. Perbaiki 2 baris, lalu unggah lagi.
-Baris yang salah @table
+Semua 13 | Salah 2
+Isi Berkas @table
 Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 ```
 
@@ -265,7 +266,8 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Drop zone, Periksa Berkas | file name and size | `POST …` | import | AC21, AC22, AC27 |
 | Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update`, `ignored_columns` | `GET …/{import_id}` | import | AC21, AC23 |
 | Choice skip or update | `existing`; hidden without a match. It changes at once which rows are wrong (BR26) | – | import | AC25 |
-| Table of the wrong rows | line, Company code, column, message; the first 100 | – | import | AC21, AC24 |
+| Isi Berkas, in Periksa. Status: planned (docs/plans/2027-01-02-location-import.md, T12 and T13) | each row of the file: `line`, the status, `cells` below `columns`, and `reasons`; tabs "Semua" and "Salah" | `GET …/{import_id}/sheet` | import | AC21, AC24, AC33 |
+| Table of the wrong rows, in Hasil after a failed run | line, Company code, column, message; the first 100 | – | import | AC32 |
 | Impor | the number of new rows, and with "update" also of the matches: the server finds an equal row only in the run, and the result shows it as "Tidak Berubah". Without such a row the text is "Impor"; disabled while the file has a wrong row for the choice, and the alert says why (BR25) | `POST …/{import_id}/start` | import | AC21, AC23 |
 | Hasil | `added`, `updated`, `unchanged`, `skipped`, or the failure with its rows; Group: per Company | `GET …/{import_id}` every 2 s until the end | import | AC21, AC23 |
 | Unduh untuk Diperbaiki | – | `GET …/{import_id}/rows` | import | AC21 |
@@ -288,6 +290,10 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Download | "Unduh untuk Diperbaiki" · "Berisi semua baris. Kolom Alasan menjelaskan baris yang salah." | a wrong row |
 | Nothing to do | "Tidak ada yang berubah. Semua Lokasi di berkas ini sudah ada." | no wrong row, and "skip" with matches only |
 | Ignored columns | "Kolom ini tidak dikenal dan diabaikan: Catatan, PIC." | step 2, the file has an unknown column |
+| File table | "Isi Berkas"; "Semua 13", "Salah 2"; "Baris", "Status", "Masalah", and the header names of the template | step 2; the tabs only with a wrong row |
+| Status of a row | "Baru", "Dilewati", "Diperbarui", "Salah" | step 2 |
+| Empty wrong cell | "(kosong)" | step 2, the cell is wrong and has no text |
+| File table not loaded | "Isi berkas tidak dapat dimuat." · [Coba Lagi] | the read of the rows failed |
 | Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris salah pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
 | Dialog, Group | "Impor ke 2 Perusahaan?" and the names · [Batal] [Impor] | before the start (DS-HR05) |
 | Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending, running |
@@ -297,6 +303,15 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Lost answer | "Hasilnya belum pasti. Ulangi tindakan ini untuk memastikan." | the answer of the start was lost, and the import is still a preview |
 | Wrong file | "Berkas ini bukan CSV. Di Excel, simpan sebagai CSV UTF-8."; "Berkas rusak di baris 7."; "Kolom Kecamatan tidak ada."; "Kolom Kode ada dua kali."; "Berkas ini memakai template Grup. Unduh template Perusahaan."; "Berkas ini memakai template Perusahaan. Unduh template Grup."; "Berkas berisi lebih dari 500 baris."; "Berkas lebih besar dari 1 MB."; "Berkas tidak berisi data." | 422, 413 |
 | Removed | "Impor ini sudah dihapus." · [Impor Lagi] | 404 |
+
+The table "Isi Berkas" (planned (docs/plans/2027-01-02-location-import.md, T12 and T13), user 2027-01-02):
+
+- It shows every row in the order of the file, with the cells as they were read. The columns stand in this order: Baris, Status, the columns of the template up to Nama, Masalah, the other columns.
+- A row is "Salah" when it has a reason for the choice. Else it is "Baru" without a match, and "Dilewati" or "Diperbarui" with one. The choice changes the status, the tint, and the problems at once, without a call (BR26).
+- A wrong row has a red tint, each wrong cell has a red border, and "Masalah" holds every reason with the name of its column. So color is never the only sign (DS-A05).
+- The header stays while the rows scroll, and the table scrolls in its own box (DS-L05). It opens with "Semua". The tab is not in the URL: the rows are one answer of a preview, not a list of records (DS-G01).
+- A cell is data of the file. The page shows it as plain text.
+- The counts, the alert, and the lock come from the status of the import. So a failed read of the rows never opens the button.
 
 Reasons of a wrong row use the messages of the fields. New ones: "Kecamatan tidak cocok dengan kode pos. Kecamatan untuk 55271: Gedongtengen.", "Kode pos tidak ditemukan.",
 "Kelurahan tidak ditemukan di kecamatan ini.", "Ada lebih dari satu kelurahan dengan nama ini. Kosongkan kolom Kelurahan.", "Perusahaan tidak ditemukan atau nonaktif.", "Kode ini sudah ada di baris 4.",

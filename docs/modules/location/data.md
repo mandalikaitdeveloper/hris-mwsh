@@ -182,7 +182,7 @@ erDiagram
 - `created_by` uploaded the file. `started_by` pressed Impor, and the worker checks the right of that Account. It is empty only while the run is a preview (DB constraint).
 - Delete strategy: a run or a batch that nobody started is deleted after 1 day, or when its uploader sends another file in the same mode (S15). A finished one stays with its counts and has no rows. A run that failed with the code `rows_changed` keeps its rows for 7 days (BR28).
   A run loses `ignored_columns` together with its rows. A batch loses them at the clean-up after 1 day, when no run of it keeps rows.
-- `rows` holds each row of the Company: its line, its cells as they were read, its checked values, and its reasons. `rejected` of a batch holds the rows without a known Company.
+- `rows` holds each row of the Company: its line, its cells as they were read, its checked values, its reasons, and whether its code is the one of a stored Location. `rejected` of a batch holds the rows without a known Company.
 - `wrong` and `wrong_on_update` of a batch are the numbers of wrong rows in the whole file. The upload writes them with `ready`. So a start reads one row and no data of a Company.
 - `ignored_columns` holds the unknown header names of the file. A file of the Company mode keeps them on its run, one of the Group mode on its batch. They go away with the rows.
 - A batch becomes `ready` after all its runs exist. One that is not ready is 404 and goes with the clean-up.
