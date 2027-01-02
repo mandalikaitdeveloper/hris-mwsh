@@ -213,6 +213,7 @@ written when it ends.
 | task | T7, second run | claude:sonnet | 1db7bc2 → 8590654 | worker-start, Orca; build of `api-client`; type check of `hr-web` | 0 | the type check fails at one place (N5) |
 | merge | `dev` with `feature/data-table` (N14) | claude:opus-5-6 | b62e0eb → 1a0983e | `git merge --no-ff`; `go test -race ./...`; `backend-verify.ts --skip test,web`; the docs checks | 0 | `openapi.json` generated again: 12 new paths, one extended `required`, nothing removed. One sign-in test hit its time limit at load 25 and passed 3 of 3 alone. The lessons of this branch are now L008 and L009 |
 | security | contract | claude:sonnet | 1a0983e → e6b436e | worker-start, Orca, fresh session; scratch tests through an overlay | 0 | one medium, four low: `docs/reviews/2027-01-02-work-location-contract-security.md` |
+| task | fixes of the security gate | claude:sonnet | a0e121a → d3348d6 | worker-start, Orca; `go test -race` of location, company, apierror, migrations, archtest; `backend-verify.ts --skip test,web` | 0 | RED by behavior for SR1, SR2, SR4; both rerun by the orchestrator; gate closed |
 
 ## Record
 
