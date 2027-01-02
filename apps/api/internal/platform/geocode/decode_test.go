@@ -55,3 +55,32 @@ func FuzzDecode(f *testing.F) {
 		}
 	})
 }
+
+// FuzzDecodeAddress does the same for the answer of a point: every accepted text is free of control characters and
+// has its limit (T13, S23, AB12).
+func FuzzDecodeAddress(f *testing.F) {
+	f.Add([]byte(`{"address":{"road":"Jalan Contoh","house_number":"1","city":"Bandung"}}`))
+	f.Add([]byte(`{"error":"Unable to geocode"}`))
+	f.Add([]byte(`{"address":null}`))
+	f.Add([]byte(`{"address":{"road":"a\u0000","village":"` + strings.Repeat("é", 151) + `"}}`))
+	f.Add([]byte(`null`))
+	f.Add([]byte(`[]`))
+
+	f.Fuzz(func(t *testing.T, body []byte) {
+		address, err := decodeAddress(body)
+
+		if err != nil {
+			require.Equal(t, Address{}, address)
+			return
+		}
+		require.LessOrEqual(t, utf8.RuneCountInString(address.Street), 500)
+		require.LessOrEqual(t, len(address.Names), 10)
+		for _, name := range address.Names {
+			require.NotEmpty(t, strings.TrimSpace(name))
+			require.LessOrEqual(t, utf8.RuneCountInString(name), 150)
+		}
+		for _, text := range append(address.Names, address.Street) {
+			require.Equal(t, -1, strings.IndexFunc(text, unicode.IsControl), "%q", text)
+		}
+	})
+}

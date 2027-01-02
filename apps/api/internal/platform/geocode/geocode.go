@@ -1,5 +1,6 @@
-// Package geocode searches an address in Nominatim (ADR 0029). The host of the setting is the whole allowlist of the
-// outbound call. Neither the search text nor the address with it reaches a log line or an error (S03).
+// Package geocode searches an address in Nominatim, and asks it for the address of a point (ADR 0029). The host of the
+// setting is the whole allowlist of the outbound call. Neither the search text, the point, the address of the call, nor
+// the answer reaches a log line or an error (S03).
 package geocode
 
 import (
@@ -48,9 +49,9 @@ type Place struct {
 	Latitude, Longitude float64
 }
 
-// Client searches addresses. One lives for the process, and it is safe for concurrent use.
+// Client asks the address service. One lives for the process, and it is safe for concurrent use.
 type Client struct {
-	endpoint  *url.URL              // nil: the search is off
+	endpoint  *url.URL              // the base address; nil: both calls are off
 	allowed   func(netip.Addr) bool // the rule for a resolved address
 	userAgent string
 	http      *http.Client
@@ -89,7 +90,7 @@ func New(config Config, limiter *ratelimit.Limiter) (*Client, error) {
 	return c, nil
 }
 
-// parseEndpoint returns the address of the search below the base address of the setting.
+// parseEndpoint returns the base address of the setting.
 func parseEndpoint(raw string) (endpoint *url.URL, local bool, err error) {
 	u, err := url.Parse(raw)
 	// The parse error quotes the address with its password, so the text here is our own.
@@ -105,39 +106,58 @@ func parseEndpoint(raw string) (endpoint *url.URL, local bool, err error) {
 	if address, err := netip.ParseAddr(host); err == nil && !address.Unmap().IsLoopback() && !public(address) {
 		return nil, false, errors.New("GEOCODER_URL names an internal address")
 	}
-	return u.JoinPath("search"), local, nil
+	return u, local, nil
 }
 
 // Search returns at most 5 places in Indonesia. A kept answer costs no call. Otherwise the whole application sends
 // one call per second, and a second one gets the rate_limited error of apierror. It returns ErrUnavailable when the
-// search is off or fails, and the error of ctx when the request ends first.
+// service is off or fails, and the error of ctx when the request ends first.
 func (c *Client) Search(ctx context.Context, query string) ([]Place, error) {
-	if c.endpoint == nil {
-		return nil, ErrUnavailable
+	params := url.Values{
+		"q": {query}, "format": {"jsonv2"}, "limit": {strconv.Itoa(maxPlaces)}, "countrycodes": {"id"},
 	}
-	if places, ok := c.cache.get(query); ok {
-		return places, nil
-	}
-	if err := c.limiter.Allow(ctx, c.limiter.NewKey("geocode"), 1, time.Second); err != nil {
-		return nil, err
-	}
-	places, err := c.call(ctx, query)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("address search: %w", ctx.Err())
-		}
-		slog.ErrorContext(ctx, "address search failed", "request_id", apierror.RequestID(ctx), "cause", cause(err))
-		return nil, ErrUnavailable
-	}
-	c.cache.put(query, places)
-	return places, nil
+	found, err := c.ask(ctx, "search", "text "+query, params, func(body []byte) (answer, error) {
+		places, err := decode(body)
+		return answer{places: places}, err
+	})
+	return found.places, err
 }
 
-func (c *Client) call(ctx context.Context, query string) ([]Place, error) {
-	target := *c.endpoint
-	target.RawQuery = url.Values{
-		"q": {query}, "format": {"jsonv2"}, "limit": {strconv.Itoa(maxPlaces)}, "countrycodes": {"id"},
-	}.Encode()
+// ask answers one call from the cache, or sends it. key names the question in the cache, and starts with the kind of
+// the call, so the key of a point never equals the key of a text. The limit of one call per second and the cache are
+// the same for each call.
+func (c *Client) ask(
+	ctx context.Context, path, key string, params url.Values, read func([]byte) (answer, error),
+) (answer, error) {
+	if c.endpoint == nil {
+		return answer{}, ErrUnavailable
+	}
+	if found, ok := c.cache.get(key); ok {
+		return found, nil
+	}
+	if err := c.limiter.Allow(ctx, c.limiter.NewKey("geocode"), 1, time.Second); err != nil {
+		return answer{}, err
+	}
+	body, err := c.call(ctx, path, params)
+	var found answer
+	if err == nil {
+		found, err = read(body)
+	}
+	if err != nil {
+		if ctx.Err() != nil {
+			return answer{}, fmt.Errorf("address service: %w", ctx.Err())
+		}
+		slog.ErrorContext(ctx, "address search failed", "request_id", apierror.RequestID(ctx), "cause", cause(err))
+		return answer{}, ErrUnavailable
+	}
+	c.cache.put(key, found)
+	return found, nil
+}
+
+// call sends one GET below the base address and returns the body of a 200 answer of at most maxBody bytes.
+func (c *Client) call(ctx context.Context, path string, params url.Values) ([]byte, error) {
+	target := c.endpoint.JoinPath(path)
+	target.RawQuery = params.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
 		return nil, err
@@ -158,7 +178,7 @@ func (c *Client) call(ctx context.Context, query string) ([]Place, error) {
 	if len(body) > maxBody {
 		return nil, reason("answer too large")
 	}
-	return decode(body)
+	return body, nil
 }
 
 // decode keeps the results with a usable name and a coordinate inside its range (C04, S23).
