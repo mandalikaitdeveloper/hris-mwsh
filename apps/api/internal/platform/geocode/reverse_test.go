@@ -152,7 +152,8 @@ func TestOneCallPerSecondAndOneCacheForBothCalls(t *testing.T) {
 	var paths atomic.Value
 	paths.Store("")
 	s := serve(t, func(w http.ResponseWriter, r *http.Request) {
-		paths.Store(paths.Load().(string) + r.URL.Path + " ")
+		seen, _ := paths.Load().(string)
+		paths.Store(seen + r.URL.Path + " ")
 		if r.URL.Path == "/reverse" {
 			answer(onePoint)(w, r)
 			return

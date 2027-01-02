@@ -51,13 +51,14 @@ type Place struct {
 
 // Client asks the address service. One lives for the process, and it is safe for concurrent use.
 type Client struct {
-	endpoint  *url.URL              // the base address; nil: both calls are off
-	allowed   func(netip.Addr) bool // the rule for a resolved address
-	userAgent string
-	http      *http.Client
-	lookup    resolve
-	limiter   *ratelimit.Limiter
-	cache     *cache
+	// The two addresses below the base address of the setting. nil: both calls are off.
+	search, reverse *url.URL
+	allowed         func(netip.Addr) bool // the rule for a resolved address
+	userAgent       string
+	http            *http.Client
+	lookup          resolve
+	limiter         *ratelimit.Limiter
+	cache           *cache
 }
 
 // New checks the settings and makes the client. It opens no connection. Its errors name no value (S04).
@@ -82,7 +83,7 @@ func New(config Config, limiter *ratelimit.Limiter) (*Client, error) {
 		return nil, errors.New("GEOCODER_USER_AGENT holds a control character")
 	}
 	if config.UserAgent != "" {
-		c.endpoint, c.allowed = endpoint, public
+		c.search, c.reverse, c.allowed = endpoint.JoinPath("search"), endpoint.JoinPath("reverse"), public
 		if local {
 			c.allowed = thisMachine
 		}
@@ -116,7 +117,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Place, error) {
 	params := url.Values{
 		"q": {query}, "format": {"jsonv2"}, "limit": {strconv.Itoa(maxPlaces)}, "countrycodes": {"id"},
 	}
-	found, err := c.ask(ctx, "search", "text "+query, params, func(body []byte) (answer, error) {
+	found, err := c.ask(ctx, c.search, "text "+query, params, func(body []byte) (answer, error) {
 		places, err := decode(body)
 		return answer{places: places}, err
 	})
@@ -127,9 +128,9 @@ func (c *Client) Search(ctx context.Context, query string) ([]Place, error) {
 // the call, so the key of a point never equals the key of a text. The limit of one call per second and the cache are
 // the same for each call.
 func (c *Client) ask(
-	ctx context.Context, path, key string, params url.Values, read func([]byte) (answer, error),
+	ctx context.Context, endpoint *url.URL, key string, params url.Values, read func([]byte) (answer, error),
 ) (answer, error) {
-	if c.endpoint == nil {
+	if endpoint == nil {
 		return answer{}, ErrUnavailable
 	}
 	if found, ok := c.cache.get(key); ok {
@@ -138,7 +139,7 @@ func (c *Client) ask(
 	if err := c.limiter.Allow(ctx, c.limiter.NewKey("geocode"), 1, time.Second); err != nil {
 		return answer{}, err
 	}
-	body, err := c.call(ctx, path, params)
+	body, err := c.call(ctx, *endpoint, params)
 	var found answer
 	if err == nil {
 		found, err = read(body)
@@ -154,9 +155,8 @@ func (c *Client) ask(
 	return found, nil
 }
 
-// call sends one GET below the base address and returns the body of a 200 answer of at most maxBody bytes.
-func (c *Client) call(ctx context.Context, path string, params url.Values) ([]byte, error) {
-	target := c.endpoint.JoinPath(path)
+// call sends one GET and returns the body of a 200 answer of at most maxBody bytes.
+func (c *Client) call(ctx context.Context, target url.URL, params url.Values) ([]byte, error) {
 	target.RawQuery = params.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {

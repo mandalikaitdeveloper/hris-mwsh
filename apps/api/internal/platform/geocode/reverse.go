@@ -27,7 +27,7 @@ func (c *Client) Reverse(ctx context.Context, latitude, longitude float64) (Addr
 		"format": {"jsonv2"}, "lat": {lat}, "lon": {lon}, "zoom": {"18"}, "addressdetails": {"1"},
 		"layer": {"address"}, "accept-language": {"id"},
 	}
-	found, err := c.ask(ctx, "reverse", "point "+lat+" "+lon, params, func(body []byte) (answer, error) {
+	found, err := c.ask(ctx, c.reverse, "point "+lat+" "+lon, params, func(body []byte) (answer, error) {
 		address, err := decodeAddress(body)
 		return answer{address: address}, err
 	})
