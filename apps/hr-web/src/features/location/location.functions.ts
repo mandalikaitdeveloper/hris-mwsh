@@ -86,6 +86,22 @@ export const searchGroupPlacesFn = createServerFn({ method: "POST" })
     .validator(groupLocationInput.places)
     .handler(({ data, context }) => preparedLocations(context.api, data.companyId).places(data.q));
 
+/** A POST, so the position of a device is never a part of a URL of the app (FS11). */
+export const placeAtFn = createServerFn({ method: "POST" })
+    .middleware([operation("GET /hr/locations/places/at")])
+    .validator(locationInput.placeAt)
+    .handler(({ data: { context: company, latitude, longitude }, context }) =>
+        ownLocations(context.api, company).placeAt({ latitude, longitude }),
+    );
+
+/** A POST, so the position of a device is never a part of a URL of the app (FS11). */
+export const groupPlaceAtFn = createServerFn({ method: "POST" })
+    .middleware([operation("GET /hr/group/companies/{company_id}/locations/places/at")])
+    .validator(groupLocationInput.placeAt)
+    .handler(({ data: { companyId, latitude, longitude }, context }) =>
+        preparedLocations(context.api, companyId).placeAt({ latitude, longitude }),
+    );
+
 export const searchRegionsFn = createServerFn()
     .middleware([operation("GET /hr/locations/regions")])
     .validator(locationInput.regions)

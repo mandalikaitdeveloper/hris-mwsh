@@ -163,6 +163,10 @@ const inCompany = z.object({ context: z.object({ kind: z.literal("company"), com
 const forCompany = z.object({ context: z.object({ kind: z.literal("group") }), companyId: z.uuid(), background });
 export type CompanyContext = z.infer<typeof inCompany>["context"];
 
+/** A point of a device, in the ranges of the API. The API decides whether it lies in Indonesia (BR9). */
+const position = { latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) };
+export type Position = z.infer<z.ZodObject<typeof position>>;
+
 const id = z.uuid();
 const version = z.int().positive();
 const changedLocation = locationBody.extend({ version }) satisfies z.ZodType<Schemas["LocationChange"]>;
@@ -177,6 +181,7 @@ const shapes = {
     change: { id, body: changedLocation },
     status: { id, body: versioned },
     places: { q: z.string().trim().min(3).max(200) },
+    placeAt: position,
     regions: { q: z.string().trim().min(3).max(64) },
 };
 export const locationInput = {
@@ -186,6 +191,7 @@ export const locationInput = {
     change: inCompany.extend(shapes.change),
     status: inCompany.extend(shapes.status),
     places: inCompany.extend(shapes.places),
+    placeAt: inCompany.extend(shapes.placeAt),
     regions: inCompany.extend(shapes.regions),
 };
 export const groupLocationInput = {
@@ -195,5 +201,6 @@ export const groupLocationInput = {
     change: forCompany.extend(shapes.change),
     status: forCompany.extend(shapes.status),
     places: forCompany.extend(shapes.places),
+    placeAt: forCompany.extend(shapes.placeAt),
     regions: forCompany.extend(shapes.regions),
 };

@@ -40,5 +40,7 @@ export const REGION: Schemas["RegionDTO"] = {
 
 export const PLACE: Schemas["PlaceDTO"] = { label: "Jalan Contoh 1, Gambir", latitude: -6.2, longitude: 106.8 };
 
+export const PLACE_AT: Schemas["PlaceAtDTO"] = { address: "Jalan Contoh 1", region: REGION };
+
 export const ownBase = "/hr/locations";
 export const groupBase = (companyId: string) => `/hr/group/companies/${companyId}/locations`;

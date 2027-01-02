@@ -1,6 +1,6 @@
 import type { components } from "@hris/api-client";
 import { type Api, unwrap } from "@hris/web-core/server";
-import type { ChangedLocation, CompanyContext, ListQuery, LocationBody, Versioned } from "./location.schema";
+import type { ChangedLocation, CompanyContext, ListQuery, LocationBody, Position, Versioned } from "./location.schema";
 
 type Schemas = components["schemas"];
 
@@ -64,11 +64,13 @@ const toRegion = (region: Schemas["RegionDTO"]) => {
         time_zone,
     };
 };
+const toPlaceAt = ({ address, region }: Schemas["PlaceAtDTO"]) => ({ address, region: region && toRegion(region) });
 export type LocationRow = ReturnType<typeof toRow>;
 export type LocationPage = ReturnType<typeof toPage>;
 export type LocationRecord = ReturnType<typeof toRecord>;
 export type Place = ReturnType<typeof toPlace>;
 export type Region = ReturnType<typeof toRegion>;
+export type PlaceAt = ReturnType<typeof toPlaceAt>;
 
 /** The Locations of the active Company. */
 export function ownLocations(api: Api, { companyId }: CompanyContext) {
@@ -92,6 +94,8 @@ export function ownLocations(api: Api, { companyId }: CompanyContext) {
         },
         places: async (q: string) =>
             unwrap(await api.GET("/hr/locations/places", { params: { header, query: { q } } })).items.map(toPlace),
+        placeAt: async (query: Position) =>
+            toPlaceAt(unwrap(await api.GET("/hr/locations/places/at", { params: { header, query } }))),
         regions: async (q: string) =>
             unwrap(await api.GET("/hr/locations/regions", { params: { header, query: { q } } })).items.map(toRegion),
     };
@@ -156,6 +160,14 @@ export function preparedLocations(api: Api, company_id: string): ReturnType<type
                     params: { ...params, query: { q } },
                 }),
             ).items.map(toPlace),
+        placeAt: async (query) =>
+            toPlaceAt(
+                unwrap(
+                    await api.GET("/hr/group/companies/{company_id}/locations/places/at", {
+                        params: { ...params, query },
+                    }),
+                ),
+            ),
         regions: async (q) =>
             unwrap(
                 await api.GET("/hr/group/companies/{company_id}/locations/regions", {

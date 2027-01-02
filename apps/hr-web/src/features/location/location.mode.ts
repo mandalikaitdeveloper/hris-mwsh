@@ -16,8 +16,10 @@ import {
     deactivateLocationFn,
     getGroupLocationFn,
     getLocationFn,
+    groupPlaceAtFn,
     listGroupLocationsFn,
     listLocationsFn,
+    placeAtFn,
     removeGroupLocationFn,
     removeLocationFn,
     searchGroupPlacesFn,
@@ -25,7 +27,7 @@ import {
     searchPlacesFn,
     searchRegionsFn,
 } from "./location.functions";
-import type { ChangedLocation, ListQuery, LocationBody, Versioned } from "./location.schema";
+import type { ChangedLocation, ListQuery, LocationBody, Position, Versioned } from "./location.schema";
 
 /** Whose Locations a screen shows, and from which mode. */
 export type Place = { mode: ActiveContext["kind"]; companyId: string };
@@ -79,6 +81,7 @@ function ownCalls(companyId: string) {
         activate: (id: string, body: Versioned) => activateLocationFn({ data: { context, id, body } }),
         remove: (id: string, body: Versioned) => removeLocationFn({ data: { context, id, body } }),
         places: (q: string) => searchPlacesFn({ data: { context, q } }),
+        placeAt: (point: Position) => placeAtFn({ data: { context, ...point } }),
         regions: (q: string, { signal }: ReadOptions = {}) => searchRegionsFn({ data: { context, q }, signal }),
     };
 }
@@ -94,6 +97,7 @@ function preparedCalls(companyId: string): ReturnType<typeof ownCalls> {
         activate: (id, body) => activateGroupLocationFn({ data: { ...at, id, body } }),
         remove: (id, body) => removeGroupLocationFn({ data: { ...at, id, body } }),
         places: (q) => searchGroupPlacesFn({ data: { ...at, q } }),
+        placeAt: (point) => groupPlaceAtFn({ data: { ...at, ...point } }),
         regions: (q, { signal } = {}) => searchGroupRegionsFn({ data: { ...at, q }, signal }),
     };
 }

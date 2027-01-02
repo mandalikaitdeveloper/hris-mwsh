@@ -5,8 +5,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { COMPANY, OTHER_COMPANY } from "../../../test/mock-api";
 import { inRequest, useMockApi } from "../../../test/request";
 import { answerWith, refusal } from "../organization/fake-api";
-import { groupBase, LOCATION, ownBase, PLACE, RECORD, REGION } from "./fake-api";
-import { searchGroupPlacesFn, searchPlacesFn } from "./location.functions";
+import { groupBase, LOCATION, ownBase, PLACE, PLACE_AT, RECORD, REGION } from "./fake-api";
+import { groupPlaceAtFn, placeAtFn, searchGroupPlacesFn, searchPlacesFn } from "./location.functions";
 import { locationCalls } from "./location.mode";
 import { locationKeys, locationQueries } from "./location.queries";
 
@@ -35,6 +35,7 @@ const changed = { ...input, version: 3 };
 const versioned = { version: 3 };
 const filters = { sort: "name" as const };
 const PAGE = { items: [RECORD], next_cursor: "next-1" };
+const AT = { latitude: -7.79264, longitude: 110.365845 };
 
 type Case = [
     name: string,
@@ -75,6 +76,7 @@ const inMode = (calls: typeof own, base: string): Case[] => [
         `GET ${base}/places`,
         { status: 200, body: { items: [PLACE] } },
     ],
+    ["ask the address of a point", () => calls.placeAt(AT), `GET ${base}/places/at`, { status: 200, body: PLACE_AT }],
     [
         "search a region",
         () => calls.regions("sosro"),
@@ -182,6 +184,32 @@ test("one Location, a place, and a region return the named fields only (FD02)", 
     expect((await inRequest(() => own.regions("sosro"))).value).toEqual([REGION]);
 });
 
+test("the address of a point: the point goes to the API, and the named fields come back (FD02)", async () => {
+    const extra = { ...PLACE_AT, region: { ...REGION, secret: "x" }, secret: "x" };
+    const { searches } = answerWith(useMockApi(KEYS), { [`GET ${ownBase}/places/at`]: { status: 200, body: extra } });
+    expect((await inRequest(() => own.placeAt(AT))).value).toEqual(PLACE_AT);
+    expect(Object.fromEntries(new URLSearchParams(searches[0]))).toEqual({
+        latitude: "-7.79264",
+        longitude: "110.365845",
+    });
+});
+
+test("nothing found at a point is two nulls", async () => {
+    const none = { address: null, region: null };
+    answerWith(useMockApi(KEYS), { [`GET ${ownBase}/places/at`]: { status: 200, body: none } });
+    expect((await inRequest(() => own.placeAt(AT))).value).toEqual(none);
+});
+
+test.each([
+    ["own", own],
+    ["prepared", prepared],
+])("the shared fake API answers the address of a point, %s mode", async (_mode, calls) => {
+    useMockApi(KEYS);
+    const { value, error } = await inRequest(() => calls.placeAt(AT));
+    expect(error).toBeUndefined();
+    expect(value).toMatchObject({ address: expect.any(String), region: { district_code: expect.any(String) } });
+});
+
 test("a delete sends the version as a query parameter", async () => {
     const { searches } = answerWith(useMockApi(KEYS), { [`DELETE ${ownBase}/${LOCATION}`]: { status: 204 } });
     await inRequest(() => own.remove(LOCATION, versioned));
@@ -192,7 +220,14 @@ test("the search text of an address travels in a POST body, never in a URL of th
     expect([searchPlacesFn.method, searchGroupPlacesFn.method]).toEqual(["POST", "POST"]);
 });
 
+test("a position travels in a POST body, never in a URL of the app (FS11)", () => {
+    expect([placeAtFn.method, groupPlaceAtFn.method]).toEqual(["POST", "POST"]);
+});
+
 test.each([
+    ["a latitude outside the globe", () => own.placeAt({ latitude: 90.1, longitude: 0 })],
+    ["a longitude outside the globe", () => prepared.placeAt({ latitude: 0, longitude: -180.1 })],
+    ["a coordinate as text", () => own.placeAt({ latitude: "-6.2", longitude: 106.8 } as never)],
     ["a short place search", () => own.places("ab")],
     ["a short region search", () => own.regions("ab")],
     ["a long region search", () => prepared.regions("a".repeat(65))],
