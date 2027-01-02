@@ -25,14 +25,34 @@ var wanted = map[string]grants{
 	"companies": {
 		table: "SELECT INSERT", columns: "address code email logo_key name phone status updated_at version",
 	},
-	"group_profile": {table: "SELECT INSERT", columns: "name updated_at version"},
-	"file_uploads":  {table: "SELECT INSERT DELETE", columns: "completed_at updated_at"},
-	"employees":     {table: "SELECT"},
+	"group_profile":           {table: "SELECT INSERT", columns: "name updated_at version"},
+	"file_uploads":            {table: "SELECT INSERT DELETE", columns: "completed_at updated_at"},
+	"employees":               {table: "SELECT INSERT", columns: "erased_at name number phone updated_at version"},
+	"employee_number_formats": {table: "SELECT INSERT", columns: "digits prefix updated_at version"},
+	"employee_periods":        {table: "SELECT INSERT", columns: "end_reason ends_at last_day start_date starts_at updated_at"},
+	"employee_terms": {
+		table: "SELECT INSERT",
+		columns: "end_date extends_id kind probation_end_date registered_on registration_number updated_at valid_from valid_to " +
+			"vendor_name",
+	},
+	"employee_roles":     {table: "SELECT INSERT DELETE", columns: "ends_at role_id starts_at updated_at valid_from valid_to"},
+	"employee_locations": {table: "SELECT INSERT DELETE", columns: "is_main location_id updated_at valid_from valid_to"},
+	"employee_personal": {
+		table: "SELECT INSERT DELETE",
+		columns: "address birth_date birth_place citizenship contact_name contact_phone contact_relation marital_status " +
+			"religion sex updated_at",
+	},
+	"employee_ptkp":          {table: "SELECT INSERT DELETE", columns: "status updated_at"},
+	"employee_identities":    {table: "SELECT INSERT DELETE", columns: "digest sealed_number updated_at"},
+	"banks":                  {table: "SELECT"},
+	"employee_bank_accounts": {table: "SELECT INSERT DELETE", columns: "bank_code digest holder_name sealed_number updated_at"},
+	"bank_account_changes":   {table: "SELECT INSERT DELETE", columns: "decided_at decided_by decision_reason status updated_at"},
+	"employee_transfers":     {table: "SELECT INSERT", columns: "status updated_at"},
 	"accounts": {
-		table: "SELECT", columns: "display_name email password_hash status updated_at version",
+		table: "SELECT", columns: "closes_at display_name email password_hash status updated_at version",
 		inserts: "display_name email id username",
 	},
-	"account_employees": {table: "SELECT"},
+	"account_employees": {table: "SELECT INSERT DELETE"},
 	"divisions":         {table: "SELECT INSERT DELETE", columns: "name parent_id updated_at version"},
 	"positions":         {table: "SELECT INSERT DELETE", columns: "name rank updated_at version"},
 	"locations": {

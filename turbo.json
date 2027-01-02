@@ -19,7 +19,10 @@
         "SEALED_KEY_CURRENT",
         "RECOVERY_CODE_KEY",
         "RATE_LIMIT_KEY",
-        "WEB_SERVER_SECRET"
+        "WEB_SERVER_SECRET",
+        "EMPLOYEE_SEALED_KEYS",
+        "EMPLOYEE_SEALED_KEY_CURRENT",
+        "EMPLOYEE_DIGEST_KEY"
       ]
     },
     "@hris/hr-web#dev": {
@@ -70,7 +73,10 @@
         "SEALED_KEY_CURRENT",
         "RECOVERY_CODE_KEY",
         "RATE_LIMIT_KEY",
-        "WEB_SERVER_SECRET"
+        "WEB_SERVER_SECRET",
+        "EMPLOYEE_SEALED_KEYS",
+        "EMPLOYEE_SEALED_KEY_CURRENT",
+        "EMPLOYEE_DIGEST_KEY"
       ]
     },
     "check": {
