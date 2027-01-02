@@ -3,7 +3,9 @@ package location
 import (
 	"context"
 	"net/netip"
+	"strings"
 	"time"
+	"unicode"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -21,9 +23,12 @@ type callLimit struct {
 
 var (
 	placesLimit = callLimit{operation: "location-places", perAccount: 20, perClient: 100}
-	// The provinces have the limit of an options endpoint.
-	provincesLimit = callLimit{operation: "location-provinces", perAccount: 120, perClient: 600}
+	// The search of a region has the limit of an options endpoint.
+	regionsLimit = callLimit{operation: "location-regions", perAccount: 120, perClient: 600}
 )
+
+// A search of a region uses at most this many words (S22).
+const maxRegionWords = 6
 
 // Places searches an address for the form of a Location (ADR 0029). It writes no audit entry: it changes nothing, and
 // the text is kept nowhere (S28).
@@ -49,27 +54,41 @@ func (s *Service) Places(
 	return out, nil
 }
 
-// Provinces lists every province with its zone, by name.
+// Regions finds at most 20 districts and villages for the form of a Location (BR19). Without a word it answers an
+// empty list and runs no search.
 // Errors: ErrCompanyNotFound, rate_limited, unavailable.
-func (s *Service) Provinces(
-	ctx context.Context, caller actor.Actor, companyID uuid.UUID, client netip.Addr,
-) (ProvinceList, error) {
-	if err := s.countCall(ctx, provincesLimit, caller, client); err != nil {
-		return ProvinceList{}, err
+func (s *Service) Regions(
+	ctx context.Context, caller actor.Actor, companyID uuid.UUID, query string, client netip.Addr,
+) (RegionList, error) {
+	if err := s.countCall(ctx, regionsLimit, caller, client); err != nil {
+		return RegionList{}, err
 	}
-	var rows []store.Province
+	words := regionWords(query)
+	var rows []store.SearchRegionsRow
 	err := s.inTx(ctx, caller, companyID, func(ctx context.Context, tx pgx.Tx) (err error) {
-		rows, err = listProvinces(ctx, tx)
+		if len(words) == 0 {
+			return nil
+		}
+		rows, err = searchRegions(ctx, tx, store.SearchRegionsParams{
+			Words: strings.Join(words, ":* & ") + ":*", FirstWord: words[0],
+		})
 		return err
 	})
 	if err != nil {
-		return ProvinceList{}, err
+		return RegionList{}, err
 	}
-	out := ProvinceList{Items: make([]ProvinceDTO, len(rows))}
+	out := RegionList{Items: make([]RegionDTO, len(rows))}
 	for i, row := range rows {
-		out.Items[i] = ProvinceDTO{Code: row.Code, Name: row.Name, TimeZone: row.TimeZone}
+		out.Items[i] = RegionDTO(row)
 	}
 	return out, nil
+}
+
+// regionWords splits the text at each character that is no letter and no digit. So no operator of tsquery and no sign
+// of a pattern is part of a word.
+func regionWords(query string) []string {
+	words := strings.FieldsFunc(query, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	return words[:min(len(words), maxRegionWords)]
 }
 
 // countCall counts one call of the Account and of its address. Both modes share a counter.

@@ -72,8 +72,8 @@ func TestTheSetupSummaryNamesWhatIsLeft(t *testing.T) {
 // newLocation adds a Location with the status as the owner of the tables.
 func newLocation(t *testing.T, a *testkit.App, companyID uuid.UUID, code, status string) {
 	t.Helper()
-	run(t, a.DB, `INSERT INTO locations (id, company_id, code, name, kind, address, province_code, time_zone, status)
-		VALUES ($1, $2, $3, $3, 'office', 'Jalan Contoh 1', '31', 'Asia/Jakarta', $4)`, uuid.NewV7(), companyID, code, status)
+	run(t, a.DB, `INSERT INTO locations (id, company_id, code, name, kind, address, district_code, time_zone, status)
+		VALUES ($1, $2, $3, $3, 'office', 'Jalan Contoh 1', '31.71.01', 'Asia/Jakarta', $4)`, uuid.NewV7(), companyID, code, status)
 }
 
 // AC16 of location, BR15: the step "Lokasi" names each active Company without an active Location. The service on the

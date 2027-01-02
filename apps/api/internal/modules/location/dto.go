@@ -13,18 +13,24 @@ import (
 
 // LocationDTO is one Location, in the list and alone.
 type LocationDTO struct {
-	ID           uuid.UUID      `json:"id"`
-	Code         string         `json:"code"`
-	Name         string         `json:"name"`
-	Kind         string         `json:"kind" enum:"office,store,warehouse,factory,other"`
-	Address      string         `json:"address"`
-	ProvinceCode string         `json:"province_code"`
-	ProvinceName string         `json:"province_name"`
-	Phone        *string        `json:"phone" doc:"Phone of the workplace, or null"`
-	Point        *LocationPoint `json:"point" doc:"Null without a point"`
-	TimeZone     string         `json:"time_zone"`
-	Status       string         `json:"status" enum:"active,inactive"`
-	Version      int32          `json:"version" doc:"Send it back with the next change"`
+	ID               uuid.UUID      `json:"id"`
+	Code             string         `json:"code"`
+	Name             string         `json:"name"`
+	Kind             string         `json:"kind" enum:"office,store,warehouse,factory,other"`
+	Address          string         `json:"address"`
+	DistrictCode     string         `json:"district_code"`
+	DistrictName     string         `json:"district_name"`
+	RegencyName      string         `json:"regency_name"`
+	ProvinceName     string         `json:"province_name"`
+	ProvinceTimeZone string         `json:"province_time_zone" doc:"The zone of the province, which time_zone can differ from"`
+	VillageCode      *string        `json:"village_code" doc:"Null without a village"`
+	VillageName      *string        `json:"village_name" doc:"Null without a village"`
+	PostalCode       *string        `json:"postal_code" doc:"Null without a postal code"`
+	Phone            *string        `json:"phone" doc:"Phone of the workplace, or null"`
+	Point            *LocationPoint `json:"point" doc:"Null without a point"`
+	TimeZone         string         `json:"time_zone"`
+	Status           string         `json:"status" enum:"active,inactive"`
+	Version          int32          `json:"version" doc:"Send it back with the next change"`
 }
 
 // TransformSchema and the one of LocationInput give time_zone its closed list from geozone, the only place that names
@@ -36,18 +42,20 @@ func (LocationDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.S
 		Description: point.Description,
 		AnyOf:       []*huma.Schema{{Ref: point.Ref}, {Type: "null"}},
 	}
-	return listZones(schema)
+	return listZones(schema, "time_zone", "province_time_zone")
 }
 
 // TransformSchema also serves LocationChange, which embeds the input.
 func (LocationInput) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
-	return listZones(schema)
+	return listZones(schema, "time_zone")
 }
 
-func listZones(schema *huma.Schema) *huma.Schema {
-	zone := schema.Properties["time_zone"]
-	zone.Enum = []any{string(geozone.WIB), string(geozone.WITA), string(geozone.WIT)}
-	zone.PrecomputeMessages()
+func listZones(schema *huma.Schema, fields ...string) *huma.Schema {
+	for _, field := range fields {
+		zone := schema.Properties[field]
+		zone.Enum = []any{string(geozone.WIB), string(geozone.WITA), string(geozone.WIT)}
+		zone.PrecomputeMessages()
+	}
 	return schema
 }
 
@@ -63,21 +71,28 @@ type PlaceList struct {
 	Items []PlaceDTO `json:"items" nullable:"false" doc:"At most 5"`
 }
 
-// ProvinceDTO is one province with its time zone (BR7).
-type ProvinceDTO struct {
-	Code     string `json:"code"`
-	Name     string `json:"name"`
-	TimeZone string `json:"time_zone"`
+// RegionDTO is one district or village with the levels above it.
+type RegionDTO struct {
+	ProvinceCode string  `json:"province_code"`
+	ProvinceName string  `json:"province_name"`
+	RegencyCode  string  `json:"regency_code"`
+	RegencyName  string  `json:"regency_name"`
+	DistrictCode string  `json:"district_code"`
+	DistrictName string  `json:"district_name"`
+	VillageCode  *string `json:"village_code"`
+	VillageName  *string `json:"village_name"`
+	PostalCode   *string `json:"postal_code"`
+	TimeZone     string  `json:"time_zone"`
 }
 
 // TransformSchema gives time_zone its closed list, as for a Location (D18).
-func (ProvinceDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
-	return listZones(schema)
+func (RegionDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	return listZones(schema, "time_zone")
 }
 
-// ProvinceList holds every province, by name.
-type ProvinceList struct {
-	Items []ProvinceDTO `json:"items" nullable:"false"`
+// RegionList holds the results of one search.
+type RegionList struct {
+	Items []RegionDTO `json:"items" nullable:"false" doc:"At most 20"`
 }
 
 // LocationPoint is the point of a Location with its radius. All three values exist, or none (BR5, BR6).
@@ -93,7 +108,9 @@ type LocationInput struct {
 	Name         string         `json:"name" minLength:"1" maxLength:"200" doc:"Unique in the Company, without a difference of capitals"`
 	Kind         string         `json:"kind" enum:"office,store,warehouse,factory,other"`
 	Address      string         `json:"address" minLength:"1" maxLength:"500"`
-	ProvinceCode string         `json:"province_code" minLength:"1" maxLength:"2"`
+	DistrictCode string         `json:"district_code" minLength:"1" maxLength:"8" doc:"A district of the list of regions"`
+	VillageCode  *string        `json:"village_code,omitempty" maxLength:"13" doc:"null or missing means no village"`
+	PostalCode   *string        `json:"postal_code,omitempty" pattern:"^[0-9]{5}$" doc:"null or missing means the code of the village"`
 	Phone        *string        `json:"phone,omitempty" maxLength:"30" doc:"An empty text or null means no phone"`
 	Point        *LocationPoint `json:"point,omitempty" doc:"null or missing means no point"`
 	TimeZone     *string        `json:"time_zone,omitempty" doc:"null or missing means the zone of the province"`
@@ -118,7 +135,7 @@ func (in *LocationInput) Resolve(_ huma.Context, path *huma.PathBuffer) []error 
 	return errs
 }
 
-// LocationChange replaces every field, because the province and the zone depend on each other.
+// LocationChange replaces every field, because the region, the postal code, and the zone depend on each other.
 type LocationChange struct {
 	LocationInput
 	Version int32 `json:"version" minimum:"1" doc:"The version that the form read"`
@@ -148,7 +165,9 @@ func (in *ListInput) Resolve(huma.Context) []error {
 func toDTO(row store.GetLocationRow) LocationDTO {
 	out := LocationDTO{
 		ID: row.ID, Code: row.Code, Name: row.Name, Kind: row.Kind, Address: row.Address,
-		ProvinceCode: row.ProvinceCode, ProvinceName: row.ProvinceName, Phone: row.Phone,
+		DistrictCode: row.DistrictCode, DistrictName: row.DistrictName, RegencyName: row.RegencyName,
+		ProvinceName: row.ProvinceName, ProvinceTimeZone: row.ProvinceTimeZone,
+		VillageCode: row.VillageCode, VillageName: row.VillageName, PostalCode: row.PostalCode, Phone: row.Phone,
 		TimeZone: row.TimeZone, Status: row.Status, Version: row.Version,
 	}
 	// The table holds all three values or none.

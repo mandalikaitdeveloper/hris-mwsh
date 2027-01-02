@@ -89,7 +89,8 @@ func (s *Service) Get(ctx context.Context, caller actor.Actor, companyID, id uui
 }
 
 // Add makes an active Location.
-// Errors: ErrCompanyNotFound, ErrOutsideIndonesia, ErrUnknownProvince, ErrLimitReached, ErrCodeTaken, ErrNameTaken.
+// Errors: ErrCompanyNotFound, ErrOutsideIndonesia, ErrUnknownDistrict, ErrUnknownVillage,
+// ErrLimitReached, ErrCodeTaken, ErrNameTaken.
 func (s *Service) Add(ctx context.Context, caller actor.Actor, companyID uuid.UUID, in LocationInput) (LocationDTO, error) {
 	var out LocationDTO
 	point, err := s.checkPoint(in.Point) // in memory, before the transaction (D03)
@@ -97,7 +98,7 @@ func (s *Service) Add(ctx context.Context, caller actor.Actor, companyID uuid.UU
 		return out, err
 	}
 	err = s.inTx(ctx, caller, companyID, func(ctx context.Context, tx pgx.Tx) error {
-		zone, err := zoneOf(ctx, tx, in)
+		zone, postalCode, err := regionOf(ctx, tx, in)
 		if err != nil {
 			return err
 		}
@@ -108,8 +109,8 @@ func (s *Service) Add(ctx context.Context, caller actor.Actor, companyID uuid.UU
 		latitude, longitude, radius := point.columns()
 		if err := insert(ctx, tx, store.InsertLocationParams{
 			ID: id, CompanyID: companyID, Code: in.Code, Name: in.Name, Kind: in.Kind, Address: in.Address,
-			ProvinceCode: in.ProvinceCode, Phone: in.Phone, Latitude: latitude, Longitude: longitude, RadiusM: radius,
-			TimeZone: zone,
+			DistrictCode: in.DistrictCode, VillageCode: in.VillageCode, PostalCode: postalCode, Phone: in.Phone,
+			Latitude: latitude, Longitude: longitude, RadiusM: radius, TimeZone: zone,
 		}); err != nil {
 			return err
 		}
@@ -120,8 +121,8 @@ func (s *Service) Add(ctx context.Context, caller actor.Actor, companyID uuid.UU
 }
 
 // Change replaces every field of an active Location. Without a difference it writes nothing.
-// Errors: ErrCompanyNotFound, ErrNotFound, ErrInactive, ErrStaleVersion, ErrOutsideIndonesia, ErrUnknownProvince,
-// ErrCodeTaken, ErrNameTaken.
+// Errors: ErrCompanyNotFound, ErrNotFound, ErrInactive, ErrStaleVersion, ErrOutsideIndonesia, ErrUnknownDistrict,
+// ErrUnknownVillage, ErrCodeTaken, ErrNameTaken.
 func (s *Service) Change(
 	ctx context.Context, caller actor.Actor, companyID, id uuid.UUID, in LocationChange,
 ) (LocationDTO, error) {
@@ -140,12 +141,12 @@ func (s *Service) Change(
 		case row.Version != in.Version:
 			return ErrStaleVersion
 		}
-		zone, err := zoneOf(ctx, tx, in.LocationInput)
+		zone, postalCode, err := regionOf(ctx, tx, in.LocationInput)
 		if err != nil {
 			return err
 		}
 		before := toDTO(row)
-		changed := changedFields(before, in.LocationInput, point, zone)
+		changed := changedFields(before, in.LocationInput, point, zone, postalCode)
 		if len(changed) == 0 {
 			out = before
 			return nil
@@ -153,7 +154,8 @@ func (s *Service) Change(
 		latitude, longitude, radius := point.columns()
 		if err := update(ctx, tx, store.UpdateActiveLocationParams{
 			CompanyID: companyID, ID: id, Version: in.Version, Code: in.Code, Name: in.Name, Kind: in.Kind,
-			Address: in.Address, ProvinceCode: in.ProvinceCode, Phone: in.Phone,
+			Address: in.Address, DistrictCode: in.DistrictCode, VillageCode: in.VillageCode, PostalCode: postalCode,
+			Phone:    in.Phone,
 			Latitude: latitude, Longitude: longitude, RadiusM: radius, TimeZone: zone,
 		}); err != nil {
 			return err
@@ -236,16 +238,35 @@ func (s *Service) checkPoint(sent *LocationPoint) (*LocationPoint, error) {
 	return &point, nil
 }
 
-// zoneOf returns the sent zone as it is, or the one of the province (BR7, BR8). The point never changes it.
-func zoneOf(ctx context.Context, tx pgx.Tx, in LocationInput) (string, error) {
-	if in.TimeZone != nil {
-		return *in.TimeZone, nil
+// regionOf returns the zone and the postal code to store: a sent value as it is (BR8, BR18), else the zone of the
+// province and the code of the village. The point never changes the zone. It reads the region only for a missing zone
+// or to check a village; without one, the foreign key checks the district.
+func regionOf(ctx context.Context, tx pgx.Tx, in LocationInput) (zone string, postalCode *string, err error) {
+	if in.TimeZone != nil && in.VillageCode == nil {
+		return *in.TimeZone, in.PostalCode, nil
 	}
-	return provinceZone(ctx, tx, in.ProvinceCode)
+	found, err := findRegion(ctx, tx, in.DistrictCode, in.VillageCode)
+	if err != nil {
+		return "", nil, err
+	}
+	// A village has a postal code, so none means that the district has no such village (BR17).
+	if in.VillageCode != nil && found.PostalCode == nil {
+		return "", nil, ErrUnknownVillage
+	}
+	zone, postalCode = found.TimeZone, found.PostalCode
+	if in.TimeZone != nil {
+		zone = *in.TimeZone
+	}
+	if in.PostalCode != nil {
+		postalCode = in.PostalCode
+	}
+	return zone, postalCode, nil
 }
 
 // changedFields names the fields with another value, never the value (S28).
-func changedFields(before LocationDTO, next LocationInput, point *LocationPoint, zone string) []string {
+func changedFields(
+	before LocationDTO, next LocationInput, point *LocationPoint, zone string, postalCode *string,
+) []string {
 	var names []string
 	for _, field := range []struct {
 		name    string
@@ -255,7 +276,9 @@ func changedFields(before LocationDTO, next LocationInput, point *LocationPoint,
 		{"name", before.Name != next.Name},
 		{"kind", before.Kind != next.Kind},
 		{"address", before.Address != next.Address},
-		{"province_code", before.ProvinceCode != next.ProvinceCode},
+		{"district_code", before.DistrictCode != next.DistrictCode},
+		{"village_code", !same(before.VillageCode, next.VillageCode)},
+		{"postal_code", !same(before.PostalCode, postalCode)},
 		{"phone", !same(before.Phone, next.Phone)},
 		{"point", !same(before.Point, point)},
 		{"time_zone", before.TimeZone != zone},

@@ -24,7 +24,9 @@ var (
 	ErrInUse        = errors.New("location is in use")
 	ErrLimitReached = errors.New("location limit is reached")
 
-	ErrUnknownProvince  = errors.New("province is unknown")
+	ErrUnknownDistrict = errors.New("district is unknown")
+	// ErrUnknownVillage also covers a village of another district (BR17).
+	ErrUnknownVillage   = errors.New("village is not in the district")
 	ErrOutsideIndonesia = errors.New("point is outside Indonesia")
 )
 
@@ -50,8 +52,10 @@ func toAPIError(err error) error {
 			"Lokasi ini sudah dipakai, jadi tidak dapat dihapus. Nonaktifkan saja.")
 	case errors.Is(err, ErrLimitReached):
 		return apierror.New(http.StatusConflict, apierror.CodeLimitReached, "Jumlah Lokasi sudah mencapai batas 500.")
-	case errors.Is(err, ErrUnknownProvince):
-		return wrongField("province_code", "Pilih provinsi.")
+	case errors.Is(err, ErrUnknownDistrict):
+		return wrongField("district_code", "Pilih wilayah.")
+	case errors.Is(err, ErrUnknownVillage):
+		return wrongField("village_code", "Pilih wilayah.")
 	case errors.Is(err, ErrOutsideIndonesia):
 		return wrongField("point", "Koordinat ini di luar Indonesia.")
 	case errors.Is(err, geocode.ErrUnavailable):

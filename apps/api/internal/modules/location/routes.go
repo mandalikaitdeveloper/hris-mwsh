@@ -18,7 +18,7 @@ func Register(r actor.Routes, svc *Service) {
 	registerHelpers(r, h, tags)
 }
 
-// registerHelpers adds the search of an address and the provinces of the form, in both modes. The Group ones have the
+// registerHelpers adds the search of an address and of a region of the form, in both modes. The Group ones have the
 // setup reason of registerGroup.
 func registerHelpers(r actor.Routes, h *handlers, tags []string) {
 	const base = "/companies/{company_id}/locations"
@@ -30,11 +30,11 @@ func registerHelpers(r actor.Routes, h *handlers, tags []string) {
 		Errors:     errs,
 	}, h.places)
 	huma.Register(r.HR, huma.Operation{
-		OperationID: "list-location-provinces", Method: http.MethodGet, Path: "/locations/provinces", Tags: tags,
-		Summary:    "List the provinces with their time zones, by name",
+		OperationID: "search-location-regions", Method: http.MethodGet, Path: "/locations/regions", Tags: tags,
+		Summary:    "Search a district or a village, at most 20 results",
 		Extensions: map[string]any{"x-permission": permission.LocationWrite},
 		Errors:     errs,
-	}, h.provinces)
+	}, h.regions)
 	huma.Register(r.Group, huma.Operation{
 		OperationID: "search-group-location-places", Method: http.MethodGet, Path: base + "/places", Tags: tags,
 		Summary:    "Search an address for the Group, at most 5 results",
@@ -42,11 +42,11 @@ func registerHelpers(r actor.Routes, h *handlers, tags []string) {
 		Errors:     errs,
 	}, h.placesGroup)
 	huma.Register(r.Group, huma.Operation{
-		OperationID: "list-group-location-provinces", Method: http.MethodGet, Path: base + "/provinces", Tags: tags,
-		Summary:    "List the provinces with their time zones for the Group, by name",
+		OperationID: "search-group-location-regions", Method: http.MethodGet, Path: base + "/regions", Tags: tags,
+		Summary:    "Search a district or a village for the Group, at most 20 results",
 		Extensions: map[string]any{"x-permission": permission.LocationSetupWrite},
 		Errors:     errs,
-	}, h.provincesGroup)
+	}, h.regionsGroup)
 }
 
 func registerCompany(r actor.Routes, h *handlers, tags []string) {

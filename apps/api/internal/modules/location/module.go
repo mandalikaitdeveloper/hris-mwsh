@@ -1,5 +1,5 @@
 // Package location holds the places where the Employees of a Company work (docs/modules/location).
-// Owns: locations. It reads the fixed table provinces. Depends on: company. It searches an address through
+// Owns: locations. It reads the fixed tables of the regions. Depends on: company. It searches an address through
 // platform/geocode.
 package location
 
@@ -21,7 +21,7 @@ type Deps struct {
 	Zones *geozone.Finder
 	// Geocoder searches an address. Without its settings it answers that the search is off.
 	Geocoder *geocode.Client
-	// Limiter counts the calls of the search and of the provinces (S15).
+	// Limiter counts the calls of the search of an address and of a region (S15).
 	Limiter *ratelimit.Limiter
 }
 

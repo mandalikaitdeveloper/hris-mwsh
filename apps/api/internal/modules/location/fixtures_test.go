@@ -100,9 +100,9 @@ func (d desk) list(t *testing.T, query string) pagination.CursorPage[location.Lo
 	return answer[pagination.CursorPage[location.LocationDTO]](t, d.do(t, http.MethodGet, query, nil), http.StatusOK)
 }
 
-// newBody is a Location in DKI Jakarta without a point and without a phone.
+// newBody is a Location in the district Gambir, without a village, a point, and a phone.
 func newBody(code string) body {
-	return body{"code": code, "name": "Lokasi " + code, "kind": "office", "address": "Jalan Contoh 1", "province_code": "31"}
+	return body{"code": code, "name": "Lokasi " + code, "kind": "office", "address": "Jalan Contoh 1", "district_code": "31.71.01"}
 }
 
 // with returns a copy of in with other values. A nil value stays and is sent as null.

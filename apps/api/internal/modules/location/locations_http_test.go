@@ -27,7 +27,8 @@ func TestALocationLivesThroughEachStep(t *testing.T) {
 		phone := "021-0000"
 		require.Equal(t, location.LocationDTO{
 			ID: added.ID, Code: "JKT-01", Name: "Toko Contoh", Kind: "store", Address: "Jalan Contoh 1",
-			ProvinceCode: "31", ProvinceName: "DKI Jakarta", Phone: &phone,
+			DistrictCode: "31.71.01", DistrictName: "Gambir", RegencyName: "Kota Administrasi Jakarta Pusat",
+			ProvinceName: "DKI Jakarta", ProvinceTimeZone: "Asia/Jakarta", Phone: &phone,
 			Point:    &location.LocationPoint{Latitude: -6.2, Longitude: 106.8, RadiusM: 100},
 			TimeZone: "Asia/Jakarta", Status: "active", Version: 1,
 		}, added)
@@ -38,7 +39,8 @@ func TestALocationLivesThroughEachStep(t *testing.T) {
 		changed := d.replace(t, added.ID, change)
 		require.Equal(t, location.LocationDTO{
 			ID: added.ID, Code: "JKT-01", Name: "Toko Baru", Kind: "store", Address: "Jalan Contoh 1",
-			ProvinceCode: "31", ProvinceName: "DKI Jakarta", TimeZone: "Asia/Jakarta", Status: "active", Version: 2,
+			DistrictCode: "31.71.01", DistrictName: "Gambir", RegencyName: "Kota Administrasi Jakarta Pusat",
+			ProvinceName: "DKI Jakarta", ProvinceTimeZone: "Asia/Jakarta", TimeZone: "Asia/Jakarta", Status: "active", Version: 2,
 		}, changed, "a PUT replaces every field: the phone and the point are gone")
 		require.Equal(t, changed, d.replace(t, added.ID, with(change, body{"version": 2})), "no difference writes nothing")
 
@@ -80,15 +82,17 @@ func TestTheZoneComesFromTheProvinceAndHRCanCorrectIt(t *testing.T) {
 	inBothModes(t, func(t *testing.T, m mode) {
 		app := testkit.NewApp(t)
 		d := m.admin(t, app, app.NewCompany(t))
-		bali := with(newBody("DPS-01"), body{"province_code": "51"})
+		bali := with(newBody("DPS-01"), body{"district_code": "51.03.01"})
 		denpasar := body{"latitude": -8.65, "longitude": 115.216667, "radius_m": 100}
 
 		added := d.add(t, bali)
 		require.Equal(t, "Asia/Makassar", added.TimeZone)
 		require.Equal(t, "Bali", added.ProvinceName)
-		require.Equal(t, "Asia/Makassar", d.add(t, with(newBody("DPS-02"), body{"province_code": "51", "time_zone": nil})).TimeZone)
-		corrected := d.add(t, with(newBody("DPS-03"), body{"province_code": "51", "time_zone": "Asia/Jakarta", "point": denpasar}))
+		require.Equal(t, "Asia/Makassar", added.ProvinceTimeZone)
+		require.Equal(t, "Asia/Makassar", d.add(t, with(newBody("DPS-02"), body{"district_code": "51.03.01", "time_zone": nil})).TimeZone)
+		corrected := d.add(t, with(newBody("DPS-03"), body{"district_code": "51.03.01", "time_zone": "Asia/Jakarta", "point": denpasar}))
 		require.Equal(t, "Asia/Jakarta", corrected.TimeZone, "the point does not change the zone")
+		require.Equal(t, "Asia/Makassar", corrected.ProvinceTimeZone)
 
 		changed := d.replace(t, added.ID, with(bali, body{"time_zone": "Asia/Jakarta", "version": 1}))
 		require.Equal(t, "Asia/Jakarta", changed.TimeZone)
@@ -97,8 +101,43 @@ func TestTheZoneComesFromTheProvinceAndHRCanCorrectIt(t *testing.T) {
 		require.Equal(t, "Asia/Makassar", d.replace(t, added.ID, with(bali, body{"version": 2})).TimeZone,
 			"a PUT without a zone takes the one of the province")
 		require.Equal(t, "Asia/Jayapura",
-			d.replace(t, added.ID, with(bali, body{"province_code": "91", "time_zone": nil, "version": 3})).TimeZone)
-		require.Equal(t, 1, app.Count(t, `SELECT count(*) FROM audit_logs WHERE entity_id = $1 AND changed = '{province_code,time_zone}'`, added.ID))
+			d.replace(t, added.ID, with(bali, body{"district_code": "91.03.01", "time_zone": nil, "version": 3})).TimeZone)
+		require.Equal(t, 1, app.Count(t, `SELECT count(*) FROM audit_logs WHERE entity_id = $1 AND changed = '{district_code,time_zone}'`, added.ID))
+	})
+}
+
+// AC18, AC19, BR17, BR18: the village and the postal code are optional. Without a sent code, the village gives it.
+func TestTheVillageAndThePostalCode(t *testing.T) {
+	inBothModes(t, func(t *testing.T, m mode) {
+		app := testkit.NewApp(t)
+		d := m.admin(t, app, app.NewCompany(t))
+		yogya := with(newBody("YK-01"), body{"district_code": "34.71.05", "village_code": "34.71.05.1001"})
+		code := func(value string) *string { return &value }
+
+		added := d.add(t, yogya)
+		require.Equal(t, code("34.71.05.1001"), added.VillageCode)
+		require.Equal(t, code("Sosromenduran"), added.VillageName)
+		require.Equal(t, code("55271"), added.PostalCode)
+		require.Equal(t, "Gedongtengen", added.DistrictName)
+		require.Equal(t, "Kota Yogyakarta", added.RegencyName)
+		require.Equal(t, added, d.get(t, added.ID))
+		require.Equal(t, added, d.list(t, "").Items[0])
+
+		corrected := d.replace(t, added.ID, with(yogya, body{"postal_code": "55166", "version": 1}))
+		require.Equal(t, code("55166"), corrected.PostalCode, "a sent code stays as sent")
+		again := d.replace(t, added.ID, with(yogya, body{"postal_code": nil, "version": 2}))
+		require.Equal(t, code("55271"), again.PostalCode, "a PUT without a code takes the one of the village")
+
+		bare := d.replace(t, added.ID, with(yogya, body{"village_code": nil, "version": 3}))
+		require.Nil(t, bare.VillageCode)
+		require.Nil(t, bare.VillageName)
+		require.Nil(t, bare.PostalCode, "none without a village")
+		require.Equal(t, code("12345"), d.replace(t, added.ID,
+			with(yogya, body{"village_code": nil, "postal_code": "12345", "version": 4})).PostalCode)
+		require.Equal(t, 1, app.Count(t,
+			`SELECT count(*) FROM audit_logs WHERE entity_id = $1 AND changed = '{village_code,postal_code}'`, added.ID))
+		require.Equal(t, 3, app.Count(t,
+			`SELECT count(*) FROM audit_logs WHERE entity_id = $1 AND changed = '{postal_code}'`, added.ID))
 	})
 }
 
@@ -125,19 +164,35 @@ func TestABadLocationIsRefusedByItsField(t *testing.T) {
 		"no address":              {without(good, "address"), "address"},
 		"address of spaces":       {with(good, body{"address": "  "}), "address"},
 		"long address":            {with(good, body{"address": strings.Repeat("a", 501)}), "address"},
-		"no province":             {without(good, "province_code"), "province_code"},
-		"unknown province":        {with(good, body{"province_code": "99"}), "province_code"},
-		"unknown province, zoned": {with(good, body{"province_code": "99", "time_zone": "Asia/Jakarta"}), "province_code"},
-		"unknown zone":            {with(good, body{"time_zone": "Asia/Pontianak"}), "time_zone"},
-		"long phone":              {with(good, body{"phone": strings.Repeat("1", 31)}), "phone"},
-		"latitude alone":          {with(good, body{"point": body{"latitude": -6.2, "radius_m": 100}}), "point.longitude"},
-		"point without radius":    {with(good, body{"point": body{"latitude": -6.2, "longitude": 106.8}}), "point.radius_m"},
-		"radius 49":               {with(good, point(-6.2, 106.8, 49)), "point.radius_m"},
-		"radius 1001":             {with(good, point(-6.2, 106.8, 1001)), "point.radius_m"},
-		"latitude out of range":   {with(good, point(91, 106.8, 100)), "point.latitude"},
-		"longitude out of range":  {with(good, point(-6.2, 181, 100)), "point.longitude"},
-		"Singapore":               {with(good, point(1.35, 103.82, 100)), "point"},
-		"foreign field":           {with(good, body{"status": "inactive"}), "status"},
+		"no district":             {without(good, "district_code"), "district_code"},
+		"unknown district":        {with(good, body{"district_code": "99.99.99"}), "district_code"},
+		"unknown district, zoned": {with(good, body{"district_code": "99.99.99", "time_zone": "Asia/Jakarta"}), "district_code"},
+		"unknown district, complete": {with(good, body{"district_code": "99.99.99", "time_zone": "Asia/Jakarta",
+			"postal_code": "10110"}), "district_code"},
+		"unknown district with village": {with(good, body{"district_code": "99.99.99", "village_code": "34.71.05.1001"}),
+			"district_code"},
+		"unknown district with village, complete": {with(good, body{"district_code": "99.99.99",
+			"village_code": "34.71.05.1001", "time_zone": "Asia/Jakarta", "postal_code": "10110"}), "district_code"},
+		"unknown village":             {with(good, body{"village_code": "31.71.01.9999"}), "village_code"},
+		"empty village":               {with(good, body{"village_code": ""}), "village_code"},
+		"village of another district": {with(good, body{"village_code": "34.71.05.1001"}), "village_code"},
+		"village of another district, complete": {with(good, body{"village_code": "34.71.05.1001",
+			"time_zone": "Asia/Jakarta", "postal_code": "10110"}), "village_code"},
+		"postal code of 4":       {with(good, body{"postal_code": "5527"}), "postal_code"},
+		"postal code of 6":       {with(good, body{"postal_code": "552711"}), "postal_code"},
+		"letters as postal code": {with(good, body{"postal_code": "5527a"}), "postal_code"},
+		"empty postal code":      {with(good, body{"postal_code": ""}), "postal_code"},
+		"province field":         {with(good, body{"province_code": "31"}), "province_code"},
+		"unknown zone":           {with(good, body{"time_zone": "Asia/Pontianak"}), "time_zone"},
+		"long phone":             {with(good, body{"phone": strings.Repeat("1", 31)}), "phone"},
+		"latitude alone":         {with(good, body{"point": body{"latitude": -6.2, "radius_m": 100}}), "point.longitude"},
+		"point without radius":   {with(good, body{"point": body{"latitude": -6.2, "longitude": 106.8}}), "point.radius_m"},
+		"radius 49":              {with(good, point(-6.2, 106.8, 49)), "point.radius_m"},
+		"radius 1001":            {with(good, point(-6.2, 106.8, 1001)), "point.radius_m"},
+		"latitude out of range":  {with(good, point(91, 106.8, 100)), "point.latitude"},
+		"longitude out of range": {with(good, point(-6.2, 181, 100)), "point.longitude"},
+		"Singapore":              {with(good, point(1.35, 103.82, 100)), "point"},
+		"foreign field":          {with(good, body{"status": "inactive"}), "status"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			for method, sent := range map[string]body{http.MethodPost: test.in, http.MethodPut: with(test.in, body{"version": 1})} {
@@ -245,8 +300,8 @@ func TestACompanyHasAtMostFiveHundredLocations(t *testing.T) {
 	app := testkit.NewApp(t)
 	ptA := app.NewCompany(t)
 	_, err := app.Owner.Exec(t.Context(), `
-		INSERT INTO locations (id, company_id, code, name, kind, address, province_code, time_zone, status)
-		SELECT gen_random_uuid(), $1, 'K-' || n, 'Lokasi ' || n, 'other', 'Jalan', '31', 'Asia/Jakarta', 'inactive'
+		INSERT INTO locations (id, company_id, code, name, kind, address, district_code, time_zone, status)
+		SELECT gen_random_uuid(), $1, 'K-' || n, 'Lokasi ' || n, 'other', 'Jalan', '31.71.01', 'Asia/Jakarta', 'inactive'
 		FROM generate_series(1, 499) n`, ptA)
 	require.NoError(t, err)
 	d := companyMode.admin(t, app, ptA)

@@ -80,9 +80,14 @@ func (q *Queries) DeleteLocation(ctx context.Context, arg DeleteLocationParams) 
 
 const getLocation = `-- name: GetLocation :one
 
-SELECT l.id, l.code, l.name, l.kind, l.address, l.province_code, p.name AS province_name, l.phone, l.latitude, l.longitude,
-    l.radius_m, l.time_zone, l.status, l.version
-FROM locations l JOIN provinces p ON p.code = l.province_code
+SELECT l.id, l.code, l.name, l.kind, l.address, l.district_code, d.name AS district_name, r.name AS regency_name,
+    p.name AS province_name, p.time_zone AS province_time_zone, l.village_code, v.name AS village_name, l.postal_code, l.phone,
+    l.latitude, l.longitude, l.radius_m, l.time_zone, l.status, l.version
+FROM locations l
+    JOIN districts d ON d.code = l.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+    LEFT JOIN villages v ON v.code = l.village_code
 WHERE l.company_id = $1 AND l.id = $2
 `
 
@@ -92,20 +97,26 @@ type GetLocationParams struct {
 }
 
 type GetLocationRow struct {
-	ID           uuid.UUID
-	Code         string
-	Name         string
-	Kind         string
-	Address      string
-	ProvinceCode string
-	ProvinceName string
-	Phone        *string
-	Latitude     *float64
-	Longitude    *float64
-	RadiusM      *int32
-	TimeZone     string
-	Status       string
-	Version      int32
+	ID               uuid.UUID
+	Code             string
+	Name             string
+	Kind             string
+	Address          string
+	DistrictCode     string
+	DistrictName     string
+	RegencyName      string
+	ProvinceName     string
+	ProvinceTimeZone string
+	VillageCode      *string
+	VillageName      *string
+	PostalCode       *string
+	Phone            *string
+	Latitude         *float64
+	Longitude        *float64
+	RadiusM          *int32
+	TimeZone         string
+	Status           string
+	Version          int32
 }
 
 // The list is in repository.go: sqlc cannot check a query with optional filters.
@@ -118,8 +129,14 @@ func (q *Queries) GetLocation(ctx context.Context, arg GetLocationParams) (GetLo
 		&i.Name,
 		&i.Kind,
 		&i.Address,
-		&i.ProvinceCode,
+		&i.DistrictCode,
+		&i.DistrictName,
+		&i.RegencyName,
 		&i.ProvinceName,
+		&i.ProvinceTimeZone,
+		&i.VillageCode,
+		&i.VillageName,
+		&i.PostalCode,
 		&i.Phone,
 		&i.Latitude,
 		&i.Longitude,
@@ -131,21 +148,39 @@ func (q *Queries) GetLocation(ctx context.Context, arg GetLocationParams) (GetLo
 	return i, err
 }
 
-const getProvinceZone = `-- name: GetProvinceZone :one
-SELECT time_zone FROM provinces WHERE code = $1
+const getRegion = `-- name: GetRegion :one
+SELECT p.time_zone, v.postal_code
+FROM districts d
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+    LEFT JOIN villages v ON v.district_code = d.code AND v.code = $1
+WHERE d.code = $2
 `
 
-func (q *Queries) GetProvinceZone(ctx context.Context, code string) (string, error) {
-	row := q.db.QueryRow(ctx, getProvinceZone, code)
-	var time_zone string
-	err := row.Scan(&time_zone)
-	return time_zone, err
+type GetRegionParams struct {
+	VillageCode  *string
+	DistrictCode string
+}
+
+type GetRegionRow struct {
+	TimeZone   string
+	PostalCode *string
+}
+
+// The zone of the province of a district, and the postal code of the village. The code of the village is set only for
+// a village of this district (location BR17).
+func (q *Queries) GetRegion(ctx context.Context, arg GetRegionParams) (GetRegionRow, error) {
+	row := q.db.QueryRow(ctx, getRegion, arg.VillageCode, arg.DistrictCode)
+	var i GetRegionRow
+	err := row.Scan(&i.TimeZone, &i.PostalCode)
+	return i, err
 }
 
 const insertLocation = `-- name: InsertLocation :exec
-INSERT INTO locations (id, company_id, code, name, kind, address, province_code, phone, latitude, longitude, radius_m, time_zone)
+INSERT INTO locations (id, company_id, code, name, kind, address, district_code, village_code, postal_code, phone,
+    latitude, longitude, radius_m, time_zone)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12)
+    $10, $11, $12, $13, $14)
 `
 
 type InsertLocationParams struct {
@@ -155,7 +190,9 @@ type InsertLocationParams struct {
 	Name         string
 	Kind         string
 	Address      string
-	ProvinceCode string
+	DistrictCode string
+	VillageCode  *string
+	PostalCode   *string
 	Phone        *string
 	Latitude     *float64
 	Longitude    *float64
@@ -171,7 +208,9 @@ func (q *Queries) InsertLocation(ctx context.Context, arg InsertLocationParams) 
 		arg.Name,
 		arg.Kind,
 		arg.Address,
-		arg.ProvinceCode,
+		arg.DistrictCode,
+		arg.VillageCode,
+		arg.PostalCode,
 		arg.Phone,
 		arg.Latitude,
 		arg.Longitude,
@@ -181,34 +220,15 @@ func (q *Queries) InsertLocation(ctx context.Context, arg InsertLocationParams) 
 	return err
 }
 
-const listProvinces = `-- name: ListProvinces :many
-SELECT code, name, time_zone FROM provinces ORDER BY name
-`
-
-func (q *Queries) ListProvinces(ctx context.Context) ([]Province, error) {
-	rows, err := q.db.Query(ctx, listProvinces)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Province
-	for rows.Next() {
-		var i Province
-		if err := rows.Scan(&i.Code, &i.Name, &i.TimeZone); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const lockLocation = `-- name: LockLocation :one
-SELECT l.id, l.code, l.name, l.kind, l.address, l.province_code, p.name AS province_name, l.phone, l.latitude, l.longitude,
-    l.radius_m, l.time_zone, l.status, l.version
-FROM locations l JOIN provinces p ON p.code = l.province_code
+SELECT l.id, l.code, l.name, l.kind, l.address, l.district_code, d.name AS district_name, r.name AS regency_name,
+    p.name AS province_name, p.time_zone AS province_time_zone, l.village_code, v.name AS village_name, l.postal_code, l.phone,
+    l.latitude, l.longitude, l.radius_m, l.time_zone, l.status, l.version
+FROM locations l
+    JOIN districts d ON d.code = l.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+    LEFT JOIN villages v ON v.code = l.village_code
 WHERE l.company_id = $1 AND l.id = $2
 FOR UPDATE OF l
 `
@@ -219,20 +239,26 @@ type LockLocationParams struct {
 }
 
 type LockLocationRow struct {
-	ID           uuid.UUID
-	Code         string
-	Name         string
-	Kind         string
-	Address      string
-	ProvinceCode string
-	ProvinceName string
-	Phone        *string
-	Latitude     *float64
-	Longitude    *float64
-	RadiusM      *int32
-	TimeZone     string
-	Status       string
-	Version      int32
+	ID               uuid.UUID
+	Code             string
+	Name             string
+	Kind             string
+	Address          string
+	DistrictCode     string
+	DistrictName     string
+	RegencyName      string
+	ProvinceName     string
+	ProvinceTimeZone string
+	VillageCode      *string
+	VillageName      *string
+	PostalCode       *string
+	Phone            *string
+	Latitude         *float64
+	Longitude        *float64
+	RadiusM          *int32
+	TimeZone         string
+	Status           string
+	Version          int32
 }
 
 // A change compares the fields under this lock, so the names of its audit entry are true (D14).
@@ -245,8 +271,14 @@ func (q *Queries) LockLocation(ctx context.Context, arg LockLocationParams) (Loc
 		&i.Name,
 		&i.Kind,
 		&i.Address,
-		&i.ProvinceCode,
+		&i.DistrictCode,
+		&i.DistrictName,
+		&i.RegencyName,
 		&i.ProvinceName,
+		&i.ProvinceTimeZone,
+		&i.VillageCode,
+		&i.VillageName,
+		&i.PostalCode,
 		&i.Phone,
 		&i.Latitude,
 		&i.Longitude,
@@ -268,11 +300,86 @@ func (q *Queries) LockLocationCount(ctx context.Context, companyID uuid.UUID) er
 	return err
 }
 
+const searchRegions = `-- name: SearchRegions :many
+SELECT p.code AS province_code, p.name AS province_name, r.code AS regency_code, r.name AS regency_name,
+    d.code AS district_code, d.name AS district_name, v.code AS village_code, v.name AS village_name, v.postal_code,
+    p.time_zone
+FROM (
+    SELECT matched.district_code, matched.village_code, matched.own_name, matched.level, matched.code
+    FROM (
+        SELECT code AS district_code, NULL::text AS village_code, name AS own_name, 0 AS level, code
+        FROM districts WHERE districts.search @@ to_tsquery('simple', $1::text)
+        UNION ALL
+        SELECT district_code, code, name, 1, code
+        FROM villages WHERE villages.search @@ to_tsquery('simple', $1::text)
+    ) AS matched
+    ORDER BY lower(matched.own_name) ^@ lower($2::text) DESC, matched.level, matched.own_name, matched.code
+    LIMIT 20
+) AS found
+    JOIN districts d ON d.code = found.district_code
+    JOIN regencies r ON r.code = d.regency_code
+    JOIN provinces p ON p.code = r.province_code
+    LEFT JOIN villages v ON v.code = found.village_code
+ORDER BY lower(found.own_name) ^@ lower($2::text) DESC, found.level, found.own_name, found.code
+`
+
+type SearchRegionsParams struct {
+	Words     string
+	FirstWord string
+}
+
+type SearchRegionsRow struct {
+	ProvinceCode string
+	ProvinceName string
+	RegencyCode  string
+	RegencyName  string
+	DistrictCode string
+	DistrictName string
+	VillageCode  *string
+	VillageName  *string
+	PostalCode   *string
+	TimeZone     string
+}
+
+// words is a tsquery of letters and digits only. The own name that starts with first_word comes first, then a district
+// before a village, then name and code (location BR19).
+func (q *Queries) SearchRegions(ctx context.Context, arg SearchRegionsParams) ([]SearchRegionsRow, error) {
+	rows, err := q.db.Query(ctx, searchRegions, arg.Words, arg.FirstWord)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchRegionsRow
+	for rows.Next() {
+		var i SearchRegionsRow
+		if err := rows.Scan(
+			&i.ProvinceCode,
+			&i.ProvinceName,
+			&i.RegencyCode,
+			&i.RegencyName,
+			&i.DistrictCode,
+			&i.DistrictName,
+			&i.VillageCode,
+			&i.VillageName,
+			&i.PostalCode,
+			&i.TimeZone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateActiveLocation = `-- name: UpdateActiveLocation :execrows
-UPDATE locations SET code = $1, name = $2, kind = $3, address = $4, province_code = $5,
-    phone = $6, latitude = $7, longitude = $8, radius_m = $9,
-    time_zone = $10, version = version + 1, updated_at = now()
-WHERE company_id = $11 AND id = $12 AND version = $13 AND status = 'active'
+UPDATE locations SET code = $1, name = $2, kind = $3, address = $4, district_code = $5,
+    village_code = $6, postal_code = $7,
+    phone = $8, latitude = $9, longitude = $10, radius_m = $11,
+    time_zone = $12, version = version + 1, updated_at = now()
+WHERE company_id = $13 AND id = $14 AND version = $15 AND status = 'active'
 `
 
 type UpdateActiveLocationParams struct {
@@ -280,7 +387,9 @@ type UpdateActiveLocationParams struct {
 	Name         string
 	Kind         string
 	Address      string
-	ProvinceCode string
+	DistrictCode string
+	VillageCode  *string
+	PostalCode   *string
 	Phone        *string
 	Latitude     *float64
 	Longitude    *float64
@@ -297,7 +406,9 @@ func (q *Queries) UpdateActiveLocation(ctx context.Context, arg UpdateActiveLoca
 		arg.Name,
 		arg.Kind,
 		arg.Address,
-		arg.ProvinceCode,
+		arg.DistrictCode,
+		arg.VillageCode,
+		arg.PostalCode,
 		arg.Phone,
 		arg.Latitude,
 		arg.Longitude,

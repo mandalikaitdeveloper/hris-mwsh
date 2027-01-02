@@ -25,10 +25,23 @@ const (
 // byName is the only sort column of the list. locations_company_id_name_id_idx serves it.
 var byName = pagination.Column{Key: "name", SQL: "name", Kind: pagination.Text}
 
-const listColumns = `SELECT id, code, name, kind, address, province_code,
-	(SELECT p.name FROM provinces p WHERE p.code = locations.province_code) AS province_name,
-	phone, latitude, longitude, radius_m, time_zone, status, version
-	FROM locations WHERE company_id = @company_id`
+// The names of the region come from one statement, so a page never runs a query per row (D09). The names of the
+// subqueries are their own, so name and id stay the columns of locations.
+const listColumns = `SELECT id, code, name, kind, address, district_code, district_name, regency_name, province_name,
+	province_time_zone, village_code, village_name, postal_code, phone, latitude, longitude, radius_m, time_zone,
+	status, version
+	FROM locations
+	CROSS JOIN LATERAL (
+		SELECT d.name AS district_name, r.name AS regency_name, p.name AS province_name, p.time_zone AS province_time_zone
+		FROM districts d
+			JOIN regencies r ON r.code = d.regency_code
+			JOIN provinces p ON p.code = r.province_code
+		WHERE d.code = locations.district_code
+	) AS region
+	LEFT JOIN LATERAL (
+		SELECT v.name AS village_name FROM villages v WHERE v.code = locations.village_code
+	) AS village ON true
+	WHERE company_id = @company_id`
 
 // list uses pgx directly: sqlc cannot check a query with optional filters.
 func list(
@@ -80,15 +93,15 @@ func lock(ctx context.Context, tx pgx.Tx, companyID, id uuid.UUID) (store.GetLoc
 	return store.GetLocationRow(row), nil
 }
 
-func provinceZone(ctx context.Context, tx pgx.Tx, code string) (string, error) {
-	zone, err := store.New(tx).GetProvinceZone(ctx, code)
+func findRegion(ctx context.Context, tx pgx.Tx, districtCode string, villageCode *string) (store.GetRegionRow, error) {
+	row, err := store.New(tx).GetRegion(ctx, store.GetRegionParams{DistrictCode: districtCode, VillageCode: villageCode})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrUnknownProvince
+		return store.GetRegionRow{}, ErrUnknownDistrict
 	}
 	if err != nil {
-		return "", fmt.Errorf("get province zone: %w", err)
+		return store.GetRegionRow{}, fmt.Errorf("get region: %w", err)
 	}
-	return zone, nil
+	return row, nil
 }
 
 func countActive(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (int64, error) {
@@ -99,10 +112,10 @@ func countActive(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) (int64, er
 	return count, nil
 }
 
-func listProvinces(ctx context.Context, tx pgx.Tx) ([]store.Province, error) {
-	rows, err := store.New(tx).ListProvinces(ctx)
+func searchRegions(ctx context.Context, tx pgx.Tx, params store.SearchRegionsParams) ([]store.SearchRegionsRow, error) {
+	rows, err := store.New(tx).SearchRegions(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("list provinces: %w", err)
+		return nil, fmt.Errorf("search regions: %w", err)
 	}
 	return rows, nil
 }
@@ -197,8 +210,11 @@ func writeError(err error) error {
 		return ErrCodeTaken
 	case db.IsConstraint(err, "locations_company_id_name_uq"):
 		return ErrNameTaken
-	case db.IsConstraint(err, "locations_province_code_fk"):
-		return ErrUnknownProvince
+	case db.IsConstraint(err, "locations_district_code_fk"):
+		return ErrUnknownDistrict
+	// The district is checked before a write with a village, so this key means the village.
+	case db.IsConstraint(err, "locations_district_code_village_code_fk"):
+		return ErrUnknownVillage
 	}
 	return err
 }

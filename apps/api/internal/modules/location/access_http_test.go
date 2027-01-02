@@ -38,7 +38,7 @@ func moduleAccess(m mode) []access {
 		{method: http.MethodPost, path: "/" + anID + "/activate", key: m.write, body: body{"version": 1}},
 		{method: http.MethodDelete, path: "/" + anID + "?version=1", key: m.delete},
 		{method: http.MethodGet, path: "/places?q=Jalan", key: m.write},
-		{method: http.MethodGet, path: "/provinces", key: m.write},
+		{method: http.MethodGet, path: "/regions?q=Gambir", key: m.write},
 	}
 }
 
@@ -157,7 +157,7 @@ func TestTheQueriesKeepTheCompaniesApartWithoutThePolicies(t *testing.T) {
 	kit := testkit.NewDB(t)
 	svc, ptA, ptB := newService(t, kit), kit.NewCompany(t), kit.NewCompany(t)
 	who := companyActor(t, kit, ptA, permission.All(permission.Company)...)
-	in := location.LocationInput{Code: "A-1", Name: "Satu", Kind: "office", Address: "Jalan Contoh 1", ProvinceCode: "31"}
+	in := location.LocationInput{Code: "A-1", Name: "Satu", Kind: "office", Address: "Jalan Contoh 1", DistrictCode: "31.71.01"}
 	own, err := svc.Add(t.Context(), who, ptA, in)
 	require.NoError(t, err)
 	foreign, err := svc.Add(t.Context(), companyActor(t, kit, ptB), ptB, in) // the same code and name are free in PT B

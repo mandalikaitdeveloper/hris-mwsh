@@ -2159,6 +2159,12 @@
             "minLength": 1,
             "type": "string"
           },
+          "district_code": {
+            "description": "A district of the list of regions",
+            "maxLength": 8,
+            "minLength": 1,
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "office",
@@ -2184,9 +2190,9 @@
             "$ref": "#/components/schemas/LocationPoint",
             "description": "null or missing means no point"
           },
-          "province_code": {
-            "maxLength": 2,
-            "minLength": 1,
+          "postal_code": {
+            "description": "null or missing means the code of the village",
+            "pattern": "^[0-9]{5}$",
             "type": "string"
           },
           "time_zone": {
@@ -2203,6 +2209,11 @@
             "format": "int32",
             "minimum": 1,
             "type": "integer"
+          },
+          "village_code": {
+            "description": "null or missing means no village",
+            "maxLength": 13,
+            "type": "string"
           }
         },
         "required": [
@@ -2211,7 +2222,7 @@
           "name",
           "kind",
           "address",
-          "province_code"
+          "district_code"
         ],
         "type": "object"
       },
@@ -2222,6 +2233,12 @@
             "type": "string"
           },
           "code": {
+            "type": "string"
+          },
+          "district_code": {
+            "type": "string"
+          },
+          "district_name": {
             "type": "string"
           },
           "id": {
@@ -2259,10 +2276,26 @@
             ],
             "description": "Null without a point"
           },
-          "province_code": {
-            "type": "string"
+          "postal_code": {
+            "description": "Null without a postal code",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "province_name": {
+            "type": "string"
+          },
+          "province_time_zone": {
+            "description": "The zone of the province, which time_zone can differ from",
+            "enum": [
+              "Asia/Jakarta",
+              "Asia/Makassar",
+              "Asia/Jayapura"
+            ],
+            "type": "string"
+          },
+          "regency_name": {
             "type": "string"
           },
           "status": {
@@ -2284,6 +2317,20 @@
             "description": "Send it back with the next change",
             "format": "int32",
             "type": "integer"
+          },
+          "village_code": {
+            "description": "Null without a village",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "village_name": {
+            "description": "Null without a village",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2292,8 +2339,14 @@
           "name",
           "kind",
           "address",
-          "province_code",
+          "district_code",
+          "district_name",
+          "regency_name",
           "province_name",
+          "province_time_zone",
+          "village_code",
+          "village_name",
+          "postal_code",
           "phone",
           "point",
           "time_zone",
@@ -2313,6 +2366,12 @@
           "code": {
             "description": "Unique in the Company, without a difference of capitals",
             "maxLength": 20,
+            "minLength": 1,
+            "type": "string"
+          },
+          "district_code": {
+            "description": "A district of the list of regions",
+            "maxLength": 8,
             "minLength": 1,
             "type": "string"
           },
@@ -2341,9 +2400,9 @@
             "$ref": "#/components/schemas/LocationPoint",
             "description": "null or missing means no point"
           },
-          "province_code": {
-            "maxLength": 2,
-            "minLength": 1,
+          "postal_code": {
+            "description": "null or missing means the code of the village",
+            "pattern": "^[0-9]{5}$",
             "type": "string"
           },
           "time_zone": {
@@ -2354,6 +2413,11 @@
               "Asia/Jayapura"
             ],
             "type": "string"
+          },
+          "village_code": {
+            "description": "null or missing means no village",
+            "maxLength": 13,
+            "type": "string"
           }
         },
         "required": [
@@ -2361,7 +2425,7 @@
           "name",
           "kind",
           "address",
-          "province_code"
+          "district_code"
         ],
         "type": "object"
       },
@@ -2803,46 +2867,6 @@
         ],
         "type": "object"
       },
-      "ProvinceDTO": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "time_zone": {
-            "enum": [
-              "Asia/Jakarta",
-              "Asia/Makassar",
-              "Asia/Jayapura"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "time_zone"
-        ],
-        "type": "object"
-      },
-      "ProvinceList": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ProvinceDTO"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "type": "object"
-      },
       "RecoveryCodesDTO": {
         "additionalProperties": false,
         "properties": {
@@ -2878,6 +2902,84 @@
         "required": [
           "token",
           "password"
+        ],
+        "type": "object"
+      },
+      "RegionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "district_code": {
+            "type": "string"
+          },
+          "district_name": {
+            "type": "string"
+          },
+          "postal_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "province_code": {
+            "type": "string"
+          },
+          "province_name": {
+            "type": "string"
+          },
+          "regency_code": {
+            "type": "string"
+          },
+          "regency_name": {
+            "type": "string"
+          },
+          "time_zone": {
+            "enum": [
+              "Asia/Jakarta",
+              "Asia/Makassar",
+              "Asia/Jayapura"
+            ],
+            "type": "string"
+          },
+          "village_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "village_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "province_code",
+          "province_name",
+          "regency_code",
+          "regency_name",
+          "district_code",
+          "district_name",
+          "village_code",
+          "village_name",
+          "postal_code",
+          "time_zone"
+        ],
+        "type": "object"
+      },
+      "RegionList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "At most 20",
+            "items": {
+              "$ref": "#/components/schemas/RegionDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -9317,9 +9419,9 @@
         "x-permission": "location_setup:write"
       }
     },
-    "/hr/group/companies/{company_id}/locations/provinces": {
+    "/hr/group/companies/{company_id}/locations/regions": {
       "get": {
-        "operationId": "list-group-location-provinces",
+        "operationId": "search-group-location-regions",
         "parameters": [
           {
             "in": "path",
@@ -9327,6 +9429,19 @@
             "required": true,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Start of names or of a postal code",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Start of names or of a postal code",
+              "maxLength": 64,
+              "minLength": 3,
               "type": "string"
             }
           },
@@ -9347,7 +9462,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProvinceList"
+                  "$ref": "#/components/schemas/RegionList"
                 }
               }
             },
@@ -9439,7 +9554,7 @@
             "bearer": []
           }
         ],
-        "summary": "List the provinces with their time zones for the Group, by name",
+        "summary": "Search a district or a village for the Group, at most 20 results",
         "tags": [
           "location"
         ],
@@ -13879,10 +13994,23 @@
         "x-permission": "location:write"
       }
     },
-    "/hr/locations/provinces": {
+    "/hr/locations/regions": {
       "get": {
-        "operationId": "list-location-provinces",
+        "operationId": "search-location-regions",
         "parameters": [
+          {
+            "description": "Start of names or of a postal code",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Start of names or of a postal code",
+              "maxLength": 64,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
           {
             "description": "true for a read that no person asked for. It does not extend the idle time of the session.",
             "in": "header",
@@ -13910,7 +14038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProvinceList"
+                  "$ref": "#/components/schemas/RegionList"
                 }
               }
             },
@@ -14002,7 +14130,7 @@
             "bearer": []
           }
         ],
-        "summary": "List the provinces with their time zones, by name",
+        "summary": "Search a district or a village, at most 20 results",
         "tags": [
           "location"
         ],

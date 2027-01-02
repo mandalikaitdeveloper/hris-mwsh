@@ -202,11 +202,11 @@ func TestTheLimitsOfASearch(t *testing.T) {
 	require.Equal(t, 1, a.service.count())
 }
 
-// S15: the provinces have the limit of an options endpoint.
-func TestTheLimitsOfTheProvinces(t *testing.T) {
+// S15: the search of a region has the limit of an options endpoint.
+func TestTheLimitsOfTheRegions(t *testing.T) {
 	a := newSearchApp(t, withoutSearch)
 	ptA := a.sessions.NewCompany(t)
-	requireLimits(t, a, ptA, "/provinces", 120, 600)
+	requireLimits(t, a, ptA, "/regions?q=gambir", 120, 600)
 }
 
 // requireLimits spends the calls of one Account, then those of the address that all Accounts of a test share.
@@ -226,20 +226,4 @@ func requireLimits(t *testing.T, a searchApp, companyID uuid.UUID, path string, 
 	}
 	last := a.writer(t, companyMode, companyID)
 	testkit.RequireError(t, a.get(t, companyMode, companyID, last, path), http.StatusTooManyRequests, apierror.CodeRateLimited)
-}
-
-// The 38 provinces, by name, with the zone of each.
-func TestTheProvinces(t *testing.T) {
-	inBothModes(t, func(t *testing.T, m mode) {
-		a := newSearchApp(t, withoutSearch)
-		ptA := a.sessions.NewCompany(t)
-
-		res := a.get(t, m, ptA, a.writer(t, m, ptA), "/provinces")
-
-		found := answer[location.ProvinceList](t, res, http.StatusOK)
-		require.Len(t, found.Items, 38)
-		require.Equal(t, location.ProvinceDTO{Code: "11", Name: "Aceh", TimeZone: "Asia/Jakarta"}, found.Items[0])
-		require.Equal(t, location.ProvinceDTO{Code: "51", Name: "Bali", TimeZone: "Asia/Makassar"}, found.Items[1])
-		require.Contains(t, found.Items, location.ProvinceDTO{Code: "31", Name: "DKI Jakarta", TimeZone: "Asia/Jakarta"})
-	})
 }

@@ -41,16 +41,26 @@ type groupPlacesInput struct {
 	PlaceQuery
 }
 
-type groupCompanyInput struct {
+// RegionQuery holds the query of the region search. It is exported, as PlaceQuery is.
+type RegionQuery struct {
+	Q string `query:"q" required:"true" minLength:"3" maxLength:"64" doc:"Start of names or of a postal code"`
+}
+
+type regionsInput struct {
+	RegionQuery
+}
+
+type groupRegionsInput struct {
 	CompanyID uuid.UUID `path:"company_id"`
+	RegionQuery
 }
 
 type placesOutput struct {
 	Body PlaceList
 }
 
-type provincesOutput struct {
-	Body ProvinceList
+type regionsOutput struct {
+	Body RegionList
 }
 
 func (h *handlers) places(ctx context.Context, in *placesInput) (*placesOutput, error) {
@@ -77,26 +87,26 @@ func (h *handlers) placesIn(ctx context.Context, caller actor.Actor, companyID u
 	return &placesOutput{Body: found}, nil
 }
 
-func (h *handlers) provinces(ctx context.Context, _ *struct{}) (*provincesOutput, error) {
+func (h *handlers) regions(ctx context.Context, in *regionsInput) (*regionsOutput, error) {
 	caller := actor.From(ctx)
 	if err := caller.Require(permission.LocationWrite); err != nil {
 		return nil, err
 	}
-	return h.provincesIn(ctx, caller, caller.CompanyID)
+	return h.regionsIn(ctx, caller, caller.CompanyID, in.Q)
 }
 
-func (h *handlers) provincesGroup(ctx context.Context, in *groupCompanyInput) (*provincesOutput, error) {
+func (h *handlers) regionsGroup(ctx context.Context, in *groupRegionsInput) (*regionsOutput, error) {
 	caller := actor.From(ctx)
 	if err := caller.Require(permission.LocationSetupWrite); err != nil {
 		return nil, err
 	}
-	return h.provincesIn(ctx, caller, in.CompanyID)
+	return h.regionsIn(ctx, caller, in.CompanyID, in.Q)
 }
 
-func (h *handlers) provincesIn(ctx context.Context, caller actor.Actor, companyID uuid.UUID) (*provincesOutput, error) {
-	found, err := h.svc.Provinces(ctx, caller, companyID, httpserver.ClientAddr(ctx))
+func (h *handlers) regionsIn(ctx context.Context, caller actor.Actor, companyID uuid.UUID, query string) (*regionsOutput, error) {
+	found, err := h.svc.Regions(ctx, caller, companyID, query, httpserver.ClientAddr(ctx))
 	if err != nil {
 		return nil, toAPIError(err)
 	}
-	return &provincesOutput{Body: found}, nil
+	return &regionsOutput{Body: found}, nil
 }
