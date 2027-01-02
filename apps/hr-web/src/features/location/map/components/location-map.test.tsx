@@ -175,6 +175,31 @@ test("the map takes the style, the worker of the own origin, and sends no referr
     expect(screen.queryByRole("alert")).toBeNull();
 });
 
+const transformOf = async () => {
+    show();
+    const { map } = await built();
+    return map.options.transformRequest as (url: string) => { url: string };
+};
+
+test.each([
+    "https://evil.test/vector/1/2/3.pbf",
+    "http://tiles.example.test/planet", // another scheme
+    "https://tiles.example.test:8443/planet", // another port
+    "https://tiles.example.test.evil.test/planet",
+    "/assets/tile.pbf", // resolves to the app, which is not the style host
+])("a request to another origin than the style is refused: %s (FS08, ADR 0029)", async (url) => {
+    const transform = await transformOf();
+    expect(() => transform(url)).toThrow();
+});
+
+test.each(["blob:http://localhost:3000/5f0c", "data:image/png;base64,AAAA"])(
+    "an address of MapLibre itself, which reaches no host, passes: %s",
+    async (url) => {
+        const transform = await transformOf();
+        expect(transform(url).url).toBe(url);
+    },
+);
+
 test("a click sets the point with 6 decimals", async () => {
     const { onPointChange } = show();
     const { map } = await loaded();

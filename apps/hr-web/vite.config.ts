@@ -15,7 +15,8 @@ export default defineConfig({
         tailwindcss(),
         // Start blocks `*.server.*` and files with the `server-only` marker in the browser code: the build fails (FA02).
         tanstackStart({ router: { routesDirectory: "app" } }),
-        nitro({ preset: "bun" }),
+        // The plugin gives the map worker, a static file, its own policy at run time (ADR 0029).
+        nitro({ preset: "bun", plugins: ["./src/server/worker-policy.ts"] }),
         react(),
     ],
 });

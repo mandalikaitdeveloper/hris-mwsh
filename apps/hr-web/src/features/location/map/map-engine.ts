@@ -48,6 +48,22 @@ function area({ point, radius }: MapView) {
     };
 }
 
+/**
+ * MapLibre asks here before each request. Only the origin of the style passes: the policy of the worker stops the other
+ * hosts too, but not an address on this app, which would get the session cookie (ADR 0029). `blob:` and `data:` reach no
+ * host. MapLibre catches the error: a refused tile is a lost tile, and another refused file is its `error` event.
+ */
+function onlyFrom(styleUrl: string) {
+    const { origin } = new URL(styleUrl);
+    return (url: string) => {
+        if (!/^(blob|data):/.test(url) && new URL(url, location.href).origin !== origin) {
+            throw new Error("The map refused an address of another origin.");
+        }
+        // The worker has no referrer policy of the page, so each request says it itself.
+        return { url, referrerPolicy: "no-referrer" as const };
+    };
+}
+
 /** Throws when the browser cannot draw a map. */
 export function createLocationMap(container: HTMLElement, { styleUrl, view, onPoint, onReady, onError }: Options) {
     setWorkerUrl(workerUrl);
@@ -62,8 +78,7 @@ export function createLocationMap(container: HTMLElement, { styleUrl, view, onPo
         dragRotate: false,
         touchPitch: false,
         locale: MAP_NAMES,
-        // The worker has no policy of the page, so each request says it itself.
-        transformRequest: (url) => ({ url, referrerPolicy: "no-referrer" }),
+        transformRequest: onlyFrom(styleUrl),
     });
     map.addControl(new NavigationControl({ showCompass: false }));
     const pin = new Marker({ color, draggable: !view.readOnly });
