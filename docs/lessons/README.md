@@ -18,3 +18,4 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | L004 | 2027-01-01 | process | Run each check without a pipe and join the commit with `&&`; send long output to a file. | commit, check, refs, pipe, tail, exit code, set -e, docs | active |
 | L005 | 2027-01-02 | tooling | Find a code element by name and receiver, and prove a check script with a reversed file order. | check script, rule scan, readdir, file order, flaky, CI, H08, name collision, red test | active |
 | L006 | 2027-01-02 | code | Put `isolate` on a box whose inner parts are sticky, and hit-test each popover that opens over it. | sticky, z-index, popover, isolate, stacking, table, header, select, combobox | active |
+| L007 | 2027-01-02 | process | Before you call a model screen done, check each behavior of it in the browser: place, pointer, wheel, keyboard. | table, pin, drag, scroll, model, example, design, parity, screen | active |

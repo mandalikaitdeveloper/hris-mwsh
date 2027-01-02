@@ -45,20 +45,20 @@ Modules: [auth](../modules/auth/README.md), [company](../modules/company/README.
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| BR1 | Each table of `hr-web` uses the shared `DataTable` | owner, 2027-01-02 | planned |
-| BR2 | A list shows a toolbar with its title, its total, reload, and "Kolom". With the export right it also shows "CSV" and "Cetak" | owner; DS-B02 | planned |
-| BR3 | The person can hide, show, move, and pin a column. The identifier and "Detail" stay visible | owner; DS-G02 | planned |
-| BR4 | The browser keeps the column choice per table. "Reset ke Default" removes it | owner (the reference table) | planned |
-| BR5 | The last column "Detail" holds an arrow button. It opens the detail page, or a sheet when the record has no page | owner; SAP and NN/g above | planned |
-| BR6 | A header sorts in both directions: username and name for people; code, name, and status for Companies | default, the columns that the database can sort | planned |
-| BR7 | A list shows the range, the total, the page number, and the buttons first, previous, next, and last | owner, 2027-01-02 | planned |
-| BR8 | The person chooses 10, 20, 50, or 100 rows per page. The default is 20 | default, ADR 0004 maximum | planned |
-| BR9 | A selection stays when the page changes. A change of the search, a filter, or the sort clears it | `list-and-table.md` | planned |
-| BR10 | "CSV" and "Cetak" need an own export key per module and mode | `export-csv`, S18 | planned |
-| BR11 | The file holds all rows of the filter, or only the selected rows, with the visible columns | `table-report.md` | planned |
-| BR12 | Each CSV and each print writes one audit entry without personal values | S02, S28 | planned |
-| BR13 | A report above the row cap is refused before any row is read. The cap is 5 000 rows | `export-csv`, confirmed by the owner at Ready | planned |
-| BR14 | A report of people in the Group mode may hold the people of every Company | owner, 2027-01-02 | planned |
+| BR1 | Each table of `hr-web` uses the shared `DataTable` | owner, 2027-01-02 | implemented |
+| BR2 | A list shows a toolbar with its title, its total, reload, and "Kolom". With the export right it also shows "CSV" and "Cetak" | owner; DS-B02 | implemented |
+| BR3 | The person can hide, show, move, and pin a column. The identifier and "Detail" stay visible | owner; DS-G02 | implemented |
+| BR4 | The browser keeps the column choice per table. "Reset ke Default" removes it | owner (the reference table) | implemented |
+| BR5 | The last column "Detail" holds an arrow button. It opens the detail page, or a sheet when the record has no page | owner; SAP and NN/g above | implemented |
+| BR6 | A header sorts in both directions: the name for people (the username only by the address, since T11); code, name, and status for Companies | default, the columns that the database can sort | implemented |
+| BR7 | A list shows the range, the total, the page number, and the buttons first, previous, next, and last | owner, 2027-01-02 | implemented |
+| BR8 | The person chooses 10, 20, 50, or 100 rows per page. The default is 20 | default, ADR 0004 maximum | implemented |
+| BR9 | A selection stays when the page changes. A change of the search, a filter, or the sort clears it | `list-and-table.md` | implemented |
+| BR10 | "CSV" and "Cetak" need an own export key per module and mode | `export-csv`, S18 | implemented |
+| BR11 | The file holds all rows of the filter, or only the selected rows, with the visible columns | `table-report.md` | implemented |
+| BR12 | Each CSV and each print writes one audit entry without personal values | S02, S28 | implemented |
+| BR13 | A report above the row cap is refused before any row is read. The cap is 5 000 rows | `export-csv`, confirmed by the owner at Ready | implemented |
+| BR14 | A report of people in the Group mode may hold the people of every Company | owner, 2027-01-02 | implemented |
 
 ### Acceptance criteria
 
@@ -183,7 +183,7 @@ short view would show the same data twice. A record without a page uses the shee
 | Column panel | "Urutan & Visibilitas", "Reset ke Default" | the panel is open |
 | Pin menu of a header | "Atur pin: Jabatan", "Pin Kiri", "Pin Kanan", "Lepas Pin", "Geser Kiri", "Geser Kanan" | the column can move |
 | Scroll bar | "Gulir kolom", "Gulir ke kiri", "Gulir ke kanan" | columns are outside the view |
-| Pin refused | "Ruang tabel tidak cukup. Lepas pin lain dahulu." | the table scrolls and less than 200 px are free |
+| Pin refused | "Ruang tabel tidak cukup. Lebarkan jendela atau lepas pin lain." | the table scrolls and less than 200 px are free |
 | Header | "Detail" | always |
 | Pager | "Menampilkan 1-20 dari 45", "Baris", "1 / 3", "Halaman pertama", "Halaman sebelumnya", "Halaman berikutnya", "Halaman terakhir" | always |
 | Page after the last one | "Halaman ini tidak ada lagi." · [Ke Halaman Pertama] | `page` is above the last page and `total` is above 0 |
@@ -308,8 +308,10 @@ Notes:
 | security | be, fe | claude:claude-opus-5-6 | 442c6a3 | `backend-security-review`, `frontend-security-review`; `govulncheck`; `bun audit` | 0 | No finding: `docs/reviews/2027-01-02-data-table-be-security.md`, `…-fe-security.md` |
 | build | T10 | claude:claude-opus-5-6 | 442c6a3 → this commit | `check:refs`, `check:workflow`, `check:skills`, `check:lessons`; the script tests | 0 | 295 script tests pass. The runnable example of `frontend-dev-flow` stays as it is; the skill names the real list instead. Lesson L006 |
 | build | T11 | claude:claude-opus-5-6 | ba007c0 → this commit | tests of `packages/ui` and `hr-web`; eslint; `tsc`; `lint:web` | 0 | 210 tests of the package pass; the new tests failed first. No server code changes, so the security gate stays valid. Incident: the owner found that pins and scroll did not match the wanted table; a read of its requirements line by line found five gaps. Incident: a browser check showed a hidden name during a drag, and a bar 8 px too wide |
+| review-CODE | T1 to T11 | codex:gpt-6-luna | 1d0babb → 98cb4b1 | – | r1 REVISE, r2–r3 APPROVED | `docs/reviews/2027-01-02-data-table-code-branch-r1.md` to `…-r3.md`. Incident: a pipe hid a failed `check:refs` before a commit (L004); fixed in ba007c0 |
+| uat | – | claude:claude-haiku-5-5 | 98cb4b1 | 7a in 3 runs, 7b | 0 | `docs/uat/2027-01-02-data-table.md`. Incident: two reported defects came from a script that is faster than a person (50 ms and below). Measure with a pause before you accept such a defect |
 
 ## Record
 
-UAT: `PENDING`
+UAT: `docs/uat/2027-01-02-data-table.md`, passed
 UAT sign-off: `PENDING`
