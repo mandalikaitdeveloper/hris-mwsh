@@ -20,6 +20,8 @@ const (
 
 	// maxLocations counts the inactive ones too (data.md → Limits).
 	maxLocations = 500
+	// defaultRadius is the radius of a new point without one (BR6).
+	defaultRadius = 100
 )
 
 // byName is the only sort column of the list. locations_company_id_name_id_idx serves it.
