@@ -184,7 +184,11 @@ export function SearchChoice(props: Props) {
                     align="start"
                     sideOffset={4}
                     aria-label={label}
-                    className="flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-elevated"
+                    className={cn(
+                        "flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-elevated",
+                        // The list of a form field is as wide as its field, so a long label needs fewer lines.
+                        trigger && "w-(--radix-popover-trigger-width) min-w-64",
+                    )}
                 >
                     <FieldBox icon={Search}>
                         <Input
