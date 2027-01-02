@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import {
     checkPlanGate,
     collectCommits,
+    EXCEPTIONS,
     isPlanApproved,
     isPlanDocument,
     isPlanningPath,
@@ -327,4 +328,37 @@ test("collectCommits refuses a ref that is a git option and writes no file", () 
     const out = join(mkdtempSync(join(tmpdir(), "plan-gate-")), "x");
     expect(() => collectCommits(`--output=${out}`, "HEAD")).toThrow("ref");
     expect(() => collectCommits("HEAD", `--output=${out}`)).toThrow("ref");
+});
+
+// an exception covers one commit by its full sha; the next work commit still fails.
+test("an exception lets exactly its own commit pass", () => {
+    const first = "a".repeat(40);
+    const second = "b".repeat(40);
+    const commits = [
+        commit("ccccccc3", [PLAN], { [PLAN]: false }),
+        commit(first, ["apps/api/src/a.ts"]),
+        commit(second, ["apps/api/src/b.ts"]),
+    ];
+    expect(checkPlanGate(commits, {})).toHaveLength(2);
+    const errors = checkPlanGate(commits, { [first]: "the user approved it before the commit" });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("bbbbbbb");
+});
+
+// the plan changes of an excepted commit still count.
+test("an excepted commit that adds an unapproved plan still blocks later work", () => {
+    const sha = "a".repeat(40);
+    const errors = checkPlanGate(
+        [commit(sha, [PLAN, "AGENTS.md"], { [PLAN]: false }), commit("bbbbbbb2", ["apps/api/src/a.ts"])],
+        { [sha]: "reason" },
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("bbbbbbb");
+});
+
+test("each exception names a full sha and a reason", () => {
+    for (const [sha, reason] of Object.entries(EXCEPTIONS)) {
+        expect(sha).toMatch(/^[0-9a-f]{40}$/);
+        expect(reason.length).toBeGreaterThan(40);
+    }
 });

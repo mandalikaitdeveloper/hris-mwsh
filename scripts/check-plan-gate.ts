@@ -16,6 +16,19 @@ export interface GateCommit {
     plans: Record<string, boolean | null>;
 }
 
+/**
+ * Commits whose order the owner accepted after the fact: full sha → reason. A later commit cannot repair the order, and a
+ * new history would change each reviewed sha. Only the owner adds a row, and a reviewer of another model family checks it.
+ */
+export const EXCEPTIONS: Readonly<Record<string, string>> = {
+    "76cafad3baee83de14044345349b1e47c2b31ee1":
+        "The commit records the approval of the work location plan and adds its planned paths to a script list in the same step.",
+    "08db7540a650a4fdf70f58eefb25ae00b420ba24":
+        "The user approved this form design first (2027-01-02 15:04). The plan of the import on the same branch was still open.",
+    a066736534f147f76c98df4c0eeae7e9ed60624c:
+        "The user approved the import plan first (2027-01-02 15:29). The commit fc51baa that records it came one commit later.",
+};
+
 const PLAN_FILE = /^docs\/plans\/[^/]+\.md$/;
 
 /** Planning paths of flow §5 → Plan gate. */
@@ -63,15 +76,15 @@ export function isPlanDocument(content: string): boolean {
 /**
  * Walk the commits oldest first with a map of plan file → approved. Before a commit
  * applies its own plan changes, a path outside the planning paths fails when the plan is not
- * approved: the map is empty or holds an unapproved file.
+ * approved: the map is empty or holds an unapproved file. An excepted commit passes, but its plan changes still count.
  */
-export function checkPlanGate(commits: GateCommit[]): string[] {
+export function checkPlanGate(commits: GateCommit[], exceptions: Readonly<Record<string, string>> = EXCEPTIONS): string[] {
     const errors: string[] = [];
     const plans = new Map<string, boolean>();
     for (const commit of commits) {
         const approved = plans.size > 0 && [...plans.values()].every(Boolean);
         const work = commit.files.find((file) => !isPlanningPath(file));
-        if (work !== undefined && !approved) {
+        if (work !== undefined && !approved && !Object.hasOwn(exceptions, commit.sha)) {
             errors.push(`${commit.sha.slice(0, 7)} ${commit.subject}: ${work} changed before the plan is approved`);
         }
         for (const [path, state] of Object.entries(commit.plans)) {

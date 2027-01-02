@@ -160,3 +160,4 @@ Format and writer: `docs/ai-development-flow.md` §7.
 
 UAT: passed, `docs/uat/2027-01-02-work-location.md`
 UAT sign-off: UAT ok (user, 2027-01-02)
+Plan gate: 76cafad, 08db754, and a066736 came after the consent of the user, but not after its record in a plan. The user chose an exception for each (2027-01-02); lesson L013.

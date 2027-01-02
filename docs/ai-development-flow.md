@@ -212,7 +212,8 @@ Standard and Full have **three** user stops; Fast and Bug have **two** (the Plan
 `.design-board/`, and scratch in `/tmp/<topic>/`. Every other path waits. Reading code, running existing
 tests, and probes in a scratch worktree are allowed. An explicit user instruction to skip the plan
 approves the stated work; the executor rule still applies. `bun run check:plan-gate` checks the commit
-order, not the consent.
+order, not the consent. Commit the approval before the work, and never push before this check passes. An accepted wrong order needs
+a row in `EXCEPTIONS` of the script, by the owner only.
 
 **Executor rule.** No executor has a default. Ask one executor per track, once per plan, as a selectable
 choice (Claude Code: `AskUserQuestion`), in `start-feature` step 4 or in the Plan stop. `Main executor`
