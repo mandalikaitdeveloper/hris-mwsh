@@ -3,13 +3,13 @@ import { createQueryClient } from "@hris/web-core/query-client";
 import { AppError, webError } from "@hris/web-core/app-error";
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { COMPANY } from "../../../test/mock-api";
-import { failure } from "../../../test/screen";
-import { LOCATION, RECORD } from "./fake-api";
-import * as functions from "./location.functions";
-import { locationQueries } from "./location.queries";
+import { COMPANY } from "../../../../test/mock-api";
+import { failure } from "../../../../test/screen";
+import { LOCATION, RECORD } from "../fake-api";
+import * as functions from "../location.functions";
+import { locationQueries } from "../location.queries";
 
-vi.mock("./location.functions");
+vi.mock("../location.functions");
 
 const server = vi.mocked(functions);
 const MINUTE = 60_000;
