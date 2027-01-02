@@ -171,7 +171,7 @@ func (s *Service) createBatch(
 		}
 		stored := make([]storedRow, len(checked.Rows))
 		for i, row := range checked.Rows {
-			message := "Kode Perusahaan tidak dikenal."
+			message := "Perusahaan tidak ditemukan atau nonaktif."
 			if row.Cells[colCompany] == "" {
 				message = requiredCell
 			}

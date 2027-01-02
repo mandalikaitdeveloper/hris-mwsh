@@ -283,7 +283,7 @@ func TestAGroupUploadMakesOneRunPerCompany(t *testing.T) {
 
 	column := "Kode Perusahaan"
 	require.Len(t, found.RejectedRows, 3)
-	unknown := "Kode Perusahaan tidak dikenal."
+	unknown := "Perusahaan tidak ditemukan atau nonaktif."
 	for n, want := range []struct {
 		line    int32
 		code    *string
