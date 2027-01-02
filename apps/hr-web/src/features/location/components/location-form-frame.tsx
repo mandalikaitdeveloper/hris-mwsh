@@ -71,9 +71,10 @@ export function LocationColumns({ top, map, bottom }: ColumnsProps) {
             </div>
         );
     return (
-        <div className="grid gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start">
+        <div className="grid gap-4 lg:isolate lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start">
             <div className="flex min-w-0 flex-col gap-4">{top}</div>
-            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">{map}</div>
+            {/* It stays in view while the fields scroll, so a person sees the circle while they change the radius. */}
+            <div className="min-w-0 lg:sticky lg:top-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">{map}</div>
             <div className="flex min-w-0 flex-col gap-4">{bottom}</div>
         </div>
     );
