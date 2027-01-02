@@ -267,6 +267,7 @@ written when it ends.
 | merge | T19 | claude:opus-5-6 | 408b78f → 50bd795 | `git merge --no-ff` | 0 | `apps` and `packages` equal the reviewed commit |
 | merge | plan branch into fe | claude:opus-5-6 | 4ddd06c → c35773c | `git merge --no-ff` | 0 | the API of the track runs the new build |
 | task | T22 | claude:sonnet | c35773c → 6c3742c | worker-start, Orca; tests of the feature; lint, type check, build, greps, bundle; Orca browser | 0 | RED by behavior; lint, type check, 1,471 `hr-web` and 228 `ui` tests rerun by the orchestrator; `visual:` suggestion, applied, no region, nothing found at 1440 and 390 |
+| security | fe | claude:sonnet | 6c3742c → 8df6b3f | worker-start, Orca, fresh session; scratch probes | 0 | one low, two notes; the record comes with the merge of `fe` |
 
 ## Record
 
