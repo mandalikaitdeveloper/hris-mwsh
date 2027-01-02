@@ -1,7 +1,7 @@
 # Security review: work locations, track be-geo
 
 Date: 2027-01-02 · Scope: `apps/api/internal/platform/geozone/` and `apps/api/internal/platform/geocode/` (T1 at `35b7095`, T2 at `6e1796c`) ·
-Reviewer: the building session · Status: OPEN (SR1 to SR4 accepted, not fixed)
+Reviewer: the building session · Status: CLOSED (SR1 to SR4 fixed in `981a3b5`, SR5 accepted)
 
 Operations reviewed: 0. The two packages have no HTTP operation. The contract track adds `GET /places` and `GET /zone`.
 
@@ -29,17 +29,17 @@ None found.
 
 - **SR5 — `geozone/geozone.go` — `check-backend-rules.ts` reports D18 four times for the zone names of the closed list (ADR 0014).**
   Disposition: accepted. The orchestrator adds a narrow exemption for `/platform/geozone/` with a test on the plan branch.
-  The four D18 lines stay until that merge.
+  The four D18 lines stay until that merge. The plan branch now has the exemption.
 
 ## Dispositions
 
 | ID | Disposition | Fix |
 |---|---|---|
-| SR1 | accepted | next unit |
-| SR2 | accepted | next unit |
-| SR3 | accepted | next unit |
-| SR4 | accepted | next unit |
-| SR5 | accepted | exemption by the orchestrator |
+| SR1 | fixed | `981a3b5` |
+| SR2 | fixed | `981a3b5` |
+| SR3 | fixed | `981a3b5` |
+| SR4 | fixed | `981a3b5` |
+| SR5 | accepted | exemption on the plan branch |
 
 ## Coverage (owasp.md)
 
