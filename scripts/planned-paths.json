@@ -1,7 +1,6 @@
 {
     "paths": [
         "packages/ui/src/components/print",
-        "apps/api/internal/modules/location",
         "apps/hr-web/src/features/location/map",
         "apps/hr-web/src/features/location/components",
         "apps/hr-web/src/app/(app)/group/locations",

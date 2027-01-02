@@ -185,6 +185,8 @@ written when it ends.
 | review-CODE | T3, rule scan | codex:gpt-6-luna | c5d9dc6 → aa51fc4 | worker-start, Orca | r1–r2 APPROVED aa51fc4 | `docs/reviews/2027-01-02-work-location-code-t3-r{1..2}.md` |
 | review-PLAN | change of T15, T16 | codex:gpt-6-luna | d6d310c → e329df8 | worker-start, Orca | r4 APPROVED e329df8 | `docs/reviews/2027-01-02-work-location-plan-r4.md` |
 | task | T15 | claude:sonnet | dde7b79 → 96b2ced | worker-start, Orca; `go test -race ./migrations/...`; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator; up, down, up on `hris_core_work_location` by the worker |
+| review-DESIGN | change of the zone and the list | codex:gpt-6-luna | d6d310c → 725b3a7 | worker-start, Orca | r3–r5 APPROVED 725b3a7 | `docs/reviews/2027-01-02-work-location-design-r{3..5}.md` |
+| task | T4 | claude:sonnet | 725b3a7 → 2366009 | worker-start, Orca; `go test -race` of location, permission, company, app, archtest; `backend-verify.ts --skip test,web` | 0 | both rerun by the orchestrator; RED was a compile failure only |
 
 ## Record
 
