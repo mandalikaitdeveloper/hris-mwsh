@@ -1,7 +1,7 @@
 # Security review: work locations, track be-geo
 
-Date: 2027-01-02 · Scope: `apps/api/internal/platform/geozone/` and `apps/api/internal/platform/geocode/` (T2 at `6e1796c`; T1 not committed yet) ·
-Reviewer: the building session · Status: OPEN (findings have no disposition; none is fixed)
+Date: 2027-01-02 · Scope: `apps/api/internal/platform/geozone/` and `apps/api/internal/platform/geocode/` (T1 at `35b7095`, T2 at `6e1796c`) ·
+Reviewer: the building session · Status: OPEN (SR1 to SR4 accepted, not fixed)
 
 Operations reviewed: 0. The two packages have no HTTP operation. The contract track adds `GET /places` and `GET /zone`.
 
@@ -27,8 +27,19 @@ None found.
 
 ## Open, not a security finding
 
-- **SR5 — `geozone/geozone.go` — `check-backend-rules.ts` reports D18 for the zone names of the closed list (ADR 0014).** The coordinator
-  decides how the rule and the package agree. The names are constants of a product rule, not the zone of a record.
+- **SR5 — `geozone/geozone.go` — `check-backend-rules.ts` reports D18 four times for the zone names of the closed list (ADR 0014).**
+  Disposition: accepted. The orchestrator adds a narrow exemption for `/platform/geozone/` with a test on the plan branch.
+  The four D18 lines stay until that merge.
+
+## Dispositions
+
+| ID | Disposition | Fix |
+|---|---|---|
+| SR1 | accepted | next unit |
+| SR2 | accepted | next unit |
+| SR3 | accepted | next unit |
+| SR4 | accepted | next unit |
+| SR5 | accepted | exemption by the orchestrator |
 
 ## Coverage (owasp.md)
 
