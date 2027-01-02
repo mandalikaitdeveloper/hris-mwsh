@@ -126,7 +126,7 @@ func (c *cellRow) readPoint(latitude, longitude, radius string) {
 	const both = "Isi Latitude dan Longitude keduanya, atau kosongkan keduanya."
 	switch {
 	case latitude == "" && longitude == "" && radius != "":
-		c.wrong(colRadius, "Radius hanya diisi bersama Latitude dan Longitude.")
+		c.wrong(colRadius, "Radius hanya boleh diisi bersama koordinat.")
 	case latitude == "" && longitude != "":
 		c.wrong(colLatitude, both)
 	case latitude != "" && longitude == "":
@@ -252,7 +252,7 @@ func (c *cellRow) resolveRegion(district, village string, regions []store.Region
 		}
 	}
 	if len(codes) == 0 {
-		c.wrong(colPostal, "Kode Pos tidak dikenal.")
+		c.wrong(colPostal, "Kode pos tidak ditemukan.")
 		return
 	}
 	if district == "" {
@@ -270,7 +270,7 @@ func (c *cellRow) resolveRegion(district, village string, regions []store.Region
 				names = append(names, row.DistrictName)
 			}
 		}
-		c.wrong(colDistrict, "Kecamatan tidak sesuai dengan Kode Pos. Untuk Kode Pos ini: "+strings.Join(names, ", ")+".")
+		c.wrong(colDistrict, "Kecamatan tidak cocok dengan kode pos. Kecamatan untuk "+*c.input.PostalCode+": "+strings.Join(names, ", ")+".")
 		return
 	}
 	c.district, c.provinceZone = found[0].DistrictCode, found[0].TimeZone
@@ -289,12 +289,12 @@ func (c *cellRow) resolveVillage(village string, candidates []store.RegionsByPos
 	if len(found) > 1 {
 		found = slices.DeleteFunc(found, func(row store.RegionsByPostalCodesRow) bool { return row.PostalCode != *c.input.PostalCode })
 		if len(found) != 1 {
-			c.wrong(colVillage, "Nama ini dipakai beberapa kelurahan. Kosongkan Kelurahan.")
+			c.wrong(colVillage, "Ada lebih dari satu kelurahan dengan nama ini. Kosongkan kolom Kelurahan.")
 			return
 		}
 	}
 	if len(found) == 0 {
-		c.wrong(colVillage, "Kelurahan tidak ada di kecamatan ini.")
+		c.wrong(colVillage, "Kelurahan tidak ditemukan di kecamatan ini.")
 		return
 	}
 	c.village = &found[0].VillageCode

@@ -21,7 +21,8 @@ export type FileDropZoneProps = {
     /** The largest file in bytes. This is a help for the person: the server decides. */
     maxBytes: number;
     file: File | null;
-    onFileChange: (file: File) => void;
+    /** `null`: a refused choice takes the earlier file away, so nobody acts on a file they did not mean. */
+    onFileChange: (file: File | null) => void;
     messages?: Partial<FileDropZoneMessages>;
     help?: ReactNode;
     /** A message of the caller, for example a refusal of the server. */
@@ -86,12 +87,17 @@ export function FileDropZone(props: FileDropZoneProps) {
     const message = refusal ? { ...MESSAGES, ...props.messages }[refusal] : error;
     const described = [help && `${id}-help`, message && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
+    function refuse(reason: keyof FileDropZoneMessages) {
+        setRefusal(reason);
+        onFileChange(null);
+    }
+
     function take(files: FileList | null) {
         const chosen = files?.[0];
         if (!chosen || blocked) return;
-        if (files.length > 1) return setRefusal("several");
-        if (!accepts(accept, chosen)) return setRefusal("kind");
-        if (chosen.size > maxBytes) return setRefusal("tooLarge");
+        if (files.length > 1) return refuse("several");
+        if (!accepts(accept, chosen)) return refuse("kind");
+        if (chosen.size > maxBytes) return refuse("tooLarge");
         setRefusal(undefined);
         onFileChange(chosen);
     }

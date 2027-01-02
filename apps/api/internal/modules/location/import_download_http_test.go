@@ -58,7 +58,7 @@ func TestTheRowsOfAGroupImportHoldEveryRowByLine(t *testing.T) {
 	require.Equal(t, http.StatusOK, res.Status, "body: %s", res.Body)
 	require.Equal(t, "\uFEFF"+groupHeader+";Alasan\r\n"+
 		"PTB;"+lokasi("A")+";\r\n"+
-		"XXX;"+lokasi("B")+";Kode Perusahaan: Kode Perusahaan tidak dikenal.\r\n"+
+		"XXX;"+lokasi("B")+";Kode Perusahaan: Perusahaan tidak ditemukan atau nonaktif.\r\n"+
 		"PTA;"+lokasi("C")+";\r\n", string(res.Body))
 }
 

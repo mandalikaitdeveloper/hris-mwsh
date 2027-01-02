@@ -96,15 +96,16 @@ describe("FileDropZone", () => {
         ["a wrong kind", [file("barang.zip", 10, "application/zip")], "Jenis berkas ini tidak didukung."],
         ["two files", [file("a.txt"), file("b.txt")], "Pilih satu berkas saja."],
         ["a file above the limit", [file("a.txt", 2049)], "Berkas terlalu besar."],
-    ])("refuses %s, keeps the earlier file, and says why", (_case, dropped, message) => {
+    ])("refuses %s, takes the earlier file away, and says why", (_case, dropped, message) => {
         const onFileChange = vi.fn();
         render(<Zone onFileChange={onFileChange} />);
         drop(file("lama.txt", 2048)); // exactly the limit passes
         drop(...dropped);
-        expect(onFileChange).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole("status").textContent).toContain("lama.txt");
+        expect(onFileChange).toHaveBeenLastCalledWith(null);
+        expect(screen.getByRole("status").textContent).toBe("");
+        expect(screen.getByText("Tarik berkas ke sini atau pilih berkas")).toBeDefined();
         expect(screen.getByRole("alert").textContent).toBe(message);
-        const button = screen.getByRole("button", { name: "Ganti Berkas" });
+        const button = screen.getByRole("button", { name: "Pilih Berkas" });
         const described = (button.getAttribute("aria-describedby") ?? "").split(" ");
         expect(described.map((id) => document.getElementById(id)?.textContent)).toContain(message);
         drop(file("baru.txt"));

@@ -60,7 +60,7 @@ func (s *Service) judgeRows(rows []sheetRow, data checkData) checkedSheet {
 		}
 		if !blocked(out.Reasons) && out.Stored == nil && len(data.keys) > 0 {
 			if added++; data.count+added > maxLocations {
-				out.Reasons = append(out.Reasons, rowReason{Message: "Jumlah Lokasi melebihi batas 500."})
+				out.Reasons = append(out.Reasons, rowReason{Message: "Jumlah Lokasi sudah mencapai batas 500."})
 			}
 		}
 		if !blocked(out.Reasons) {
@@ -91,7 +91,7 @@ func (d checkData) location(id *uuid.UUID) *store.GetLocationRow {
 func storedReasons(stored *store.GetLocationRow, nameID *uuid.UUID) []rowReason {
 	var out []rowReason
 	if stored != nil && stored.Status != statusActive {
-		out = append(out, rowReason{Column: colCode, Message: "Lokasi dengan kode ini nonaktif.", UpdateOnly: true})
+		out = append(out, rowReason{Column: colCode, Message: "Lokasi ini nonaktif. Aktifkan dahulu.", UpdateOnly: true})
 	}
 	if nameID != nil && (stored == nil || *nameID != stored.ID) {
 		out = append(out, rowReason{Column: colName, Message: "Nama ini sudah dipakai Lokasi lain.", UpdateOnly: stored != nil})
@@ -105,7 +105,7 @@ func repeated(seen map[string]int, key string, line int, column, word string) []
 		return nil
 	}
 	if first, ok := seen[key]; ok {
-		return []rowReason{{Column: column, Message: fmt.Sprintf("%s sama dengan baris %d.", word, first)}}
+		return []rowReason{{Column: column, Message: fmt.Sprintf("%s ini sudah ada di baris %d.", word, first)}}
 	}
 	seen[key] = line
 	return nil

@@ -113,14 +113,14 @@ func TestEachWrongCellNamesItsColumn(t *testing.T) {
 		{"tab in name", map[string]string{colName: "a\tb"}, colName, "Berisi karakter yang tidak dapat disimpan."},
 		{"unknown kind", map[string]string{colKind: "Kebun"}, colKind, "Pilih Kantor, Outlet, Gudang, Pabrik, atau Lainnya."},
 		{"short postal code", map[string]string{colPostal: "5527"}, colPostal, "Kode Pos harus 5 angka."},
-		{"unknown postal code", map[string]string{colPostal: "99999"}, colPostal, "Kode Pos tidak dikenal."},
-		{"unknown village", map[string]string{colVillage: "Legian"}, colVillage, "Kelurahan tidak ada di kecamatan ini."},
+		{"unknown postal code", map[string]string{colPostal: "99999"}, colPostal, "Kode pos tidak ditemukan."},
+		{"unknown village", map[string]string{colVillage: "Legian"}, colVillage, "Kelurahan tidak ditemukan di kecamatan ini."},
 		{"unknown zone", map[string]string{colZone: "WIBB"}, colZone, "Isi WIB, WITA, atau WIT, atau kosongkan."},
 		{"long phone", map[string]string{colPhone: strings.Repeat("1", 31)}, colPhone, "Maksimal 30 karakter."},
 		{"phone as a number", map[string]string{colPhone: "6,28E+11"}, colPhone, "Format kolom Telepon sebagai teks, lalu isi nomornya lagi."},
 		{"latitude alone", map[string]string{colLatitude: "-7.7"}, colLongitude, "Isi Latitude dan Longitude keduanya, atau kosongkan keduanya."},
 		{"longitude alone", map[string]string{colLongitude: "110"}, colLatitude, "Isi Latitude dan Longitude keduanya, atau kosongkan keduanya."},
-		{"radius without point", map[string]string{colRadius: "100"}, colRadius, "Radius hanya diisi bersama Latitude dan Longitude."},
+		{"radius without point", map[string]string{colRadius: "100"}, colRadius, "Radius hanya boleh diisi bersama koordinat."},
 		{"latitude not a number", map[string]string{colLatitude: "x", colLongitude: "110"}, colLatitude, "Isi angka desimal, misalnya -7,792."},
 		{"longitude with an exponent", map[string]string{colLatitude: "-7", colLongitude: "1e2"}, colLongitude, "Isi angka desimal, misalnya -7,792."},
 		{"outside Indonesia", map[string]string{colLatitude: "1.35", colLongitude: "103.82"}, colLatitude, "Koordinat ini di luar Indonesia."},
@@ -139,7 +139,7 @@ func TestEachWrongCellNamesItsColumn(t *testing.T) {
 func TestTheDistrictMustBelongToThePostalCode(t *testing.T) {
 	row := judgeOne(t, cellsWith(map[string]string{colDistrict: "Kuta"}))
 
-	require.Equal(t, []rowReason{{Column: colDistrict, Message: "Kecamatan tidak sesuai dengan Kode Pos. Untuk Kode Pos ini: Gedongtengen."}}, row.Reasons)
+	require.Equal(t, []rowReason{{Column: colDistrict, Message: "Kecamatan tidak cocok dengan kode pos. Kecamatan untuk 55271: Gedongtengen."}}, row.Reasons)
 }
 
 // A village with another postal code still belongs to the district.
@@ -168,7 +168,7 @@ func TestAVillageNameTwiceNeedsThePostalCodeToDecide(t *testing.T) {
 		TimeZone: "Asia/Jakarta", DistrictCode: "34.71.04", DistrictName: "Gedongtengen", VillageCode: "34.71.04.1004",
 		VillageName: "Sosromenduran", PostalCode: "55271",
 	})
-	require.Equal(t, []rowReason{{Column: colVillage, Message: "Nama ini dipakai beberapa kelurahan. Kosongkan Kelurahan."}}, judge("55271").Reasons)
+	require.Equal(t, []rowReason{{Column: colVillage, Message: "Ada lebih dari satu kelurahan dengan nama ini. Kosongkan kolom Kelurahan."}}, judge("55271").Reasons)
 }
 
 func TestAWiderRowIsWrong(t *testing.T) {
@@ -189,8 +189,8 @@ func TestALaterDuplicateOfCodeOrNameIsWrong(t *testing.T) {
 	sheet := checkService(t).judgeRows(rows, checkData{regions: testRegions(), keys: newKeys(rows)})
 
 	require.Empty(t, sheet.Rows[0].Reasons)
-	require.Equal(t, []rowReason{{Column: colCode, Message: "Kode sama dengan baris 2."}}, sheet.Rows[1].Reasons)
-	require.Equal(t, []rowReason{{Column: colName, Message: "Nama sama dengan baris 2."}}, sheet.Rows[2].Reasons)
+	require.Equal(t, []rowReason{{Column: colCode, Message: "Kode ini sudah ada di baris 2."}}, sheet.Rows[1].Reasons)
+	require.Equal(t, []rowReason{{Column: colName, Message: "Nama ini sudah ada di baris 2."}}, sheet.Rows[2].Reasons)
 	require.Equal(t, []int{1, 0, 2, 0}, []int{sheet.New, sheet.Existing, sheet.Wrong, sheet.WrongOnUpdate})
 }
 
@@ -204,7 +204,7 @@ func TestTheLimitOfTheCompanyMakesTheRowsAboveItWrong(t *testing.T) {
 	sheet := checkService(t).judgeRows(rows, checkData{regions: testRegions(), keys: newKeys(rows), count: 498})
 
 	require.Equal(t, []int{2, 0, 3, 0}, []int{sheet.New, sheet.Existing, sheet.Wrong, sheet.WrongOnUpdate})
-	require.Equal(t, []rowReason{{Message: "Jumlah Lokasi melebihi batas 500."}}, sheet.Rows[2].Reasons)
+	require.Equal(t, []rowReason{{Message: "Jumlah Lokasi sudah mencapai batas 500."}}, sheet.Rows[2].Reasons)
 }
 
 func storedLocation(id uuid.UUID, status string) store.GetLocationRow {
@@ -265,7 +265,7 @@ func TestAReasonOfTheStoredLocationBlocksAnUpdateOnly(t *testing.T) {
 	sheet := judgeStored(t, location, &other, goodCells())
 
 	require.Equal(t, []rowReason{
-		{Column: colCode, Message: "Lokasi dengan kode ini nonaktif.", UpdateOnly: true},
+		{Column: colCode, Message: "Lokasi ini nonaktif. Aktifkan dahulu.", UpdateOnly: true},
 		{Column: colName, Message: "Nama ini sudah dipakai Lokasi lain.", UpdateOnly: true},
 	}, sheet.Rows[0].Reasons)
 	require.Equal(t, []int{0, 1, 0, 1}, []int{sheet.New, sheet.Existing, sheet.Wrong, sheet.WrongOnUpdate})
