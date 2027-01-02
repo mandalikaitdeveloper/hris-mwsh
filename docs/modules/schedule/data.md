@@ -115,6 +115,6 @@ stores a copy of the answer in its own record.
 - A Jam Kerja of another Company can never be used. A composite foreign key cannot say it, because a shared one has no Company. A constraint trigger on each table that points at `work_hours` or
   `work_shifts` refuses it (ADR 0032).
 - Overlap of two shifts spans days and the hours of a version. The service checks it under the lock of the person (D14).
-- `schedule_day_changes`: `hris_app` has `INSERT` and `SELECT`; the worker deletes by age of the employment.
+- `schedule_day_changes`: `hris_app` has `SELECT`, `INSERT`, and `DELETE`, and no `UPDATE`. Only the erasure deletes, and the worker runs it with the same role.
 - Times of a day are `TIME`. Instants come from `platform/localtime` with the zone of the main Location of that day (D18).
 - `hris_app` reads the three Group tables of holidays without a policy. A Company never writes them.

@@ -18,6 +18,8 @@ The owner decided that a Jam Kerja belongs to one Company or is shared by every 
 
 - The tables `work_hours`, `work_hours_versions`, `work_hours_days`, `work_shifts`, and `work_shift_versions` have a `company_id` that can be null.
 - Their policy for reads gives the rows of the set Company and the shared rows. Their policy for writes in a Company gives the rows of that Company only.
+- A lock `FOR SHARE` on a shared row needs the read part of the policy for updates, so that part shows shared rows. The check part refuses each change of them, and `hris_app` has no right to update
+  `company_id`, so a Company cannot take a shared row over.
 - The Group mode writes shared rows in a transaction without a Company. Its policy allows only rows whose `company_id` is null.
 - A constraint trigger refuses a pointer from Company data to a row of another Company. It replaces the composite foreign key.
 - No other table follows this pattern without an own decision.
