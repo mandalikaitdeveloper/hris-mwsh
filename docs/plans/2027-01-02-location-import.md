@@ -63,6 +63,8 @@ Notes:
 - N11, backend and frontend at one time (user, 2027-01-02): T10 locks the contract first, on its own branch. T2, T1, T10, and T11 start together. T10 merges into `contract` and into `fe`; its commit is the
   Contract SHA. T3 and T4 then replace the 503 handlers while `fe` builds T6 and T7 against the locked contract. T5 proves that `openapi.json` did not change after the lock. A change of the contract stops `fe` until the orchestrator
   merges the new one. All of it stays in the one PR of the module.
+- N12, warning (found by T10): the design named a warning for an unknown column and gave it no field. `ignored_columns` now carries it. T10 also adds the codes to `internal/platform/apierror` and their texts to
+  `packages/web-core/src/messages.ts`.
 - N9, the track of the module pages (`feature/work-location-fe`) merges into the plan branch before T7.
 
 ## Proof of each rule
@@ -94,7 +96,7 @@ Notes:
 | csv | claude:sonnet | `feature/work-location-import-csv` | `apps/api/internal/platform/csvfile/`, `apps/api/internal/platform/report/` | every other path |
 | contract | claude:sonnet | `feature/work-location-import` | `apps/api/` without the two folders of `csv` | `apps/hr-web/`, `packages/` |
 | fe | claude:sonnet | `feature/work-location-import-fe` | `apps/hr-web/src/features/location/`, `apps/hr-web/src/server/`, `apps/hr-web/src/start.ts`, `apps/hr-web/src/start.test.ts`, `apps/hr-web/server.ts`, the two route folders `locations/`, `routeTree.gen.ts`, `packages/web-core/src/`, `packages/ui/src/components/` | `apps/api/` |
-| lock (T10) | claude:sonnet | `feature/work-location-import-lock` | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/app/`, `apps/api/openapi.json` | every other path |
+| lock (T10) | claude:sonnet | `feature/work-location-import-lock` | `apps/api/internal/modules/location/`, `apps/api/internal/platform/permission/`, `apps/api/internal/platform/apierror/`, `apps/api/internal/app/`, `apps/api/openapi.json`, `packages/web-core/src/messages.ts` with its test | every other path |
 | docs | orchestrator | `feature/work-location` | `docs/`, `AGENTS.md`, `.agents/`, `scripts/planned-paths.json` | `apps/`, `packages/` |
 
 ## Execution Context

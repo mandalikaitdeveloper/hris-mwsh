@@ -126,4 +126,5 @@ Status: planned (`docs/plans/2027-01-02-location-import.md`). Company mode: base
 | Latitude, Longitude | no | both or none; a comma or a point as the decimal sign; in Indonesia |
 | Radius | no | 50 to 1000, only with a point; empty for a new point: 100 |
 
-"Alasan" is ignored in an upload, so a corrected file goes back in. Another unknown column is a warning.
+"Alasan" is ignored in an upload, so a corrected file goes back in. Another unknown column is a warning: the answers of the upload and of the
+status name it in `ignored_columns`, at most 20 names of at most 60 characters.

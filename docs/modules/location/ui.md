@@ -262,7 +262,7 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Unduh Template | – | `GET …/template` | import | AC22 |
 | Table of the columns | name, required, example, help | `GET …/columns` | import | AC22 |
 | Drop zone, Periksa Berkas | file name and size | `POST …` | import | AC21, AC22, AC27 |
-| Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update` | `GET …/{import_id}` | import | AC21, AC23 |
+| Counts; Group: one row per Company | `new`, `existing`, `wrong`, `wrong_on_update`, `ignored_columns` | `GET …/{import_id}` | import | AC21, AC23 |
 | Choice skip or update | `existing`; hidden without a match. It changes at once which rows are wrong (BR26) | – | import | AC25 |
 | Table of the wrong rows | line, Company code, column, message; the first 100 | – | import | AC21, AC24 |
 | Impor | the number of rows that change; disabled while the file has a wrong row for the choice, and the alert says why (BR25) | `POST …/{import_id}/start` | import | AC21, AC23 |
@@ -286,6 +286,7 @@ Unduh untuk Diperbaiki @muted | Ganti Berkas @muted | Impor @primary
 | Locked for update only | "2 baris tidak dapat diperbarui. Perbaiki baris itu, atau pilih Lewati Lokasi yang sudah ada." | wrong with "update" only |
 | Download | "Unduh untuk Diperbaiki" · "Berisi semua baris. Kolom Alasan menjelaskan baris yang salah." | a wrong row |
 | Nothing to do | "Tidak ada yang berubah. Semua Lokasi di berkas ini sudah ada." | no wrong row, and "skip" with matches only |
+| Ignored columns | "Kolom ini tidak dikenal dan diabaikan: Catatan, PIC." | step 2, the file has an unknown column |
 | Wrong rows | "Baris yang Salah"; "Baris", "Perusahaan", "Kolom", "Alasan"; "Hanya 100 baris salah pertama. Unduh berkas untuk melihat semuanya." | wrong rows exist |
 | Dialog, Group | "Impor ke 2 Perusahaan?" and the names · [Batal] [Impor] | before the start (DS-HR05) |
 | Running | "Impor sedang berjalan. Anda dapat menutup halaman ini." | pending, running |

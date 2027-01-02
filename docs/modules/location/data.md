@@ -148,6 +148,7 @@ erDiagram
         jsonb rejected
         int wrong
         int wrong_on_update
+        text_array ignored_columns
         boolean ready
         timestamptz created_at
     }
@@ -161,6 +162,7 @@ erDiagram
         bytea rows
         int wrong
         int wrong_on_update
+        text_array ignored_columns
         jsonb counts
         text failure
         uuid created_by FK
@@ -179,4 +181,5 @@ erDiagram
 - Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts and has no rows. A run that failed with the code `rows_changed` keeps its rows for 7 days (BR28).
 - `rows` holds each row of the Company: its line, its cells as they were read, its checked values, and its reasons. `rejected` of a batch holds the rows without a known Company.
 - `wrong` and `wrong_on_update` of a batch are the numbers of wrong rows in the whole file. The upload writes them with `ready`. So a start reads one row and no data of a Company.
+- `ignored_columns` holds the unknown header names of the file. A file of the Company mode keeps them on its run, one of the Group mode on its batch. They go away with the rows.
 - A batch becomes `ready` after all its runs exist. One that is not ready is 404 and goes with the clean-up.
