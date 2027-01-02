@@ -70,6 +70,8 @@ Notes:
   of ADR 0028. T14 then also runs `bun test ./.agents/skills`.
 - N9, `check:refs`: it reports the folders of this plan that do not exist yet. The plan gate closes `scripts/` until the approval. So the approval commit
   adds them to `scripts/planned-paths.json`, and the orchestrator removes each one in the merge that creates it. Only the orchestrator writes that file.
+- N10, D18: `geozone` holds the three zone names of ADR 0014, and the rule scan refused them. The orchestrator gave `check-backend-rules.ts` an exemption for the
+  names in this one folder, with a test, and `rules.md` says so. A clock or a fixed offset stays refused there. The CODE review of `be-geo` covers this change.
 
 ## Proof of each rule
 
