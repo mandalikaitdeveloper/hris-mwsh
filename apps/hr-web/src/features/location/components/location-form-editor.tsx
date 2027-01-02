@@ -25,7 +25,8 @@ import { LOCATION_KIND, LOCATION_TEXT, TIME_ZONE } from "../location.labels";
 import { locationCalls, locationsLink } from "../location.mode";
 import { locationKeys } from "../location.queries";
 import { fieldsOf, type LocationFields, locationForm } from "../location.schema";
-import type { LocationRecord, Region } from "../location.server";
+import type { LocationRecord, PlaceAt, Region } from "../location.server";
+import { AddressSuggestion } from "./address-suggestion";
 import { CurrentPosition } from "./current-position";
 import { LocationActions } from "./location-actions";
 import type { LocationFormProps } from "./location-form";
@@ -34,6 +35,7 @@ import { LocationFrame, LocationScrollBox } from "./location-form-frame";
 import { LocationPointFields } from "./location-form-point";
 import { PlaceSearch } from "./place-search";
 import { RegionBox } from "./region-box";
+import { keyOf, useAddressSuggestion } from "./use-address-suggestion";
 
 type Values = z.output<typeof locationForm>;
 
@@ -139,6 +141,27 @@ export function LocationEditor(props: Props) {
         // Each choice fills both again, also over a correction of the person.
         form.setValue("postal_code", chosen.postal_code ?? "", set);
         form.setValue("time_zone", chosen.time_zone, set);
+    };
+
+    const pointKey = keyOf(point);
+    const suggestion = useAddressSuggestion(place, pointKey, state.busy);
+    /** A found position sets the point, and then asks for its address. */
+    const located = (position: Point) => {
+        const { latitude, longitude } = form.getValues("point");
+        setPoint(position);
+        suggestion.ask(position, form.getValues("point"), { latitude, longitude }, () => {
+            // Only the coordinates go back: the radius is a choice of the person.
+            form.setValue("point.latitude", latitude, touch);
+            form.setValue("point.longitude", longitude, touch);
+            void form.trigger("point");
+        });
+    };
+    /** Fills the form like a choice in the box Wilayah (AC31). */
+    const takeAddress = ({ address, region: found }: PlaceAt) => {
+        if (address) form.setValue("address", address, { ...touch, shouldValidate: true });
+        if (found) choose(found);
+        suggestion.drop();
+        form.setFocus(address ? "address" : "district_code"); // the button goes away (DS-A07)
     };
 
     const shown = pointOf(point);
@@ -274,11 +297,15 @@ export function LocationEditor(props: Props) {
                                     region={region}
                                     onPoint={setPoint}
                                     actions={
-                                        <CurrentPosition
-                                            pointKey={`${point.latitude},${point.longitude}`}
-                                            saving={readOnly}
-                                            onPoint={setPoint}
-                                        />
+                                        <>
+                                            <CurrentPosition
+                                                pointKey={pointKey}
+                                                saving={readOnly}
+                                                onPress={suggestion.drop}
+                                                onPoint={located}
+                                            />
+                                            <AddressSuggestion suggestion={suggestion.shown} onUse={takeAddress} />
+                                        </>
                                     }
                                 >
                                     {map?.({

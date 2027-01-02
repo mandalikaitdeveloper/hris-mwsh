@@ -23,11 +23,13 @@ type Props = {
     pointKey: string;
     /** A save runs, so no position may change the form. */
     saving: boolean;
+    /** A new press: what an older position gave is too late. */
+    onPress?: () => void;
     onPoint: (point: Point) => void;
 };
 
 /** "Lokasi Saat Ini": the position of the device, read once after a press. Nothing follows the device. */
-export function CurrentPosition({ pointKey, saving, onPoint }: Props) {
+export function CurrentPosition({ pointKey, saving, onPress, onPoint }: Props) {
     /** The number of the newest request. An answer with an older number is too late. */
     const newest = useRef(0);
     const [pending, setPending] = useState<string>();
@@ -44,6 +46,7 @@ export function CurrentPosition({ pointKey, saving, onPoint }: Props) {
     const locate = () => {
         const mine = ++newest.current;
         setOutcome(undefined);
+        onPress?.();
         const missing = { tone: "destructive", text: LOCATION_TEXT.positionMissing, at: pointKey } as const;
         // A page without HTTPS, or an old browser, has no service.
         if (!navigator.geolocation) return setOutcome(missing);
