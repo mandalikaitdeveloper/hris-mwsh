@@ -1,6 +1,4 @@
 {
-  "paths": [
-    "apps/api/internal/platform/imports"
-  ],
+  "paths": [],
   "scripts": []
 }
