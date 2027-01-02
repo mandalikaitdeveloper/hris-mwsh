@@ -10,8 +10,10 @@ require (
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/redis/go-redis/v9 v9.24.1
+	github.com/ringsaturn/tzf/v2 v2.3.1
 	github.com/riverqueue/river v0.51.3
 	github.com/riverqueue/river/riverdriver/riverpgxv5 v0.51.3
+	github.com/riverqueue/river/rivertype v0.51.3
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/crypto v0.62.0
 	golang.org/x/text v0.45.0
@@ -77,9 +79,9 @@ require (
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
+	github.com/ringsaturn/tzf-dist v0.0.2026-f-fix1 // indirect
 	github.com/riverqueue/river/riverdriver v0.51.3 // indirect
 	github.com/riverqueue/river/rivershared v0.51.3 // indirect
-	github.com/riverqueue/river/rivertype v0.51.3 // indirect
 	github.com/riza-io/grpc-go v0.2.0 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/shopspring/decimal v1.6.0 // indirect
