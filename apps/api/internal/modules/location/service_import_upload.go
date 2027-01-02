@@ -87,18 +87,18 @@ func (s *Service) UploadGroupImport(ctx context.Context, caller actor.Actor, raw
 	}
 	wrong, wrongOnUpdate := rejected, 0
 	for _, part := range parts {
-		err := db.InCompany(ctx, s.pool, part.company.ID, func(ctx context.Context, tx pgx.Tx) error {
-			checked, err := s.checkRows(ctx, tx, part.company.ID, part.rows)
-			if err != nil {
+		var checked checkedSheet // db can repeat the transaction, so the counts are added after it
+		err := db.InCompany(ctx, s.pool, part.company.ID, func(ctx context.Context, tx pgx.Tx) (err error) {
+			if checked, err = s.checkRows(ctx, tx, part.company.ID, part.rows); err != nil {
 				return err
 			}
-			wrong, wrongOnUpdate = wrong+checked.Wrong, wrongOnUpdate+checked.WrongOnUpdate
 			_, err = createRun(ctx, tx, caller, part.company.ID, &id, checked, nil)
 			return err
 		})
 		if err != nil {
 			return none, err
 		}
+		wrong, wrongOnUpdate = wrong+checked.Wrong, wrongOnUpdate+checked.WrongOnUpdate
 	}
 	err = db.InTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		return imports.ReadyBatch(ctx, tx, caller, importModule, id, wrong, wrongOnUpdate)

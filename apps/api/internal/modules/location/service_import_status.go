@@ -106,21 +106,26 @@ func (s *Service) loadBatch(ctx context.Context, id uuid.UUID) (importData, erro
 	}
 	// One Company after the other, each in its own transaction (ADR 0030).
 	for _, companyID := range batch.CompanyIDs {
+		// db can repeat the transaction, so the run and its rows are added after it.
+		var runs []imports.Run
+		var rows []storedRow
 		err := db.InCompany(ctx, s.pool, companyID, func(ctx context.Context, tx pgx.Tx) error {
 			run, err := imports.FindBatchRun(ctx, tx, importModule, companyID, id)
 			if errors.Is(err, imports.ErrNotFound) {
-				return nil // the clean-up took the preview
+				runs, rows = nil, nil
+				return nil // the clean-up or a new upload took the preview
 			}
 			if err != nil {
 				return err
 			}
-			rows, err := runRows(ctx, tx, imports.Ref{Module: importModule, CompanyID: companyID, ID: run.ID, BatchID: id})
-			out.runs, out.rows = append(out.runs, run), append(out.rows, rows...)
+			runs = []imports.Run{run}
+			rows, err = runRows(ctx, tx, imports.Ref{Module: importModule, CompanyID: companyID, ID: run.ID, BatchID: id})
 			return err
 		})
 		if err != nil {
 			return out, err
 		}
+		out.runs, out.rows = append(out.runs, runs...), append(out.rows, rows...)
 	}
 	slices.SortStableFunc(out.runs, func(a, b imports.Run) int {
 		return cmp.Compare(out.companies[a.CompanyID].Code, out.companies[b.CompanyID].Code)
