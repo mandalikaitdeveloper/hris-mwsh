@@ -119,3 +119,10 @@ FROM locations l
     JOIN provinces p ON p.code = r.province_code
     LEFT JOIN villages v ON v.code = l.village_code
 WHERE l.company_id = @company_id AND l.id = ANY (@ids::uuid[]);
+
+-- name: LockLocationsByCodes :many
+-- The stored Locations that the rows of an import can change, locked in the order of the id. The lock takes no join
+-- (see LockLocation).
+SELECT id FROM locations
+WHERE company_id = @company_id AND upper(code) IN (SELECT upper(sent.code) FROM unnest(@codes::text[]) AS sent(code))
+ORDER BY id FOR UPDATE;

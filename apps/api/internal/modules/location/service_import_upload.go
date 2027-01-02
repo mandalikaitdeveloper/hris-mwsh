@@ -182,11 +182,7 @@ func createRun(
 	ctx context.Context, tx pgx.Tx, caller actor.Actor, companyID uuid.UUID, batchID *uuid.UUID, checked checkedSheet,
 	ignored []string,
 ) (uuid.UUID, error) {
-	rows := make([]storedRow, len(checked.Rows))
-	for i, row := range checked.Rows {
-		rows[i] = storedRow{sheetRow: row.cut(), Values: row.Values, Reasons: row.Reasons}
-	}
-	raw, err := encodeRows(rows)
+	raw, err := encodeRows(storedRowsOf(checked))
 	if err != nil {
 		return uuid.Nil(), err
 	}
@@ -195,4 +191,13 @@ func createRun(
 		WrongOnUpdate: checked.WrongOnUpdate, IgnoredColumns: ignored, Rows: raw,
 		Counts: map[string]int{"new": checked.New, "existing": checked.Existing},
 	})
+}
+
+// storedRowsOf is the stored form of checked rows.
+func storedRowsOf(checked checkedSheet) []storedRow {
+	rows := make([]storedRow, len(checked.Rows))
+	for i, row := range checked.Rows {
+		rows[i] = storedRow{sheetRow: row.cut(), Values: row.Values, Reasons: row.Reasons}
+	}
+	return rows
 }

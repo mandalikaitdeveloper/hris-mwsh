@@ -391,6 +391,39 @@ func (q *Queries) LockLocationCount(ctx context.Context, companyID uuid.UUID) er
 	return err
 }
 
+const lockLocationsByCodes = `-- name: LockLocationsByCodes :many
+SELECT id FROM locations
+WHERE company_id = $1 AND upper(code) IN (SELECT upper(sent.code) FROM unnest($2::text[]) AS sent(code))
+ORDER BY id FOR UPDATE
+`
+
+type LockLocationsByCodesParams struct {
+	CompanyID uuid.UUID
+	Codes     []string
+}
+
+// The stored Locations that the rows of an import can change, locked in the order of the id. The lock takes no join
+// (see LockLocation).
+func (q *Queries) LockLocationsByCodes(ctx context.Context, arg LockLocationsByCodesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockLocationsByCodes, arg.CompanyID, arg.Codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const regionsByPostalCodes = `-- name: RegionsByPostalCodes :many
 SELECT p.time_zone, d.code AS district_code, d.name AS district_name, v.code AS village_code, v.name AS village_name,
     v.postal_code

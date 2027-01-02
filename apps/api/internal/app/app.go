@@ -54,8 +54,9 @@ type App struct {
 	// Routes are the route groups. New registers every module in them.
 	Routes actor.Routes
 
-	auths *auth.Service // cmd/worker runs its jobs
-	files *filestore.Files
+	auths     *auth.Service     // cmd/worker runs its jobs
+	locations *location.Service // and the imports
+	files     *filestore.Files
 }
 
 // New builds the services in the order of their dependencies and registers their operations. It opens no connection
@@ -96,7 +97,7 @@ func New(deps Deps) (*App, error) {
 	}
 	locations := location.New(location.Deps{
 		Pool: deps.Pool, Companies: companies, Zones: zones, Geocoder: geocoder, Limiter: limiter,
-		Jobs: inserter,
+		Jobs: inserter, Organizations: organizations, AccountActive: auth.AccountActive,
 	})
 	auths := auth.New(auth.Deps{
 		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations, Locations: locations,
@@ -111,12 +112,13 @@ func New(deps Deps) (*App, error) {
 	auth.Register(routes, auths)
 
 	return &App{
-		Handler: httpserver.ClientAddress(deps.WebServerSecret, httpserver.Wrap(mux)),
-		API:     api,
-		Probe:   probe,
-		Routes:  routes,
-		auths:   auths,
-		files:   files,
+		Handler:   httpserver.ClientAddress(deps.WebServerSecret, httpserver.Wrap(mux)),
+		API:       api,
+		Probe:     probe,
+		Routes:    routes,
+		auths:     auths,
+		locations: locations,
+		files:     files,
 	}, nil
 }
 

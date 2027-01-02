@@ -6,6 +6,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"hris/api/internal/modules/auth"
+	"hris/api/internal/modules/location"
 	"hris/api/internal/platform/filestore"
 	"hris/api/internal/platform/jobs"
 )
@@ -15,6 +16,7 @@ func (a *App) Jobs() ([]jobs.Registration, []*river.PeriodicJob) {
 	registrations := []jobs.Registration{
 		func(workers *river.Workers) { auth.AddWorkers(workers, a.auths) },
 		func(workers *river.Workers) { filestore.AddWorkers(workers, a.files) },
+		func(workers *river.Workers) { location.AddWorkers(workers, a.locations) },
 	}
 	// River elects one leader among the workers, and only the leader inserts.
 	schedules := []*river.PeriodicJob{
