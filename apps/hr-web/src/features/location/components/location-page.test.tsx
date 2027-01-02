@@ -10,6 +10,7 @@ import type { Place } from "../location.mode";
 import { LocationPage, NewLocationPage } from "./location-page";
 
 vi.mock("../location.functions");
+vi.mock("#/features/organization/organization.functions", () => ({ companyOptionsFn: async () => [] }));
 vi.mock("../map/map.functions", () => ({ mapStyleFn: async () => ({ styleUrl: null }) }));
 
 const server = vi.mocked(functions);

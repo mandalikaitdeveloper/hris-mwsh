@@ -16,6 +16,7 @@ import type { LocationRecord, Region } from "../location.server";
 import { LocationForm, type MapSlot } from "./location-form";
 
 vi.mock("../location.functions");
+vi.mock("#/features/organization/organization.functions", () => ({ companyOptionsFn: async () => [] }));
 const server = vi.mocked(functions);
 const own: Place = { mode: "company", companyId: COMPANY };
 const context = { kind: "company", companyId: COMPANY } as const;

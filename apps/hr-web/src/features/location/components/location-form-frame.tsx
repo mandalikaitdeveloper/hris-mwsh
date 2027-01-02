@@ -1,7 +1,9 @@
 import { StatusBadge } from "@hris/ui/status-badge";
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ContextBadge } from "#/components/layout/context-badge";
 import { PageTitle } from "#/components/layout/page-title";
+import { organizationQueries } from "#/features/organization/organization.queries";
 import { LOCATION_STATUS, LOCATION_TEXT, STATUS_TONE } from "../location.labels";
 import type { Place } from "../location.mode";
 import type { LocationRecord } from "../location.server";
@@ -25,6 +27,9 @@ export function LocationFrame({ place, record, back, actions, focusTitle, childr
         const later = setTimeout(() => title.current?.focus());
         return () => clearTimeout(later);
     }, [focusTitle]);
+    // The Group mode prepares another Company, so the head names it (DS-HR05).
+    const inGroup = place.mode === "group";
+    const company = useQuery({ ...organizationQueries.company(place.companyId), enabled: inGroup });
     return (
         <div className="flex h-full w-full flex-col gap-5">
             <header className="flex shrink-0 flex-col items-start gap-2">
@@ -33,6 +38,8 @@ export function LocationFrame({ place, record, back, actions, focusTitle, childr
                     <PageTitle
                         titleRef={title}
                         title={record?.name ?? LOCATION_TEXT.add}
+                        // The space holds the line while the name loads, so nothing jumps.
+                        hint={inGroup && (company.data?.[0]?.label ?? "\u00a0")}
                         badge={
                             <>
                                 {record && (

@@ -95,6 +95,23 @@ const refused = () => screen.findByRole("heading", { name: "Anda tidak memiliki 
 const map = () => waitFor(() => expect(engine.made.length).toBeGreaterThan(0));
 const title = (name: string) => waitFor(() => expect(document.title).toBe(name));
 
+describe("the head in the Group mode", () => {
+    test.each([grouped("new"), grouped(LOCATION)])("%s names the Company", async (path) => {
+        await open(path);
+        await screen.findByText("PT Contoh Dua");
+        expect(companyOptionsFn).toHaveBeenCalledWith(
+            expect.objectContaining({ data: { context: { kind: "group" }, ids: [OTHER_COMPANY] } }),
+        );
+    });
+
+    test.each([own("new"), own(LOCATION)])("%s reads no Company option in the Company mode", async (path) => {
+        await open(path);
+        await screen.findByRole("heading", { level: 1 });
+        expect(screen.queryByText("PT Contoh Dua")).toBeNull();
+        expect(companyOptionsFn).not.toHaveBeenCalled();
+    });
+});
+
 describe("the route of a new Location", () => {
     test.each([own("new"), grouped("new")])("%s opens the empty form with the map, and names the tab", async (path) => {
         await open(path);
