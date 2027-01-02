@@ -30,7 +30,9 @@ describe("SearchChoice as a form field", () => {
         const user = userEvent.setup();
         await user.tab();
         await user.keyboard(key);
-        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Cari wilayah" })));
+        await waitFor(() =>
+            expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Cari wilayah" })),
+        );
         expect(onBlur).not.toHaveBeenCalled();
     });
 
