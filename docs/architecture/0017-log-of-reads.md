@@ -1,7 +1,7 @@
 # 0017 Record of who read specific personal data
 
-Status: Proposed 2026-12-31. The owner decides. Blocks the first operation that shows a salary, a bank account, an identity
-number, or health data.
+Status: Accepted 2027-01-02 (owner) for identity number, tax number, and bank account: option B. Salary and health data stay proposed. Questions 2 and 3
+are open and block the first deploy.
 
 ## Context
 

@@ -1,6 +1,7 @@
 # Employee
 
 Status: planned
+Design: [ui.md](ui.md), [api.md](api.md), [data.md](data.md), [flow.md](flow.md), [ADR 0031](../../architecture/0031-employment-and-dated-roles.md)
 Apps: hr-web · Modes in hr-web: company, and group (setup: import, add, and transfer for several Companies)
 
 ## Purpose
@@ -51,26 +52,27 @@ Schedules, attendance, leave, and payroll build on it.
 
 1. The identity data brings encryption, a key, and a log of reads into the first version. A lost key is lost data.
 2. The Jabatan moves from the Account to the Employee. This changes a built module and the rights check of each request.
-3. A first bank account needs no approval (owner). So one HR person can add a false Employee with an own bank account. The audit log
-   shows it, but nothing stops it. Payroll must compare bank accounts before the first payment.
+3. A first bank account needs no approval (owner). So one HR person can add a false Employee with a new bank account. BR34 refuses an account that a
+   colleague already has. Against the rest helps only the audit log, and a check by payroll before the first payment.
 4. Two Companies are never compared (product invariant 3). So the same NIK can be active in PT A and PT B without a warning.
 5. An outsourced worker is no Employee of the Company by law. The record needs a clear mark, or reports count the person wrongly.
 
 ## Actors and permissions
 
-The keys are a proposal; `feature-design` fixes them with `rbac`.
+The matrix with each key is in [ui.md](ui.md#permission-matrix). Each action key needs `employee:read` or `employee_setup:read`; `employee:bank_propose` also
+needs `employee:identity`.
 
-| Actor | App | Mode | Can | Permission key | Row scope (S05) | Status |
-|---|---|---|---|---|---|---|
-| Company HR | hr-web | company | Read name, number, Jabatan, Location, employment | `employee:read` | the active Company | planned |
-| Company HR | hr-web | company | Add, import, change, transfer inside the Company, end, take back | `employee:write` | the active Company | planned |
-| Company HR | hr-web | company | Read the personal data | `employee:personal` | the active Company | planned |
-| Company HR | hr-web | company | Open a full NIK, passport, NPWP, or bank account | `employee:identity` | the active Company | planned |
-| Company HR | hr-web | company | Propose a change of a bank account | `employee:bank_propose` | the active Company | planned |
-| Any Jabatan with the right | hr-web | company | Approve or reject that change | `employee:bank_approve` | the active Company | planned |
-| Company HR | hr-web | company | Download and print the list, without personal data and numbers | `employee:export` | the active Company | planned |
-| Group admin | hr-web | group: setup of several Companies | Import, add, and move a person to another Company | `employee_setup:write` | each Company | planned |
-| Employee without a right | employee-web | own rows | Sign in | session only | own rows | implemented in `auth` |
+| Actor | App | Mode | Can | Permission key | References (S27) | Row scope (S05) | Status |
+|---|---|---|---|---|---|---|---|
+| Company HR | hr-web | company | Read, add, and change Employees and their dated work data | `employee:read`, `employee:write` | company role, location, bank | the active Company | planned |
+| Company HR | hr-web | company | End an employment, take a person back | `employee:end` | company role, location | the active Company | planned |
+| Company HR | hr-web | company | Read and change personal data; see and open numbers | `employee:personal`; `employee:identity` | – | the active Company | planned |
+| Company HR | hr-web | company | Propose a bank account; import; download and print | `employee:bank_propose`; `employee:import`; `employee:export` | bank | the active Company | planned |
+| Any Jabatan with the right | hr-web | company | Decide on a bank account | `employee:bank_approve` | – | the active Company | planned |
+| Company HR | hr-web | company | Access link and sessions of an Employee | `account:access`, which exists | – | the active Company | planned |
+| Group admin | hr-web | group: prepares the people of several Companies | Read the work data, add, import | `employee_setup:read`, `:write`, `:import` | company, company role, location, bank | each Company | planned |
+| Group admin | hr-web | group: the only place that sees two Companies | Move a person; give access in another Company | `employee_setup:transfer`; `employee_setup:assign` | company, company role, location | each Company | planned |
+| Employee without a right | employee-web | own rows | Sign in | session only | – | own rows | implemented in `auth` |
 
 ## Personal data
 
@@ -137,7 +139,7 @@ with a start date, and the system warns only.
 | BR23 | The end of an employment has a last day and a reason from a fixed list, also in the future. Both apps close after that day; "Tutup sekarang" closes them at once | service | planned |
 | BR24 | A person who comes back to the same Company gets a new employment period on the same record with the same number. Periods never overlap | DB constraint, service | planned |
 | BR25 | A move to another Company is done in the Group mode. The period in the old Company ends on the day before, the new Company gets a new record with a new number, and the Account goes along | service | planned |
-| BR26 | An import only adds Employees. A preview shows each error by row, and a file with an error saves nothing | service | planned |
+| BR26 | An import only adds Employees. A preview shows each error by row, and the import cannot start while one row is wrong. A row whose number and identity number belong to the same stored Employee is skipped | service | planned |
 | BR27 | The Group mode shows no contract, no personal data, and no number of an Employee after the save | service | planned |
 | BR28 | In the Company mode the menu "Karyawan" replaces "Pengguna". The "Pengguna" of the Group mode lists the holders of a Group role | hr-web, service | planned |
 | BR29 | The religion gives the holiday for the THR. Payroll calculates the THR | service | planned |
@@ -145,6 +147,7 @@ with a start date, and the system warns only.
 | BR31 | 10 years after the end of the last period, a job erases every personal value except the name and the number. The period is a setting | job | planned |
 | BR32 | The list marks an Employee whose personal data is not complete | service | planned |
 | BR33 | An Employee is never deleted. A person who never started ends with the reason "Batal masuk" | DB grant, service | planned |
+| BR34 | A bank account belongs to at most one Employee of a Company, people who left and open proposals included | DB constraint, service | planned |
 
 ## Acceptance criteria
 
@@ -180,7 +183,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | AC25 | BR23 | Given the last day 2027-01-31, then Budi signs in on that day, and on 2027-02-01 his session and a new sign-in are refused; with "Tutup sekarang" the next request is refused | company | HTTP test |
 | AC26 | BR24 | Given Budi left on 2027-01-31, when Sari takes him back from 2027-06-01, then the number is the same and two periods exist; from 2027-01-15 it is refused | company | HTTP test |
 | AC27 | BR25 | Given Rina moves Budi to PT B from 2027-03-01, then PT A ends on 2027-02-28, PT B has a new number, and the same sign-in opens PT B on 2027-03-01; Sari gets 403 for a move | group | HTTP test |
-| AC28 | BR26 | Given a file with 10 rows and a bad NIK in row 4, then the preview names row 4 and nothing is saved; after the fix 10 Employees exist | both | HTTP test, UAT |
+| AC28 | BR26 | Given a file with 10 rows and a bad NIK in row 4, then the preview names row 4, a start is refused, and nothing is saved; after the fix 10 Employees exist; the same file again skips 10 and adds nobody | both | HTTP test, UAT |
 | AC29 | BR27 | Given Rina added an Employee, when she reads the person in the Group mode, then the answer holds no NIK, bank account, or contract, also not masked | group | HTTP test |
 | AC30 | BR28 | Given Sari, then her menu shows "Karyawan" and no "Pengguna"; given Rina, then "Pengguna" lists Group role holders only | both | UI test, UAT |
 | AC31 | BR29 | Given the religion Islam, then the holiday is Idulfitri; Kristen and Katolik give Natal | company | service test |
@@ -188,6 +191,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | AC33 | BR31 | Given Budi left on 2027-01-31 and did not come back, when the job runs on 2037-01-31, then nothing changes; on 2037-02-01 his NIK, bank account, and address are gone, and name and number stay | - | job test |
 | AC34 | BR32 | Given an Employee without a bank account, then the list marks the person as not complete; an Outsourcing person without one is not marked | company | HTTP test |
 | AC35 | BR33 | Given any Employee, when the role of the app deletes the row, then the database refuses it | - | DB test |
+| AC36 | BR34 | Given Budi's bank account in PT A, when Sari adds or proposes it for another Employee of PT A, then it is refused with his number; PT B can use it | company | HTTP test |
 
 ## Abuse cases
 
@@ -205,6 +209,22 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | AB10 | Repeat | The same import is sent twice | The second one adds nobody | S11 | planned |
 | AB11 | Take over by a move | Rina moves herself, or a person with more rights than she may give | 403 | S14, BR19 | planned |
 
+## SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| D10, FD04 | The list is `paged` | user |
+| D11 | Employees never; numbers and personal data hard, by a job after 10 years | user, BR31 |
+| D18, D19 | Each dated row stores its days and its instants, with the zone of the main Location | ADR 0031 |
+| S05 | The own record is read only for Jabatan, numbers, and bank account | BR10, BR19 |
+| S11 | No `Idempotency-Key` for an add, a proposal, or a decision | the unique number, the identity number, the one open proposal, and the status refuse a repeat. Nothing is paid or sent |
+| S14 | An end, a change of a number, a proposal, a rejection, and an access in another Company need a reason | sensitive actions |
+| S29 | The numbers have their own operations and key, and each opening is in the audit log | ADR 0016, ADR 0017 |
+| S27 | `employee:bank_approve` opens the new number of a proposal without `employee:identity` | one key finishes the task |
+| J02 | A start on a date is no job; the close of an Account and the change of a binding are | ADR 0031 |
+| H06 | Breaking: the Company mode of `/hr/accounts` and three keys go away | user, BR28; `hr-web` is the only caller |
+| DS-F04 | Create is a page, a dated change is a sheet | the number of fields |
+
 ## Coverage
 
 | # | Category | Status | Source |
@@ -212,7 +232,7 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 | CV1 | Problem and outcome | Clear | user; Problem and impact |
 | CV2 | Actors, app, Company scope | Clear | user; ADR 0008 |
 | CV3 | Scope and non-goals | Clear | user |
-| CV4 | Rules and examples | Clear | BR1 to BR33, AC1 to AC35 |
+| CV4 | Rules and examples | Clear | BR1 to BR34, AC1 to AC36 |
 | CV5 | Data, lifecycle, delete strategy | Clear | BR24, BR31, BR33 |
 | CV6 | States and transitions | Clear | BR11, BR23, BR24 |
 | CV7 | UX flow and list mode | Clear | The list is `paged` (user) |
@@ -257,11 +277,21 @@ Tono works in Finance of PT A. All dates use the zone of the main Location.
 - Q: how does the list load → A: numbered pages (user)
 - ASSUMPTION: filling an empty bank account after the creation is a change, so it needs an approval → the owner named only creation and import as free
 - ASSUMPTION: an Outsourcing person has no bank account, NPWP, or PTKP here → the vendor pays
-- ASSUMPTION: an import saves all rows or none → a half file is hard to repeat
+- Q: what happens with the right rows of a file with a wrong one → A: the import cannot start until every row is right (user). Other imports of the product store the right
+  rows; here a person who is left out could not sign in or clock in
+- Q: what is a row of an Employee who exists → A: skipped, not wrong (user)
+- Q: how is the page of an Employee built → A: one page with five tabs (user)
+- Q: two Employees with one bank account → A: refused (user). It adds BR34 and AC36
+- Q: how many Employees has the largest Company → A: 500 to 2 000 (user). One import takes at most 2 000 rows per Company
 - ASSUMPTION: an import takes the Jabatan and the Location of today, not the old history → nobody asked for it
 - ASSUMPTION: a move copies the personal data, the NIK, and the bank account to the new Company → the same person keeps them
 - ASSUMPTION: the NIK has 16 digits → [Likely], no official text read
 - ASSUMPTION: the key of the encryption comes from the environment. Who keeps it and its copy stays open, and blocks the first deploy (ADR 0016)
+- ASSUMPTION: the employment goes on when a contract ends without an action. The list warns from 30 days before → an automatic end would lock out a person by mistake
+- ASSUMPTION: before the first day a person can set the password, but not open the employee app → the employment has not started
+- ASSUMPTION: a person who comes back needs a new access link → the old password ended with the Account
+- ASSUMPTION: the log of readings has a limit of 30 openings per hour and person → no source, a proposal
+- ASSUMPTION: the age of a record for BR34 does not matter: also the bank account of a person who left stays taken → it is the sign of a false record
 - ASSUMPTION: no screen for the log of readings yet → the question of ADR 0017 who may read it stays open
 
 ## Open questions

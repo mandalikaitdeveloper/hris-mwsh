@@ -22,8 +22,8 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0013](0013-merge-without-remote.md) | Merging without a remote |
 | [0014](0014-business-time.md) | Proposed: business time and the source of the time zone |
 | [0015](0015-company-of-an-employee-session.md) | How a sign-in finds the Company of an Employee |
-| [0016](0016-sensitive-columns.md) | Proposed: storage of specific personal data |
-| [0017](0017-log-of-reads.md) | Proposed: record of who read specific personal data |
+| [0016](0016-sensitive-columns.md) | Storage of specific personal data: accepted for identity numbers and bank accounts |
+| [0017](0017-log-of-reads.md) | Record of who read specific personal data: accepted for identity numbers and bank accounts |
 | [0018](0018-observability.md) | Proposed: metrics, traces, and their tool |
 | [0019](0019-session-end-with-an-open-form.md) | Session end while a form has changes |
 | [0020](0020-client-errors-and-web-vitals.md) | Errors and speed as the browser sees them |
@@ -35,3 +35,4 @@ Each record has these parts: Status, Context, Decision, Consequences, Revisit wh
 | [0026](0026-release-branches.md) | The branches `dev`, `staging`, and `main`, and the release |
 | [0027](0027-ci.md) | CI on GitHub and the weekly audit |
 | [0028](0028-numbered-lists-and-reports.md) | Lists with a total and page numbers, CSV and print |
+| [0031](0031-employment-and-dated-roles.md) | Proposed: employment, the dated Jabatan, and the move between Companies |

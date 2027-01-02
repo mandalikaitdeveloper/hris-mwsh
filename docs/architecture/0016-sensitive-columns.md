@@ -1,7 +1,7 @@
 # 0016 Storage of specific personal data
 
-Status: Proposed 2026-12-31. The owner decides per class of data. Blocks the first column with an identity number, a bank account,
-or a salary.
+Status: Accepted 2027-01-02 (owner) for identity number, tax number, and bank account: option B. The salary stays proposed. Questions 2 and 3 are
+open and block the first deploy.
 
 ## Context
 
