@@ -127,6 +127,7 @@ export function mockApi(options: Options = {}) {
                     active_companies: 1,
                     without_structure: [{ id: COMPANY, name: "PT Contoh Satu" }],
                     without_people: [],
+                    without_locations: [{ id: COMPANY, name: "PT Contoh Satu" }],
                 });
             case "GET /hr/group/profile":
                 return reply<Schemas["GroupProfileDTO"]>({ name: null, version: 0 });
