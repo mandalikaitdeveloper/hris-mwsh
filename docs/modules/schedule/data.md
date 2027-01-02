@@ -39,7 +39,7 @@ Example: PT A · "Shift Outlet" with Pagi 10.00 to 18.00 and Siang 14.00 to 22.0
 | `schedule_proposal_days` | The pairs of a proposal with old version and new value | company | PK proposal, person, day; the partial unique rule above | the unique one |
 | `location_opening_hours` | Opening hours per weekday | company | PK `(company_id, location_id, weekday)` | – |
 | `schedule_settings` | Rest between shifts | company | PK `company_id`; 11 hours at first | – |
-| `holidays` | The list of the Group: date, name, kind, active, source, key and date of the source, `edited_at` | group | `holidays_date_uq`: one active per date and kind; `holidays_source_uq`: one per source and key | `(year)` by the unique one |
+| `holidays` | The list of the Group: date, name, kind, active, source, key and date of the source, `edited_at` | group | `holidays_date_uq`: one active per date, kind, and key; `holidays_source_uq`: one per source and key | `(year)` by the unique one |
 | `holiday_changes` | A moved or missing day that waits | group | `holiday_changes_open_uq`: one open per holiday | – |
 | `holiday_syncs` | One run: source, start, end, outcome, counts | group | one running per source (partial unique) | `(source, started_at)` |
 | `company_holidays` | The decision of a Company for a day of the Group, or an own day | company | `company_holidays_holiday_uq`: one decision per holiday; `company_holidays_date_uq`: one day off per date | the unique ones |

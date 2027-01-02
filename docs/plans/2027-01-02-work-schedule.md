@@ -61,6 +61,12 @@ Notes:
 - N10, `check:refs`: the folders that do not exist yet go into `scripts/planned-paths.json` with the approval, because the plan gate closes `scripts/` before it.
 - N11, `Verification`: "tests of X" means the commands of note N14 in the plan of the Employee record: `go -C apps/api test` with the folder of the module, platform package, or command, `bunx vitest run` with the folder of
   the feature in its app.
+- N13, findings of T1 and T2 (2027-01-02):
+  - T4 lets `permission_test.go` accept the levels of `schedule:read_location` and `schedule:write_location`.
+  - T7: two holidays can share a date, so the unique rule counts per date, kind, and key; `data.md` follows it. The button answers 503 before it makes a job when a source is off. A calendar day that is "belum pasti" can show an old
+    date as cuti bersama after Nager.Date moved it, so a changed day always waits for the confirmation.
+  - `holidayfeed/call.go` repeats the address check of `platform/geocode`. After the merge of the Locations, T7 moves it into one shared package, and both use it.
+  - T23 also updates `rules.md`, `rules/api.md`, and `rules/security.md` of `backend-dev-flow`, which describe one key only.
 - N12, the source of cuti bersama: the owner reads the terms of the public calendar before the first deploy. Without the setting the source is off, and HR enters these days by hand.
 
 ## Proof of each rule
@@ -144,6 +150,8 @@ Format and writer: `docs/ai-development-flow.md` §7.
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 49ad73d → ab77ae0 | Orca worker, three slices, then deltas | r1–r3 APPROVED ab77ae0 | `docs/reviews/2027-01-02-work-schedule-design-r1.md`, `docs/reviews/2027-01-02-work-schedule-design-r2.md`, `docs/reviews/2027-01-02-work-schedule-design-r3.md` |
 | review-PLAN | – | codex:gpt-6-luna | 3e6d4f3 → 08ccd62 | Orca worker, delta of round 2 | r1–r2 APPROVED 08ccd62 | `docs/reviews/2027-01-02-work-schedule-plan-r1.md`, `docs/reviews/2027-01-02-work-schedule-plan-r2.md` |
+| task | T1 | claude:opus | 9e0b37f → 5b4016b | tests of `holidayfeed` and `app` with -race | 0 | 18 and 8 days for 2027; 31 broken guards red; the orchestrator ran the tests again |
+| task | T2 | claude:opus | 9e0b37f → 2957200 | tests of `actor`, `permission`, `app`, `api-client`, `web-core`, and the rule scan | 0 | no diff of `openapi.json`; merged, tests run again |
 
 ## Record
 

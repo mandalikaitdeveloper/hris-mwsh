@@ -2,7 +2,6 @@
   "paths": [
     "apps/api/internal/modules/location",
     "apps/api/internal/modules/schedule",
-    "apps/api/internal/platform/holidayfeed",
     "apps/api/internal/platform/imports",
     "apps/employee-web/src/features/schedule",
     "apps/hr-web/src/app/(app)/c/$companyId/holidays",
