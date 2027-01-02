@@ -86,7 +86,7 @@ stores a copy of the answer in its own record.
 | Jam Kerja per Company, and shared ones | 100 each | proposal |
 | Shifts per Jam Kerja | 30 | proposal |
 | People in one calendar answer | 300 | proposal; measured with 2 000 Employees in the Company |
-| Pairs in one save; in one copy | 200; 300 people with 28 days | proposal |
+| Pairs in one save; in one copy | 100 (H09); 300 people with 28 days | proposal |
 | `schedule_days` per year | about 365 per person with shifts: 730 000 for 2 000 people | estimate (D21) |
 
 ## Normalization

@@ -15,12 +15,12 @@ sequenceDiagram
     S->>E: employment, Jabatan, and Locations of these people and days
     S->>S: right for each pair, lock the people, compare the versions
     S->>S: begun day of the actor becomes a proposal
-    S->>S: overlap check, write days, history, audit
+    S->>S: overlap check per pair, write the pairs that pass, history, audit
     S->>S: tell each listener the changed days
-    S-->>D: days, proposals, warnings
+    S-->>D: one result per pair, warnings
 ```
 
-- All steps are one transaction. Warnings are computed after the write and never stop it.
+- All steps are one transaction. A pair that a rule refuses is left out with its reason, and the others are stored (H09). A failed listener or a technical error stores nothing. Warnings are computed after the write and never stop it.
 - A listener is a function that `internal/app` passes to this module (A06). None exists now. Attendance becomes the first one and calculates the changed days again in the same transaction (BR18).
   Payroll later passes a second function that says whether a day is closed (BR20).
 

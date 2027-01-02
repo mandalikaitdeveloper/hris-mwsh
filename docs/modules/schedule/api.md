@@ -10,7 +10,7 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 |---|---|---|---|---|---|
 | GET | `/hr/schedule/calendar` | One Location and week: rows, people, warnings | read | 200 | – |
 | GET | `/hr/schedule/days/{employee_id}/{date}` | One answer with its level | read | 200 | – |
-| PUT | `/hr/schedule/days` | Set 1 to 200 pairs of person and day | write | 200 | 409 |
+| PUT | `/hr/schedule/days` | Set 1 to 100 pairs of person and day; one result per pair (H09) | write | 200 | – |
 | POST | `/hr/schedule/swaps` | Swap two people | write | 200 | 409 |
 | POST | `/hr/schedule/copies/preview`, `/hr/schedule/copies` | Copy weeks | write | 200 | 409 |
 | GET | `/hr/schedule/people/{employee_id}` | One month | read | 200 | – |
@@ -72,7 +72,9 @@ Status of every operation: planned. After the contract lock, `apps/api/openapi.j
 
 ## Request rules
 
-- `PUT /hr/schedule/days` is all or nothing. Each pair has the `version` that was read, or none for an empty day. A wrong pair is 409 or 422 with its index.
+- `PUT /hr/schedule/days` answers 200 with one result per pair, in the sent order: `saved`, `proposed`, or `refused` with an error code of this file (H09). A refused pair does not stop the others. A technical error stores nothing.
+  Each pair has the `version` that was read, or none for an empty day. Two equal pairs in one request are 422.
+- A swap and a copy are one action, so each is all or nothing.
 - `reason` is required as soon as one day of the request has begun in the zone of its Location.
 - A pair of the actor with a begun day becomes a proposal, also in a swap. A swap with the actor and a begun day is one proposal for both people.
 - The answer of a save holds `warnings` with a code, the days, and the article. A warning never stops a save.

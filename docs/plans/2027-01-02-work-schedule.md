@@ -74,7 +74,7 @@ The names are binding: the security gate looks for them.
 | BR7, BR8, BR33, AC7, AC8, AC32 | `TestTheToleranceHasItsBounds`, `TestTheExampleOfTheOfficeWarnsAndSaves` | T4 |
 | BR9, AC9 | `TestAChangeStartsAfterToday` | T4 |
 | BR10, BR11, BR12, AC10, AC11, AC12 | `TestTheFirstLevelWithAValueWins`, `TestTheNearestDivisionUpwardCounts`, `TestALaterJabatanBringsItsHours` | T6 |
-| BR13, AC13, AB4 | `TestADayHoldsOneValue`, `TestParallelSavesLeaveOneValue` | T8 |
+| BR13, AC13, AB4, H09 | `TestADayHoldsOneValue`, `TestParallelSavesLeaveOneValue`, `TestARefusedDayDoesNotStopTheOthers`, `TestMoreThan100DaysAreRefused` | T8 |
 | BR14, AC14 | `TestTheAnswerNamesItsReasonAndLevel` | T6 |
 | BR15, AC15 | `TestASaveShowsInTheOwnScheduleAtOnce` | T11 |
 | BR16, BR17, AC16 | `TestANightShiftBelongsToItsStartInTheZoneOfTheLocation` | T6 |

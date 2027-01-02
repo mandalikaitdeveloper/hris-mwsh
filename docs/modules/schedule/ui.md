@@ -67,7 +67,7 @@ Belum ada jadwal | - | Ani | - | - | - | - | -
 | Cell | names with a mark for WFA, a reason of a day off, an open proposal, and a warning | opens the sheet of the day | read | AC15, AC33 |
 | Name | – | menu: "Ubah Hari Ini", "Lihat Satu Bulan" | read | – |
 | Empty cell | – | adds people to this shift and day | write | AC13 |
-| Selection | several names, or several days of one row | "Ubah yang Dipilih", at most 200 days at once | write | AC13 |
+| Selection | several names, or several days of one row | "Ubah yang Dipilih", at most 100 days at once | write | AC13 |
 | Line of warnings | opening hours without a person, short rest, a week above the limit | opens the cell | read | AC8, AC29, AC33 |
 
 Keyboard (DS-A02): the calendar is one Tab stop with the role `grid`. The arrow keys move between cells, Home and End go to the first and the last day, and Page Up and Page Down change the
@@ -90,6 +90,7 @@ Batal @muted | Simpan @primary
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
 |---|---|---|---|---|
+| Result of several days | the count of saved and of refused days, each refused one with its reason; only these stay selected (DS-M11) | the answer of the save | write | AC13 |
 | Now | the answer, the level that gave it, and the last changes | `GET …/days/{employee_id}/{date}` | read | AC10, AC14 |
 | Form | `value`, `shift_id` or hours, `place`, `reason`, `version` | `PUT …/days` with a list of people and days | write | AC13, AC15, AC17, AC29 |
 | Ikut Jam Kerja | – | the same with the value `default`: removes the value of the calendar | write | – |
@@ -212,6 +213,7 @@ The start page is the way to each menu. Each page has "Kembali" to it. Without a
 | No schedule | "Shift belum diatur.", "Belum mulai bekerja.", "Sudah keluar.", "Jam Kerja belum ditentukan." | answer |
 | Begun day | "Hari ini sudah mulai. Tulis alasannya." ; own: "Perubahan ini menunggu persetujuan HR atau atasan." | sheet |
 | Warnings | "Belum ada petugas pukul 18.00-22.00." ; "Jarak ke shift sebelumnya hanya 6 jam." ; "Total 45 jam 45 menit minggu ini. Batas UU 27/2026 Pasal 115 adalah 40 jam." ; "Tidak ada hari libur dalam minggu ini." ; "Istirahat kurang dari 30 menit setelah 4 jam kerja." | BR8, BR30, BR34 |
+| Several days | "8 hari disimpan, 2 ditolak." · "Budi, 15/01/2027: bertabrakan dengan shift Malam tanggal 14/01/2027." | a part was refused |
 | Swap | "Tukar Shift" · "Budi: Pagi menjadi Siang. Tono: Siang menjadi Pagi." | sheet |
 | Copy | "8 hari ditambah, 2 diganti, 1 dihapus, 0 dilewati." ; "Hari yang sudah mulai tidak berubah." | preview |
 | Ways | "Jam Tetap" · "Jam yang sama setiap minggu."; "Shift" · "Jam dipilih di kalender."; "Bebas" · "Hanya target jam per hari." | form |
