@@ -155,10 +155,32 @@ func TestAHeaderThatLooksLikeABitmapIsText(t *testing.T) {
 
 func TestALineAtTheLimitIsRead(t *testing.T) {
 	name := strings.Repeat("x", csvfile.MaxLineBytes-len("A;"))
-	rows, _, err := readAll(t, "Kode;Nama\r\nA;"+name+"\r\n")
-	require.NoError(t, err)
-	require.Len(t, rows, 1)
-	require.Equal(t, name, rows[0].Cells[1])
+	for _, end := range []string{"\n", "\r\n", ""} {
+		rows, _, err := readAll(t, "Kode;Nama\r\nA;"+name+end)
+		require.NoError(t, err, "%q", end)
+		require.Len(t, rows, 1, "%q", end)
+		require.Equal(t, name, rows[0].Cells[1], "%q", end)
+	}
+}
+
+// Only the line break does not count: LF, or CR LF. Each other CR is a byte of the line.
+func TestALineOverTheLimitIsRefused(t *testing.T) {
+	full := "A;" + strings.Repeat("x", csvfile.MaxLineBytes-len("A;"))
+	carriageReturns := strings.Repeat("\r", 100<<10)
+	for name, line := range map[string]string{
+		"one byte more, LF":         full + "x\n",
+		"one byte more, CR LF":      full + "x\r\n",
+		"one byte more, no break":   full + "x",
+		"the limit and CR CR LF":    full + "\r\r\n",
+		"100 KB of CR and LF":       carriageReturns + "\n",
+		"100 KB of CR and no break": carriageReturns,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := readAll(t, "Kode;Nama\n"+line)
+			require.Error(t, err)
+			require.Equal(t, csvfile.Error{Kind: csvfile.LongLine, Line: 2}, refusal(t, err))
+		})
+	}
 }
 
 // A caller counts the rows and stops: a broken row after its limit is never read.

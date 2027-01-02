@@ -48,7 +48,10 @@ func inspect(raw []byte) error {
 	number := 0
 	for line := range bytes.Lines(raw) {
 		number++
-		line = bytes.TrimRight(line, "\r\n")
+		// Only one line break does not count: LF or CR LF. A CR at another place is a byte of the line.
+		if cut, ended := bytes.CutSuffix(line, []byte("\n")); ended {
+			line = bytes.TrimSuffix(cut, []byte("\r"))
+		}
 		if len(line) > MaxLineBytes {
 			return &Error{Kind: LongLine, Line: number}
 		}
