@@ -50,6 +50,23 @@ FROM (
     LEFT JOIN villages v ON v.code = found.village_code
 ORDER BY lower(found.own_name) ^@ lower(@first_word::text) DESC, found.level, found.own_name, found.code;
 
+-- name: FindRegionsByNames :many
+-- The districts that one of the keys names, in a regency that one of them names, with each village of the district that
+-- a key names. A key is a name without capitals and signs, with and without each leading word. So this finds more than
+-- the names, and chooseRegion compares them exactly (location BR30). The names of the villages are compared in one scan
+-- of the table: sqlc cannot type a join that reads them by district.
+SELECT p.code AS province_code, p.name AS province_name, r.code AS regency_code, r.name AS regency_name,
+    d.code AS district_code, d.name AS district_name, v.code AS village_code, v.name AS village_name, v.postal_code,
+    p.time_zone
+FROM regencies r
+    JOIN provinces p ON p.code = r.province_code
+    JOIN districts d ON d.regency_code = r.code
+    LEFT JOIN villages v ON v.district_code = d.code
+        AND regexp_replace(lower(v.name), '[^[:alnum:]]', '', 'g') = ANY (@keys::text[])
+WHERE regexp_replace(lower(r.name), '[^[:alnum:]]', '', 'g') = ANY (@keys::text[])
+    AND regexp_replace(lower(d.name), '[^[:alnum:]]', '', 'g') = ANY (@keys::text[])
+ORDER BY d.code, v.code;
+
 -- name: CountActiveLocations :one
 SELECT count(*) FROM locations WHERE company_id = @company_id AND status = 'active';
 

@@ -78,6 +78,68 @@ func (q *Queries) DeleteLocation(ctx context.Context, arg DeleteLocationParams) 
 	return result.RowsAffected(), nil
 }
 
+const findRegionsByNames = `-- name: FindRegionsByNames :many
+SELECT p.code AS province_code, p.name AS province_name, r.code AS regency_code, r.name AS regency_name,
+    d.code AS district_code, d.name AS district_name, v.code AS village_code, v.name AS village_name, v.postal_code,
+    p.time_zone
+FROM regencies r
+    JOIN provinces p ON p.code = r.province_code
+    JOIN districts d ON d.regency_code = r.code
+    LEFT JOIN villages v ON v.district_code = d.code
+        AND regexp_replace(lower(v.name), '[^[:alnum:]]', '', 'g') = ANY ($1::text[])
+WHERE regexp_replace(lower(r.name), '[^[:alnum:]]', '', 'g') = ANY ($1::text[])
+    AND regexp_replace(lower(d.name), '[^[:alnum:]]', '', 'g') = ANY ($1::text[])
+ORDER BY d.code, v.code
+`
+
+type FindRegionsByNamesRow struct {
+	ProvinceCode string
+	ProvinceName string
+	RegencyCode  string
+	RegencyName  string
+	DistrictCode string
+	DistrictName string
+	VillageCode  *string
+	VillageName  *string
+	PostalCode   *string
+	TimeZone     string
+}
+
+// The districts that one of the keys names, in a regency that one of them names, with each village of the district that
+// a key names. A key is a name without capitals and signs, with and without each leading word. So this finds more than
+// the names, and chooseRegion compares them exactly (location BR30). The names of the villages are compared in one scan
+// of the table: sqlc cannot type a join that reads them by district.
+func (q *Queries) FindRegionsByNames(ctx context.Context, keys []string) ([]FindRegionsByNamesRow, error) {
+	rows, err := q.db.Query(ctx, findRegionsByNames, keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindRegionsByNamesRow
+	for rows.Next() {
+		var i FindRegionsByNamesRow
+		if err := rows.Scan(
+			&i.ProvinceCode,
+			&i.ProvinceName,
+			&i.RegencyCode,
+			&i.RegencyName,
+			&i.DistrictCode,
+			&i.DistrictName,
+			&i.VillageCode,
+			&i.VillageName,
+			&i.PostalCode,
+			&i.TimeZone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getLocation = `-- name: GetLocation :one
 
 SELECT l.id, l.code, l.name, l.kind, l.address, l.district_code, d.name AS district_name, r.name AS regency_name,

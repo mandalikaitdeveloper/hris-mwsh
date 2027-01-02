@@ -1,6 +1,7 @@
 // Package location holds the places where the Employees of a Company work (docs/modules/location).
 // Owns: locations. It reads the fixed tables of the regions. Depends on: company. It searches an address through
-// platform/geocode.
+// platform/geocode, which also gives the
+// address of a point.
 package location
 
 import (
@@ -19,9 +20,9 @@ type Deps struct {
 	Companies *company.Service
 	// Zones refuses a point outside Indonesia (BR9). It never chooses the zone of a Location (BR8).
 	Zones *geozone.Finder
-	// Geocoder searches an address. Without its settings it answers that the search is off.
+	// Geocoder searches an address and gives the address of a point. Without its settings it answers that the search is off.
 	Geocoder *geocode.Client
-	// Limiter counts the calls of the search of an address and of a region (S15).
+	// Limiter counts the calls of the searches and of the address of a point (S15).
 	Limiter *ratelimit.Limiter
 }
 
