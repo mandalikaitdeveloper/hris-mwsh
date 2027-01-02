@@ -1,14 +1,17 @@
 import type { RowData } from "@tanstack/react-table";
 import { RotateCw } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useRef } from "react";
 import { cn } from "../cn";
 import { Alert } from "./alert";
 import { Button } from "./button";
-import { columnId } from "./data-table-columns";
+import { columnId, type Columns } from "./data-table-columns";
 import { ListGrid, type ListGridProps, PlainGrid } from "./data-table-grid";
 import { type Pager, PagerBar } from "./data-table-pager";
 import { Toolbar } from "./data-table-toolbar";
 import { Skeleton } from "./skeleton";
+import { arrange, useLayout } from "./table-columns";
+import { ColumnsButton } from "./table-columns-button";
+import { fitsPin } from "./table-columns-pins";
 
 export { columnHelper, type Columns } from "./data-table-columns";
 export type { Selection } from "./data-table-grid";
@@ -18,6 +21,8 @@ export { TableRow as DataTableRow } from "./table";
 /** A list of records: toolbar, header with the sort, rows with the detail, and pager (DS-F07). */
 type ListProps<T extends RowData> = Omit<ListGridProps<T>, "rows"> & {
     form?: "list";
+    /** Names the saved choice of the columns in this browser. Stable and unique. */
+    name: string;
     /** Undefined until the first answer. Keep `rows` and `columns` stable: module scope, `useMemo`, or the query result. */
     rows: T[] | undefined;
     total: number | undefined;
@@ -44,11 +49,24 @@ export function DataTable<T extends RowData>(props: Props<T>) {
 
 function ListTable<T extends RowData>(props: ListProps<T>) {
     const { label, columns, rows, total, selection, onReload, pager, reports, busy = false, error, empty } = props;
-    const shown = columns.map(columnId);
+    const tableRef = useRef<HTMLTableElement>(null);
+    const { fixed, movable, ids } = useMemo(() => splitColumns(columns), [columns]);
+    const { layout, save } = useLayout(props.name, ids);
+    const arranged = useMemo(() => {
+        const byId = new Map(movable.map((column) => [columnId(column), column]));
+        return [...fixed, ...arrange(ids, layout, true).flatMap((id) => byId.get(id) ?? [])];
+    }, [fixed, movable, ids, layout]);
     return (
         <div className="flex min-w-0 flex-col gap-3">
             <Toolbar label={label} total={total} selection={selection} onReload={onReload}>
-                {reports?.(shown)}
+                <ColumnsButton
+                    fixed={fixed.map(named)}
+                    columns={movable.map(named)}
+                    layout={layout}
+                    onChange={save}
+                    fits={(id) => fitsPin(tableRef.current, layout, id)}
+                />
+                {reports?.(arranged.map(columnId))}
             </Toolbar>
             {error && (
                 <Alert>
@@ -63,7 +81,7 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
             {rows && (
                 <div aria-busy={busy} className={cn(busy && "opacity-60")}>
                     {rows.length > 0 ? (
-                        <ListGrid {...props} rows={rows} />
+                        <ListGrid {...props} columns={arranged} rows={rows} tableRef={tableRef} layout={layout} />
                     ) : (
                         <div className="rounded-md border border-border bg-card p-8 text-center text-body">
                             {total ? <PageGone onFirst={() => pager.onPage(1)} /> : empty}
@@ -75,6 +93,18 @@ function ListTable<T extends RowData>(props: ListProps<T>) {
         </div>
     );
 }
+
+/** The identifier and the columns before it stay. The person arranges the others. */
+function splitColumns<T extends RowData>(columns: Columns<T>) {
+    const end = columns.findIndex((column) => column.meta?.identifier) + 1;
+    const movable = columns.slice(end);
+    return { fixed: columns.slice(0, end), movable, ids: movable.map(columnId) };
+}
+
+const named = <T extends RowData>(column: Columns<T>[number]) => ({
+    id: columnId(column),
+    name: typeof column.header === "string" ? column.header : columnId(column),
+});
 
 /** The address asks for a page after the last one, for example after a delete. */
 function PageGone({ onFirst }: { onFirst: () => void }) {

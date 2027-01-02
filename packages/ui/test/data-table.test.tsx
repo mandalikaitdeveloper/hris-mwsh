@@ -19,6 +19,7 @@ const getRowId = (row: Row) => row.id;
 const nameOf = (row: Row) => row.name;
 
 const list = () => ({
+    name: "perusahaan",
     label: "Perusahaan",
     columns,
     rows: rows as Row[] | undefined,

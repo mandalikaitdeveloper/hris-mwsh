@@ -1,11 +1,13 @@
 import { type RowData, useTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from "lucide-react";
-import type { ComponentType, ReactElement, ReactNode } from "react";
+import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { cn, focusRing } from "../cn";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
-import { type ColumnMeta, type Columns, features } from "./data-table-columns";
+import { columnId, type ColumnMeta, type Columns, features } from "./data-table-columns";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
+import { type Layout, sideOf } from "./table-columns";
+import { usePinOffsets } from "./table-columns-pins";
 import { Tooltip } from "./tooltip";
 
 /** How a row opens: a link for a record with a page, an action for a sheet. */
@@ -75,6 +77,8 @@ export type ListGridProps<T extends RowData> = Omit<PlainProps<T>, "Row"> & {
     selection?: Selection;
 };
 
+type GridProps<T extends RowData> = ListGridProps<T> & { tableRef: RefObject<HTMLTableElement | null>; layout: Layout };
+
 // Separate borders: a collapsed border does not move with a fixed cell. Each background is opaque, so nothing shows
 // through a fixed cell.
 const cellBorder = "border-b [tbody>tr:last-child>&]:border-b-0";
@@ -84,11 +88,16 @@ const rowLook = "group/row border-0 [tbody>&]:hover:bg-background data-[selected
 const boxCell = "left-0 w-12 min-w-12 px-3";
 const detailCell = "right-0 w-20 border-l text-center";
 
-export function ListGrid<T extends RowData>(props: ListGridProps<T>) {
-    const { label, columns, rows, getRowId, nameOf, sort, onSort, detail, selection } = props;
+export function ListGrid<T extends RowData>(props: GridProps<T>) {
+    const { label, columns, rows, getRowId, nameOf, sort, onSort, detail, selection, layout, tableRef } = props;
     const table = useTable({ features, columns, data: rows, getRowId });
     const selected = new Set(selection?.ids);
-    const place = (meta?: ColumnMeta) => meta?.identifier && (selection ? "left-12" : "left-0");
+    const offsets = usePinOffsets(tableRef, layout, columns.map(columnId));
+    const place = (id: string, meta?: ColumnMeta) => {
+        if (meta?.identifier) return { className: selection ? "left-12" : "left-0" };
+        const offset = offsets[id];
+        return offset === undefined ? undefined : { style: { [sideOf(layout, id) ?? "left"]: offset } };
+    };
     const toggle = (ids: string[], on: boolean) => {
         const next = new Set(selected);
         for (const id of ids) {
@@ -100,12 +109,12 @@ export function ListGrid<T extends RowData>(props: ListGridProps<T>) {
     const pageIds = rows.map(getRowId);
     const onPage = pageIds.filter((id) => selected.has(id)).length;
     return (
-        <Table label={label} className="border-separate border-spacing-0">
+        <Table ref={tableRef} label={label} className="border-separate border-spacing-0">
             <TableHeader>
                 {table.getHeaderGroups().map((group) => (
                     <TableRow key={group.id} className="border-0">
                         {selection && (
-                            <TableHead className={cn(fixedHead, boxCell)}>
+                            <TableHead data-column="" data-fixed="left" className={cn(fixedHead, boxCell)}>
                                 <Checkbox
                                     aria-label="Pilih semua di halaman ini"
                                     checked={onPage > 0 && (onPage === pageIds.length || "indeterminate")}
@@ -115,12 +124,19 @@ export function ListGrid<T extends RowData>(props: ListGridProps<T>) {
                         )}
                         {group.headers.map((header) => {
                             const meta = header.column.columnDef.meta;
-                            const fixed = place(meta);
+                            const fixed = place(header.column.id, meta);
                             return (
                                 <TableHead
                                     key={header.id}
+                                    data-column={header.column.id}
+                                    data-fixed={meta?.identifier && "left"}
+                                    style={fixed?.style}
                                     aria-sort={meta?.sortable ? orderOf(sort, header.column.id) : undefined}
-                                    className={cn("z-20 whitespace-nowrap", align(meta), fixed && [fixedHead, fixed])}
+                                    className={cn(
+                                        "z-20 whitespace-nowrap",
+                                        align(meta),
+                                        fixed && [fixedHead, fixed.className],
+                                    )}
                                 >
                                     {meta?.sortable ? (
                                         <SortButton id={header.column.id} sort={sort} onSort={onSort}>
@@ -132,7 +148,9 @@ export function ListGrid<T extends RowData>(props: ListGridProps<T>) {
                                 </TableHead>
                             );
                         })}
-                        <TableHead className={cn(fixedHead, detailCell)}>Detail</TableHead>
+                        <TableHead data-column="" data-fixed="right" className={cn(fixedHead, detailCell)}>
+                            Detail
+                        </TableHead>
                     </TableRow>
                 ))}
             </TableHeader>
@@ -150,11 +168,12 @@ export function ListGrid<T extends RowData>(props: ListGridProps<T>) {
                         )}
                         {row.getAllCells().map((cell) => {
                             const meta = cell.column.columnDef.meta;
-                            const fixed = place(meta);
+                            const fixed = place(cell.column.id, meta);
                             return (
                                 <TableCell
                                     key={cell.id}
-                                    className={cn(cellBorder, align(meta), fixed && [fixedCell, fixed])}
+                                    style={fixed?.style}
+                                    className={cn(cellBorder, align(meta), fixed && [fixedCell, fixed.className])}
                                 >
                                     <table.FlexRender cell={cell} />
                                 </TableCell>
