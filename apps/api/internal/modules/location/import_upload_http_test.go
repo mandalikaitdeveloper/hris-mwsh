@@ -343,7 +343,9 @@ func TestAnImportOfAnotherCompanyModeOrModuleIsNotFound(t *testing.T) {
 		{company, ofB}, {company, batch}, {company, runOfBatch}, {company, foreign.String()}, {company, uuid.NewV7().String()},
 		{group, ofB}, {group, runOfBatch}, {group, foreign.String()}, {group, uuid.NewV7().String()},
 	} {
-		testkit.RequireError(t, one.who.get(t, "/"+one.id), http.StatusNotFound, apierror.CodeNotFound)
+		for _, path := range []string{"", "/rows"} {
+			testkit.RequireError(t, one.who.get(t, "/"+one.id+path), http.StatusNotFound, apierror.CodeNotFound)
+		}
 	}
 }
 

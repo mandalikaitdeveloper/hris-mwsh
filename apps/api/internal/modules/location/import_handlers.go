@@ -76,11 +76,16 @@ func (h *handlers) startImport(ctx context.Context, _ *startImportInput) (*impor
 	return nil, apierror.Overloaded()
 }
 
-func (h *handlers) importRows(ctx context.Context, _ *importIDInput) (*report.File, error) {
-	if err := actor.From(ctx).Require(permission.LocationImport); err != nil {
+func (h *handlers) importRows(ctx context.Context, in *importIDInput) (*report.File, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	found, err := h.svc.ImportRows(ctx, caller, in.ID)
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return found, nil
 }
 
 func (h *handlers) importTemplateGroup(ctx context.Context, _ *struct{}) (*report.File, error) {
@@ -120,11 +125,16 @@ func (h *handlers) startImportGroup(ctx context.Context, _ *startImportInput) (*
 	return nil, apierror.Overloaded()
 }
 
-func (h *handlers) importRowsGroup(ctx context.Context, _ *importIDInput) (*report.File, error) {
-	if err := actor.From(ctx).Require(permission.LocationSetupImport); err != nil {
+func (h *handlers) importRowsGroup(ctx context.Context, in *importIDInput) (*report.File, error) {
+	caller := actor.From(ctx)
+	if err := caller.Require(permission.LocationSetupImport); err != nil {
 		return nil, err
 	}
-	return nil, apierror.Overloaded()
+	found, err := h.svc.GroupImportRows(ctx, caller, in.ID)
+	if err != nil {
+		return nil, toAPIError(err)
+	}
+	return found, nil
 }
 
 // upload reads the file of the form and gives it to the service of the mode. A file above 1 MB is refused before it is
