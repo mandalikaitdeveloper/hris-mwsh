@@ -23,6 +23,7 @@ import (
 	"hris/api/internal/platform/geocode"
 	"hris/api/internal/platform/geozone"
 	"hris/api/internal/platform/httpserver"
+	"hris/api/internal/platform/imports"
 	"hris/api/internal/platform/jobs"
 	"hris/api/internal/platform/ratelimit"
 	"hris/api/internal/platform/report"
@@ -57,6 +58,7 @@ type App struct {
 	auths     *auth.Service     // cmd/worker runs its jobs
 	locations *location.Service // and the imports
 	files     *filestore.Files
+	imports   *imports.Store
 }
 
 // New builds the services in the order of their dependencies and registers their operations. It opens no connection
@@ -119,6 +121,7 @@ func New(deps Deps) (*App, error) {
 		auths:     auths,
 		locations: locations,
 		files:     files,
+		imports:   imports.New(deps.Pool),
 	}, nil
 }
 
