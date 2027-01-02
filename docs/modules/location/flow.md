@@ -83,7 +83,7 @@ stateDiagram-v2
     running --> done: rows, counts, and end in one transaction
     pending --> failed: no progress in 15 minutes
     running --> failed: lost right, last attempt, or no progress in 15 minutes
-    previewed --> [*]: 1 day without a start
+    previewed --> [*]: 1 day without a start, or a new file of the same person
 ```
 
 ```mermaid
@@ -113,7 +113,7 @@ sequenceDiagram
 - A person can change a Location between the preview and the job. The worker then decides by the stored row of that moment. When one row is wrong now, the transaction writes no Location. The run becomes `failed` with the code `rows_changed` and keeps its rows with the reasons (BR31). River does not try it again.
 - An add by the form can take a code or a name in the same moment. The unique constraint stops the transaction, and River tries the whole run again.
 - Group: the runs of one batch are separate jobs on the queue `heavy`. They share no transaction.
-- Schedules: every 5 minutes, a run that is `pending` or `running` without a change for 15 minutes becomes `failed` with the code `stopped`. Every night, the clean-up of BR28.
+- Schedules: every 5 minutes, a run that is `pending` or `running` without a change for 15 minutes becomes `failed` with the code `stopped`. Every hour, the clean-up of BR28.
 
 | Audit action | When |
 |---|---|

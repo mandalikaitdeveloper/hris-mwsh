@@ -163,7 +163,7 @@ text and the address of the server.
 | BR27 | A file has at most 1 MB and 500 rows, in both modes | service | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR29 | "Lokasi Saat Ini" reads the position of the device once, only after a press, and sets the point. HR can move the pin. Nothing follows the device | hr-web | implemented |
 | BR30 | After BR29, the page offers the address and the region of that position. They fill the form only after a second press, and HR can change them | service, hr-web | implemented |
-| BR28 | A preview that nobody starts goes away after 1 day. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
+| BR28 | A preview that nobody starts goes away after 1 day, or at once when the same person uploads another file in the same mode. The rows go away when the run ends. Only a run that failed by BR31 keeps them, for 7 days | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 | BR31 | The worker checks each row again. When one is wrong now, it writes nothing for that Company, and the run fails with the rows and their reasons | service, job | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## Acceptance criteria
@@ -221,6 +221,7 @@ PT A and PT B are Companies of one Group. Rina is a Group admin. Sari is the adm
 | AB9 | Double start | Two people start one run, or River runs the job twice | One run, one change per row | J03, D12 | planned (`docs/plans/2027-01-02-location-import.md`) |
 | AB10 | Lost right | The starter loses the key before the job runs | The run fails and writes nothing | S01 | planned (`docs/plans/2027-01-02-location-import.md`) |
 | AB11 | Hostile file | A zip, an image, a huge line, a formula in a cell | Refused, or stored as text; the download escapes it | S18, S19 | planned (`docs/plans/2027-01-02-location-import.md`) |
+| AB13 | Full disk or database | A person with the right sends many files | No part of a file stays on the disk. A new file replaces the unstarted previews of the same person | S15, S19 | planned (`docs/plans/2027-01-02-location-import.md`) |
 
 ## SOP decisions
 

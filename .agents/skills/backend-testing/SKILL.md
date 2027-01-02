@@ -58,6 +58,7 @@ A test that uses `testkit` must be in the external package `<feature>_test`. Ins
 - In a test for one limit, keep every other limit satisfied, so that only the tested one answers.
 - Seed each documented case on its own. A fixture that joins two cases hides code that handles only one.
 - Before you report a missing validation, send the body through HTTP: a direct service call skips the tags of the DTO.
+- Prove a layer around the request through the real app with a signed-in call. A middleware can copy the request (L012).
 
 ## A test that was written after its code
 

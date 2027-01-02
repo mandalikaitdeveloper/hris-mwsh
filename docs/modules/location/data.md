@@ -180,8 +180,8 @@ erDiagram
 
 - Invariant: a run ends once. The worker first sets `running` in a short transaction. Then one transaction locks the row with `status = 'running'` and writes the Locations, the counts, and the end (D12, D14, J11). A run that the schedule ended has another status, so a late worker writes nothing.
 - `created_by` uploaded the file. `started_by` pressed Impor, and the worker checks the right of that Account. It is empty only while the run is a preview (DB constraint).
-- Delete strategy: a run or a batch that nobody started is deleted after 1 day. A finished one stays with its counts and has no rows. A run that failed with the code `rows_changed` keeps its rows for 7 days (BR28).
-  A run loses `ignored_columns` together with its rows. A batch loses them at the nightly clean-up after 1 day, when no run of it keeps rows.
+- Delete strategy: a run or a batch that nobody started is deleted after 1 day, or when its uploader sends another file in the same mode (S15). A finished one stays with its counts and has no rows. A run that failed with the code `rows_changed` keeps its rows for 7 days (BR28).
+  A run loses `ignored_columns` together with its rows. A batch loses them at the clean-up after 1 day, when no run of it keeps rows.
 - `rows` holds each row of the Company: its line, its cells as they were read, its checked values, and its reasons. `rejected` of a batch holds the rows without a known Company.
 - `wrong` and `wrong_on_update` of a batch are the numbers of wrong rows in the whole file. The upload writes them with `ready`. So a start reads one row and no data of a Company.
 - `ignored_columns` holds the unknown header names of the file. A file of the Company mode keeps them on its run, one of the Group mode on its batch. They go away with the rows.
