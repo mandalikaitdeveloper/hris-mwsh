@@ -111,6 +111,7 @@ Remove or fix an alert that nobody acts on.
 ## Before the first real user
 
 - [ ] The owner decided the deployment target, the start of a `hotfix` (ADR 0026), and each value marked open here.
+- [ ] The deploy carries the licence notices of the libraries and of their data, for example `LICENSE_DATA` of `tzf-dist` (ADR 0029).
 - [ ] A restore was tested.
 - [ ] Each alert reached a person once.
 - [ ] `docs/conventions/privacy.md` → "Before the first real employee" is done.

@@ -81,8 +81,9 @@ func (s *Service) CompaniesWithRight(ctx context.Context, tx pgx.Tx, accountID u
 	return accountCompanyIDsWithKey(ctx, tx, accountID, permission.All(permission.Company))
 }
 
-// KeysPerCompany returns the rights of the Jabatan of the Account in every Company, with one statement. A Company
-// without a right is missing in the answer. Like CompaniesWithRight, it does not look at the system role and not at the
+// KeysPerCompany returns the rights of the Jabatan of the Account in every Company, with one statement. It serves the
+// check of a target and the snapshot of an access link, so a later Jabatan counts: who opens the Account today still has it
+// on the day on which the rights start. A Company without a right is missing in the answer. Like CompaniesWithRight, it does not look at the system role and not at the
 // status of a Company.
 func (s *Service) KeysPerCompany(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) (map[uuid.UUID][]permission.Key, error) {
 	stored, err := accountCompanyKeys(ctx, tx, accountID)
@@ -98,7 +99,8 @@ func (s *Service) KeysPerCompany(ctx context.Context, tx pgx.Tx, accountID uuid.
 	return rights, nil
 }
 
-// CompaniesWithRole returns the Companies in which the Account has a Jabatan, also one without rights.
+// CompaniesWithRole returns the Companies in which the Account has a Jabatan, also one without rights, and a later
+// one.
 func (s *Service) CompaniesWithRole(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) ([]uuid.UUID, error) {
 	return accountCompanyIDs(ctx, tx, accountID)
 }

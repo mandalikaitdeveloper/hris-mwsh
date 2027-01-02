@@ -37,7 +37,8 @@ async function refusesFrame(path: string) {
     expect(headers.get("content-security-policy")).toMatch(/script-src 'self'/);
     expect(headers.get("cache-control")).toBe("no-store");
     expect(headers.get("cross-origin-opener-policy")).toBe("same-origin");
-    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(), microphone=()");
+    // "Lokasi Saat Ini" of a Location reads the position of the own device (BR29). Camera and microphone stay closed.
+    expect(headers.get("permissions-policy")).toBe("camera=(), geolocation=(self), microphone=()");
     expect(headers.get("referrer-policy")).toBe("no-referrer");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("x-app-build")).toBeTruthy();
@@ -55,9 +56,10 @@ test.each(["/login", "/health", "/bff/icon/192"])("AB19: %s refuses a frame too"
 });
 
 /** The policy of one answer. The nonce is new each time. */
-async function policy(origin?: string) {
+async function policy(origin?: string, mapStyle?: string) {
     vi.resetModules();
     process.env.FILE_STORAGE_ORIGIN = origin ?? "";
+    process.env.MAP_STYLE_URL = mapStyle ?? "";
     const { headers } = await serve("/health");
     return (headers.get("content-security-policy") ?? "").replace(/'nonce-[^']+'/, "'nonce'").split("; ");
 }
@@ -73,6 +75,37 @@ test("W2: the policy allows the one bucket of the storage, for the transfer and 
         "connect-src 'self' https://files.example.test/bucket/",
     ]);
     expect(closed.filter((directive) => !open.includes(directive))).toEqual(["img-src 'self' data:"]);
+});
+
+const STYLE = "https://tiles.example.test/styles/liberty";
+
+test("without MAP_STYLE_URL the policy is the one of a deployment without a map (FS08, ADR 0029)", async () => {
+    useMockApi();
+    expect((await policy()).join("; ")).toBe(
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    );
+});
+
+test("MAP_STYLE_URL opens its origin, blob images, and the own worker, and nothing else (FS08, ADR 0029)", async () => {
+    useMockApi();
+    const closed = await policy();
+    const open = await policy(undefined, STYLE);
+    expect(open.filter((directive) => !closed.includes(directive))).toEqual([
+        "img-src 'self' data: blob:",
+        "connect-src 'self' https://tiles.example.test",
+        "worker-src 'self'",
+    ]);
+    expect(closed.filter((directive) => !open.includes(directive))).toEqual(["img-src 'self' data:"]);
+    expect((await serve("/health")).headers.get("referrer-policy")).toBe("no-referrer");
+});
+
+test("the map and the storage share one img-src and one connect-src (FS08)", async () => {
+    useMockApi();
+    const both = await policy("https://files.example.test/bucket/", STYLE);
+    expect(both).toContain("img-src 'self' data: https://files.example.test/bucket/ blob:");
+    expect(both).toContain("connect-src 'self' https://files.example.test/bucket/ https://tiles.example.test");
+    expect(both.filter((directive) => directive.startsWith("connect-src"))).toHaveLength(1);
 });
 
 test("a POST of another site is 403 and reaches no API (FS07)", async () => {
@@ -128,4 +161,21 @@ test("the icon comes from APP_ICON_DIR when it holds the file, else the default"
 test.each(["64", "192.png", "..%2F..%2Fetc%2Fpasswd", "toString"])("there is no icon %s", async (size) => {
     delete process.env.APP_ICON_DIR;
     expect((await serve(`/bff/icon/${size}`)).status).toBe(404);
+});
+
+test("N21: no schema of the app is made before Zod is jitless, because the policy has no 'unsafe-eval'", async () => {
+    /** The place of each schema that would probe `eval`. */
+    const early: string[] = [];
+    vi.doMock("zod", async (original) => {
+        const real = await original<typeof import("zod")>();
+        real.config({ jitless: false }); // an earlier test of this worker may have set it
+        const object: typeof real.z.object = (...input) => {
+            if (!real.config().jitless) early.push(new Error().stack?.split("\n")[2]?.trim() ?? "?");
+            return real.z.object(...input);
+        };
+        return { ...real, z: { ...real.z, object } };
+    });
+    await import("./router");
+    expect(early).toEqual([]);
+    vi.doUnmock("zod");
 });

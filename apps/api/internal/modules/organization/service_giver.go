@@ -16,11 +16,13 @@ import (
 // older than the locks, so they decide nothing here (S14, L001). The rules are those of flow.md → Who may give which
 // right.
 type giver struct {
-	forGroup      bool      // the operation works for the Group and not in the Company of the caller
-	companyRoleID uuid.UUID // the own Jabatan in the Company of the change, or the nil UUID
-	groupRoleID   uuid.UUID // the own Group role, or the nil UUID
-	companyKeys   []permission.Key
-	groupKeys     []permission.Key
+	forGroup bool // the operation works for the Group and not in the Company of the caller
+	// companyRoleIDs are the own Jabatan in the Company of the change, today and later. Nobody raises the rights of a later
+	// one either (AB7 of employee).
+	companyRoleIDs []uuid.UUID
+	groupRoleID    uuid.UUID // the own Group role, or the nil UUID
+	companyKeys    []permission.Key
+	groupKeys      []permission.Key
 }
 
 // currentGiver reads the caller in the transaction of the change, after its locks. The transaction shows the rows of
@@ -42,7 +44,7 @@ func (s *Service) currentGiver(ctx context.Context, tx pgx.Tx, caller actor.Acto
 	if err != nil {
 		return giver{}, err
 	}
-	by.companyRoleID, by.companyKeys = own.ID, ofScope(own.Keys, permission.Company)
+	by.companyRoleIDs, by.companyKeys = own.IDs, ofScope(own.Keys, permission.Company)
 	if group.System {
 		by.companyKeys = permission.All(permission.Company)
 	}
@@ -62,7 +64,7 @@ func (g giver) mayMoveCompanyKeys(keys []permission.Key) bool {
 
 // mayChangeCompanyRole checks a change that adds or removes the keys of the Jabatan. Errors: permission_denied.
 func (g giver) mayChangeCompanyRole(roleID uuid.UUID, moved []permission.Key) error {
-	if roleID == g.companyRoleID || !g.mayMoveCompanyKeys(moved) {
+	if slices.Contains(g.companyRoleIDs, roleID) || !g.mayMoveCompanyKeys(moved) {
 		return apierror.PermissionDenied()
 	}
 	return nil

@@ -13,9 +13,21 @@ const server = vi.mocked(functions);
 
 const A = { id: COMPANY, name: "PT Contoh Satu" };
 const B = { id: OTHER_COMPANY, name: "PT Contoh Dua" };
-const EMPTY: GroupSetup = { group_name: null, active_companies: 0, without_structure: [], without_people: [] };
+const EMPTY: GroupSetup = {
+    group_name: null,
+    active_companies: 0,
+    without_structure: [],
+    without_people: [],
+    without_locations: [],
+};
 const DONE: GroupSetup = { ...EMPTY, group_name: "Grup Contoh", active_companies: 2 };
-const ALL = ["company_setup:read", "company_setup:write", "organization_setup:read", "account_setup:read"];
+const ALL = [
+    "company_setup:read",
+    "company_setup:write",
+    "organization_setup:read",
+    "account_setup:read",
+    "location_setup:read",
+];
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -50,6 +62,7 @@ test("AC1: with an empty database every step is open, also the structure and the
         "Perusahaan: Belum diisi",
         "Struktur Organisasi: Belum diisi",
         "Pengguna: Belum diisi",
+        "Lokasi: Belum diisi",
     ]);
     expect(primary()).toEqual(["Ubah Nama Grup"]);
 });
@@ -61,6 +74,7 @@ test("AC1: a step names the one Company that is left, or counts several", async 
         "Perusahaan: 2 aktif",
         "Struktur Organisasi: PT Contoh Dua belum diisi",
         "Pengguna: 2 Perusahaan belum diisi",
+        "Lokasi: Selesai",
     ]);
     // The first open step has the one primary button (DS-B01), and it opens the Company that is left.
     expect(primary()).toEqual(["Buka Struktur Organisasi"]);
@@ -78,6 +92,7 @@ test("AC1: after the setup no step is open, and no button is the primary one", a
         "Perusahaan: 2 aktif",
         "Struktur Organisasi: Selesai",
         "Pengguna: Selesai",
+        "Lokasi: Selesai",
     ]);
     expect(primary()).toEqual([]);
     expect(screen.getByRole("link", { name: "Buka Struktur Organisasi" }).getAttribute("href")).toBe(
@@ -91,13 +106,30 @@ test("an action hides without its right; the state stays (FS12)", async () => {
     for (const name of ["Buka Struktur Organisasi", "Buka Pengguna"])
         expect(screen.queryByRole("link", { name })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ubah Nama Grup" })).toBeNull();
-    expect(states()).toHaveLength(4);
+    expect(states()).toHaveLength(5);
 });
 
 test("the step of the structure needs the right for the structure, not the one for the Group roles (L14)", async () => {
     await open(DONE, ["company_setup:read", "group_role:read"]);
     screen.getByRole("link", { name: "Buka Perusahaan" });
     expect(screen.queryByRole("link", { name: "Buka Struktur Organisasi" })).toBeNull();
+});
+
+test("AC16: the fifth step names the Company that has no active Location", async () => {
+    await open({ ...DONE, without_locations: [B] });
+    expect(states().at(-1)).toBe("Lokasi: PT Contoh Dua belum diisi");
+});
+
+test("AC16: the button of the fifth step opens the list of the Company that is left", async () => {
+    await open({ ...DONE, without_locations: [B] });
+    expect(screen.getByRole("link", { name: "Buka Lokasi" }).getAttribute("href")).toBe(
+        `/group/locations?company=${OTHER_COMPANY}`,
+    );
+});
+
+test("AC16: the button of the Locations hides without their right (FS12)", async () => {
+    await open({ ...DONE, without_locations: [B] }, ["company_setup:read"]);
+    expect(screen.queryByRole("link", { name: "Buka Lokasi" })).toBeNull();
 });
 
 test("a failed read says so and can be repeated; the way to the employee app stays (FU04, DS-M10)", async () => {
@@ -107,7 +139,7 @@ test("a failed read says so and can be repeated; the way to the employee app sta
     screen.getByRole("link", { name: "Buka Aplikasi Karyawan" });
     server.getGroupSetupFn.mockResolvedValue(DONE);
     await userEvent.click(screen.getByRole("button", { name: "Coba Lagi" }));
-    await waitFor(() => expect(states()).toHaveLength(4));
+    await waitFor(() => expect(states()).toHaveLength(5));
 });
 
 async function openName(setup = DONE) {

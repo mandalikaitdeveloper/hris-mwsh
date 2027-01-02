@@ -45,7 +45,7 @@ func run(ctx context.Context) error {
 	a, err := app.New(app.Deps{
 		Pool: pool, Redis: cache, WebServerSecret: config.WebServerSecret,
 		Sealed: config.Sealed, RecoveryCodeKey: config.RecoveryCodeKey, RateLimitKey: config.RateLimitKey,
-		FileStorage: config.FileStorage,
+		FileStorage: config.FileStorage, Geocoder: config.Geocoder,
 	})
 	if err != nil {
 		return err

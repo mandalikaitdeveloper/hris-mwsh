@@ -9,6 +9,7 @@ import (
 	"context"
 	"time"
 
+	"hris/api/internal/platform/localtime"
 	"uuid"
 )
 
@@ -82,6 +83,21 @@ func (q *Queries) DeleteDivision(ctx context.Context, arg DeleteDivisionParams) 
 	return result.RowsAffected(), nil
 }
 
+const deleteEmployeeRoles = `-- name: DeleteEmployeeRoles :exec
+DELETE FROM employee_roles WHERE company_id = $1 AND employee_id = $2 AND id = ANY($3::uuid[])
+`
+
+type DeleteEmployeeRolesParams struct {
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+	Ids        []uuid.UUID
+}
+
+func (q *Queries) DeleteEmployeeRoles(ctx context.Context, arg DeleteEmployeeRolesParams) error {
+	_, err := q.db.Exec(ctx, deleteEmployeeRoles, arg.CompanyID, arg.EmployeeID, arg.Ids)
+	return err
+}
+
 const deleteGroupRole = `-- name: DeleteGroupRole :exec
 DELETE FROM group_roles WHERE id = $1
 `
@@ -141,9 +157,33 @@ func (q *Queries) DeletePosition(ctx context.Context, id uuid.UUID) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const getAccessRoleOfEmployee = `-- name: GetAccessRoleOfEmployee :one
+SELECT h.account_id, h.role_id FROM account_company_roles h
+JOIN account_employees b ON b.company_id = h.company_id AND b.account_id = h.account_id
+WHERE b.company_id = $1 AND b.employee_id = $2
+`
+
+type GetAccessRoleOfEmployeeParams struct {
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+type GetAccessRoleOfEmployeeRow struct {
+	AccountID uuid.UUID
+	RoleID    uuid.UUID
+}
+
+// The Jabatan for access that the Account of the Employee holds in the same Company.
+func (q *Queries) GetAccessRoleOfEmployee(ctx context.Context, arg GetAccessRoleOfEmployeeParams) (GetAccessRoleOfEmployeeRow, error) {
+	row := q.db.QueryRow(ctx, getAccessRoleOfEmployee, arg.CompanyID, arg.EmployeeID)
+	var i GetAccessRoleOfEmployeeRow
+	err := row.Scan(&i.AccountID, &i.RoleID)
+	return i, err
+}
+
 const getCompanyRole = `-- name: GetCompanyRole :one
 SELECT r.id, r.division_id, d.name AS division_name, r.position_id, p.name AS position_name, r.version,
-    (SELECT count(*) FROM account_company_roles h
+    (SELECT count(DISTINCT coalesce(h.employee_id, h.account_id)) FROM held_company_roles h
      WHERE h.company_id = r.company_id AND h.role_id = r.id)::int AS people_count
 FROM company_roles r
 JOIN divisions d ON d.company_id = r.company_id AND d.id = r.division_id
@@ -230,12 +270,58 @@ func (q *Queries) GetHeldCompanyRole(ctx context.Context, arg GetHeldCompanyRole
 	return role_id, err
 }
 
+const getPlaceOfEmployee = `-- name: GetPlaceOfEmployee :one
+SELECT r.division_id, p.rank
+FROM held_company_roles h
+JOIN company_roles r ON r.company_id = h.company_id AND r.id = h.role_id
+JOIN positions p ON p.id = r.position_id
+WHERE h.company_id = $1 AND h.employee_id = $2::uuid AND h.holds_now
+`
+
+type GetPlaceOfEmployeeParams struct {
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+type GetPlaceOfEmployeeRow struct {
+	DivisionID uuid.UUID
+	Rank       int32
+}
+
+func (q *Queries) GetPlaceOfEmployee(ctx context.Context, arg GetPlaceOfEmployeeParams) (GetPlaceOfEmployeeRow, error) {
+	row := q.db.QueryRow(ctx, getPlaceOfEmployee, arg.CompanyID, arg.EmployeeID)
+	var i GetPlaceOfEmployeeRow
+	err := row.Scan(&i.DivisionID, &i.Rank)
+	return i, err
+}
+
 const hasCompanyRole = `-- name: HasCompanyRole :one
 SELECT EXISTS (SELECT 1 FROM company_roles WHERE company_id = $1)
 `
 
 func (q *Queries) HasCompanyRole(ctx context.Context, companyID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, hasCompanyRole, companyID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const hasDatedCompanyRole = `-- name: HasDatedCompanyRole :one
+
+SELECT EXISTS (SELECT 1 FROM held_company_roles
+               WHERE company_id = $1 AND account_id = $2::uuid AND employee_id IS NOT NULL)
+`
+
+type HasDatedCompanyRoleParams struct {
+	CompanyID uuid.UUID
+	AccountID uuid.UUID
+}
+
+// The dated Jabatan of an Employee. The caller holds the row of the Employee, so the rows stay as they are (flow.md of
+// employee → Locks).
+// An Account holds at most one of both kinds in a Company.
+func (q *Queries) HasDatedCompanyRole(ctx context.Context, arg HasDatedCompanyRoleParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasDatedCompanyRole, arg.CompanyID, arg.AccountID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -368,6 +454,36 @@ func (q *Queries) InsertDivisions(ctx context.Context, arg InsertDivisionsParams
 	return err
 }
 
+const insertEmployeeRole = `-- name: InsertEmployeeRole :exec
+INSERT INTO employee_roles (id, company_id, employee_id, role_id, valid_from, valid_to, starts_at, ends_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type InsertEmployeeRoleParams struct {
+	ID         uuid.UUID
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+	RoleID     uuid.UUID
+	ValidFrom  localtime.Date
+	ValidTo    *localtime.Date
+	StartsAt   time.Time
+	EndsAt     *time.Time
+}
+
+func (q *Queries) InsertEmployeeRole(ctx context.Context, arg InsertEmployeeRoleParams) error {
+	_, err := q.db.Exec(ctx, insertEmployeeRole,
+		arg.ID,
+		arg.CompanyID,
+		arg.EmployeeID,
+		arg.RoleID,
+		arg.ValidFrom,
+		arg.ValidTo,
+		arg.StartsAt,
+		arg.EndsAt,
+	)
+	return err
+}
+
 const insertGroupRole = `-- name: InsertGroupRole :exec
 INSERT INTO group_roles (id, name) VALUES ($1, $2)
 `
@@ -455,8 +571,26 @@ func (q *Queries) InsertPosition(ctx context.Context, arg InsertPositionParams) 
 	return err
 }
 
+const isEmployeeOfAccount = `-- name: IsEmployeeOfAccount :one
+SELECT EXISTS (SELECT 1 FROM account_employees
+               WHERE company_id = $1 AND employee_id = $2 AND account_id = $3)
+`
+
+type IsEmployeeOfAccountParams struct {
+	CompanyID  uuid.UUID
+	EmployeeID uuid.UUID
+	AccountID  uuid.UUID
+}
+
+func (q *Queries) IsEmployeeOfAccount(ctx context.Context, arg IsEmployeeOfAccountParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isEmployeeOfAccount, arg.CompanyID, arg.EmployeeID, arg.AccountID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listAccountCompanyIDs = `-- name: ListAccountCompanyIDs :many
-SELECT company_id FROM account_company_roles WHERE account_id = $1
+SELECT DISTINCT company_id FROM held_company_roles WHERE account_id = $1::uuid
 `
 
 func (q *Queries) ListAccountCompanyIDs(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error) {
@@ -480,8 +614,8 @@ func (q *Queries) ListAccountCompanyIDs(ctx context.Context, accountID uuid.UUID
 }
 
 const listAccountCompanyIDsWithKey = `-- name: ListAccountCompanyIDsWithKey :many
-SELECT r.company_id FROM account_company_roles r
-WHERE r.account_id = $1 AND EXISTS (
+SELECT r.company_id FROM held_company_roles r
+WHERE r.account_id = $1::uuid AND r.holds_now AND EXISTS (
     SELECT 1 FROM company_role_keys k
     WHERE k.company_id = r.company_id AND k.role_id = r.role_id AND k.key = ANY($2::text[]))
 `
@@ -513,9 +647,9 @@ func (q *Queries) ListAccountCompanyIDsWithKey(ctx context.Context, arg ListAcco
 }
 
 const listAccountCompanyKeys = `-- name: ListAccountCompanyKeys :many
-SELECT r.company_id, k.key FROM account_company_roles r
+SELECT DISTINCT r.company_id, k.key FROM held_company_roles r
 JOIN company_role_keys k ON k.company_id = r.company_id AND k.role_id = r.role_id
-WHERE r.account_id = $1
+WHERE r.account_id = $1::uuid
 ORDER BY r.company_id, k.key
 `
 
@@ -524,7 +658,7 @@ type ListAccountCompanyKeysRow struct {
 	Key       string
 }
 
-// A Jabatan without keys gives no row.
+// A Jabatan without keys gives no row. A later one counts, and one key can come from two rows of the same Employee.
 func (q *Queries) ListAccountCompanyKeys(ctx context.Context, accountID uuid.UUID) ([]ListAccountCompanyKeysRow, error) {
 	rows, err := q.db.Query(ctx, listAccountCompanyKeys, accountID)
 	if err != nil {
@@ -546,8 +680,8 @@ func (q *Queries) ListAccountCompanyKeys(ctx context.Context, accountID uuid.UUI
 }
 
 const listAccountsWithCompanyRight = `-- name: ListAccountsWithCompanyRight :many
-SELECT h.account_id FROM account_company_roles h
-WHERE h.company_id = $1 AND EXISTS (
+SELECT h.account_id::uuid AS account_id FROM held_company_roles h
+WHERE h.company_id = $1 AND h.account_id IS NOT NULL AND h.holds_now AND EXISTS (
     SELECT 1 FROM company_role_keys k
     WHERE k.company_id = h.company_id AND k.role_id = h.role_id AND k.key = ANY($2::text[]))
 `
@@ -579,7 +713,8 @@ func (q *Queries) ListAccountsWithCompanyRight(ctx context.Context, arg ListAcco
 }
 
 const listAccountsWithCompanyRole = `-- name: ListAccountsWithCompanyRole :many
-SELECT account_id FROM account_company_roles WHERE company_id = $1
+SELECT account_id::uuid AS account_id FROM held_company_roles
+WHERE company_id = $1 AND account_id IS NOT NULL AND holds_now
 `
 
 // No limit: the form of the username bounds the Accounts of the Group (AccountsWithRole).
@@ -604,9 +739,10 @@ func (q *Queries) ListAccountsWithCompanyRole(ctx context.Context, companyID uui
 }
 
 const listCompanyRoleHolders = `-- name: ListCompanyRoleHolders :many
-SELECT account_id FROM account_company_roles
-WHERE company_id = $1 AND role_id = $2
-ORDER BY created_at, account_id LIMIT $3
+SELECT account_id::uuid AS account_id FROM held_company_roles
+WHERE company_id = $1 AND role_id = $2 AND account_id IS NOT NULL
+GROUP BY account_id
+ORDER BY min(created_at), account_id LIMIT $3
 `
 
 type ListCompanyRoleHoldersParams struct {
@@ -615,6 +751,7 @@ type ListCompanyRoleHoldersParams struct {
 	MaxRows   int32
 }
 
+// Now or later. An Employee without an Account counts as a person, but has no Account to name here.
 func (q *Queries) ListCompanyRoleHolders(ctx context.Context, arg ListCompanyRoleHoldersParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listCompanyRoleHolders, arg.CompanyID, arg.RoleID, arg.MaxRows)
 	if err != nil {
@@ -637,10 +774,10 @@ func (q *Queries) ListCompanyRoleHolders(ctx context.Context, arg ListCompanyRol
 
 const listCompanyRoleKeys = `-- name: ListCompanyRoleKeys :many
 
-SELECT r.role_id, k.key
-FROM account_company_roles r
+SELECT r.role_id, r.holds_now::boolean AS holds_now, k.key
+FROM held_company_roles r
 LEFT JOIN company_role_keys k ON k.company_id = r.company_id AND k.role_id = r.role_id
-WHERE r.company_id = $1 AND r.account_id = $2
+WHERE r.company_id = $1 AND r.account_id = $2::uuid
 ORDER BY k.key
 `
 
@@ -650,12 +787,13 @@ type ListCompanyRoleKeysParams struct {
 }
 
 type ListCompanyRoleKeysRow struct {
-	RoleID uuid.UUID
-	Key    *string
+	RoleID   uuid.UUID
+	HoldsNow bool
+	Key      *string
 }
 
 // Rights of an Account. The caller reads them as the Account, which the policies show in every Company (ADR 0025).
-// No row means no Jabatan. A Jabatan without keys gives one row with a NULL key.
+// No row means no Jabatan, neither now nor later. A Jabatan without keys gives one row with a NULL key.
 func (q *Queries) ListCompanyRoleKeys(ctx context.Context, arg ListCompanyRoleKeysParams) ([]ListCompanyRoleKeysRow, error) {
 	rows, err := q.db.Query(ctx, listCompanyRoleKeys, arg.CompanyID, arg.AccountID)
 	if err != nil {
@@ -665,7 +803,7 @@ func (q *Queries) ListCompanyRoleKeys(ctx context.Context, arg ListCompanyRoleKe
 	var items []ListCompanyRoleKeysRow
 	for rows.Next() {
 		var i ListCompanyRoleKeysRow
-		if err := rows.Scan(&i.RoleID, &i.Key); err != nil {
+		if err := rows.Scan(&i.RoleID, &i.HoldsNow, &i.Key); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -732,7 +870,7 @@ func (q *Queries) ListCompanyRoleOptions(ctx context.Context, arg ListCompanyRol
 
 const listCompanyRoles = `-- name: ListCompanyRoles :many
 SELECT r.id, r.division_id, r.position_id, p.name AS position_name, r.version,
-    (SELECT count(*) FROM account_company_roles h
+    (SELECT count(DISTINCT coalesce(h.employee_id, h.account_id)) FROM held_company_roles h
      WHERE h.company_id = r.company_id AND h.role_id = r.id)::int AS people_count,
     ARRAY(SELECT k.key FROM company_role_keys k
           WHERE k.company_id = r.company_id AND k.role_id = r.id)::text[] AS keys
@@ -782,12 +920,12 @@ func (q *Queries) ListCompanyRoles(ctx context.Context, companyID uuid.UUID) ([]
 
 const listCompanyRolesOfAccounts = `-- name: ListCompanyRolesOfAccounts :many
 
-SELECT h.account_id, h.role_id, (d.name || ' · ' || p.name)::text AS name
-FROM account_company_roles h
+SELECT h.account_id::uuid AS account_id, h.role_id, (d.name || ' · ' || p.name)::text AS name
+FROM held_company_roles h
 JOIN company_roles r ON r.company_id = h.company_id AND r.id = h.role_id
 JOIN divisions d ON d.company_id = r.company_id AND d.id = r.division_id
 JOIN positions p ON p.id = r.position_id
-WHERE h.company_id = $1 AND h.account_id = ANY($2::uuid[])
+WHERE h.company_id = $1 AND h.account_id = ANY($2::uuid[]) AND h.holds_now
 `
 
 type ListCompanyRolesOfAccountsParams struct {
@@ -847,6 +985,70 @@ func (q *Queries) ListDivisions(ctx context.Context, companyID uuid.UUID) ([]Lis
 			&i.ParentID,
 			&i.Name,
 			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEmployeeRoles = `-- name: ListEmployeeRoles :many
+SELECT e.id, e.employee_id, e.role_id, r.division_id, (d.name || ' · ' || p.name)::text AS name,
+    e.valid_from, e.valid_to, e.starts_at, e.ends_at,
+    (e.starts_at <= statement_timestamp())::boolean AS started,
+    coalesce(e.ends_at <= statement_timestamp(), false)::boolean AS ended
+FROM employee_roles e
+JOIN company_roles r ON r.company_id = e.company_id AND r.id = e.role_id
+JOIN divisions d ON d.company_id = r.company_id AND d.id = r.division_id
+JOIN positions p ON p.id = r.position_id
+WHERE e.company_id = $1 AND e.employee_id = ANY($2::uuid[])
+ORDER BY e.employee_id, e.valid_from
+`
+
+type ListEmployeeRolesParams struct {
+	CompanyID   uuid.UUID
+	EmployeeIds []uuid.UUID
+}
+
+type ListEmployeeRolesRow struct {
+	ID         uuid.UUID
+	EmployeeID uuid.UUID
+	RoleID     uuid.UUID
+	DivisionID uuid.UUID
+	Name       string
+	ValidFrom  localtime.Date
+	ValidTo    *localtime.Date
+	StartsAt   time.Time
+	EndsAt     *time.Time
+	Started    bool
+	Ended      bool
+}
+
+func (q *Queries) ListEmployeeRoles(ctx context.Context, arg ListEmployeeRolesParams) ([]ListEmployeeRolesRow, error) {
+	rows, err := q.db.Query(ctx, listEmployeeRoles, arg.CompanyID, arg.EmployeeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEmployeeRolesRow
+	for rows.Next() {
+		var i ListEmployeeRolesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EmployeeID,
+			&i.RoleID,
+			&i.DivisionID,
+			&i.Name,
+			&i.ValidFrom,
+			&i.ValidTo,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.Started,
+			&i.Ended,
 		); err != nil {
 			return nil, err
 		}
@@ -1043,6 +1245,49 @@ func (q *Queries) ListGroupRolesOfAccounts(ctx context.Context, accountIds []uui
 			&i.Name,
 			&i.IsSystem,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHoldersAbove = `-- name: ListHoldersAbove :many
+SELECT r.division_id, p.rank, h.employee_id::uuid AS employee_id
+FROM held_company_roles h
+JOIN company_roles r ON r.company_id = h.company_id AND r.id = h.role_id
+JOIN positions p ON p.id = r.position_id
+WHERE h.company_id = $1 AND r.division_id = ANY($2::uuid[]) AND p.rank < $3
+    AND h.employee_id IS NOT NULL AND h.holds_now
+ORDER BY p.rank DESC, h.employee_id
+`
+
+type ListHoldersAboveParams struct {
+	CompanyID   uuid.UUID
+	DivisionIds []uuid.UUID
+	BelowRank   int32
+}
+
+type ListHoldersAboveRow struct {
+	DivisionID uuid.UUID
+	Rank       int32
+	EmployeeID uuid.UUID
+}
+
+// The holders of today in each of the Divisions whose Position stands above the rank; rank 1 is the top.
+func (q *Queries) ListHoldersAbove(ctx context.Context, arg ListHoldersAboveParams) ([]ListHoldersAboveRow, error) {
+	rows, err := q.db.Query(ctx, listHoldersAbove, arg.CompanyID, arg.DivisionIds, arg.BelowRank)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListHoldersAboveRow
+	for rows.Next() {
+		var i ListHoldersAboveRow
+		if err := rows.Scan(&i.DivisionID, &i.Rank, &i.EmployeeID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1333,6 +1578,40 @@ func (q *Queries) LockSystemRole(ctx context.Context) (LockSystemRoleRow, error)
 	return i, err
 }
 
+const moveEmployeeRoleEnds = `-- name: MoveEmployeeRoleEnds :exec
+UPDATE employee_roles e SET ends_at = moved.ends_at, updated_at = now()
+FROM (SELECT unnest($1::uuid[]) AS id, unnest($2::timestamptz[]) AS ends_at) moved
+WHERE e.company_id = $3 AND e.id = moved.id
+`
+
+type MoveEmployeeRoleEndsParams struct {
+	Ids       []uuid.UUID
+	Instants  []time.Time
+	CompanyID uuid.UUID
+}
+
+func (q *Queries) MoveEmployeeRoleEnds(ctx context.Context, arg MoveEmployeeRoleEndsParams) error {
+	_, err := q.db.Exec(ctx, moveEmployeeRoleEnds, arg.Ids, arg.Instants, arg.CompanyID)
+	return err
+}
+
+const moveEmployeeRoleStarts = `-- name: MoveEmployeeRoleStarts :exec
+UPDATE employee_roles e SET starts_at = moved.starts_at, updated_at = now()
+FROM (SELECT unnest($1::uuid[]) AS id, unnest($2::timestamptz[]) AS starts_at) moved
+WHERE e.company_id = $3 AND e.id = moved.id
+`
+
+type MoveEmployeeRoleStartsParams struct {
+	Ids       []uuid.UUID
+	Instants  []time.Time
+	CompanyID uuid.UUID
+}
+
+func (q *Queries) MoveEmployeeRoleStarts(ctx context.Context, arg MoveEmployeeRoleStartsParams) error {
+	_, err := q.db.Exec(ctx, moveEmployeeRoleStarts, arg.Ids, arg.Instants, arg.CompanyID)
+	return err
+}
+
 const raiseCompanyRoleVersion = `-- name: RaiseCompanyRoleVersion :exec
 UPDATE company_roles SET version = version + 1, updated_at = now() WHERE company_id = $1 AND id = $2
 `
@@ -1402,6 +1681,52 @@ type SetCompanyRoleHolderParams struct {
 
 func (q *Queries) SetCompanyRoleHolder(ctx context.Context, arg SetCompanyRoleHolderParams) error {
 	_, err := q.db.Exec(ctx, setCompanyRoleHolder, arg.CompanyID, arg.AccountID, arg.RoleID)
+	return err
+}
+
+const setEmployeeRoleEnd = `-- name: SetEmployeeRoleEnd :exec
+UPDATE employee_roles SET valid_to = $1, ends_at = $2, updated_at = now()
+WHERE company_id = $3 AND id = $4
+`
+
+type SetEmployeeRoleEndParams struct {
+	ValidTo   *localtime.Date
+	EndsAt    *time.Time
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetEmployeeRoleEnd(ctx context.Context, arg SetEmployeeRoleEndParams) error {
+	_, err := q.db.Exec(ctx, setEmployeeRoleEnd,
+		arg.ValidTo,
+		arg.EndsAt,
+		arg.CompanyID,
+		arg.ID,
+	)
+	return err
+}
+
+const setEmployeeRoleStart = `-- name: SetEmployeeRoleStart :exec
+UPDATE employee_roles SET role_id = $1, valid_from = $2, starts_at = $3, updated_at = now()
+WHERE company_id = $4 AND id = $5
+`
+
+type SetEmployeeRoleStartParams struct {
+	RoleID    uuid.UUID
+	ValidFrom localtime.Date
+	StartsAt  time.Time
+	CompanyID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetEmployeeRoleStart(ctx context.Context, arg SetEmployeeRoleStartParams) error {
+	_, err := q.db.Exec(ctx, setEmployeeRoleStart,
+		arg.RoleID,
+		arg.ValidFrom,
+		arg.StartsAt,
+		arg.CompanyID,
+		arg.ID,
+	)
 	return err
 }
 

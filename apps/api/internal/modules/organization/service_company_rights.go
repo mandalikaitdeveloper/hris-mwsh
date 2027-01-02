@@ -44,7 +44,7 @@ func (s *Service) companyRolePage(ctx context.Context, tx pgx.Tx, by giver, comp
 	if err != nil {
 		return CompanyRoleRightsDTO{}, err
 	}
-	own := id == by.companyRoleID
+	own := slices.Contains(by.companyRoleIDs, id)
 	return CompanyRoleRightsDTO{
 		ID: id, DivisionID: role.DivisionID, DivisionName: role.DivisionName,
 		PositionID: role.PositionID, PositionName: role.PositionName,

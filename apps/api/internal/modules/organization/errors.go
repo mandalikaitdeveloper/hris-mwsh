@@ -35,6 +35,10 @@ var (
 	ErrDivisionInUse = errors.New("division has a sub-division or a role")
 	ErrPositionInUse = errors.New("position is used by a role")
 	ErrRoleInUse     = errors.New("role has a holder")
+	// ErrRoleInHistory says that an Employee holds the Jabatan, will hold it, or held it before (BR16 of employee).
+	ErrRoleInHistory = errors.New("role is in the history of an employee")
+	// ErrRoleOfEmployee refuses a Jabatan for access in the Company where the person holds one as its Employee.
+	ErrRoleOfEmployee = errors.New("the person holds a role as an employee of the company")
 
 	// ErrGroupRoleInUse says that an Account holds the Group role.
 	ErrGroupRoleInUse = errors.New("group role has a holder")
@@ -46,6 +50,17 @@ var (
 
 	// ErrTooManyGroupRoles says that the Group has the most Group roles that the list allows.
 	ErrTooManyGroupRoles = errors.New("the group has too many group roles")
+)
+
+// The errors of the dated Jabatan. The module employee maps them, because only its operations reach them.
+var (
+	ErrEmployeeRoleNotFound = errors.New("employee has no such role assignment")
+	// ErrRoleDayTaken says that another row of the Employee starts on the day, or holds on it.
+	ErrRoleDayTaken = errors.New("another role of the employee holds on that day")
+	// ErrFirstRole refuses to move or to take back the first Jabatan of an employment: a day would have none.
+	ErrFirstRole            = errors.New("the first role of an employment starts with it")
+	ErrRoleStarted          = errors.New("the role assignment has started")
+	ErrTooManyEmployeeRoles = errors.New("the employee has too many role assignments")
 )
 
 // toAPIError is the only place where this module chooses a status and a text (E01).
@@ -84,6 +99,8 @@ func conflicting(err error) *apierror.ErrorBody {
 		return apierror.New(http.StatusConflict, apierror.CodeSystemRole, "Role Administrator Sistem tidak dapat diubah.")
 	case errors.Is(err, ErrReasonRequired):
 		return apierror.ValidationFailed(apierror.Detail{Path: "reason", Code: "required", Message: "Pilih alasan perubahan hak akses."})
+	case errors.Is(err, ErrRoleOfEmployee):
+		return apierror.InvalidState("Orang ini karyawan Perusahaan ini. Jabatannya diatur pada data karyawan.")
 	case errors.Is(err, ErrStaleVersion):
 		return apierror.StaleVersion()
 	case errors.Is(err, ErrNameTaken):
@@ -107,6 +124,8 @@ func inUse(err error) *apierror.ErrorBody {
 		return refuse("Posisi ini masih dipakai jabatan.")
 	case errors.Is(err, ErrRoleInUse):
 		return refuse("Jabatan ini masih dipegang orang.")
+	case errors.Is(err, ErrRoleInHistory):
+		return refuse("Jabatan ini ada dalam riwayat karyawan, jadi tidak dapat dihapus.")
 	case errors.Is(err, ErrGroupRoleInUse):
 		return refuse("Role ini masih dipegang orang.")
 	}

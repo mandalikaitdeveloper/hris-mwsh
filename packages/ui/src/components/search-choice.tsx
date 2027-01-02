@@ -42,6 +42,8 @@ type Props = {
     onSearch?: (text: string) => void;
     /** The answer of `onSearch` is on its way. */
     busy?: boolean;
+    /** Stands below the list in place of `emptyText`: loading, a failed read with its retry, or a note on the results. */
+    status?: ReactNode;
     /** A separate entry above the list. The filter keeps it (DS-HR02). */
     pinned?: SearchOption;
     className?: string;
@@ -73,7 +75,7 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 export function SearchChoice(props: Props) {
     const { label, searchLabel, emptyText, value, onChange, options, pinned, className, plainClassName, trigger } =
         props;
-    const { placeholder = "", onSearch, busy = false, defaultOpen = false } = props;
+    const { placeholder = "", onSearch, busy = false, defaultOpen = false, status } = props;
     const id = useId();
     const [open, setOpen] = useState(defaultOpen);
     const [query, setQuery] = useState("");
@@ -154,7 +156,15 @@ export function SearchChoice(props: Props) {
                 <Button
                     variant="outline"
                     // `aria-required` and `aria-invalid` belong to a combobox, not to a button.
-                    {...(trigger && { role: "combobox", onKeyDown: openWithArrow, ...trigger })}
+                    {...(trigger && {
+                        role: "combobox",
+                        onKeyDown: openWithArrow,
+                        ...trigger,
+                        // The open list takes the focus. That does not leave the field.
+                        onBlur: (event) => {
+                            if (!open) trigger.onBlur?.(event);
+                        },
+                    })}
                     aria-label={`${label}: ${current}`}
                     className={cn(
                         "justify-between",
@@ -174,7 +184,11 @@ export function SearchChoice(props: Props) {
                     align="start"
                     sideOffset={4}
                     aria-label={label}
-                    className="flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-elevated"
+                    className={cn(
+                        "flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-elevated",
+                        // The list of a form field is as wide as its field, so a long label needs fewer lines.
+                        trigger && "w-(--radix-popover-trigger-width) min-w-64",
+                    )}
                 >
                     <FieldBox icon={Search}>
                         <Input
@@ -249,11 +263,12 @@ export function SearchChoice(props: Props) {
                             </button>
                         ))}
                     </div>
-                    {found.length === 0 && !busy && (
-                        <p role="status" className="px-3 py-2 text-body text-muted-foreground">
-                            {emptyText}
-                        </p>
-                    )}
+                    {status ??
+                        (found.length === 0 && !busy && (
+                            <p role="status" className="px-3 py-2 text-body text-muted-foreground">
+                                {emptyText}
+                            </p>
+                        ))}
                 </Popover.Content>
             </Popover.Portal>
         </Popover.Root>

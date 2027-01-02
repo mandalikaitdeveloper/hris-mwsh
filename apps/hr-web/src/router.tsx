@@ -1,13 +1,11 @@
+import "./zod-jitless"; // first, before any schema
 import { createQueryClient } from "@hris/web-core/query-client";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createIsomorphicFn, getGlobalStartContext } from "@tanstack/react-start";
-import { z } from "zod";
 import { createPageSession } from "#/components/layout/page-session";
 import { NotFoundPage, RouteError } from "#/components/layout/route-states";
 import { routeTree } from "./routeTree.gen";
-
-z.config({ jitless: true }); // the CSP has no 'unsafe-eval'
 
 const cspNonce = createIsomorphicFn()
     .server(() => getGlobalStartContext()?.nonce)

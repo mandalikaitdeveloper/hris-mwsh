@@ -72,7 +72,7 @@ Never edit a merged migration.
 | `db.ListRead(ctx, pool, companyID, fn)` | one page of a list: read-only snapshot, 5 seconds |
 | `db.InTx(ctx, pool, fn)` | data without a Company |
 
-- Lock the rows that you decide on, in id order (D14). Change a balance in one statement (D08).
+- Lock the rows that you decide on, in id order (D14). Lock without a join, and read the joined names in a second statement (L010). Change a balance in one statement (D08).
 - Take a shared lock (parent row or advisory lock) before the row locks, in the order that the module docs name.
 - Scope a cleanup `DELETE` by every column of the read that decided it, never by the id alone.
 - No call to another system inside the function.

@@ -17,6 +17,11 @@ const securityHeaders = createMiddleware().server(({ next }) => {
     const script = import.meta.env.DEV ? "'self' 'unsafe-inline' 'unsafe-eval'" : `'self' 'nonce-${nonce}'`;
     // The browser sends a logo straight to the bucket and reads it there (ADR 0024). Nothing else opens.
     const storage = env.FILE_STORAGE_ORIGIN;
+    // The map reads its style, tiles, glyphs, and sprite from one origin. MapLibre shows `blob:` images and starts
+    // its worker from this app (ADR 0029). Without the setting, the policy holds nothing of this.
+    const map = env.MAP_STYLE_URL && new URL(env.MAP_STYLE_URL).origin;
+    const images = ["'self' data:", storage, map && "blob:"].filter(Boolean).join(" ");
+    const connections = [storage, map].filter(Boolean).join(" ");
     setResponseHeaders(
         new Headers({
             "Cache-Control": "no-store",
@@ -24,15 +29,17 @@ const securityHeaders = createMiddleware().server(({ next }) => {
                 "default-src 'self'",
                 `script-src ${script}`,
                 "style-src 'self' 'unsafe-inline'", // reason: Radix and Sonner insert style tags
-                storage ? `img-src 'self' data: ${storage}` : "img-src 'self' data:",
-                ...(storage ? [`connect-src 'self' ${storage}`] : []),
+                `img-src ${images}`,
+                ...(connections ? [`connect-src 'self' ${connections}`] : []),
+                ...(map ? ["worker-src 'self'"] : []),
                 "object-src 'none'",
                 "base-uri 'none'",
                 "form-action 'self'",
                 "frame-ancestors 'none'",
             ].join("; "),
             "Cross-Origin-Opener-Policy": "same-origin",
-            "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
+            // The app reads the position of the own device for a Location (BR29). No other origin may.
+            "Permissions-Policy": "camera=(), geolocation=(self), microphone=()",
             "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff",
             [BUILD_HEADER]: appBuild(),

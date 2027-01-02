@@ -1,6 +1,7 @@
 # 0014 Business time and the source of the time zone
 
-Status: Proposed 2026-12-31. The owner decides the source of the zone. Blocks attendance, schedules, and every rule about a day.
+Status: Option B accepted by the owner 2027-01-02, for the source of the zone. Questions 2 to 4 are open. They block attendance, schedules, and every
+rule about a day.
 
 ## Context
 
@@ -16,18 +17,19 @@ Fixed, with either choice (D18): instants are `TIMESTAMPTZ`, days are `DATE`, a 
 | Option | Good | Bad |
 |---|---|---|
 | A. One zone per Company | One setting | Wrong as soon as a Company has a workplace in another zone |
-| B. One zone per work location, with the zone of the Company as default for a new location (recommended) | Right for branches; a shift takes the zone of its place | Each Employee needs a work location with a history (D19) |
+| B. One zone per work location, with the zone of its province as default (accepted) | Right for branches; a shift takes the zone of its place | Each Employee needs a work location with a history (D19) |
 | C. The zone of the phone | No setup | A person can change it. Refused: it is a claim (S10) |
 
 ## Decision
 
-Proposed: **B**. The list of zones is closed: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. Each attendance record stores the
+**B**. Each work location stores its zone. The zone of the province of its district fills it, and HR can correct it (`docs/modules/location/README.md`, BR7, BR8). A
+point on the map never sets it. The list of zones is closed: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. Each attendance record stores the
 instant, the zone that was used, and the
 resulting business day.
 
 ## Questions for the owner
 
-1. Does a Company have, or plan, workplaces in more than one zone?
+1. Does a Company have, or plan, workplaces in more than one zone? Answer 2027-01-02: yes.
 2. Which zone counts for a person who travels: the home location, or the place of the clock-in?
 3. To which day does a night shift belong? Proposed: the day on which it starts.
 4. In which zone does `hr-web` show times when the locations differ? Proposed: the zone of the record, with its name.

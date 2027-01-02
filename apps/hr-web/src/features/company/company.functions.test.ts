@@ -220,6 +220,7 @@ test("the summary names Companies only, in one call (T19, FD02, FQ07)", async ()
         active_companies: 1,
         without_structure: [{ id, name: "PT Contoh Satu" }],
         without_people: [],
+        without_locations: [{ id, name: "PT Contoh Satu" }],
     });
     expect(api.calls()).toHaveLength(1);
 });

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/geocode"
 	"hris/api/internal/platform/holidayfeed"
 	"hris/api/internal/platform/sealed"
 )
@@ -35,17 +37,30 @@ type Config struct {
 	Sealed          *sealed.Box
 	RecoveryCodeKey []byte
 	RateLimitKey    []byte
+	// EmployeeSealed encrypts the identity and bank numbers of Employees, and EmployeeDigester finds equal ones
+	// (ADR 0016). Their keys serve no other purpose, so one leaked key opens one kind of data.
+	EmployeeSealed   *sealed.Box
+	EmployeeDigester *sealed.Digester
 	// FileStorage is nil when no variable of it is set: an upload then answers 503.
 	FileStorage filestore.Storage
 	// Holidays asks the two outside sources of holidays. A source without its address is off.
 	Holidays *holidayfeed.Client
 	// WebServerSecret proves that the web server sends the address of a client.
 	WebServerSecret string
+	// Geocoder holds the optional settings of the address search. New checks them.
+	Geocoder geocode.Config
 }
 
 // environment reads variables and keeps every fault, so one start names them all.
 type environment struct {
 	faults []error
+	keys   []namedKey
+}
+
+// namedKey remembers which variable held a key, for refuseReuse.
+type namedKey struct {
+	variable string
+	key      []byte
 }
 
 func (e *environment) fail(name, reason string) {
@@ -69,13 +84,42 @@ func (e *environment) key(name string) []byte {
 	key, err := base64.StdEncoding.DecodeString(raw)
 	if err != nil || len(key) < keyBytes {
 		e.fail(name, fmt.Sprintf("is not a base64 key of at least %d bytes", keyBytes))
+		return nil
 	}
+	e.keys = append(e.keys, namedKey{name, key})
 	return key
 }
 
-// box reads SEALED_KEYS, "<number>:<base64 of 32 bytes>" separated by commas, and SEALED_KEY_CURRENT.
-func (e *environment) box() *sealed.Box {
-	list, current := e.need("SEALED_KEYS"), e.need("SEALED_KEY_CURRENT")
+// digester reads the key of a digest.
+func (e *environment) digester(name string) *sealed.Digester {
+	key := e.key(name)
+	if key == nil {
+		return nil
+	}
+	digester, err := sealed.NewDigester(key)
+	if err != nil {
+		e.fail(name, "is not a key of a digest")
+	}
+	return digester
+}
+
+// refuseReuse names each of the given variables that holds a key of another variable.
+func (e *environment) refuseReuse(variables ...string) {
+	for _, own := range e.keys {
+		if !slices.Contains(variables, own.variable) {
+			continue
+		}
+		for _, other := range e.keys {
+			if other.variable != own.variable && bytes.Equal(other.key, own.key) {
+				e.fail(own.variable, "repeats a key of "+other.variable)
+			}
+		}
+	}
+}
+
+// box reads the keys, "<number>:<base64 of 32 bytes>" separated by commas, and the number of the current one.
+func (e *environment) box(keysName, currentName string) *sealed.Box {
+	list, current := e.need(keysName), e.need(currentName)
 	if list == "" || current == "" {
 		return nil
 	}
@@ -85,24 +129,25 @@ func (e *environment) box() *sealed.Box {
 		n, numberErr := strconv.ParseUint(number, 10, 8)
 		key, keyErr := base64.StdEncoding.DecodeString(encoded)
 		if !found || numberErr != nil || keyErr != nil || len(key) != keyBytes {
-			e.fail("SEALED_KEYS", "needs entries of the form <number 0 to 255>:<base64 of 32 bytes>")
+			e.fail(keysName, "needs entries of the form <number 0 to 255>:<base64 of 32 bytes>")
 			return nil
 		}
 		if _, twice := keys[byte(n)]; twice {
-			e.fail("SEALED_KEYS", "holds one number twice")
+			e.fail(keysName, "holds one number twice")
 			return nil
 		}
 		keys[byte(n)] = key
+		e.keys = append(e.keys, namedKey{keysName, key})
 	}
 	n, err := strconv.ParseUint(current, 10, 8)
 	if err != nil {
-		e.fail("SEALED_KEY_CURRENT", "is not a number from 0 to 255")
+		e.fail(currentName, "is not a number from 0 to 255")
 		return nil
 	}
 	// Every key has the right length here, so the only fault that is left is a current number without a key.
 	box, err := sealed.New(byte(n), keys)
 	if err != nil {
-		e.fail("SEALED_KEY_CURRENT", "names no key of SEALED_KEYS")
+		e.fail(currentName, "names no key of "+keysName)
 	}
 	return box
 }
@@ -181,13 +226,18 @@ func LoadConfig() (Config, error) {
 		MaxConns:        env.maxConns(),
 		Drain:           env.drain(),
 		LogJSON:         os.Getenv("LOG_FORMAT") == "json",
-		Sealed:          env.box(),
+		Sealed:          env.box("SEALED_KEYS", "SEALED_KEY_CURRENT"),
 		RecoveryCodeKey: env.key("RECOVERY_CODE_KEY"),
 		RateLimitKey:    env.key("RATE_LIMIT_KEY"),
 		WebServerSecret: env.need("WEB_SERVER_SECRET"),
 		FileStorage:     env.fileStorage(),
-		Holidays:        env.holidays(),
+		Geocoder:        geocode.Config{URL: os.Getenv("GEOCODER_URL"), UserAgent: os.Getenv("GEOCODER_USER_AGENT")},
+
+		EmployeeSealed:   env.box("EMPLOYEE_SEALED_KEYS", "EMPLOYEE_SEALED_KEY_CURRENT"),
+		EmployeeDigester: env.digester("EMPLOYEE_DIGEST_KEY"),
+		Holidays:         env.holidays(),
 	}
+	env.refuseReuse("EMPLOYEE_SEALED_KEYS", "EMPLOYEE_DIGEST_KEY")
 	if config.Addr == "" {
 		config.Addr = "127.0.0.1:3200"
 	}

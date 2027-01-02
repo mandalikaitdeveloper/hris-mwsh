@@ -108,6 +108,21 @@ func (d *DB) GiveCompanyRole(t *testing.T, accountID, companyID uuid.UUID, keys 
 		companyID, accountID, d.NewCompanyRole(t, companyID, keys...))
 }
 
+// BindEmployee makes the Account the one of the Employee.
+func (d *DB) BindEmployee(t *testing.T, accountID, companyID, employeeID uuid.UUID) {
+	t.Helper()
+	d.insert(t, `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`, accountID, companyID, employeeID)
+}
+
+// NewEmployeeRole stores a Jabatan of the Employee from a day long ago, without an end. Its rights hold now.
+func (d *DB) NewEmployeeRole(t *testing.T, companyID, employeeID, roleID uuid.UUID) uuid.UUID {
+	t.Helper()
+	id := uuid.NewV7()
+	d.insert(t, `INSERT INTO employee_roles (id, company_id, employee_id, role_id, valid_from, starts_at)
+		VALUES ($1, $2, $3, $4, '2020-01-01', '2019-12-31T17:00:00Z')`, id, companyID, employeeID, roleID)
+	return id
+}
+
 // GiveGroupRole gives the Account a new Group role with the keys.
 func (d *DB) GiveGroupRole(t *testing.T, accountID uuid.UUID, keys ...permission.Key) {
 	t.Helper()
@@ -138,6 +153,12 @@ func (a *App) HR(t *testing.T, companyID uuid.UUID, keys ...permission.Key) Sess
 	return a.openSession(t, accountID, "hr")
 }
 
+// HRAs opens a session of the HR app for an Account that the test made.
+func (a *App) HRAs(t *testing.T, accountID uuid.UUID) Session {
+	t.Helper()
+	return a.openSession(t, accountID, "hr")
+}
+
 // Group signs in to the HR app an Account that holds only a Group role with the keys.
 func (a *App) Group(t *testing.T, keys ...permission.Key) Session {
 	t.Helper()
@@ -158,7 +179,6 @@ func (a *App) System(t *testing.T) Session {
 func (a *App) Employee(t *testing.T, companyID, employeeID uuid.UUID) Session {
 	t.Helper()
 	accountID := a.NewAccount(t)
-	a.insert(t, `INSERT INTO account_employees (account_id, company_id, employee_id) VALUES ($1, $2, $3)`,
-		accountID, companyID, employeeID)
+	a.BindEmployee(t, accountID, companyID, employeeID)
 	return a.openSession(t, accountID, "employee")
 }
