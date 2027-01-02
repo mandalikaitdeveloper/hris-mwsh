@@ -10,6 +10,7 @@ import (
 	"go/token"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -141,4 +142,16 @@ func TestTheSchemaListsEveryErrorCode(t *testing.T) {
 	}
 	require.ElementsMatch(t, declared, listed)
 	require.Contains(t, listed, "invalid_credentials")
+}
+
+// The codes of a CSV import are part of the closed enums of the contract (docs/modules/location/api.md → Import).
+func TestTheContractListsTheCodesOfAnImport(t *testing.T) {
+	registry := huma.NewMapRegistry("#/components/schemas/", huma.DefaultSchemaNamer)
+
+	require.Contains(t, apierror.Code("").Schema(registry).Enum, apierror.Code("import_has_errors"))
+
+	detail := huma.SchemaFromType(registry, reflect.TypeFor[apierror.Detail]())
+	for _, code := range []string{"file_type", "file_broken", "column_missing", "column_foreign", "column_repeated", "too_many_rows", "no_rows"} {
+		require.Contains(t, detail.Properties["code"].Enum, code)
+	}
 }
