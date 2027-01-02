@@ -9,10 +9,12 @@
 
 | ID | Severity | Rule | Place | Disposition |
 |---|---|---|---|---|
-| F1 | Medium, should fix | FS08, ADR 0029 | `apps/hr-web/src/features/location/map/map-engine.ts:66`, `apps/hr-web/src/start.ts:34`, `apps/hr-web/.env.example:20` | open |
-| F2 | Low, should fix | FS01, FS05 | `apps/hr-web/src/features/location/map/map.functions.ts:4` | open |
-| F3 | Low, should fix | FS03, FS08 | `apps/hr-web/src/features/location/map/components/location-map.tsx:101` | open |
-| F4 | Note | `privacy.md` §3 rule 5 | `docs/architecture/0029-map-and-address-search.md:41` | open |
+| F1 | Medium, should fix | FS08, ADR 0029 | `apps/hr-web/src/features/location/map/map-engine.ts:66`, `apps/hr-web/src/start.ts:34`, `apps/hr-web/.env.example:20` | fixed in `ee826ab` |
+| F2 | Low, should fix | FS01, FS05 | `apps/hr-web/src/features/location/map/map.functions.ts:4` | fixed in `e1d749f` |
+| F3 | Low, should fix | FS03, FS08 | `apps/hr-web/src/features/location/map/components/location-map.tsx:101` | fixed in `136d543`; the link risk is accepted: only the chosen style host can set it |
+| F4 | Note | `privacy.md` §3 rule 5 | `docs/architecture/0029-map-and-address-search.md:41` | accepted; the orchestrator changes ADR 0029 and the README |
+
+Proof on the built app (scratch route, port 3211): the foreign host got 0 requests, also after a redirect from the style host, and the worker file answered with its policy with and without `MAP_STYLE_URL`.
 
 ### F1 — The policy does not limit the hosts of vector tiles
 
