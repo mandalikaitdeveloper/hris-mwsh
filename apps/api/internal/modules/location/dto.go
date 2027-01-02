@@ -29,7 +29,13 @@ type LocationDTO struct {
 
 // TransformSchema and the one of LocationInput give time_zone its closed list from geozone, the only place that names
 // a zone (D18).
+// The answer also says that point can be null: Huma shows a struct that is a pointer as a plain object.
 func (LocationDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	point := schema.Properties["point"]
+	schema.Properties["point"] = &huma.Schema{
+		Description: point.Description,
+		AnyOf:       []*huma.Schema{{Ref: point.Ref}, {Type: "null"}},
+	}
 	return listZones(schema)
 }
 
