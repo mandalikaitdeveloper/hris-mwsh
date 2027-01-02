@@ -5,7 +5,8 @@ import { LOCATION_KIND, LOCATION_TEXT, TIME_ZONE } from "../location.labels";
 import type { LocationRecord } from "../location.server";
 import { LocationActions } from "./location-actions";
 import type { LocationFormProps } from "./location-form";
-import { LocationColumns, LocationFrame } from "./location-form-frame";
+import { LocationCards } from "./location-form-cards";
+import { LocationFrame, LocationScrollBox } from "./location-form-frame";
 import { RegionLevels } from "./region-box";
 
 type Props = LocationFormProps & {
@@ -39,25 +40,23 @@ export function LocationReader({ place, rights, base, onBase, focusTitle, map, b
                 />
             }
         >
-            <div className="rounded-md border border-border bg-card p-4">
-                <LocationColumns
-                    top={
-                        <dl className="flex flex-col gap-4">
+            <LocationScrollBox record={base}>
+                <LocationCards
+                    identity={
+                        <dl className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                             <Fact term="Kode">{base.code}</Fact>
                             <Fact term="Nama">{base.name}</Fact>
                             <Fact term={LOCATION_TEXT.kind}>{LOCATION_KIND[base.kind]}</Fact>
-                            <Fact term="Alamat">{base.address}</Fact>
                         </dl>
                     }
-                    map={map?.({
-                        point: point && { latitude: point.latitude, longitude: point.longitude },
-                        radius: point?.radius_m ?? null,
-                        readOnly: true,
-                        onPoint: noPoint,
-                    })}
-                    bottom={
-                        <dl className="flex flex-col gap-4">
-                            <Fact term="Wilayah">{region && <RegionLevels chosen={region} />}</Fact>
+                    address={
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                            <Fact term="Alamat" wide>
+                                {base.address}
+                            </Fact>
+                            <Fact term="Wilayah" wide>
+                                {region && <RegionLevels chosen={region} />}
+                            </Fact>
                             <Fact term="Kode Pos">{base.postal_code}</Fact>
                             <Fact term="Zona Waktu">
                                 {TIME_ZONE[base.time_zone]}
@@ -67,21 +66,37 @@ export function LocationReader({ place, rights, base, onBase, focusTitle, map, b
                                     </span>
                                 )}
                             </Fact>
+                        </dl>
+                    }
+                    point={
+                        <>
+                            {map?.({
+                                point: point && { latitude: point.latitude, longitude: point.longitude },
+                                radius: point?.radius_m ?? null,
+                                readOnly: true,
+                                onPoint: noPoint,
+                            })}
+                            <dl className="grid gap-3 @sm:grid-cols-3">
+                                <Fact term="Latitude">{point?.latitude.toFixed(6)}</Fact>
+                                <Fact term="Longitude">{point?.longitude.toFixed(6)}</Fact>
+                                {point && <Fact term="Radius (meter)">{point.radius_m}</Fact>}
+                            </dl>
+                        </>
+                    }
+                    contact={
+                        <dl>
                             <Fact term="Telepon">{base.phone}</Fact>
-                            <Fact term="Latitude">{point?.latitude.toFixed(6)}</Fact>
-                            <Fact term="Longitude">{point?.longitude.toFixed(6)}</Fact>
-                            {point && <Fact term="Radius (meter)">{point.radius_m}</Fact>}
                         </dl>
                     }
                 />
-            </div>
+            </LocationScrollBox>
         </LocationFrame>
     );
 }
 
-function Fact({ term, children }: { term: string; children: ReactNode }) {
+function Fact({ term, wide, children }: { term: string; wide?: boolean; children: ReactNode }) {
     return (
-        <div className="flex flex-col gap-1">
+        <div className={wide ? "flex min-w-0 flex-col gap-1 sm:col-span-2" : "flex min-w-0 flex-col gap-1"}>
             <dt className="field-label">{term}</dt>
             <dd className="text-body wrap-anywhere whitespace-pre-line text-foreground">
                 {children || COMPANY_TEXT.notFilled}

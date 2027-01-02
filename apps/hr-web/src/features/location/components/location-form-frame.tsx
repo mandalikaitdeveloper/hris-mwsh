@@ -54,35 +54,21 @@ export function LocationFrame({ place, record, back, actions, focusTitle, childr
                     {actions}
                 </div>
             </header>
-            {/* The padding keeps a focus ring inside the scroll box. The id belongs to this record: without one the router
-                keys the box by its place, and the page of the next record would open at the same position. */}
-            <div
-                data-scroll-restoration-id={`location-${record?.id ?? "new"}`}
-                className="-m-1 min-h-0 flex-1 overflow-y-auto p-1"
-            >
-                {children}
-            </div>
+            {children}
         </div>
     );
 }
 
-type ColumnsProps = { top: ReactNode; map?: ReactNode; bottom: ReactNode };
-
-/** From `lg` the fields stand at the left and the map at the right. Below `lg` the map follows the address. */
-export function LocationColumns({ top, map, bottom }: ColumnsProps) {
-    if (!map)
-        return (
-            <div className="flex flex-col gap-4">
-                {top}
-                {bottom}
-            </div>
-        );
+/** The box that scrolls below the head, and above the footer of a form. */
+export function LocationScrollBox({ record, children }: { record?: LocationRecord; children: ReactNode }) {
     return (
-        <div className="grid gap-4 lg:isolate lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start">
-            <div className="flex min-w-0 flex-col gap-4">{top}</div>
-            {/* It stays in view while the fields scroll, so a person sees the circle while they change the radius. */}
-            <div className="min-w-0 lg:sticky lg:top-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">{map}</div>
-            <div className="flex min-w-0 flex-col gap-4">{bottom}</div>
+        // The padding keeps a focus ring inside the scroll box. The id belongs to this record: without one the router
+        // keys the box by its place, and the page of the next record would open at the same position.
+        <div
+            data-scroll-restoration-id={`location-${record?.id ?? "new"}`}
+            className="-m-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1"
+        >
+            {children}
         </div>
     );
 }

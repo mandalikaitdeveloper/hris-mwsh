@@ -224,7 +224,7 @@ describe("the route of one Location", () => {
 test("a new page of a Location starts at the top, not where the page before it was scrolled", async () => {
     const { router } = await open(own(LOCATION));
     await heading(RECORD.name);
-    const box = () => document.querySelector("h1")?.closest("header")?.nextElementSibling as HTMLElement;
+    const box = () => document.querySelector("[data-scroll-restoration-id]") as HTMLElement;
     const first = box();
     first.scrollTop = 500;
     first.dispatchEvent(new Event("scroll", { bubbles: true }));

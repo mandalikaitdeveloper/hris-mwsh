@@ -114,7 +114,7 @@ describe("a new Location", () => {
         expect(screen.queryByRole("textbox", { name: /^Radius/ })).toBeNull();
         expect(screen.getAllByRole("radio", { name: /^WI/ })).toHaveLength(3);
         screen.getByText("Singkatan yang unik di Perusahaan ini, paling banyak 20 karakter. Contoh: JKT-01.");
-        screen.getByText("Opsional. Klik peta, geser pin, atau isi koordinat.");
+        screen.getByText("Klik peta, geser pin, atau isi koordinat.");
         screen.getByText("Nomor tempat kerja, bukan nomor pribadi.");
         screen.getByText("Jalan, nomor, dan patokan.");
         screen.getByText("Terisi dari kelurahan. Ubah jika salah.");
@@ -165,6 +165,47 @@ describe("a new Location", () => {
         await fillNew(user);
         await user.click(await button("Tambah"));
         expect((await screen.findByRole("alert")).textContent).toBe("Jumlah Lokasi sudah mencapai batas 500.");
+    });
+});
+
+const CARDS = ["Identitas", "Alamat dan Wilayah", "Titik di Peta (opsional)", "Kontak"];
+const cards = () => screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+/** The box that scrolls between the head and the footer. */
+const scrollBox = () => document.querySelector("[data-scroll-restoration-id]");
+const backLink = () => screen.queryByRole("link", { name: "Batal" });
+
+describe("the layout of the form", () => {
+    test("four cards in one order, each a section that its title names", async () => {
+        await open();
+        expect(cards()).toEqual(CARDS);
+        for (const title of CARDS) screen.getByRole("region", { name: title });
+    });
+
+    test("the footer holds the line of DS-O04, Batal, and the button, outside the box that scrolls (DS-B02)", async () => {
+        await open();
+        const submit = await button("Tambah");
+        expect(scrollBox()?.contains(submit)).toBe(false);
+        expect(scrollBox()?.contains(screen.getByText(/^Lengkapi:/))).toBe(false);
+        expect(submit.closest("form")?.contains(scrollBox())).toBe(true);
+        expect(backLink()?.getAttribute("href")).toBe(`/c/${COMPANY}/locations`);
+    });
+
+    test("Batal leaves at once without a change, and asks first with one (DS-O05)", async () => {
+        const { user, router } = await open({ record: RECORD });
+        await user.type(field(/^Nama/), " A");
+        await user.click(screen.getByRole("link", { name: "Batal" }));
+        await user.click(await button("Batal")); // the dialog
+        expect(router.state.location.pathname).toBe(`/c/${COMPANY}`);
+        await user.click(screen.getByRole("link", { name: "Batal" }));
+        await user.click(await button("Buang"));
+        await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${COMPANY}/locations`));
+    });
+
+    test("Enter in a field still submits", async () => {
+        server.changeLocationFn.mockResolvedValue({ ...RECORD, version: 4 });
+        const { user } = await open({ record: RECORD });
+        await user.type(field(/^Nama/), " A{Enter}");
+        await waitFor(() => expect(server.changeLocationFn).toHaveBeenCalledOnce());
     });
 });
 
@@ -442,6 +483,8 @@ describe("a Location that the person only reads (DS-O03)", () => {
         missing("Simpan");
         missing("Cari di Peta");
         missing("Hapus Titik");
+        expect(cards()).toEqual(CARDS);
+        expect(backLink()).toBeNull();
         expect(slot).toMatchObject({ readOnly: true, radius: 100, point: { latitude: -6.2, longitude: 106.8 } });
     });
 

@@ -17,27 +17,29 @@ type Props = {
 export function LocationPointFields({ control, latitude, longitude, busy, onClear }: Props) {
     const shared = { control, readOnly: busy, autoComplete: "off", inputMode: "decimal" as const };
     return (
-        <div className="flex flex-col gap-2">
-            <p className="text-help text-muted-foreground">{LOCATION_TEXT.pointHelp}</p>
-            <div className="grid gap-4 sm:grid-cols-2">
+        <>
+            <div className="grid items-start gap-3 @sm:grid-cols-3">
                 <TextField {...shared} name="point.latitude" label="Latitude" />
                 <TextField {...shared} name="point.longitude" label="Longitude" />
+                {latitude.trim() && longitude.trim() && (
+                    <TextField
+                        {...shared}
+                        inputMode="numeric"
+                        name="point.radius_m"
+                        label="Radius (meter)"
+                        help={LOCATION_TEXT.radiusHelp}
+                    />
+                )}
             </div>
-            {(latitude.trim() || longitude.trim()) && (
-                <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={onClear}>
-                    <MapPinOff aria-hidden />
-                    Hapus Titik
-                </Button>
-            )}
-            {latitude.trim() && longitude.trim() && (
-                <TextField
-                    {...shared}
-                    inputMode="numeric"
-                    name="point.radius_m"
-                    label="Radius (meter)"
-                    help={LOCATION_TEXT.radiusHelp}
-                />
-            )}
-        </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-help text-muted-foreground">{LOCATION_TEXT.pointHelp}</p>
+                {(latitude.trim() || longitude.trim()) && (
+                    <Button variant="outline" size="sm" className="ml-auto" disabled={busy} onClick={onClear}>
+                        <MapPinOff aria-hidden />
+                        Hapus Titik
+                    </Button>
+                )}
+            </div>
+        </>
     );
 }
