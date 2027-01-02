@@ -37,6 +37,8 @@ func moduleAccess(m mode) []access {
 		{method: http.MethodPost, path: "/" + anID + "/deactivate", key: m.write, body: body{"version": 1}},
 		{method: http.MethodPost, path: "/" + anID + "/activate", key: m.write, body: body{"version": 1}},
 		{method: http.MethodDelete, path: "/" + anID + "?version=1", key: m.delete},
+		{method: http.MethodGet, path: "/places?q=Jalan", key: m.write},
+		{method: http.MethodGet, path: "/provinces", key: m.write},
 	}
 }
 

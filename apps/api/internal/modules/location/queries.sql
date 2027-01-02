@@ -17,6 +17,9 @@ FOR UPDATE OF l;
 -- name: GetProvinceZone :one
 SELECT time_zone FROM provinces WHERE code = @code;
 
+-- name: ListProvinces :many
+SELECT code, name, time_zone FROM provinces ORDER BY name;
+
 -- name: LockLocationCount :exec
 -- One insert per Company at a time, so the limit holds (D14).
 SELECT pg_advisory_xact_lock(hashtextextended('location.count:' || @company_id::uuid::text, 0));

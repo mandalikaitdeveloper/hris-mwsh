@@ -20,6 +20,7 @@ import (
 	"hris/api/internal/platform/actor"
 	"hris/api/internal/platform/apierror"
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/geocode"
 	"hris/api/internal/platform/geozone"
 	"hris/api/internal/platform/httpserver"
 	"hris/api/internal/platform/jobs"
@@ -40,6 +41,8 @@ type Deps struct {
 
 	// FileStorage is nil when the deployment has none (Config).
 	FileStorage filestore.Storage
+	// Geocoder holds the settings of the address search. Without them the search is off (ADR 0029).
+	Geocoder geocode.Config
 }
 
 // App holds the wired API.
@@ -84,7 +87,14 @@ func New(deps Deps) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	locations := location.New(location.Deps{Pool: deps.Pool, Companies: companies, Zones: zones})
+	// A wrong setting of the search stops the start (S21).
+	geocoder, err := geocode.New(deps.Geocoder, limiter)
+	if err != nil {
+		return nil, err
+	}
+	locations := location.New(location.Deps{
+		Pool: deps.Pool, Companies: companies, Zones: zones, Geocoder: geocoder, Limiter: limiter,
+	})
 	auths := auth.New(auth.Deps{
 		Pool: deps.Pool, Companies: companies, Employees: employee.New(), Organization: organizations,
 		Sealed: deps.Sealed, RecoveryCodeKey: deps.RecoveryCodeKey, Limiter: limiter,

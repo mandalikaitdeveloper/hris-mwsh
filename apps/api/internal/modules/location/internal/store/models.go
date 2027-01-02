@@ -3,3 +3,9 @@
 //   sqlc v1.32.0
 
 package store
+
+type Province struct {
+	Code     string
+	Name     string
+	TimeZone string
+}

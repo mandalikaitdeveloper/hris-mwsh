@@ -45,6 +45,35 @@ func listZones(schema *huma.Schema) *huma.Schema {
 	return schema
 }
 
+// PlaceDTO is one result of the address search.
+type PlaceDTO struct {
+	Label     string  `json:"label"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+}
+
+// PlaceList holds the results of one search.
+type PlaceList struct {
+	Items []PlaceDTO `json:"items" nullable:"false" doc:"At most 5"`
+}
+
+// ProvinceDTO is one province with its time zone (BR7).
+type ProvinceDTO struct {
+	Code     string `json:"code"`
+	Name     string `json:"name"`
+	TimeZone string `json:"time_zone"`
+}
+
+// TransformSchema gives time_zone its closed list, as for a Location (D18).
+func (ProvinceDTO) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	return listZones(schema)
+}
+
+// ProvinceList holds every province, by name.
+type ProvinceList struct {
+	Items []ProvinceDTO `json:"items" nullable:"false"`
+}
+
 // LocationPoint is the point of a Location with its radius. All three values exist, or none (BR5, BR6).
 type LocationPoint struct {
 	Latitude  float64 `json:"latitude" minimum:"-90" maximum:"90"`

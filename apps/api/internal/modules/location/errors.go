@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"hris/api/internal/platform/apierror"
+	"hris/api/internal/platform/geocode"
 )
 
 // The business errors of the operations (docs/modules/location/api.md → Error codes).
@@ -53,6 +54,9 @@ func toAPIError(err error) error {
 		return wrongField("province_code", "Pilih provinsi.")
 	case errors.Is(err, ErrOutsideIndonesia):
 		return wrongField("point", "Koordinat ini di luar Indonesia.")
+	case errors.Is(err, geocode.ErrUnavailable):
+		return apierror.New(http.StatusServiceUnavailable, apierror.CodeUnavailable,
+			"Pencarian alamat sedang tidak tersedia. Isi alamat dan titik secara manual.")
 	}
 	return apierror.From(err)
 }

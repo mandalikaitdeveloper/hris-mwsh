@@ -10,6 +10,7 @@ import (
 
 	"hris/api/internal/app"
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/geocode"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -197,4 +198,29 @@ func TestTheFileStorageEndpointNeedsHTTPSOutsideThisMachine(t *testing.T) {
 		require.Regexp(t, "(?m)^FILE_STORAGE_ENDPOINT ", err.Error())
 		require.NotContains(t, err.Error(), endpoint)
 	}
+}
+
+// ADR 0029: the two settings of the address search are optional.
+func TestTheSettingsOfTheAddressSearchAreOptional(t *testing.T) {
+	validEnvironment(t)
+	t.Setenv("GEOCODER_URL", "")
+	t.Setenv("GEOCODER_USER_AGENT", "")
+
+	config, err := app.LoadConfig()
+	require.NoError(t, err)
+	require.Zero(t, config.Geocoder)
+
+	t.Setenv("GEOCODER_URL", "https://pencarian.example.test")
+	t.Setenv("GEOCODER_USER_AGENT", "contoh/1")
+	config, err = app.LoadConfig()
+	require.NoError(t, err)
+	require.Equal(t, geocode.Config{URL: "https://pencarian.example.test", UserAgent: "contoh/1"}, config.Geocoder)
+}
+
+// S21: a wrong address of the search stops the start, and the error does not quote the value (S04).
+func TestAWrongSettingOfTheAddressSearchStopsTheStart(t *testing.T) {
+	_, err := app.New(app.Deps{Geocoder: geocode.Config{URL: "http://pencarian.example.test", UserAgent: "contoh/1"}})
+
+	require.ErrorContains(t, err, "GEOCODER_URL")
+	require.NotContains(t, err.Error(), "example.test")
 }

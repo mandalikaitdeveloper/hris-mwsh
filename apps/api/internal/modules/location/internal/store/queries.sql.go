@@ -170,6 +170,30 @@ func (q *Queries) InsertLocation(ctx context.Context, arg InsertLocationParams) 
 	return err
 }
 
+const listProvinces = `-- name: ListProvinces :many
+SELECT code, name, time_zone FROM provinces ORDER BY name
+`
+
+func (q *Queries) ListProvinces(ctx context.Context) ([]Province, error) {
+	rows, err := q.db.Query(ctx, listProvinces)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Province
+	for rows.Next() {
+		var i Province
+		if err := rows.Scan(&i.Code, &i.Name, &i.TimeZone); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockLocation = `-- name: LockLocation :one
 SELECT l.id, l.code, l.name, l.kind, l.address, l.province_code, p.name AS province_name, l.phone, l.latitude, l.longitude,
     l.radius_m, l.time_zone, l.status, l.version

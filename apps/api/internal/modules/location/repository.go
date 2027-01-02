@@ -91,6 +91,14 @@ func provinceZone(ctx context.Context, tx pgx.Tx, code string) (string, error) {
 	return zone, nil
 }
 
+func listProvinces(ctx context.Context, tx pgx.Tx) ([]store.Province, error) {
+	rows, err := store.New(tx).ListProvinces(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list provinces: %w", err)
+	}
+	return rows, nil
+}
+
 // checkRoom holds the lock of the count until the end of the transaction. The count is a statement of its own, so it sees
 // the commit that the lock waited for (D14).
 func checkRoom(ctx context.Context, tx pgx.Tx, companyID uuid.UUID) error {

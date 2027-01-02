@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"hris/api/internal/platform/filestore"
+	"hris/api/internal/platform/geocode"
 	"hris/api/internal/platform/sealed"
 )
 
@@ -38,6 +39,8 @@ type Config struct {
 	FileStorage filestore.Storage
 	// WebServerSecret proves that the web server sends the address of a client.
 	WebServerSecret string
+	// Geocoder holds the optional settings of the address search. New checks them.
+	Geocoder geocode.Config
 }
 
 // environment reads variables and keeps every fault, so one start names them all.
@@ -172,6 +175,7 @@ func LoadConfig() (Config, error) {
 		RateLimitKey:    env.key("RATE_LIMIT_KEY"),
 		WebServerSecret: env.need("WEB_SERVER_SECRET"),
 		FileStorage:     env.fileStorage(),
+		Geocoder:        geocode.Config{URL: os.Getenv("GEOCODER_URL"), UserAgent: os.Getenv("GEOCODER_USER_AGENT")},
 	}
 	if config.Addr == "" {
 		config.Addr = "127.0.0.1:3200"

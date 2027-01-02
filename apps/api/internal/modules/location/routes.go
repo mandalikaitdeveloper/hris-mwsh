@@ -15,6 +15,38 @@ func Register(r actor.Routes, svc *Service) {
 	tags := []string{"location"}
 	registerCompany(r, h, tags)
 	registerGroup(r, h, tags)
+	registerHelpers(r, h, tags)
+}
+
+// registerHelpers adds the search of an address and the provinces of the form, in both modes. The Group ones have the
+// setup reason of registerGroup.
+func registerHelpers(r actor.Routes, h *handlers, tags []string) {
+	const base = "/companies/{company_id}/locations"
+	errs := []int{401, 403, 404, 422, 429, 503, 504}
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "search-location-places", Method: http.MethodGet, Path: "/locations/places", Tags: tags,
+		Summary:    "Search an address, at most 5 results",
+		Extensions: map[string]any{"x-permission": permission.LocationWrite},
+		Errors:     errs,
+	}, h.places)
+	huma.Register(r.HR, huma.Operation{
+		OperationID: "list-location-provinces", Method: http.MethodGet, Path: "/locations/provinces", Tags: tags,
+		Summary:    "List the provinces with their time zones, by name",
+		Extensions: map[string]any{"x-permission": permission.LocationWrite},
+		Errors:     errs,
+	}, h.provinces)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "search-group-location-places", Method: http.MethodGet, Path: base + "/places", Tags: tags,
+		Summary:    "Search an address for the Group, at most 5 results",
+		Extensions: map[string]any{"x-permission": permission.LocationSetupWrite},
+		Errors:     errs,
+	}, h.placesGroup)
+	huma.Register(r.Group, huma.Operation{
+		OperationID: "list-group-location-provinces", Method: http.MethodGet, Path: base + "/provinces", Tags: tags,
+		Summary:    "List the provinces with their time zones for the Group, by name",
+		Extensions: map[string]any{"x-permission": permission.LocationSetupWrite},
+		Errors:     errs,
+	}, h.provincesGroup)
 }
 
 func registerCompany(r actor.Routes, h *handlers, tags []string) {
