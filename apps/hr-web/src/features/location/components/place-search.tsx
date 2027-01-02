@@ -149,7 +149,7 @@ export function PlaceSearch({ place, address, region, onPoint, actions, children
                                         ref={index === 0 ? takeFocus : undefined}
                                         variant="ghost"
                                         size="sm"
-                                        className="h-auto min-h-9 w-full justify-start py-2 text-left whitespace-normal"
+                                        className="h-auto min-h-9 w-full justify-start py-2 text-left font-normal whitespace-normal"
                                         onClick={() => choose({ latitude, longitude })}
                                         onKeyDown={keys}
                                     >
