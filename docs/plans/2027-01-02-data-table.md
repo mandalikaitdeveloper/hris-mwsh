@@ -264,8 +264,8 @@ Notes:
 
 ## Execution Context
 
-- Plan approved: `PENDING`
-- Execution mode: `PENDING`
+- Plan approved: user, 2027-01-02
+- Execution mode: 1 (user, 2027-01-02)
 - Session environment: Env: local-dev · Harness: orca 1.4.328 · Session: claude:claude-opus-5-6
 - Transport: `orca` (the reviewer); the tracks run inline
 - Orchestrator: none
@@ -275,16 +275,16 @@ Notes:
 - Parallel executors: fe = the same session, after the contract (user, 2027-01-02)
 - Code reviewer: codex:gpt-6-luna, effort medium
 - Review cap: 5
-- Finish: `PENDING`
-- GitHub tracking: `PENDING`
+- Finish: push and a draft PR to `dev`, then the CI check; the merge waits for the user (user, 2027-01-02)
+- GitHub tracking: no (user, 2027-01-02)
 - UAT: runs
 - Team mode: solo
 - Positions: n/a
 - QA report: n/a — solo mode
 - Contract SHA: `PENDING`
 - Fork SHA (track worktrees start here): n/a — one worktree
-- Base commit: `PENDING`
-- Environment per track (database, Redis index, API port, web port per app): `PENDING`
+- Base commit: 609729a
+- Environment per track (database, Redis index, API port, web port per app): all tracks `hris_core_data_table`, Redis 8 (tests 7), API 3210, `hr-web` 3211, `employee-web` not run
 
 ## Ledger
 
